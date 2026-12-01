@@ -30,6 +30,13 @@ const SUMMARY_SELECT = {
   clientVersion: true,
 } as const;
 
+// A random start, so that a revision a client kept from before a delete-all
+// matches the recreated document only by chance (about 2^-30). At most 2^30,
+// which leaves 2^30 - 1 increments below the Int column's maximum.
+function initialRevision(): number {
+  return (crypto.getRandomValues(new Uint32Array(1))[0] % 2 ** 30) + 1;
+}
+
 export async function listSettingsSyncDocuments(
   userId: string,
 ): Promise<SettingsSyncDocumentSummary[]> {
@@ -107,7 +114,7 @@ export async function putSettingsSyncDocumentWithRevision({
         data: {
           userId,
           name,
-          revision: 1,
+          revision: initialRevision(),
           content,
           size,
           deviceName,

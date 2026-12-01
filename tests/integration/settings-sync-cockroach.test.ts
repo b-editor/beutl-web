@@ -98,13 +98,14 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
   });
 
   it("accepts exactly one of two writes from the same revision", async () => {
-    expect((await put("settings", { baseRevision: null, content: { round: 0 } })).status)
-      .toBe(200);
+    const created = await put("settings", { baseRevision: null, content: { round: 0 } });
+    expect(created.status).toBe(200);
+    let { revision } = (await created.json()) as { revision: number };
 
-    for (let revision = 1; revision <= 5; revision++) {
+    for (let round = 1; round <= 5; round++) {
       const results = await Promise.all(["left", "right"].map(async (side) => ({
         side,
-        response: await put("settings", { baseRevision: revision, content: { round: revision, side } }),
+        response: await put("settings", { baseRevision: revision, content: { round, side } }),
       })));
 
       expect(results.map(({ response }) => response.status).sort()).toEqual([200, 409]);
@@ -116,7 +117,8 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
         where: { userId_name: { userId, name: "settings" } },
       });
       expect(stored.revision).toBe(revision + 1);
-      expect(JSON.parse(stored.content)).toEqual({ round: revision, side: winner.side });
+      expect(JSON.parse(stored.content)).toEqual({ round, side: winner.side });
+      revision = stored.revision;
     }
   });
 
@@ -133,7 +135,7 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
     const stored = await db.settingsSyncDocument.findUniqueOrThrow({
       where: { userId_name: { userId, name: "keymap" } },
     });
-    expect(stored.revision).toBe(1);
+    expect(stored.revision).toBe(((await winner.response.json()) as { revision: number }).revision);
     expect(JSON.parse(stored.content)).toEqual({ side: winner.side });
   });
 

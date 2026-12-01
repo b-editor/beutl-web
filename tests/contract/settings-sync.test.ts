@@ -64,6 +64,27 @@ async function put(name: string, body: unknown, userId: string = OWNER) {
   });
 }
 
+// Creates a document and returns the revision the server started it at.
+async function create(name: string, content: object, userId: string = OWNER) {
+  const response = await put(name, { baseRevision: null, content }, userId);
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { revision: number }).revision;
+}
+
+// Starts the next documents from these draws; other callers still get real
+// random values.
+function drawRandomValues(draws: number[]) {
+  const queue = [...draws];
+  const getRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto);
+  vi.spyOn(globalThis.crypto, "getRandomValues").mockImplementation(((array: ArrayBufferView) => {
+    if (array instanceof Uint32Array && array.length === 1 && queue.length > 0) {
+      array[0] = queue.shift()!;
+      return array;
+    }
+    return getRandomValues(array as Uint32Array<ArrayBuffer>);
+  }) as typeof globalThis.crypto.getRandomValues);
+}
+
 async function errorCodeOf(response: Response) {
   return ((await response.json()) as { error_code?: string }).error_code;
 }
@@ -112,7 +133,7 @@ describe("settings sync document store", () => {
     expect(provider).not.toHaveBeenCalled();
   });
 
-  it("creates a document at revision 1, reads it back and lists it without content", async () => {
+  it("creates a document, reads it back and lists it without content", async () => {
     const content = {
       theme: "dark",
       locale: "ja-JP",
@@ -131,7 +152,7 @@ describe("settings sync document store", () => {
     const write = await created.json();
     expect(write).toEqual({
       name: "settings",
-      revision: 1,
+      revision: expect.any(Number),
       updatedAt: expect.any(String),
     });
     const size = new TextEncoder().encode(JSON.stringify(content)).byteLength;
@@ -144,7 +165,7 @@ describe("settings sync document store", () => {
     expect(read.status).toBe(200);
     expect(await read.json()).toEqual({
       name: "settings",
-      revision: 1,
+      revision: write.revision,
       size,
       updatedAt: write.updatedAt,
       deviceName: "Studio PC",
@@ -152,14 +173,14 @@ describe("settings sync document store", () => {
       content,
     });
 
-    await put("keymap", { baseRevision: null, content: { save: "Ctrl+S" } });
+    const keymapRevision = await create("keymap", { save: "Ctrl+S" });
     const listed = await request("");
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual({
       documents: [
         {
           name: "keymap",
-          revision: 1,
+          revision: keymapRevision,
           size: JSON.stringify({ save: "Ctrl+S" }).length,
           updatedAt: expect.any(String),
           deviceName: null,
@@ -167,7 +188,7 @@ describe("settings sync document store", () => {
         },
         {
           name: "settings",
-          revision: 1,
+          revision: write.revision,
           size,
           updatedAt: write.updatedAt,
           deviceName: "Studio PC",
@@ -196,43 +217,80 @@ describe("settings sync document store", () => {
   });
 
   it("advances the revision when the write names the stored one", async () => {
-    await put("settings", { baseRevision: null, content: { theme: "dark" }, deviceName: "Laptop" });
+    const created = await put("settings", {
+      baseRevision: null,
+      content: { theme: "dark" },
+      deviceName: "Laptop",
+    });
+    const { revision } = await created.json();
 
-    const updated = await put("settings", { baseRevision: 1, content: { theme: "light" } });
+    const updated = await put("settings", { baseRevision: revision, content: { theme: "light" } });
 
     expect(updated.status).toBe(200);
-    expect(await updated.json()).toMatchObject({ name: "settings", revision: 2 });
+    expect(await updated.json()).toMatchObject({ name: "settings", revision: revision + 1 });
     // The metadata describes the latest write, which named no device.
     expect(await (await request("/settings")).json()).toMatchObject({
-      revision: 2,
+      revision: revision + 1,
       content: { theme: "light" },
       deviceName: null,
     });
   });
 
-  it("rejects a stale revision without changing the document", async () => {
-    await put("settings", { baseRevision: null, content: { theme: "dark" } });
-    await put("settings", { baseRevision: 1, content: { theme: "light" } });
+  it("starts each new document at a random revision no greater than 2^30", async () => {
+    // The lowest and highest draws map to the ends of the range, which leaves
+    // 2^30 - 1 updates below the Int column's maximum.
+    drawRandomValues([0, 0xffff_ffff]);
 
-    const stale = await put("settings", { baseRevision: 1, content: { theme: "blue" } });
+    expect(await create("settings", {})).toBe(1);
+    expect(await create("keymap", {})).toBe(2 ** 30);
+  });
+
+  it("rejects a revision a client kept from before deleting everything", async () => {
+    // Fixed draws: the first document starts where a constant start would, and
+    // its recreation cannot land on a stale revision by chance.
+    drawRandomValues([0, 41]);
+    const first = await create("settings", { device: "A" });
+    const updated = await put("settings", { baseRevision: first, content: { device: "A", step: 2 } });
+    expect(await updated.json()).toMatchObject({ revision: first + 1 });
+
+    expect((await request("", { method: "DELETE" })).status).toBe(204);
+    const recreated = await create("settings", { device: "B" });
+    expect([first, first + 1]).not.toContain(recreated);
+
+    for (const stale of [first + 1, first]) {
+      const response = await put("settings", { baseRevision: stale, content: { device: "A" } });
+      expect(response.status, `baseRevision ${stale}`).toBe(409);
+      expect(await errorCodeOf(response)).toBe("settingsSyncConflict");
+    }
+    expect(await (await request("/settings")).json()).toMatchObject({
+      revision: recreated,
+      content: { device: "B" },
+    });
+  });
+
+  it("rejects a stale revision without changing the document", async () => {
+    const revision = await create("settings", { theme: "dark" });
+    await put("settings", { baseRevision: revision, content: { theme: "light" } });
+
+    const stale = await put("settings", { baseRevision: revision, content: { theme: "blue" } });
 
     expect(stale.status).toBe(409);
     expect(await errorCodeOf(stale)).toBe("settingsSyncConflict");
     expect(await (await request("/settings")).json()).toMatchObject({
-      revision: 2,
+      revision: revision + 1,
       content: { theme: "light" },
     });
   });
 
   it("rejects creating a document that already exists", async () => {
-    await put("settings", { baseRevision: null, content: { theme: "dark" } });
+    const revision = await create("settings", { theme: "dark" });
 
     const again = await put("settings", { baseRevision: null, content: { theme: "light" } });
 
     expect(again.status).toBe(409);
     expect(await errorCodeOf(again)).toBe("settingsSyncConflict");
     expect(await (await request("/settings")).json()).toMatchObject({
-      revision: 1,
+      revision,
       content: { theme: "dark" },
     });
   });
@@ -246,7 +304,7 @@ describe("settings sync document store", () => {
   });
 
   it("reports a first write that loses the insert race as a conflict", async () => {
-    await put("settings", { baseRevision: null, content: { theme: "dark" } });
+    const revision = await create("settings", { theme: "dark" });
     // The racing writer's row was not visible to the existence check.
     vi.spyOn(memory.prisma.settingsSyncDocument, "findUnique").mockResolvedValueOnce(null);
 
@@ -255,7 +313,7 @@ describe("settings sync document store", () => {
     expect(response.status).toBe(409);
     expect(await errorCodeOf(response)).toBe("settingsSyncConflict");
     expect(await (await request("/settings")).json()).toMatchObject({
-      revision: 1,
+      revision,
       content: { theme: "dark" },
     });
   });
@@ -398,17 +456,18 @@ describe("settings sync document store", () => {
       content: documentOfBytes(MAX_SETTINGS_SYNC_DOCUMENT_BYTES),
     });
     expect(atLimit.status).toBe(200);
+    const { revision } = await atLimit.json();
     expect(await (await request("")).json()).toMatchObject({
       documents: [{ name: "settings", size: MAX_SETTINGS_SYNC_DOCUMENT_BYTES }],
     });
 
     const overLimit = await put("settings", {
-      baseRevision: 1,
+      baseRevision: revision,
       content: documentOfBytes(MAX_SETTINGS_SYNC_DOCUMENT_BYTES + 1),
     });
     expect(overLimit.status).toBe(413);
     expect(await errorCodeOf(overLimit)).toBe("settingsSyncDocumentTooLarge");
-    expect(await (await request("/settings")).json()).toMatchObject({ revision: 1 });
+    expect(await (await request("/settings")).json()).toMatchObject({ revision });
   });
 
   it("measures the document in UTF-8 bytes, not characters", async () => {
@@ -444,8 +503,9 @@ describe("settings sync document store", () => {
   });
 
   it(`limits each user to ${SETTINGS_SYNC_DOCUMENT_LIMIT} documents`, async () => {
+    const revisions: number[] = [];
     for (let index = 0; index < SETTINGS_SYNC_DOCUMENT_LIMIT; index++) {
-      expect((await put(`doc-${index}`, { baseRevision: null, content: {} })).status).toBe(200);
+      revisions.push(await create(`doc-${index}`, {}));
     }
 
     const extra = await put("doc-extra", { baseRevision: null, content: {} });
@@ -454,7 +514,8 @@ describe("settings sync document store", () => {
 
     // The limit is about creating: existing documents stay writable, and an
     // existing name is still reported as the conflict it is.
-    expect((await put("doc-3", { baseRevision: 1, content: { a: 1 } })).status).toBe(200);
+    expect((await put("doc-3", { baseRevision: revisions[3], content: { a: 1 } })).status)
+      .toBe(200);
     const existing = await put("doc-3", { baseRevision: null, content: {} });
     expect(existing.status).toBe(409);
     expect(await errorCodeOf(existing)).toBe("settingsSyncConflict");
@@ -465,11 +526,16 @@ describe("settings sync document store", () => {
   });
 
   it("keeps another user from reading or overwriting a document", async () => {
-    await put("settings", { baseRevision: null, content: { owner: true } });
+    const revision = await create("settings", { owner: true });
 
     const read = await request("/settings", { userId: OTHER });
     expect(read.status).toBe(404);
-    const overwrite = await put("settings", { baseRevision: 1, content: { owner: false } }, OTHER);
+    // Even the owner's current revision does not reach the owner's document.
+    const overwrite = await put(
+      "settings",
+      { baseRevision: revision, content: { owner: false } },
+      OTHER,
+    );
     expect(overwrite.status).toBe(409);
     expect(await errorCodeOf(overwrite)).toBe("settingsSyncConflict");
     expect(await (await request("", { userId: OTHER })).json()).toEqual({ documents: [] });
@@ -478,18 +544,18 @@ describe("settings sync document store", () => {
     expect((await put("settings", { baseRevision: null, content: { other: true } }, OTHER)).status)
       .toBe(200);
     expect(await (await request("/settings")).json()).toMatchObject({
-      revision: 1,
+      revision,
       content: { owner: true },
     });
   });
 
   it("forbids caching every response", async () => {
-    await put("settings", { baseRevision: null, content: {} });
+    const revision = await create("settings", {});
     const responses = [
       await request(""),
       await request("/settings"),
-      await put("settings", { baseRevision: 1, content: {} }),
-      await put("settings", { baseRevision: 1, content: {} }),
+      await put("settings", { baseRevision: revision, content: {} }),
+      await put("settings", { baseRevision: revision, content: {} }),
       await request("/missing"),
       await request("/Invalid"),
       await put("large", {

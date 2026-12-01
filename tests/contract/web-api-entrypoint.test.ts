@@ -180,7 +180,7 @@ describe("public Web Worker API entrypoint", () => {
     mocks.db.settingsSyncDocument = {
       findUnique: vi.fn(async () => null),
       count: vi.fn(async () => 0),
-      create: vi.fn(async () => ({ revision: 1, updatedAt })),
+      create: vi.fn(async ({ data }: { data: { revision: number } }) => ({ revision: data.revision, updatedAt })),
     };
     const content = { prompts: "x".repeat(MAX_API_JSON_REQUEST_BYTES * 3) };
     const body = JSON.stringify({ baseRevision: null, content, deviceName: "Studio PC" });
@@ -193,11 +193,11 @@ describe("public Web Worker API entrypoint", () => {
     }), env, ctx);
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toEqual({ name: "settings", revision: 1, updatedAt: updatedAt.toISOString() });
-    expect(mocks.db.settingsSyncDocument.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ userId: "owner", name: "settings", revision: 1,
-        content: JSON.stringify(content), deviceName: "Studio PC" }),
-    }));
+    const [{ data }] = mocks.db.settingsSyncDocument.create.mock.calls[0];
+    expect(data).toMatchObject({ userId: "owner", name: "settings",
+      content: JSON.stringify(content), deviceName: "Studio PC" });
+    expect(await response.json()).toEqual({ name: "settings", revision: data.revision,
+      updatedAt: updatedAt.toISOString() });
     expect(mocks.next).not.toHaveBeenCalled();
     await Promise.all(ctx.pending);
     expect(mocks.db.$disconnect).toHaveBeenCalledTimes(1);
