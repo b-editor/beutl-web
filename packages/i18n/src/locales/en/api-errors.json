@@ -52,5 +52,9 @@
   "storageInvalidMove": "A folder cannot be moved into itself or a descendant.",
   "storageFolderNotEmpty": "The folder is not empty. Recursive deletion must be explicitly requested.",
   "invalidStorageQuery": "The storage listing parameters are invalid.",
-  "invalidStorageCursor": "The storage continuation cursor is invalid for this folder or filter."
+  "invalidStorageCursor": "The storage continuation cursor is invalid for this folder or filter.",
+  "settingsSyncConflict": "These settings were changed from another environment. Load the latest version and try again.",
+  "settingsSyncDocumentNotFound": "The synced settings were not found.",
+  "settingsSyncDocumentTooLarge": "These settings are too large to sync.",
+  "settingsSyncDocumentLimitReached": "You have reached the maximum number of synced settings documents."
 }

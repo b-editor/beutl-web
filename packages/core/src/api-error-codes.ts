@@ -58,6 +58,12 @@ export const errorCodes = [
   "storageInvalidMove",
   "storageFolderNotEmpty",
 
+  // Settings sync
+  "settingsSyncConflict",
+  "settingsSyncDocumentNotFound",
+  "settingsSyncDocumentTooLarge",
+  "settingsSyncDocumentLimitReached",
+
   // AI
   "aiPlanRequired",
   "aiUsageLimitExceeded",
