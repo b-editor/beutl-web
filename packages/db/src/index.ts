@@ -38,6 +38,7 @@ export * from "./profile";
 export * from "./release";
 export * from "./session";
 export * from "./settings-sync";
+export * from "./settings-sync-environment";
 export * from "./storage-folder";
 export * from "./storage-upload";
 export * from "./storage-multipart-cleanup";
