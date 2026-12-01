@@ -341,15 +341,24 @@ describe("settings sync document store", () => {
     expect(await errorCodeOf(response)).toBe("invalidRequestBody");
   });
 
-  it("rejects content nested too deeply to serialize", async () => {
-    const depth = 150_000;
-    const body = `{"baseRevision":null,"content":{"a":${"[".repeat(depth)}${"]".repeat(depth)}}}`;
-    expect(body.length).toBeLessThan(MAX_SETTINGS_SYNC_REQUEST_BYTES);
+  it("rejects content the server cannot serialize", async () => {
+    // Nesting that fits in the body can still exhaust the serializer's stack.
+    // The depth at which that happens belongs to the engine, so the failure
+    // is simulated for one marked document.
+    const stringify = JSON.stringify;
+    vi.spyOn(JSON, "stringify").mockImplementation(((value: unknown, ...rest: unknown[]) => {
+      if (typeof value === "object" && value !== null && "unserializable" in value) {
+        throw new RangeError("Maximum call stack size exceeded");
+      }
+      return (stringify as (...args: unknown[]) => string)(value, ...rest);
+    }) as typeof JSON.stringify);
+    const body = stringify({ baseRevision: null, content: { unserializable: true } });
 
     const response = await request("/settings", { method: "PUT", body });
 
     expect(response.status).toBe(400);
     expect(await errorCodeOf(response)).toBe("invalidRequestBody");
+    expect(memory.state.settingsSyncDocuments.size).toBe(0);
   });
 
   it.each([
