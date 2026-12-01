@@ -139,6 +139,21 @@ export async function putSettingsSyncDocumentWithRevision({
   }
 }
 
+/**
+ * Deletes one document whatever its revision. Returns false when the user has
+ * no document of that name.
+ */
+export async function deleteSettingsSyncDocument(
+  userId: string,
+  name: string,
+): Promise<boolean> {
+  const db = await getDb();
+  const { count } = await db.settingsSyncDocument.deleteMany({
+    where: { userId, name },
+  });
+  return count > 0;
+}
+
 export async function deleteAllSettingsSyncDocuments(
   userId: string,
 ): Promise<number> {

@@ -118,6 +118,7 @@ describe("settings sync document store", () => {
       ["DELETE", ""],
       ["GET", "/settings"],
       ["PUT", "/settings"],
+      ["DELETE", "/settings"],
     ]) {
       const response = await request(path, {
         method,
@@ -340,6 +341,65 @@ describe("settings sync document store", () => {
     expect((await request("", { method: "DELETE" })).status).toBe(204);
   });
 
+  it("deletes one document and leaves every other one", async () => {
+    await create("settings", { a: 1 });
+    const keymapRevision = await create("keymap", { b: 2 });
+    const otherRevision = await create("settings", { c: 3 }, OTHER);
+
+    const deleted = await request("/settings", { method: "DELETE" });
+
+    expect(deleted.status).toBe(204);
+    expect(await deleted.text()).toBe("");
+    expect((await request("/settings")).status).toBe(404);
+    expect(await (await request("")).json()).toMatchObject({
+      documents: [{ name: "keymap", revision: keymapRevision }],
+    });
+    expect(await (await request("/settings", { userId: OTHER })).json()).toMatchObject({
+      revision: otherRevision,
+      content: { c: 3 },
+    });
+  });
+
+  it("answers 404 when deleting a document the user does not have", async () => {
+    const revision = await create("settings", { owner: true });
+
+    for (const [name, userId] of [["keymap", OWNER], ["settings", OTHER]]) {
+      const response = await request(`/${name}`, { method: "DELETE", userId });
+      expect(response.status, `${userId} ${name}`).toBe(404);
+      expect(await errorCodeOf(response)).toBe("settingsSyncDocumentNotFound");
+    }
+    expect(await (await request("/settings")).json()).toMatchObject({
+      revision,
+      content: { owner: true },
+    });
+  });
+
+  it("does not take an empty name for every document", async () => {
+    await create("settings", {});
+
+    const response = await request("/", { method: "DELETE" });
+
+    expect(response.status).toBe(404);
+    expect(memory.state.settingsSyncDocuments.size).toBe(1);
+  });
+
+  it("deletes a document whatever its revision and lets it be created again", async () => {
+    // Fixed draws, so the recreation cannot land on the old revision by chance.
+    drawRandomValues([0, 41]);
+    const first = await create("settings", { device: "A" });
+    await put("settings", { baseRevision: first, content: { device: "A", step: 2 } });
+
+    expect((await request("/settings", { method: "DELETE" })).status).toBe(204);
+    expect((await request("/settings", { method: "DELETE" })).status).toBe(404);
+
+    const recreated = await create("settings", { device: "B" });
+    expect([first, first + 1]).not.toContain(recreated);
+    expect(await (await request("/settings")).json()).toMatchObject({
+      revision: recreated,
+      content: { device: "B" },
+    });
+  });
+
   it.each([
     "Settings",
     "1settings",
@@ -353,6 +413,7 @@ describe("settings sync document store", () => {
     for (const response of [
       await request(`/${name}`),
       await put(name, { baseRevision: null, content: {} }),
+      await request(`/${name}`, { method: "DELETE" }),
     ]) {
       expect(response.status).toBe(400);
       expect(await errorCodeOf(response)).toBe("invalidRequestBody");
@@ -562,11 +623,13 @@ describe("settings sync document store", () => {
         baseRevision: null,
         content: documentOfBytes(MAX_SETTINGS_SYNC_DOCUMENT_BYTES + 1),
       }),
+      await request("/missing", { method: "DELETE" }),
+      await request("/settings", { method: "DELETE" }),
       await request("", { method: "DELETE" }),
     ];
 
     expect(responses.map((response) => response.status)).toEqual([
-      200, 200, 200, 409, 404, 400, 413, 204,
+      200, 200, 200, 409, 404, 400, 413, 404, 204, 204,
     ]);
     for (const response of responses) {
       expect(response.headers.get("Cache-Control")).toBe("no-store");
