@@ -6,7 +6,11 @@ import { sign } from "hono/jwt";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SETTINGS_SYNC_DOCUMENT_LIMIT } from "@beutl/core";
+import {
+  SETTINGS_SYNC_DOCUMENT_LIMIT,
+  SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,
+  SETTINGS_SYNC_TEMPLATE_DOCUMENT_PREFIX,
+} from "@beutl/core";
 import { setDbProvider } from "@beutl/db";
 import { v3 } from "@beutl/api/app";
 
@@ -139,25 +143,33 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
     expect(JSON.parse(stored.content)).toEqual({ side: winner.side });
   });
 
-  it("keeps the document limit when two creations race for the last slot", async () => {
+  const plain = { limit: SETTINGS_SYNC_DOCUMENT_LIMIT, prefix: "doc-" };
+  const template = {
+    limit: SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,
+    prefix: SETTINGS_SYNC_TEMPLATE_DOCUMENT_PREFIX,
+  };
+
+  it.each([
+    ["document", plain, template],
+    ["template document", template, plain],
+  ])("keeps the %s limit when two creations race for the last slot", async (_kind, raced, full) => {
+    // The other kind is at its limit, which must neither count nor block here.
+    const names = [
+      ...Array.from({ length: raced.limit - 1 }, (_, index) => `${raced.prefix}${index}`),
+      ...Array.from({ length: full.limit }, (_, index) => `${full.prefix}${index}`),
+    ];
     await db.settingsSyncDocument.createMany({
-      data: Array.from({ length: SETTINGS_SYNC_DOCUMENT_LIMIT - 1 }, (_, index) => ({
-        userId,
-        name: `doc-${index}`,
-        revision: 1,
-        content: "{}",
-        size: 2,
-      })),
+      data: names.map((name) => ({ userId, name, revision: 1, content: "{}", size: 2 })),
     });
 
     const responses = await Promise.all(["left", "right"].map((name) =>
-      put(name, { baseRevision: null, content: {} })));
+      put(`${raced.prefix}${name}`, { baseRevision: null, content: {} })));
 
     expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
     const rejected = responses.find((response) => response.status === 409)!;
     expect(await rejected.json()).toMatchObject({ error_code: "settingsSyncDocumentLimitReached" });
     expect(await db.settingsSyncDocument.count({ where: { userId } }))
-      .toBe(SETTINGS_SYNC_DOCUMENT_LIMIT);
+      .toBe(raced.limit + full.limit);
   });
 
   it("removes the documents with their user", async () => {

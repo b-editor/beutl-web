@@ -5,6 +5,7 @@ import {
   MAX_SETTINGS_SYNC_DOCUMENT_BYTES,
   MAX_SETTINGS_SYNC_REQUEST_BYTES,
   SETTINGS_SYNC_DOCUMENT_LIMIT,
+  SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,
 } from "@beutl/core";
 import { setDbProvider } from "@beutl/db";
 import { v3 } from "@beutl/api/app";
@@ -421,7 +422,15 @@ describe("settings sync document store", () => {
     expect(memory.state.settingsSyncDocuments.size).toBe(0);
   });
 
-  it.each(["a", `a${"b".repeat(31)}`, "prompt-library", "color-palettes", "x-1"])(
+  it.each([
+    "a",
+    `a${"b".repeat(31)}`,
+    "prompt-library",
+    "color-palettes",
+    "x-1",
+    // What the desktop app names a template: the prefix and 26 base32 characters.
+    `tpl-${"a2".repeat(13)}`,
+  ])(
     "accepts the document name %s",
     async (name) => {
       expect((await put(name, { baseRevision: null, content: {} })).status).toBe(200);
@@ -584,6 +593,72 @@ describe("settings sync document store", () => {
     expect((await put("doc-extra", { baseRevision: null, content: {} }, OTHER)).status).toBe(200);
     await request("", { method: "DELETE" });
     expect((await put("doc-extra", { baseRevision: null, content: {} })).status).toBe(200);
+  });
+
+  it(`limits each user to ${SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT} template documents`, async () => {
+    const revisions: number[] = [];
+    for (let index = 0; index < SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT; index++) {
+      revisions.push(await create(`tpl-${index}`, {}));
+    }
+
+    const extra = await put("tpl-extra", { baseRevision: null, content: {} });
+    expect(extra.status).toBe(409);
+    expect(await errorCodeOf(extra)).toBe("settingsSyncDocumentLimitReached");
+
+    expect((await put("tpl-3", { baseRevision: revisions[3], content: { a: 1 } })).status)
+      .toBe(200);
+    const existing = await put("tpl-3", { baseRevision: null, content: {} });
+    expect(existing.status).toBe(409);
+    expect(await errorCodeOf(existing)).toBe("settingsSyncConflict");
+
+    expect((await put("tpl-extra", { baseRevision: null, content: {} }, OTHER)).status).toBe(200);
+    // Deleting a template makes room for the next one.
+    expect((await request("/tpl-3", { method: "DELETE" })).status).toBe(204);
+    expect((await put("tpl-extra", { baseRevision: null, content: {} })).status).toBe(200);
+  });
+
+  it("counts template documents apart from the other documents", async () => {
+    for (let index = 0; index < SETTINGS_SYNC_DOCUMENT_LIMIT; index++) {
+      await create(`doc-${index}`, {});
+    }
+    // The other documents are at their limit, and templates still have theirs.
+    for (let index = 0; index < SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT; index++) {
+      await create(`tpl-${index}`, {});
+    }
+    for (const name of ["doc-extra", "tpl-extra"]) {
+      const response = await put(name, { baseRevision: null, content: {} });
+      expect(response.status, name).toBe(409);
+      expect(await errorCodeOf(response)).toBe("settingsSyncDocumentLimitReached");
+    }
+    expect((await (await request("")).json()).documents).toHaveLength(
+      SETTINGS_SYNC_DOCUMENT_LIMIT + SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,
+    );
+
+    // A freed slot belongs to the kind of the deleted document.
+    expect((await request("/tpl-0", { method: "DELETE" })).status).toBe(204);
+    expect((await put("doc-extra", { baseRevision: null, content: {} })).status).toBe(409);
+    expect((await put("tpl-extra", { baseRevision: null, content: {} })).status).toBe(200);
+    expect((await request("/doc-0", { method: "DELETE" })).status).toBe(204);
+    expect((await put("tpl-more", { baseRevision: null, content: {} })).status).toBe(409);
+    expect((await put("doc-extra", { baseRevision: null, content: {} })).status).toBe(200);
+  });
+
+  it("takes only a name that starts with tpl- for a template document", async () => {
+    const lookalikes = ["tpl", "tplx", "tpl0", "template", "x-tpl-1"];
+    for (const name of lookalikes) await create(name, {});
+    for (let index = lookalikes.length; index < SETTINGS_SYNC_DOCUMENT_LIMIT; index++) {
+      await create(`doc-${index}`, {});
+    }
+
+    // The lookalikes counted as other documents, and one more would too.
+    for (const name of ["doc-extra", "tpl1"]) {
+      const response = await put(name, { baseRevision: null, content: {} });
+      expect(response.status, name).toBe(409);
+      expect(await errorCodeOf(response)).toBe("settingsSyncDocumentLimitReached");
+    }
+    for (const name of ["tpl-", "tpl-1"]) {
+      expect((await put(name, { baseRevision: null, content: {} })).status, name).toBe(200);
+    }
   });
 
   it("keeps another user from reading or overwriting a document", async () => {

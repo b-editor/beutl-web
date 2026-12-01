@@ -1,4 +1,9 @@
-import { SETTINGS_SYNC_DOCUMENT_LIMIT } from "@beutl/core";
+import {
+  isSettingsSyncTemplateDocumentName,
+  SETTINGS_SYNC_DOCUMENT_LIMIT,
+  SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,
+  SETTINGS_SYNC_TEMPLATE_DOCUMENT_PREFIX,
+} from "@beutl/core";
 import { getDb } from "./provider";
 import { startRetryableTransaction } from "./transaction";
 
@@ -62,7 +67,7 @@ export async function getSettingsSyncDocument(
 /**
  * Compare-and-set: writes only while the stored revision is `baseRevision`.
  * `null` creates a document that must not exist yet, within the per-user
- * document limit. Any other outcome is a conflict for the caller to merge.
+ * limit for its kind. Any other outcome is a conflict for the caller to merge.
  */
 export async function putSettingsSyncDocumentWithRevision({
   userId,
@@ -106,10 +111,18 @@ export async function putSettingsSyncDocumentWithRevision({
         select: { revision: true },
       });
       if (existing) return { status: "conflict" };
-      // Serializable isolation makes concurrent creations retry instead of
-      // both passing this count.
-      const count = await tx.settingsSyncDocument.count({ where: { userId } });
-      if (count >= SETTINGS_SYNC_DOCUMENT_LIMIT) return { status: "limitReached" };
+      // Template documents and the other documents each have a limit of their
+      // own. Serializable isolation makes concurrent creations retry instead
+      // of both passing this count.
+      const templates = { name: { startsWith: SETTINGS_SYNC_TEMPLATE_DOCUMENT_PREFIX } };
+      const template = isSettingsSyncTemplateDocumentName(name);
+      const count = await tx.settingsSyncDocument.count({
+        where: { userId, ...(template ? templates : { NOT: templates }) },
+      });
+      const limit = template
+        ? SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT
+        : SETTINGS_SYNC_DOCUMENT_LIMIT;
+      if (count >= limit) return { status: "limitReached" };
       const created = await tx.settingsSyncDocument.create({
         data: {
           userId,
