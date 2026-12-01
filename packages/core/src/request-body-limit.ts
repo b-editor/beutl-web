@@ -8,6 +8,7 @@ import {
   STORAGE_UPLOAD_MAX_PART_BYTES,
 } from "./storage-quota";
 import { MAX_GIT_REPOSITORY_THUMBNAIL_BYTES } from "./git-repositories";
+import { MAX_SETTINGS_SYNC_DOCUMENT_BYTES } from "./settings-sync";
 
 /**
  * 1 リクエストの本文に許す大きさ。
@@ -25,6 +26,11 @@ export const MAX_GIT_NEGOTIATION_BYTES = 2 * 1024 * 1024;
 export const MAX_GIT_PUSH_BYTES = 8 * 1024 * 1024;
 export const MAX_GIT_LFS_PART_BYTES = 32 * 1024 * 1024;
 export const MAX_AUTH_REQUEST_BODY_BYTES = 64 * 1024;
+// One settings sync document plus its short revision and device fields. The
+// route reads its body with the same number, and the document's own cap is
+// checked after parsing.
+export const MAX_SETTINGS_SYNC_REQUEST_BYTES =
+  MAX_SETTINGS_SYNC_DOCUMENT_BYTES + 64 * 1024;
 export const MAX_INTERNAL_STORAGE_START_BODY_BYTES = 4 * 1024;
 // A completion names every part, so the cap follows the part count rather
 // than a round figure; the finish route reads its body with the same number.
@@ -74,6 +80,9 @@ export function apiRequestBodyLimit(
   }
   if (normalizedMethod === "PUT" && /^\/api\/v3\/repos\/[0-9a-f-]+\/thumbnail$/u.test(path)) {
     return MAX_GIT_REPOSITORY_THUMBNAIL_BYTES;
+  }
+  if (normalizedMethod === "PUT" && /^\/api\/v3\/settings-sync\/[^/]+$/u.test(path)) {
+    return MAX_SETTINGS_SYNC_REQUEST_BYTES;
   }
   if (
     normalizedMethod === "POST" &&

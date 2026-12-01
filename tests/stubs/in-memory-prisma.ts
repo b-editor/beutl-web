@@ -1,6 +1,6 @@
 // In-memory Prisma implementation for contract tests. It implements only the
 // models used by @beutl/db for monthly usage, purchased credits, AI jobs,
-// subscriptions, and files.
+// subscriptions, files, and settings sync documents.
 //
 // $transaction snapshots the store and restores it when the callback throws, so
 // discard-on-failure is reproduced. What it does NOT reproduce is concurrency:
@@ -436,7 +436,38 @@ export type InMemoryPrismaState = {
   files: Map<string, FileRecord>;
   storageUploads: Map<string, StorageUploadRecord>;
   storageFolders: Map<string, StorageFolderRecord>;
+  // Keyed by `${userId}\0${name}`.
+  settingsSyncDocuments: Map<string, SettingsSyncDocumentRecord>;
 };
+
+type SettingsSyncDocumentRecord = {
+  userId: string;
+  name: string;
+  revision: number;
+  content: string;
+  size: number;
+  deviceName: string | null;
+  clientVersion: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+type SettingsSyncDocumentWhere = {
+  userId?: string;
+  name?: string;
+  revision?: number;
+};
+
+function matchesSettingsSyncDocumentWhere(
+  row: SettingsSyncDocumentRecord,
+  where: SettingsSyncDocumentWhere | undefined,
+): boolean {
+  return (
+    (where?.userId === undefined || row.userId === where.userId) &&
+    (where?.name === undefined || row.name === where.name) &&
+    (where?.revision === undefined || row.revision === where.revision)
+  );
+}
 
 type StorageFolderRecord = {
   id: string;
@@ -838,6 +869,7 @@ export function createInMemoryPrisma() {
     files: new Map(),
     storageUploads: new Map(),
     storageFolders: new Map(),
+    settingsSyncDocuments: new Map(),
   };
   const subscriptionsOf = (userId: string) =>
     [...state.subscriptions.values()].filter((row) => row.userId === userId);
@@ -1340,6 +1372,9 @@ export function createInMemoryPrisma() {
     ),
     storageFolders: new Map(
       [...state.storageFolders].map(([k, v]) => [k, { ...v }]),
+    ),
+    settingsSyncDocuments: new Map(
+      [...state.settingsSyncDocuments].map(([k, v]) => [k, { ...v }]),
     ),
   });
 
@@ -4105,6 +4140,94 @@ export function createInMemoryPrisma() {
             state.files.set(id, { ...file, ...data, updatedAt: now() });
             count++;
           }
+        }
+        return { count };
+      },
+    },
+    settingsSyncDocument: {
+      findMany: async ({
+        where,
+        select,
+        orderBy,
+      }: {
+        where?: SettingsSyncDocumentWhere;
+        select?: Record<string, boolean>;
+        orderBy?: { name: "asc" | "desc" };
+      } = {}) =>
+        [...state.settingsSyncDocuments.values()]
+          .filter((row) => matchesSettingsSyncDocumentWhere(row, where))
+          .sort((left, right) =>
+            (orderBy?.name === "desc" ? -1 : 1) * compareStrings(left.name, right.name))
+          .map((row) => projectSelectedFields(row, { select })),
+      findUnique: async ({
+        where,
+        select,
+      }: {
+        where: { userId_name: { userId: string; name: string } };
+        select?: Record<string, boolean>;
+      }) => {
+        const { userId, name } = where.userId_name;
+        const row = state.settingsSyncDocuments.get(`${userId}\0${name}`);
+        return row ? projectSelectedFields(row, { select }) : null;
+      },
+      count: async ({ where }: { where?: SettingsSyncDocumentWhere } = {}) =>
+        [...state.settingsSyncDocuments.values()]
+          .filter((row) => matchesSettingsSyncDocumentWhere(row, where)).length,
+      create: async ({
+        data,
+        select,
+      }: {
+        data: Omit<SettingsSyncDocumentRecord, "createdAt" | "updatedAt" | "deviceName" | "clientVersion"> &
+          Partial<Pick<SettingsSyncDocumentRecord, "createdAt" | "updatedAt" | "deviceName" | "clientVersion">>;
+        select?: Record<string, boolean>;
+      }) => {
+        const key = `${data.userId}\0${data.name}`;
+        if (state.settingsSyncDocuments.has(key)) {
+          throw Object.assign(
+            new Error("Unique constraint failed on the fields: (`userId`,`name`)"),
+            { code: "P2002" },
+          );
+        }
+        const record: SettingsSyncDocumentRecord = {
+          deviceName: null,
+          clientVersion: null,
+          ...data,
+          createdAt: data.createdAt ?? now(),
+          updatedAt: data.updatedAt ?? now(),
+        };
+        state.settingsSyncDocuments.set(key, record);
+        return projectSelectedFields(record, { select });
+      },
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: SettingsSyncDocumentWhere;
+        data: Partial<Omit<SettingsSyncDocumentRecord, "userId" | "name" | "revision">> & {
+          revision?: number | { increment: number };
+        };
+      }) => {
+        const { revision, ...fields } = data;
+        let count = 0;
+        for (const [key, row] of state.settingsSyncDocuments) {
+          if (!matchesSettingsSyncDocumentWhere(row, where)) continue;
+          state.settingsSyncDocuments.set(key, {
+            ...row,
+            ...fields,
+            revision: revision === undefined ? row.revision
+              : typeof revision === "number" ? revision : row.revision + revision.increment,
+            updatedAt: fields.updatedAt ?? now(),
+          });
+          count++;
+        }
+        return { count };
+      },
+      deleteMany: async ({ where }: { where?: SettingsSyncDocumentWhere } = {}) => {
+        let count = 0;
+        for (const [key, row] of state.settingsSyncDocuments) {
+          if (!matchesSettingsSyncDocumentWhere(row, where)) continue;
+          state.settingsSyncDocuments.delete(key);
+          count++;
         }
         return { count };
       },

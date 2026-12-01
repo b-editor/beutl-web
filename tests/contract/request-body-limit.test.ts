@@ -9,6 +9,8 @@ import {
   MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES,
   MAX_INTERNAL_STORAGE_START_BODY_BYTES,
   MAX_REQUEST_BODY_BYTES,
+  MAX_SETTINGS_SYNC_DOCUMENT_BYTES,
+  MAX_SETTINGS_SYNC_REQUEST_BYTES,
   MAX_STRIPE_WEBHOOK_BODY_BYTES,
   RequestBodyLimitExceededError,
   STORAGE_UPLOAD_MAX_PART_BYTES,
@@ -139,6 +141,32 @@ describe("what one request body may come to", () => {
       "POST",
       "application/octet-stream",
     )).toBe(MAX_API_JSON_REQUEST_BYTES);
+  });
+
+  it("gives a settings sync write room for a whole document and nothing else", () => {
+    // Without its own entry a document over 32 KiB would be refused by the
+    // JSON cap before the route could judge it against the document cap.
+    expect(MAX_SETTINGS_SYNC_REQUEST_BYTES).toBeGreaterThan(
+      MAX_SETTINGS_SYNC_DOCUMENT_BYTES,
+    );
+    for (const path of [
+      "/api/v3/settings-sync/settings",
+      "/api/v3/settings-sync/prompt-library/",
+    ]) {
+      expect(requestBodyLimit(path, "PUT", "application/json"), path)
+        .toBe(MAX_SETTINGS_SYNC_REQUEST_BYTES);
+    }
+    for (const [method, path] of [
+      ["POST", "/api/v3/settings-sync/settings"],
+      ["PATCH", "/api/v3/settings-sync/settings"],
+      ["PUT", "/api/v3/settings-sync"],
+      ["DELETE", "/api/v3/settings-sync"],
+      ["PUT", "/api/v3/settings-sync/settings/extra"],
+      ["PUT", "/api/v2/settings-sync/settings"],
+    ] as const) {
+      expect(requestBodyLimit(path, method, "application/json"), `${method} ${path}`)
+        .toBe(MAX_API_JSON_REQUEST_BYTES);
+    }
   });
 });
 

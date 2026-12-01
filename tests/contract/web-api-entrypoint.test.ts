@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { sign } from "hono/jwt";
-import { MAX_API_JSON_REQUEST_BYTES } from "@beutl/core";
+import { MAX_API_JSON_REQUEST_BYTES, MAX_SETTINGS_SYNC_REQUEST_BYTES } from "@beutl/core";
 
 const mocks = vi.hoisted(() => ({
   next: vi.fn(async () => new Response("Next page")),
@@ -172,6 +172,58 @@ describe("public Web Worker API entrypoint", () => {
     }), env, context());
     expect(response.status).toBe(401);
     expect(mocks.db.gitRepository.create).not.toHaveBeenCalled();
+    expect(mocks.next).not.toHaveBeenCalled();
+  });
+
+  it("syncs a settings document larger than the JSON cap through the deployed Web entrypoint", async () => {
+    const updatedAt = new Date("2026-12-01T00:00:00.000Z");
+    mocks.db.settingsSyncDocument = {
+      findUnique: vi.fn(async () => null),
+      count: vi.fn(async () => 0),
+      create: vi.fn(async () => ({ revision: 1, updatedAt })),
+    };
+    const content = { prompts: "x".repeat(MAX_API_JSON_REQUEST_BYTES * 3) };
+    const body = JSON.stringify({ baseRevision: null, content, deviceName: "Studio PC" });
+    const ctx = context();
+    const response = await web.fetch(new Request(`${env.PUBLIC_ORIGIN}/api/v3/settings-sync/settings`, {
+      method: "PUT",
+      headers: { authorization: await authorization(), "content-type": "application/json",
+        "content-length": String(body.length) },
+      body,
+    }), env, ctx);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({ name: "settings", revision: 1, updatedAt: updatedAt.toISOString() });
+    expect(mocks.db.settingsSyncDocument.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ userId: "owner", name: "settings", revision: 1,
+        content: JSON.stringify(content), deviceName: "Studio PC" }),
+    }));
+    expect(mocks.next).not.toHaveBeenCalled();
+    await Promise.all(ctx.pending);
+    expect(mocks.db.$disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a settings document body over its cap before the route reads it", async () => {
+    mocks.db.settingsSyncDocument = { findUnique: vi.fn(), count: vi.fn(), create: vi.fn() };
+    const response = await web.fetch(new Request(`${env.PUBLIC_ORIGIN}/api/v3/settings-sync/settings`, {
+      method: "PUT",
+      headers: { authorization: await authorization(), "content-type": "application/json",
+        "content-length": String(MAX_SETTINGS_SYNC_REQUEST_BYTES + 1) },
+      body: "x",
+    }), env, context());
+    expect(response.status).toBe(413);
+    // The shared Worker boundary answers before the route's own size check.
+    expect(await response.json()).toMatchObject({ error_code: "fileIsTooLarge" });
+    expect(mocks.db.settingsSyncDocument.create).not.toHaveBeenCalled();
+    expect(mocks.next).not.toHaveBeenCalled();
+  });
+
+  it("keeps unauthenticated settings sync protected", async () => {
+    mocks.db.settingsSyncDocument = { findMany: vi.fn() };
+    const response = await web.fetch(new Request(`${env.PUBLIC_ORIGIN}/api/v3/settings-sync`), env, context());
+    expect(response.status).toBe(401);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(mocks.db.settingsSyncDocument.findMany).not.toHaveBeenCalled();
     expect(mocks.next).not.toHaveBeenCalled();
   });
 

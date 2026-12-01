@@ -1,0 +1,143 @@
+import { SETTINGS_SYNC_DOCUMENT_LIMIT } from "@beutl/core";
+import { getDb } from "./provider";
+import { startRetryableTransaction } from "./transaction";
+
+export type SettingsSyncDocumentSummary = {
+  name: string;
+  revision: number;
+  size: number;
+  updatedAt: Date;
+  deviceName: string | null;
+  clientVersion: string | null;
+};
+
+export type SettingsSyncDocumentWithContent = SettingsSyncDocumentSummary & {
+  /** Serialized JSON. */
+  content: string;
+};
+
+export type SettingsSyncWriteResult =
+  | { status: "written"; revision: number; updatedAt: Date }
+  | { status: "conflict" }
+  | { status: "limitReached" };
+
+const SUMMARY_SELECT = {
+  name: true,
+  revision: true,
+  size: true,
+  updatedAt: true,
+  deviceName: true,
+  clientVersion: true,
+} as const;
+
+export async function listSettingsSyncDocuments(
+  userId: string,
+): Promise<SettingsSyncDocumentSummary[]> {
+  const db = await getDb();
+  return await db.settingsSyncDocument.findMany({
+    where: { userId },
+    select: SUMMARY_SELECT,
+    orderBy: { name: "asc" },
+  });
+}
+
+export async function getSettingsSyncDocument(
+  userId: string,
+  name: string,
+): Promise<SettingsSyncDocumentWithContent | null> {
+  const db = await getDb();
+  return await db.settingsSyncDocument.findUnique({
+    where: { userId_name: { userId, name } },
+    select: { ...SUMMARY_SELECT, content: true },
+  });
+}
+
+/**
+ * Compare-and-set: writes only while the stored revision is `baseRevision`.
+ * `null` creates a document that must not exist yet, within the per-user
+ * document limit. Any other outcome is a conflict for the caller to merge.
+ */
+export async function putSettingsSyncDocumentWithRevision({
+  userId,
+  name,
+  baseRevision,
+  content,
+  size,
+  deviceName,
+  clientVersion,
+}: {
+  userId: string;
+  name: string;
+  baseRevision: number | null;
+  content: string;
+  size: number;
+  deviceName: string | null;
+  clientVersion: string | null;
+}): Promise<SettingsSyncWriteResult> {
+  try {
+    return await startRetryableTransaction<SettingsSyncWriteResult>(async (tx) => {
+      const updatedAt = new Date();
+      if (baseRevision !== null) {
+        const updated = await tx.settingsSyncDocument.updateMany({
+          where: { userId, name, revision: baseRevision },
+          data: {
+            content,
+            size,
+            deviceName,
+            clientVersion,
+            updatedAt,
+            revision: { increment: 1 },
+          },
+        });
+        return updated.count === 1
+          ? { status: "written", revision: baseRevision + 1, updatedAt }
+          : { status: "conflict" };
+      }
+      // An existing name is a conflict even when the account is at its limit.
+      const existing = await tx.settingsSyncDocument.findUnique({
+        where: { userId_name: { userId, name } },
+        select: { revision: true },
+      });
+      if (existing) return { status: "conflict" };
+      // Serializable isolation makes concurrent creations retry instead of
+      // both passing this count.
+      const count = await tx.settingsSyncDocument.count({ where: { userId } });
+      if (count >= SETTINGS_SYNC_DOCUMENT_LIMIT) return { status: "limitReached" };
+      const created = await tx.settingsSyncDocument.create({
+        data: {
+          userId,
+          name,
+          revision: 1,
+          content,
+          size,
+          deviceName,
+          clientVersion,
+          updatedAt,
+        },
+        select: { revision: true, updatedAt: true },
+      });
+      return { status: "written", ...created };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    // A concurrent first write of the same name committed before this one.
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      return { status: "conflict" };
+    }
+    throw error;
+  }
+}
+
+export async function deleteAllSettingsSyncDocuments(
+  userId: string,
+): Promise<number> {
+  const db = await getDb();
+  const { count } = await db.settingsSyncDocument.deleteMany({
+    where: { userId },
+  });
+  return count;
+}
