@@ -208,7 +208,7 @@
     "data": "Synced data",
     "categories": {
       "settings": "Settings",
-      "keymap": "Keyboard shortcuts",
+      "keymap": "Keymap",
       "promptLibrary": "Prompt library",
       "colorPalettes": "Color palettes",
       "pickerPins": "Pinned items",

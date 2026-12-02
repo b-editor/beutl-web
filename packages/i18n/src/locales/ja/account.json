@@ -208,7 +208,7 @@
     "data": "同期されているデータ",
     "categories": {
       "settings": "設定",
-      "keymap": "キーボードショートカット",
+      "keymap": "キーマップ",
       "promptLibrary": "プロンプトライブラリ",
       "colorPalettes": "カラーパレット",
       "pickerPins": "ピン留めした項目",

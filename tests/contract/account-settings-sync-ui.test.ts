@@ -66,7 +66,7 @@ const expected = {
     empty: "Nothing is synced.",
     rows: [
       ["Settings", "12.39 KiB · Last changed Dec 1, 2026 from Studio PC"],
-      ["Keyboard shortcuts", "1.8 KiB · Last changed Oct 4, 2026"],
+      ["Keymap", "1.8 KiB · Last changed Oct 4, 2026"],
       ["Color palettes", "5.18 KiB · Last changed Nov 12, 2026 from MacBook Pro"],
       ["Browser bookmarks and settings", "2 KiB · Last changed Nov 20, 2026 from Studio PC"],
       // The three templates together, changed last from the MacBook.
@@ -87,7 +87,7 @@ const expected = {
     empty: "同期されているデータはありません。",
     rows: [
       ["設定", "12.39 KiB · 最終変更 2026/12/01（Studio PC）"],
-      ["キーボードショートカット", "1.8 KiB · 最終変更 2026/10/04"],
+      ["キーマップ", "1.8 KiB · 最終変更 2026/10/04"],
       ["カラーパレット", "5.18 KiB · 最終変更 2026/11/12（MacBook Pro）"],
       ["ブラウザーのブックマークと設定", "2 KiB · 最終変更 2026/11/20（Studio PC）"],
       ["テンプレート（3件）", "78.61 KiB · 最終変更 2026/11/30（MacBook Pro）"],
