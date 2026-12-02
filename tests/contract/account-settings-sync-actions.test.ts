@@ -377,7 +377,10 @@ describe("settings sync dashboard actions", () => {
     expect(await removeEnvironment(LAPTOP)).toEqual({ success: false });
     expect(await deleteAllSyncedData()).toEqual({ success: false });
 
-    expect(logged).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(logged.mock.calls)).not.toContain("Studio PC");
+    // The arguments themselves: JSON.stringify would leave out a logged Error's message and stack.
+    expect(logged.mock.calls).toEqual([
+      ["Settings sync action failed", { type: "Error" }],
+      ["Settings sync action failed", { type: "Error" }],
+    ]);
   });
 });
