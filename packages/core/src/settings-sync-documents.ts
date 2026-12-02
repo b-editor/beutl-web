@@ -41,6 +41,7 @@ export function parseSettingsSyncDocument(serialized: string): SettingsSyncDocum
   try {
     content = JSON.parse(serialized);
   } catch {
+    // Not JSON at all, which the caller treats as any other unknown format.
     return null;
   }
   if (!isJsonObject(content)) return null;
