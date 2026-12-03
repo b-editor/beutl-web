@@ -454,18 +454,22 @@ type SettingsSyncDocumentRecord = {
 
 type SettingsSyncDocumentWhere = {
   userId?: string;
-  name?: string;
+  name?: string | { startsWith: string };
   revision?: number;
+  NOT?: SettingsSyncDocumentWhere;
 };
 
 function matchesSettingsSyncDocumentWhere(
   row: SettingsSyncDocumentRecord,
   where: SettingsSyncDocumentWhere | undefined,
 ): boolean {
+  const name = where?.name;
   return (
     (where?.userId === undefined || row.userId === where.userId) &&
-    (where?.name === undefined || row.name === where.name) &&
-    (where?.revision === undefined || row.revision === where.revision)
+    (name === undefined ||
+      (typeof name === "string" ? row.name === name : row.name.startsWith(name.startsWith))) &&
+    (where?.revision === undefined || row.revision === where.revision) &&
+    (where?.NOT === undefined || !matchesSettingsSyncDocumentWhere(row, where.NOT))
   );
 }
 

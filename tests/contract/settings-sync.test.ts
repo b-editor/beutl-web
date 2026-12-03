@@ -5,6 +5,7 @@ import {
   MAX_SETTINGS_SYNC_DOCUMENT_BYTES,
   MAX_SETTINGS_SYNC_REQUEST_BYTES,
   SETTINGS_SYNC_DOCUMENT_LIMIT,
+  SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,
 } from "@beutl/core";
 import { setDbProvider } from "@beutl/db";
 import { v3 } from "@beutl/api/app";
@@ -118,6 +119,7 @@ describe("settings sync document store", () => {
       ["DELETE", ""],
       ["GET", "/settings"],
       ["PUT", "/settings"],
+      ["DELETE", "/settings"],
     ]) {
       const response = await request(path, {
         method,
@@ -340,6 +342,65 @@ describe("settings sync document store", () => {
     expect((await request("", { method: "DELETE" })).status).toBe(204);
   });
 
+  it("deletes one document and leaves every other one", async () => {
+    await create("settings", { a: 1 });
+    const keymapRevision = await create("keymap", { b: 2 });
+    const otherRevision = await create("settings", { c: 3 }, OTHER);
+
+    const deleted = await request("/settings", { method: "DELETE" });
+
+    expect(deleted.status).toBe(204);
+    expect(await deleted.text()).toBe("");
+    expect((await request("/settings")).status).toBe(404);
+    expect(await (await request("")).json()).toMatchObject({
+      documents: [{ name: "keymap", revision: keymapRevision }],
+    });
+    expect(await (await request("/settings", { userId: OTHER })).json()).toMatchObject({
+      revision: otherRevision,
+      content: { c: 3 },
+    });
+  });
+
+  it("answers 404 when deleting a document the user does not have", async () => {
+    const revision = await create("settings", { owner: true });
+
+    for (const [name, userId] of [["keymap", OWNER], ["settings", OTHER]]) {
+      const response = await request(`/${name}`, { method: "DELETE", userId });
+      expect(response.status, `${userId} ${name}`).toBe(404);
+      expect(await errorCodeOf(response)).toBe("settingsSyncDocumentNotFound");
+    }
+    expect(await (await request("/settings")).json()).toMatchObject({
+      revision,
+      content: { owner: true },
+    });
+  });
+
+  it("does not take an empty name for every document", async () => {
+    await create("settings", {});
+
+    const response = await request("/", { method: "DELETE" });
+
+    expect(response.status).toBe(404);
+    expect(memory.state.settingsSyncDocuments.size).toBe(1);
+  });
+
+  it("deletes a document whatever its revision and lets it be created again", async () => {
+    // Fixed draws, so the recreation cannot land on the old revision by chance.
+    drawRandomValues([0, 41]);
+    const first = await create("settings", { device: "A" });
+    await put("settings", { baseRevision: first, content: { device: "A", step: 2 } });
+
+    expect((await request("/settings", { method: "DELETE" })).status).toBe(204);
+    expect((await request("/settings", { method: "DELETE" })).status).toBe(404);
+
+    const recreated = await create("settings", { device: "B" });
+    expect([first, first + 1]).not.toContain(recreated);
+    expect(await (await request("/settings")).json()).toMatchObject({
+      revision: recreated,
+      content: { device: "B" },
+    });
+  });
+
   it.each([
     "Settings",
     "1settings",
@@ -353,6 +414,7 @@ describe("settings sync document store", () => {
     for (const response of [
       await request(`/${name}`),
       await put(name, { baseRevision: null, content: {} }),
+      await request(`/${name}`, { method: "DELETE" }),
     ]) {
       expect(response.status).toBe(400);
       expect(await errorCodeOf(response)).toBe("invalidRequestBody");
@@ -360,7 +422,15 @@ describe("settings sync document store", () => {
     expect(memory.state.settingsSyncDocuments.size).toBe(0);
   });
 
-  it.each(["a", `a${"b".repeat(31)}`, "prompt-library", "color-palettes", "x-1"])(
+  it.each([
+    "a",
+    `a${"b".repeat(31)}`,
+    "prompt-library",
+    "color-palettes",
+    "x-1",
+    // What the desktop app names a template: the prefix and 26 base32 characters.
+    `tpl-${"a2".repeat(13)}`,
+  ])(
     "accepts the document name %s",
     async (name) => {
       expect((await put(name, { baseRevision: null, content: {} })).status).toBe(200);
@@ -525,6 +595,72 @@ describe("settings sync document store", () => {
     expect((await put("doc-extra", { baseRevision: null, content: {} })).status).toBe(200);
   });
 
+  it(`limits each user to ${SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT} template documents`, async () => {
+    const revisions: number[] = [];
+    for (let index = 0; index < SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT; index++) {
+      revisions.push(await create(`tpl-${index}`, {}));
+    }
+
+    const extra = await put("tpl-extra", { baseRevision: null, content: {} });
+    expect(extra.status).toBe(409);
+    expect(await errorCodeOf(extra)).toBe("settingsSyncDocumentLimitReached");
+
+    expect((await put("tpl-3", { baseRevision: revisions[3], content: { a: 1 } })).status)
+      .toBe(200);
+    const existing = await put("tpl-3", { baseRevision: null, content: {} });
+    expect(existing.status).toBe(409);
+    expect(await errorCodeOf(existing)).toBe("settingsSyncConflict");
+
+    expect((await put("tpl-extra", { baseRevision: null, content: {} }, OTHER)).status).toBe(200);
+    // Deleting a template makes room for the next one.
+    expect((await request("/tpl-3", { method: "DELETE" })).status).toBe(204);
+    expect((await put("tpl-extra", { baseRevision: null, content: {} })).status).toBe(200);
+  });
+
+  it("counts template documents apart from the other documents", async () => {
+    for (let index = 0; index < SETTINGS_SYNC_DOCUMENT_LIMIT; index++) {
+      await create(`doc-${index}`, {});
+    }
+    // The other documents are at their limit, and templates still have theirs.
+    for (let index = 0; index < SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT; index++) {
+      await create(`tpl-${index}`, {});
+    }
+    for (const name of ["doc-extra", "tpl-extra"]) {
+      const response = await put(name, { baseRevision: null, content: {} });
+      expect(response.status, name).toBe(409);
+      expect(await errorCodeOf(response)).toBe("settingsSyncDocumentLimitReached");
+    }
+    expect((await (await request("")).json()).documents).toHaveLength(
+      SETTINGS_SYNC_DOCUMENT_LIMIT + SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,
+    );
+
+    // A freed slot belongs to the kind of the deleted document.
+    expect((await request("/tpl-0", { method: "DELETE" })).status).toBe(204);
+    expect((await put("doc-extra", { baseRevision: null, content: {} })).status).toBe(409);
+    expect((await put("tpl-extra", { baseRevision: null, content: {} })).status).toBe(200);
+    expect((await request("/doc-0", { method: "DELETE" })).status).toBe(204);
+    expect((await put("tpl-more", { baseRevision: null, content: {} })).status).toBe(409);
+    expect((await put("doc-extra", { baseRevision: null, content: {} })).status).toBe(200);
+  });
+
+  it("takes only a name that starts with tpl- for a template document", async () => {
+    const lookalikes = ["tpl", "tplx", "tpl0", "template", "x-tpl-1"];
+    for (const name of lookalikes) await create(name, {});
+    for (let index = lookalikes.length; index < SETTINGS_SYNC_DOCUMENT_LIMIT; index++) {
+      await create(`doc-${index}`, {});
+    }
+
+    // The lookalikes counted as other documents, and one more would too.
+    for (const name of ["doc-extra", "tpl1"]) {
+      const response = await put(name, { baseRevision: null, content: {} });
+      expect(response.status, name).toBe(409);
+      expect(await errorCodeOf(response)).toBe("settingsSyncDocumentLimitReached");
+    }
+    for (const name of ["tpl-", "tpl-1"]) {
+      expect((await put(name, { baseRevision: null, content: {} })).status, name).toBe(200);
+    }
+  });
+
   it("keeps another user from reading or overwriting a document", async () => {
     const revision = await create("settings", { owner: true });
 
@@ -562,11 +698,13 @@ describe("settings sync document store", () => {
         baseRevision: null,
         content: documentOfBytes(MAX_SETTINGS_SYNC_DOCUMENT_BYTES + 1),
       }),
+      await request("/missing", { method: "DELETE" }),
+      await request("/settings", { method: "DELETE" }),
       await request("", { method: "DELETE" }),
     ];
 
     expect(responses.map((response) => response.status)).toEqual([
-      200, 200, 200, 409, 404, 400, 413, 204,
+      200, 200, 200, 409, 404, 400, 413, 404, 204, 204,
     ]);
     for (const response of responses) {
       expect(response.headers.get("Cache-Control")).toBe("no-store");

@@ -161,6 +161,7 @@ describe("what one request body may come to", () => {
       ["PATCH", "/api/v3/settings-sync/settings"],
       ["PUT", "/api/v3/settings-sync"],
       ["DELETE", "/api/v3/settings-sync"],
+      ["DELETE", "/api/v3/settings-sync/settings"],
       ["PUT", "/api/v3/settings-sync/settings/extra"],
       ["PUT", "/api/v2/settings-sync/settings"],
     ] as const) {

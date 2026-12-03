@@ -10,6 +10,7 @@ import {
 } from "@beutl/core";
 import {
   deleteAllSettingsSyncDocuments,
+  deleteSettingsSyncDocument,
   getSettingsSyncDocument,
   listSettingsSyncDocuments,
   putSettingsSyncDocumentWithRevision,
@@ -127,6 +128,14 @@ const settingsSync = new Hono<Routes>()
       return failure(c, "settingsSyncDocumentLimitReached", 409);
     }
     return c.json({ name, revision: result.revision, updatedAt: result.updatedAt });
+  })
+  // Takes no revision: the client deletes a document it no longer refers to.
+  .delete("/:name", async (c) => {
+    const name = c.req.param("name");
+    if (!isSettingsSyncDocumentName(name)) return failure(c, "invalidRequestBody", 400);
+    const deleted = await deleteSettingsSyncDocument(c.get("userId"), name);
+    if (!deleted) return failure(c, "settingsSyncDocumentNotFound", 404);
+    return c.body(null, 204);
   });
 
 export default settingsSync;
