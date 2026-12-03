@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
-import { nativeOAuthBefore, nativeOAuthPlugins } from "./native-oauth";
+import { nativeOAuthAfter, nativeOAuthBefore, nativeOAuthPlugins } from "./native-oauth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { passkey } from "@better-auth/passkey";
 import { customSession, magicLink } from "better-auth/plugins";
@@ -103,7 +103,7 @@ export async function createAuthWithPrisma() {
     hooks: { before: createAuthMiddleware(async (ctx) => {
       await authEmailRateLimitHook(ctx);
       await nativeOAuthBefore(ctx);
-    }) },
+    }), after: nativeOAuthAfter },
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // BETTER_AUTH_COOKIE_DOMAIN を設定したときだけ Domain 付きのセッションクッキーを

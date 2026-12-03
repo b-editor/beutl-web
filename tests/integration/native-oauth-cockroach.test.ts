@@ -206,6 +206,23 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       }),
     );
   }
+  function refreshWith(tokens: { refresh_token: string }, key: ReturnType<typeof deviceKey>) {
+    const url = `${origin}/api/auth/oauth2/token`;
+    return auth.handler(
+      new Request(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          DPoP: proof(key, url, "POST"),
+        },
+        body: new URLSearchParams({
+          client_id: "beutl-desktop",
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+        }),
+      }),
+    );
+  }
   async function registered() {
     const request = await authorize();
     const callback = new URL((await consent(request)).url);
@@ -345,22 +362,8 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
   it("rotates refresh tokens and disconnects only the selected device", async () => {
     const registration = await registered();
     const otherDevice = await registered();
-    const url = `${origin}/api/auth/oauth2/token`;
     const refresh = (tokens = registration.tokens, key = registration.key) =>
-      auth.handler(
-        new Request(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            DPoP: proof(key, url, "POST"),
-          },
-          body: new URLSearchParams({
-            client_id: "beutl-desktop",
-            grant_type: "refresh_token",
-            refresh_token: tokens.refresh_token,
-          }),
-        }),
-      );
+      refreshWith(tokens, key);
     const response = await refresh();
     expect(response.status, await response.clone().text()).toBe(200);
     const refreshed = await response.json();
@@ -397,6 +400,88 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       verifyNativeOAuthRequest(resourceRequest(await otherRefresh.json(), otherDevice.key)),
     ).resolves.toBe("owner");
   });
+  it("answers a refresh token sent again within the reuse interval with the same tokens", async () => {
+    const device = await registered();
+    const otherDevice = await registered();
+    const first = await refreshWith(device.tokens, device.key);
+    expect(first.status, await first.clone().text()).toBe(200);
+    const tokens = await first.json();
+    const again = await refreshWith(device.tokens, device.key);
+    expect(again.status, await again.clone().text()).toBe(200);
+    expect(await again.json()).toMatchObject({
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+    });
+    // The saved response is for the device that holds the key, and asking with another key costs no one a grant.
+    const withAnotherKey = await refreshWith(device.tokens, otherDevice.key);
+    expect(withAnotherKey.status).toBe(400);
+    await expect(
+      verifyNativeOAuthRequest(resourceRequest(tokens, device.key)),
+    ).resolves.toBe("owner");
+    await expect(
+      verifyNativeOAuthRequest(resourceRequest(otherDevice.tokens, otherDevice.key)),
+    ).resolves.toBe("owner");
+    const next = await refreshWith(tokens, device.key);
+    expect(next.status, await next.clone().text()).toBe(200);
+  });
+  // A token rotated before the reuse interval existed has no end time at all.
+  it.each([
+    ["no reuse interval", null],
+    ["an ended reuse interval", new Date(Date.now() - 1000)],
+  ])(
+    "ends only the device whose rotated refresh token comes back with %s",
+    async (_, rotationReplayExpiresAt) => {
+      const device = await registered();
+      const otherDevice = await registered();
+      const first = await refreshWith(device.tokens, device.key);
+      expect(first.status, await first.clone().text()).toBe(200);
+      const tokens = await first.json();
+      const rotated = await db.oauthRefreshToken.updateMany({
+        where: {
+          confirmation: JSON.stringify({ jkt: device.key.thumbprint }),
+          rotatedAt: { not: null },
+        },
+        data: { rotationReplayExpiresAt },
+      });
+      expect(rotated.count).toBe(1);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      let logged: unknown[][];
+      try {
+        // The first answer comes from the hook, the second from the provider, which no longer has the token.
+        for (const error_description of ["invalid refresh token", "session not found"]) {
+          const rejected = await refreshWith(device.tokens, device.key);
+          expect(rejected.status).toBe(400);
+          expect(await rejected.json()).toMatchObject({ error: "invalid_grant", error_description });
+        }
+        logged = warn.mock.calls.filter(([message]) => message === "OAuth token request rejected");
+      } finally {
+        warn.mockRestore();
+      }
+      await expect(
+        verifyNativeOAuthRequest(resourceRequest(tokens, device.key)),
+      ).resolves.toBeNull();
+      expect((await refreshWith(tokens, device.key)).status).toBe(400);
+      await expect(
+        verifyNativeOAuthRequest(resourceRequest(otherDevice.tokens, otherDevice.key)),
+      ).resolves.toBe("owner");
+      const otherRefresh = await refreshWith(otherDevice.tokens, otherDevice.key);
+      expect(otherRefresh.status, await otherRefresh.clone().text()).toBe(200);
+      await expect(
+        verifyNativeOAuthRequest(resourceRequest(await otherRefresh.json(), otherDevice.key)),
+      ).resolves.toBe("owner");
+      const rejection = {
+        grantType: "refresh_token",
+        clientId: "beutl-desktop",
+        status: 400,
+        error: "invalid_grant",
+      };
+      expect(logged.map(([, details]) => details)).toEqual([
+        { ...rejection, description: "invalid refresh token", userId: "owner" },
+        { ...rejection, description: "session not found" },
+      ]);
+      expect(JSON.stringify(logged)).not.toContain(device.tokens.refresh_token);
+    },
+  );
   it("rejects a modified consent query and returns a denial without a code", async () => {
     const request = await authorize();
     await expect(
