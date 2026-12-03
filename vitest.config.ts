@@ -28,6 +28,9 @@ export default defineConfig({
     environment: "node",
     // Preserve the Vitest 4 mock-history behavior after upgrading to Vitest 5.
     clearMocks: false,
+    // A test that reaches a public host fails: see the file for why a refused
+    // request alone would not show.
+    setupFiles: ["tests/stubs/no-public-fetch.ts"],
   },
   resolve: {
     alias: [
