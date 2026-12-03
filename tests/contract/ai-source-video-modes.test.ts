@@ -4,6 +4,7 @@ import { sign } from "hono/jwt";
 import { setDbProvider, upsertSubscription } from "@beutl/db";
 import { AiVideoSubmissionError } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 // Nothing here should reach a provider: every case is refused before the usage
@@ -115,6 +116,8 @@ function activeVideoJob() {
     resultFileId: null,
   } as never;
 }
+
+useFixedAiRateCards();
 
 describe("uploaded video sources and rejection of removed job references", () => {
   let state: ReturnType<typeof createInMemoryPrisma>["state"];

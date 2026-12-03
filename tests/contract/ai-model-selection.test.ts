@@ -10,6 +10,7 @@ import {
 } from "@beutl/db";
 import { setR2BucketProvider } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 // What a caller may choose, and what that choice costs. The two must come out
@@ -123,6 +124,8 @@ const AI_SOURCE_VIDEO_OPERATIONS = [
   "video.extend",
   "video.motion",
 ];
+
+useFixedAiRateCards({ unknownModels: ["cheap/model", "dear/model"] });
 
 describe("choosing a model per request", () => {
   let state: ReturnType<typeof createInMemoryPrisma>["state"];

@@ -19,6 +19,7 @@ import {
   setR2BucketProvider,
 } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
@@ -158,6 +159,14 @@ async function requestStreamedTranslation(body: string) {
     response: await makeApp().request(request),
   };
 }
+
+useFixedAiRateCards({
+  openRouterTokenPrices: {
+    // The model an administrator selects in one test: $0.006 per 1,000
+    // characters, which settles at 0.6 units.
+    "anthropic/claude-haiku-4.5": { prompt: "0.000001", completion: "0.000005" },
+  },
+});
 
 describe("POST /api/v3/ai/translations contract", () => {
   let state: ReturnType<typeof createInMemoryPrisma>["state"];
