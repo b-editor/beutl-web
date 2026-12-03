@@ -201,5 +201,34 @@
     "disconnect": "接続を解除",
     "confirm": "この端末の接続を解除しますか？",
     "failed": "接続を解除できませんでした。もう一度お試しください。"
+  },
+  "settingsSync": {
+    "title": "設定の同期",
+    "empty": "同期されているデータはありません。",
+    "data": "同期されているデータ",
+    "categories": {
+      "settings": "設定",
+      "keymap": "キーマップ",
+      "promptLibrary": "プロンプトライブラリ",
+      "colorPalettes": "カラーパレット",
+      "pickerPins": "ピン留めした項目",
+      "browser": "ブラウザーのブックマークと設定",
+      "dockLayouts": "ドックレイアウト",
+      "outputPresets": "出力プリセット",
+      "templates": "テンプレート（{{count}}件）"
+    },
+    "changed": "最終変更 {{date}}",
+    "changedFrom": "最終変更 {{date}}（{{device}}）",
+    "environments": "環境",
+    "lastSynced": "最終同期 {{date}}",
+    "neverSynced": "まだ同期していません",
+    "remove": "削除",
+    "removeConfirm": "「{{name}}」を削除しますか？",
+    "removeDescription": "その PC は次回の同期で同期を停止し、もう一度オンにするよう求めます。この環境の固有の値は同期データから削除されますが、その PC の設定はそのまま残ります。",
+    "removeFailed": "環境を削除できませんでした。もう一度お試しください。",
+    "deleteAll": "同期データをすべて削除",
+    "deleteAllConfirm": "同期データをすべて削除しますか？",
+    "deleteAllDescription": "すべての環境が次回の同期で同期を停止します。各 PC の設定はそのまま残ります。",
+    "deleteAllFailed": "同期データを削除できませんでした。もう一度お試しください。"
   }
 }

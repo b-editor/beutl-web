@@ -201,5 +201,34 @@
     "disconnect": "Disconnect",
     "confirm": "Disconnect this device?",
     "failed": "Could not disconnect. Try again."
+  },
+  "settingsSync": {
+    "title": "Settings sync",
+    "empty": "Nothing is synced.",
+    "data": "Synced data",
+    "categories": {
+      "settings": "Settings",
+      "keymap": "Keymap",
+      "promptLibrary": "Prompt library",
+      "colorPalettes": "Color palettes",
+      "pickerPins": "Pinned items",
+      "browser": "Browser bookmarks and settings",
+      "dockLayouts": "Dock layouts",
+      "outputPresets": "Output presets",
+      "templates": "Templates ({{count}})"
+    },
+    "changed": "Last changed {{date}}",
+    "changedFrom": "Last changed {{date}} from {{device}}",
+    "environments": "Environments",
+    "lastSynced": "Last synced {{date}}",
+    "neverSynced": "Not synced yet",
+    "remove": "Remove",
+    "removeConfirm": "Remove “{{name}}”?",
+    "removeDescription": "That PC stops syncing at its next sync and asks to turn sync on again. Its own values are deleted from the synced data, and its local settings stay.",
+    "removeFailed": "Could not remove the environment. Try again.",
+    "deleteAll": "Delete all synced data",
+    "deleteAllConfirm": "Delete all synced data?",
+    "deleteAllDescription": "Every environment stops syncing at its next sync and keeps its local settings.",
+    "deleteAllFailed": "Could not delete the synced data. Try again."
   }
 }

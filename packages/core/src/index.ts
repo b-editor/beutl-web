@@ -221,5 +221,6 @@ export * from "./byte-range";
 export * from "./nuget";
 export * from "./localization";
 export * from "./settings-sync";
+export * from "./settings-sync-documents";
 
 export * from "./native-oauth";
