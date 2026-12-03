@@ -4,6 +4,7 @@ import { sign } from "hono/jwt";
 import { setDbProvider, upsertSubscription } from "@beutl/db";
 import { setR2BucketProvider } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
@@ -103,6 +104,8 @@ const TRANSLATION_BODY = {
     { id: "line-2", text: "World" },
   ],
 };
+
+useFixedAiRateCards();
 
 describe("asking an AI endpoint to answer as it goes", () => {
   let state: ReturnType<typeof createInMemoryPrisma>["state"];

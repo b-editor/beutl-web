@@ -5,6 +5,7 @@ import { consumeUsage, setDbProvider, upsertAiOperationModel, upsertSubscription
 import { aiCapabilityKey } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
 import type { AiVideoModelCapabilities } from "../../packages/api/src/ai/video-model-capabilities";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const { submitVideo, inspectVideo, loadCapabilities } = vi.hoisted(() => ({
@@ -68,6 +69,8 @@ function capabilities(): AiVideoModelCapabilities {
     maxTotalReferences: null,
   };
 }
+
+useFixedAiRateCards({ unknownModels: ["gateway/source-video"] });
 
 describe("source-video model admission", () => {
   let state: ReturnType<typeof createInMemoryPrisma>["state"];

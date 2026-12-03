@@ -17,6 +17,7 @@ import {
   setR2BucketProvider,
 } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 import {
   AiProviderError,
@@ -39,7 +40,15 @@ import {
   sha256Hex,
 } from "../../packages/api/src/ai/request-integrity";
 // Contract tests for the v3 AI endpoints, covering authorization, plan and
-// balance failures, and successful response shapes. OpenRouter is mocked.
+// balance failures, and successful response shapes.
+//
+// Nothing here reaches a provider, in two different ways. The calls that do
+// the work (generating and editing images, transcribing, creating, polling
+// and downloading videos) and OpenRouter's capability lists are the module
+// mocks below. What the code looks up before it reserves usage is not mocked:
+// the rate card and the Gateway's model list go through the real clients to a
+// fetch that answers from the fixed cards in tests/stubs/ai-rate-cards.ts. The
+// usage units asserted here follow from those cards.
 
 // v3/ai/images.ts imports the OpenRouter client relatively, so mock the same
 // physical module through its test-relative path.
@@ -418,6 +427,8 @@ async function requestOversizedChunkedBody({
     maximumExpectedChunks: Math.ceil((maximumBytes + 64 * 1024) / chunk.length) + 1,
   };
 }
+
+useFixedAiRateCards();
 
 describe("v3 AI endpoints contract", () => {
   let prisma: ReturnType<typeof createInMemoryPrisma>["prisma"];

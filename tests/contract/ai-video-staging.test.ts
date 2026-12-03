@@ -4,6 +4,7 @@ import { sign } from "hono/jwt";
 import { getCreditAccount, setDbProvider, upsertAiOperationModel, upsertSubscription } from "@beutl/db";
 import { AiVideoSubmissionError, setR2BucketProvider } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const startVideo = vi.hoisted(() => vi.fn());
@@ -23,6 +24,8 @@ vi.mock("../../packages/api/src/ai/video-validation", async (original) => ({
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const MODES = ["edit", "extend", "motion", "frames", "references"] as const;
+
+useFixedAiRateCards({ unknownModels: ["gateway/model"] });
 
 describe("video input staging failures", () => {
   let memory: ReturnType<typeof createInMemoryPrisma>;

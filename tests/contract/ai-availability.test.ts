@@ -8,6 +8,7 @@ import {
   upsertSubscription,
 } from "@beutl/db";
 import { v3 } from "@beutl/api/app";
+import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const USER_ID = "ai-availability-user";
@@ -55,6 +56,8 @@ async function checkAvailability(body: object) {
     body: JSON.stringify(body),
   });
 }
+
+useFixedAiRateCards({ unknownModels: ["cheap/model", "dear/model"] });
 
 describe("POST /api/v3/user/ai-availability", () => {
   beforeEach(() => {
