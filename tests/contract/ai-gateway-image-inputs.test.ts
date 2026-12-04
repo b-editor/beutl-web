@@ -12,6 +12,11 @@ vi.mock("../../packages/api/src/ai/providers/vercel-gateway/image", async (origi
   generateGatewayImage: generateImage,
   editGatewayImage: editImage,
 }));
+// An image model, so what refuses it is the missing image-input allowance.
+vi.mock("../../packages/api/src/ai/providers/vercel-gateway/models", async (original) => ({
+  ...(await original<typeof import("../../packages/api/src/ai/providers/vercel-gateway/models")>()),
+  listGatewayModelTypes: async () => new Map([["prodia/flux-fast-schnell", "image"]]),
+}));
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const MODEL_ID = "prodia/flux-fast-schnell";

@@ -10,16 +10,17 @@ const source = readFileSync(
 );
 
 describe("admin AI queries", () => {
-  it("requires transparent output when checking remove-background models", () => {
+  it("checks image models with the rule the Web screens and the API use", () => {
     const start = source.indexOf("export const getUnusableImageModels");
     const end = source.indexOf("export const getAiModelCatalog", start);
     const query = source.slice(start, end);
 
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    expect(query).toContain(
-      'background: operation === "image.edit.remove_background"',
+    // What each operation asks of a model, transparent output for background
+    // removal included, is covered in ai-image-model-capabilities.test.ts.
+    expect(query).toMatch(
+      /isImageModelUsableFor\(\s*imageCapabilityOf\(capabilities, model\),\s*operation,/,
     );
-    expect(query).toContain('? "transparent"');
   });
 });

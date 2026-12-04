@@ -55,6 +55,15 @@ const OPENAI_TRANSPARENT_PNG_OPTIONS = {
   },
 } as const;
 
+// The canvas submitted for outpainting is transparent where the picture is to
+// grow, and its prompt says so. GPT Image 2.5 Sunburst reads that as the look to
+// keep: it answers with the area still transparent, and asked for an opaque
+// picture it paints a checkerboard there. Saying what the area is for is what
+// gets it filled, so both go out together.
+const OPENAI_OPAQUE_OPTIONS = { openai: { background: "opaque" } } as const;
+const OUTPAINT_FILL_INSTRUCTION =
+  "The transparent area is blank space to paint over: continue the scene across all of it, out to every edge, leaving no checkerboard, border or empty space.";
+
 export async function generateGatewayImage(
   request: AiImageGenerateRequest,
 ): Promise<GeneratedImage> {
@@ -117,16 +126,18 @@ export async function editGatewayImage(
       model: createGatewayClient().imageModel(request.model),
       prompt: {
         images: [new Uint8Array(request.image)],
-        text: prompt,
+        text: request.task === "outpaint"
+          ? `${prompt}\n${OUTPAINT_FILL_INSTRUCTION}`
+          : prompt,
       },
       n: 1,
       // AI Gateway forwards options under the actual provider name. OpenAI
       // requires PNG or WebP when a transparent background is requested.
       ...(request.task === "remove_background"
-        ? {
-            providerOptions: OPENAI_TRANSPARENT_PNG_OPTIONS,
-          }
-        : {}),
+        ? { providerOptions: OPENAI_TRANSPARENT_PNG_OPTIONS }
+        : request.task === "outpaint"
+          ? { providerOptions: OPENAI_OPAQUE_OPTIONS }
+          : {}),
       abortSignal: gatewayRequestSignal(request.signal),
     });
     return toGeneratedImage(result.image, result.providerMetadata);

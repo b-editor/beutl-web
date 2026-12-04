@@ -46,7 +46,7 @@ vi.mock(
 
 import { v3 } from "@beutl/api/app";
 import { clearAiVideoModelCapabilitiesCache } from "../../packages/api/src/ai/video-model-capabilities";
-import { UNSTATED_VIDEO_INPUT_LIMITS } from "../../packages/api/src/ai/providers/types";
+import { aiCapabilityKey, UNSTATED_VIDEO_INPUT_LIMITS } from "../../packages/api/src/ai/providers/types";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const USER_ID = "ai-capabilities-user";
@@ -401,6 +401,40 @@ describe("GET /api/v3/ai/capabilities", () => {
       imageModel("cheap/model", "cheap/model", null, false),
       imageModel("middling/model", "middling/model", null, false),
     ]);
+  });
+
+  it("leaves out an image model that cannot serve the operation", async () => {
+    // As the Web screens do, and as this endpoint does for video: a model every
+    // request on is refused is not a choice.
+    const capabilityOf = (modelId: string, maxReferenceImages: number, aspectRatios: string[]) => [
+      aiCapabilityKey("vercel-gateway", modelId),
+      {
+        modelId, aspectRatios, backgrounds: ["auto"], seed: true,
+        inputReferences: maxReferenceImages > 0, maxReferenceImages, resolution: false,
+      },
+    ] as const;
+    loadAiImageModelCapabilities.mockResolvedValueOnce(new Map([
+      capabilityOf("google/language-model", 0, []),
+      capabilityOf("vendor/text-to-image", 0, ["1:1"]),
+      capabilityOf("vendor/editor", 4, ["1:1"]),
+    ]));
+    for (const operation of ["image.generate", "image.edit.restyle", "image.edit.remove_background"]) {
+      for (const [sortOrder, modelId] of ["google/language-model", "vendor/text-to-image", "vendor/editor"].entries()) {
+        await upsertAiOperationModel({
+          operation, modelId, provider: "vercel-gateway", priceUnits: 4,
+          displayName: null, sortOrder, enabled: true, updatedBy: "admin-1",
+        });
+      }
+    }
+
+    const response = await makeApp().request("/api/v3/ai/capabilities", { headers: await authHeaders() });
+    const { operations } = await response.json();
+    const idsOf = (operation: string) =>
+      operations[operation].models.map((model: { id: string }) => model.id);
+
+    expect(idsOf("image.generate")).toEqual(["vendor/text-to-image", "vendor/editor"]);
+    expect(idsOf("image.edit.restyle")).toEqual(["vendor/editor"]);
+    expect(idsOf("image.edit.remove_background")).toEqual([]);
   });
 
   it("never reports what anything costs", async () => {

@@ -59,7 +59,15 @@ const videoCapabilitiesSchema = z.object({
 const modelSchema = z.object({
   id: z.string().min(1),
   type: z.string().nullish(),
+  // Only asked whether a model of another type makes video, so an unreadable
+  // one must not cost the entry it came with.
+  modalities: z.object({ output: z.array(z.string()) }).nullish().catch(null),
   video_capabilities: videoCapabilitiesSchema.nullish(),
+});
+
+const modelTypeSchema = z.object({
+  id: z.string().min(1),
+  type: z.string().min(1),
 });
 
 const modelsResponseSchema = z.object({
@@ -192,17 +200,32 @@ export function toVideoModelDescriptor(
   };
 }
 
+// A model that makes video but is listed under another type. Gemini Omni is a
+// language model here, and the video endpoint answers "is a language model, not
+// a video model" to every request for it. Leaving it out of the list would say
+// nothing about it, which callers read as "no restriction known".
+function toUnservedVideoModelDescriptor(id: string): AiVideoModelDescriptor {
+  return {
+    id,
+    supportedResolutions: [],
+    supportedDurations: [],
+    supportedAspectRatios: [],
+    supportedFrameImages: [],
+    generateAudio: false,
+    seed: false,
+    supportsPromptToVideo: false,
+    supportsReferenceToVideo: false,
+    supportsVideoEditing: false,
+    supportsVideoExtension: false,
+    supportsMotionControl: false,
+    inputLimits: UNSTATED_VIDEO_INPUT_LIMITS,
+  };
+}
 
-/**
- * Every video model the Gateway offers.
- *
- * A single entry that does not parse is dropped rather than failing the list:
- * the shape is undocumented, and one new field on one model must not take the
- * other thirty-four offline.
- */
-export async function listGatewayVideoModels(
-  fetchImpl: typeof fetch = fetch,
-): Promise<AiVideoModelDescriptor[]> {
+// The raw entries of GET /v1/models. Each is parsed on its own by the caller.
+async function fetchGatewayModelEntries(
+  fetchImpl: typeof fetch,
+): Promise<unknown[]> {
   let response: Response;
   try {
     response = await fetchImpl(MODELS_URL, {
@@ -227,11 +250,49 @@ export async function listGatewayVideoModels(
     );
   }
 
+  return parsed.data.data;
+}
+
+/**
+ * Every model the Gateway lists that makes video, including the ones its video
+ * endpoint will not run.
+ *
+ * A single entry that does not parse is dropped rather than failing the list:
+ * the shape is undocumented, and one new field on one model must not take the
+ * other thirty-four offline.
+ */
+export async function listGatewayVideoModels(
+  fetchImpl: typeof fetch = fetch,
+): Promise<AiVideoModelDescriptor[]> {
   const descriptors: AiVideoModelDescriptor[] = [];
-  for (const entry of parsed.data.data) {
+  for (const entry of await fetchGatewayModelEntries(fetchImpl)) {
     const model = modelSchema.safeParse(entry);
-    if (!model.success || model.data.type !== "video") continue;
-    descriptors.push(toVideoModelDescriptor(model.data));
+    if (!model.success) continue;
+    const { id, type, modalities } = model.data;
+    if (type === "video") {
+      descriptors.push(toVideoModelDescriptor(model.data));
+    } else if (type && modalities?.output.includes("video")) {
+      descriptors.push(toUnservedVideoModelDescriptor(id));
+    }
   }
   return descriptors;
+}
+
+/**
+ * What the Gateway lists each model as, by model id.
+ *
+ * The type decides which endpoint runs a model, and the others refuse it
+ * outright. Nano Banana makes pictures but is a language model here, so the
+ * image endpoint answers 400 to every request for it.
+ * https://vercel.com/docs/ai-gateway/sdks-and-apis/rest-api
+ */
+export async function listGatewayModelTypes(
+  fetchImpl: typeof fetch = fetch,
+): Promise<Map<string, string>> {
+  const types = new Map<string, string>();
+  for (const entry of await fetchGatewayModelEntries(fetchImpl)) {
+    const model = modelTypeSchema.safeParse(entry);
+    if (model.success) types.set(model.data.id, model.data.type);
+  }
+  return types;
 }

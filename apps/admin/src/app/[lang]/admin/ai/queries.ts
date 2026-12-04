@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getDb, listAiOperationModels, listPackagePaymentRefundInterventions, listStorageMultipartInterventions, listStorageUploadInterventions, listTopUpCheckoutInterventions } from "@beutl/db";
 import {
   imageCapabilityOf,
-  isImageModelUsable,
+  isImageModelUsableFor,
   loadAiImageModelCapabilities,
 } from "@beutl/api/ai/image-model-capabilities";
 import {
@@ -72,7 +72,6 @@ export const getUnusableImageModels = cache(
     models: readonly { modelId: string; provider: string }[],
   ) => {
     const capabilities = await loadAiImageModelCapabilities(models);
-    const isEdit = operation.startsWith("image.edit.");
     // Model ids are returned bare, which stays unambiguous: the catalog keys a
     // row by (operation, modelId), so one operation never holds the same id
     // twice.
@@ -80,13 +79,10 @@ export const getUnusableImageModels = cache(
       models
         .filter(
           (model) =>
-            !isImageModelUsable(imageCapabilityOf(capabilities, model), {
-              referenceImages: isEdit,
-              resolution: operation === "image.edit.upscale",
-              background: operation === "image.edit.remove_background"
-                ? "transparent"
-                : undefined,
-            }),
+            !isImageModelUsableFor(
+              imageCapabilityOf(capabilities, model),
+              operation,
+            ),
         )
         .map((model) => model.modelId),
     );

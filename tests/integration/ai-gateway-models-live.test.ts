@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { clearAiModelPricingCache, loadAiCostEstimates } from "../../packages/api/src/ai/model-pricing";
-import { listGatewayVideoModels } from "../../packages/api/src/ai/providers/vercel-gateway/models";
+import {
+  listGatewayModelTypes,
+  listGatewayVideoModels,
+} from "../../packages/api/src/ai/providers/vercel-gateway/models";
 import {
   gatewayDearestVideoRate,
   loadGatewayRateCard,
@@ -68,6 +71,16 @@ describeLive("Vercel AI Gateway video models against the live list", () => {
     expect(entries[0]?.estimate).toMatchObject({ status: "estimated" });
     if (entries[0]?.estimate.status !== "estimated") return;
     expect(entries[0].estimate.usdMin).toBeGreaterThan(0);
+  });
+
+  // The type is what tells a model the image and video endpoints refuse from
+  // one they run. Without it every such model passes as unrestricted again.
+  it("still publishes what each model is listed as", async () => {
+    const types = new Set((await listGatewayModelTypes()).values());
+
+    for (const type of ["image", "language", "video"]) {
+      expect(types).toContain(type);
+    }
   });
 
   it("still publishes capabilities this service can read", async () => {

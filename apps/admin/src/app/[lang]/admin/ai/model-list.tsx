@@ -633,7 +633,7 @@ export function AiOperationModels({
             ) : (
               <>
                 {warningsByModel?.[model.modelId] && (
-                  <p className="text-xs text-destructive">
+                  <p className="px-3 pb-3 text-xs text-destructive">
                     {warningsByModel[model.modelId]}
                   </p>
                 )}
