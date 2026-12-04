@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_AGENT_FEEDBACK_REQUEST_BYTES,
   MAX_AI_IMAGE_UPLOAD_BYTES,
   MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
   MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES,
@@ -126,6 +127,19 @@ describe("what one request body may come to", () => {
       aiApiMultipartBodyLimit("/api/v3/ai/videos/motion")!,
     ).toBeGreaterThan(aiApiMultipartBodyLimit("/api/v3/ai/videos/edit")!);
 
+    // A feedback report is prose that a client may escape as \uXXXX. Without
+    // its own entry it would be cut at the JSON cap before the route runs.
+    expect(MAX_AGENT_FEEDBACK_REQUEST_BYTES).toBeGreaterThan(MAX_API_JSON_REQUEST_BYTES);
+    expect(requestBodyLimit(
+      "/api/v3/feedback",
+      "POST",
+      "application/json",
+    )).toBe(MAX_AGENT_FEEDBACK_REQUEST_BYTES);
+    expect(requestBodyLimit(
+      "/api/v3/feedback",
+      "GET",
+      "application/json",
+    )).toBe(MAX_API_JSON_REQUEST_BYTES);
     expect(requestBodyLimit(
       "/api/v1/account/createAuthUri",
       "POST",
@@ -168,6 +182,18 @@ describe("what one request body may come to", () => {
       expect(requestBodyLimit(path, method, "application/json"), `${method} ${path}`)
         .toBe(MAX_API_JSON_REQUEST_BYTES);
     }
+  });
+
+  it("lets an escaped long feedback report through the feedback cap", async () => {
+    const escaped = "\\u3042".repeat(6000);
+    const bytes = new TextEncoder().encode(
+      `{"category":"bug_report","title":"Long report","message":"${escaped}"}`,
+    );
+    expect(bytes.byteLength).toBeGreaterThan(MAX_API_JSON_REQUEST_BYTES);
+    expect(bytes.byteLength).toBeLessThan(MAX_AGENT_FEEDBACK_REQUEST_BYTES);
+    await expect(
+      drain(boundedBody(streamOf([bytes.byteLength]), MAX_AGENT_FEEDBACK_REQUEST_BYTES)),
+    ).resolves.toBe(bytes.byteLength);
   });
 });
 

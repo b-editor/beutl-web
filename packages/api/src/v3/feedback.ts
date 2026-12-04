@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { createHash } from "@beutl/core";
+import { createHash, MAX_AGENT_FEEDBACK_REQUEST_BYTES } from "@beutl/core";
 import {
   consumeAuthEmailSendLimits,
   createFeedback,
@@ -12,8 +12,7 @@ import { apiErrorResponse, type ApiErrorCode } from "../api/error";
 import { parseJsonWithBodyLimit } from "../ai/upload-limits";
 
 // The feedback form is the only sender with an email address, so an agent report
-// has no reply address. Keep the body small: the message is prose, not a file.
-const MAX_FEEDBACK_BODY_BYTES = 64 * 1024;
+// has no reply address. The body cap is shared with the Worker boundary.
 const MAX_TITLE_LENGTH = 200;
 const MAX_MESSAGE_LENGTH = 8000;
 const MAX_CONTEXT_VALUE_LENGTH = 200;
@@ -121,8 +120,10 @@ const feedback = new Hono().post("/", async (c) => {
 
   let body: unknown;
   try {
-    body = await parseJsonWithBodyLimit<unknown>(c.req, MAX_FEEDBACK_BODY_BYTES);
+    body = await parseJsonWithBodyLimit<unknown>(c.req, MAX_AGENT_FEEDBACK_REQUEST_BYTES);
   } catch {
+    // A body over the cap or not valid JSON cannot be a report; the caller gets
+    // the same 400 as any other unreadable request.
     return failure(c, "invalidRequestBody", 400);
   }
 

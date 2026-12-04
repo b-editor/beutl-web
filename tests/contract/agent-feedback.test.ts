@@ -122,6 +122,23 @@ describe("agent feedback API", () => {
     expect(db.createFeedback).not.toHaveBeenCalled();
   });
 
+  it("accepts a report whose escaped Japanese prose exceeds the default JSON cap", async () => {
+    const message = "\\u3042".repeat(6000);
+    const response = await app.request("/", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "203.0.113.7",
+      },
+      body: `{"category":"bug_report","title":"Long report","message":"${message}"}`,
+    });
+
+    expect(response.status).toBe(201);
+    expect(db.createFeedback).toHaveBeenCalledWith(expect.objectContaining({
+      message: expect.stringContaining("ああ"),
+    }));
+  });
+
   it("keeps the context block out when the agent names none", async () => {
     const response = await post({ category: "other", title: "Note", message: "Nothing else to add." });
 
