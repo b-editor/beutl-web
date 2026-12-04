@@ -241,7 +241,7 @@
       "imageTokensGrid48": "48-cell medium grid",
       "usagePercentValue": "{{percent}}% of provider cost",
       "priceValue": "{{units}} units",
-      "unsupportedByProvider": "This model accepts none of the resolutions, lengths or aspect ratios this feature sends. Every request that picks it will fail; replace it with another model.",
+      "unsupportedByProvider": "This model cannot run this feature through the selected provider. It does not accept what the feature sends, such as an input picture or video, a resolution or a length, or that has not been verified yet. Every request that picks it will fail; change the provider or replace the model.",
       "add": "Add a model",
       "edit": "Edit",
       "remove": "Remove",

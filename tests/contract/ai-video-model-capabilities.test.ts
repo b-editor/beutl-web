@@ -235,6 +235,65 @@ describe("what a video model accepts", () => {
     ).toEqual([8]);
   });
 
+  it("rules out a model the Gateway runs through another endpoint", async () => {
+    // Gemini Omni is a language model on the Gateway and a video model on
+    // OpenRouter. An administrator could make it the default for generating and
+    // editing video without a warning, and the Gateway then refused every
+    // request on it.
+    const modelId = "google/gemini-omni-1.2-flash";
+    const { listGatewayVideoModels: readGatewayList } = await vi.importActual<
+      typeof import("../../packages/api/src/ai/providers/vercel-gateway/models")
+    >("../../packages/api/src/ai/providers/vercel-gateway/models");
+    listGatewayVideoModels.mockImplementation(() =>
+      readGatewayList((async () =>
+        Response.json({
+          data: [{
+            id: modelId,
+            type: "language",
+            modalities: { input: ["text", "video"], output: ["text", "video"] },
+          }],
+        })) as unknown as typeof fetch)
+    );
+    listVideoModels.mockResolvedValue([providerModel({ id: modelId })]);
+
+    const known = await loadAiVideoModelCapabilities();
+    const onGateway = { modelId, provider: "vercel-gateway" };
+    for (const operation of [
+      "video.generate",
+      "video.edit",
+      "video.extend",
+      "video.motion",
+    ]) {
+      expect(unusableVideoModelsFor(operation, [onGateway], known), operation)
+        .toEqual(new Set([modelId]));
+    }
+    // Refused before usage is reserved, not by the provider afterwards.
+    const request = {
+      resolution: "720p",
+      durationSeconds: 4,
+      aspectRatio: "16:9",
+    };
+    expect(
+      unsupportedVideoRequestReason(videoCapabilityOf(known, onGateway), request),
+    ).toBe("resolution");
+    // The administrator's audio setting describes the model, not the endpoint.
+    expect(
+      isVideoModelUsable(
+        videoCapabilityOf(known, { ...onGateway, videoAudioRequired: true }),
+      ),
+    ).toBe(false);
+
+    const onOpenRouter = { modelId, provider: "openrouter" };
+    expect(unusableVideoModelsFor("video.generate", [onOpenRouter], known))
+      .toEqual(new Set());
+    expect(
+      unsupportedVideoRequestReason(
+        videoCapabilityOf(known, onOpenRouter),
+        request,
+      ),
+    ).toBeNull();
+  });
+
   it("asks the provider once and reuses the answer", async () => {
     listVideoModels.mockResolvedValue([providerModel()]);
 

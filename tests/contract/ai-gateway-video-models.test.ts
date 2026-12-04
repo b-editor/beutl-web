@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  listGatewayModelTypes,
   listGatewayVideoModels,
   toVideoModelDescriptor,
 } from "../../packages/api/src/ai/providers/vercel-gateway/models";
@@ -65,6 +66,17 @@ const motionControl = {
     supported_aspect_ratios: ["16:9", "9:16", "1:1"],
     supported_durations_seconds: [3, 4, 5],
     generate_audio: false,
+  },
+};
+
+// From the live list on 2026-12-04. It makes video, but as a language model:
+// the video endpoint answers 400 to every request that names it.
+const omni = {
+  id: "google/gemini-omni-1.2-flash",
+  type: "language",
+  modalities: {
+    input: ["text", "image", "pdf", "video"],
+    output: ["text", "video"],
   },
 };
 
@@ -227,6 +239,47 @@ describe("reading the whole Gateway model list", () => {
     expect(models.map((model) => model.id)).toEqual([
       "google/veo-3.1-generate-001",
       "alibaba/wan-v2.5-t2v-preview",
+    ]);
+  });
+
+  it("lists a model its video endpoint refuses as taking nothing", async () => {
+    // Left out, it would read as a model nothing is known about, and one of
+    // those is offered without restriction.
+    const models = await listGatewayVideoModels(
+      respondWith({ data: [omni, veo] }),
+    );
+
+    expect(models.map((model) => model.id)).toEqual([omni.id, veo.id]);
+    expect(models[0]).toMatchObject({
+      supportedResolutions: [],
+      supportedDurations: [],
+      supportedAspectRatios: [],
+      supportsPromptToVideo: false,
+      supportsReferenceToVideo: false,
+      supportsVideoEditing: false,
+      supportsVideoExtension: false,
+      supportsMotionControl: false,
+    });
+  });
+
+  it("keeps a video model whose modalities do not parse", async () => {
+    const models = await listGatewayVideoModels(
+      respondWith({ data: [{ ...veo, modalities: { output: "video" } }] }),
+    );
+
+    expect(models.map((model) => model.id)).toEqual([veo.id]);
+  });
+
+  it("reads the type each model is listed as", async () => {
+    const types = await listGatewayModelTypes(
+      respondWith({
+        data: [omni, veo, { id: "x/untyped" }, { type: "image" }, null],
+      }),
+    );
+
+    expect([...types]).toEqual([
+      [omni.id, "language"],
+      [veo.id, "video"],
     ]);
   });
 

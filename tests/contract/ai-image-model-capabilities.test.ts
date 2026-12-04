@@ -11,9 +11,21 @@ vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
   };
 });
 
+const listGatewayModelTypes = vi.hoisted(() => vi.fn());
+vi.mock(
+  "../../packages/api/src/ai/providers/vercel-gateway/models",
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import("../../packages/api/src/ai/providers/vercel-gateway/models")
+    >();
+    return { ...actual, listGatewayModelTypes };
+  },
+);
+
 import {
   clearAiImageModelCapabilitiesCache,
   isImageModelUsable,
+  isImageModelUsableFor,
   imageCapabilityOf,
   loadAiImageModelCapabilities,
   unsupportedImageRequestReason,
@@ -324,11 +336,40 @@ describe("whether a registered image model can serve its operation", () => {
   it("keeps a model the provider does not describe", () => {
     expect(isImageModelUsable(undefined, { referenceImages: true })).toBe(true);
   });
+
+  it.each([
+    // A model that renders from text alone, at any ratio.
+    ["text only", { inputReferences: false, maxReferenceImages: 0 }, ["image.generate"]],
+    // Takes a picture, but no size and no transparent background.
+    ["opaque editor", { backgrounds: ["auto", "opaque"] }, [
+      "image.generate", "image.edit.restyle", "image.edit.remove_object", "image.edit.outpaint",
+    ]],
+    ["transparent editor", {}, [
+      "image.generate", "image.edit.remove_background", "image.edit.restyle",
+      "image.edit.remove_object", "image.edit.outpaint",
+    ]],
+    ["upscaler", { backgrounds: ["auto"], resolution: true }, [
+      "image.generate", "image.edit.upscale", "image.edit.restyle",
+      "image.edit.remove_object", "image.edit.outpaint",
+    ]],
+  ] as const)("asks each operation's own question of a %s", (_name, overrides, usable) => {
+    const model = capabilities(overrides as Partial<AiImageModelCapabilities>);
+    expect([
+      "image.generate",
+      "image.edit.remove_background",
+      "image.edit.upscale",
+      "image.edit.restyle",
+      "image.edit.remove_object",
+      "image.edit.outpaint",
+    ].filter((operation) => isImageModelUsableFor(model, operation))).toEqual(usable);
+  });
 });
 
 describe("an image model Vercel AI Gateway runs", () => {
   beforeEach(() => {
     listModelEndpoints.mockReset();
+    listGatewayModelTypes.mockReset();
+    listGatewayModelTypes.mockResolvedValue(new Map());
     clearAiImageModelCapabilitiesCache();
   });
 
@@ -353,9 +394,14 @@ describe("an image model Vercel AI Gateway runs", () => {
 
   it.each([
     ["openai/gpt-image-2", 4],
+    ["openai/gpt-image-2.5-flare", 4],
+    ["openai/gpt-image-2.5-sunburst", 4],
+    ["openai/gpt-image-2.6-sunburst", 4],
     ["bfl/flux-2-flex", 4],
     ["bfl/flux-kontext-pro", 1],
     ["bytedance/seedream-4.5", 4],
+    ["bytedance/seedream-5.5", 4],
+    ["microsoft/mai-image-2.7", 4],
     ["spacexai/grok-imagine-image", 3],
   ] as const)("offers the verified reference allowance for %s", async (modelId, maximum) => {
     const model = { modelId, provider: "vercel-gateway" };
@@ -388,12 +434,16 @@ describe("an image model Vercel AI Gateway runs", () => {
     });
   });
 
-  it("offers verified transparent output but no upscale", async () => {
+  it.each([
+    "openai/gpt-image-2",
+    "openai/gpt-image-2.5-flare",
+    "openai/gpt-image-2.5-sunburst",
+    "openai/gpt-image-2.6-sunburst",
+  ])("offers verified transparent output but no upscale for %s", async (modelId) => {
+    const model = { modelId, provider: "vercel-gateway" };
     const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities([
-        { modelId: "openai/gpt-image-2", provider: "vercel-gateway" },
-      ]),
-      { modelId: "openai/gpt-image-2", provider: "vercel-gateway" },
+      await loadAiImageModelCapabilities([model]),
+      model,
     );
 
     expect(entry?.backgrounds).toEqual(["auto", "transparent"]);
@@ -425,6 +475,68 @@ describe("an image model Vercel AI Gateway runs", () => {
       referenceImages: true,
       background: "transparent",
     })).toBe(false);
+  });
+
+  it("rules out a model the image endpoint refuses", async () => {
+    // Nano Banana makes pictures, but the Gateway lists it as a language model
+    // and its image endpoint answers 400 to every request. Nothing kept it from
+    // being offered for image.generate all the same.
+    const model = {
+      modelId: "google/gemini-nano-banana-2.1",
+      provider: "vercel-gateway",
+    };
+    listGatewayModelTypes.mockResolvedValue(
+      new Map([[model.modelId, "language"]]),
+    );
+
+    const entry = imageCapabilityOf(
+      await loadAiImageModelCapabilities([model]),
+      model,
+    );
+
+    expect(isImageModelUsable(entry)).toBe(false);
+    expect(isImageModelUsable(entry, { referenceImages: true })).toBe(false);
+    // Refused before usage is reserved, not by the provider afterwards.
+    expect(unsupportedImageRequestReason(entry, { aspectRatio: "1:1" }))
+      .toBe("aspectRatio");
+  });
+
+  it("keeps an image model, and one the list does not name", async () => {
+    const listed = { modelId: "recraft/recraft-v4", provider: "vercel-gateway" };
+    const unlisted = { modelId: "future/image-model", provider: "vercel-gateway" };
+    listGatewayModelTypes.mockResolvedValue(new Map([[listed.modelId, "image"]]));
+
+    const entries = await loadAiImageModelCapabilities([listed, unlisted]);
+
+    expect(isImageModelUsable(imageCapabilityOf(entries, listed))).toBe(true);
+    expect(isImageModelUsable(imageCapabilityOf(entries, unlisted))).toBe(true);
+    expect(listGatewayModelTypes).toHaveBeenCalledOnce();
+  });
+
+  it("rules nothing out when the Gateway's list cannot be read", async () => {
+    const model = { modelId: "future/image-model", provider: "vercel-gateway" };
+    listGatewayModelTypes.mockRejectedValue(new Error("gateway is down"));
+    const warningLog = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const entry = imageCapabilityOf(
+      await loadAiImageModelCapabilities([model]),
+      model,
+    );
+
+    expect(isImageModelUsable(entry)).toBe(true);
+    expect(warningLog).toHaveBeenCalledWith(
+      "Failed to read vercel-gateway model types",
+      { message: "gateway is down" },
+    );
+    warningLog.mockRestore();
+  });
+
+  it("does not look up a model already verified on the image endpoint", async () => {
+    await loadAiImageModelCapabilities([
+      { modelId: "openai/gpt-image-2.5-sunburst", provider: "vercel-gateway" },
+    ]);
+
+    expect(listGatewayModelTypes).not.toHaveBeenCalled();
   });
 
   it("still reads a bare id as OpenRouter's", async () => {

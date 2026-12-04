@@ -1,7 +1,7 @@
 import { getTranslation } from "@beutl/i18n";
 import { AI_IMAGE_EDIT_TASKS } from "@beutl/core";
 import {
-  isImageModelUsable,
+  isImageModelUsableFor,
   imageCapabilityOf,
   loadAiImageModelCapabilities,
 } from "@beutl/api/ai/image-model-capabilities";
@@ -35,21 +35,12 @@ export default async function Page(props: {
     operations.map((operation) => {
       const registered = access.models[operation] ?? [];
       const usable = registered.filter((model) =>
-        isImageModelUsable(
+        isImageModelUsableFor(
           imageCapabilityOf(capabilities, {
             modelId: model.id,
             provider: model.provider,
           }),
-          {
-          referenceImages: true,
-          resolution: operation === "image.edit.upscale",
-          // 背景を抜くのは透過背景を頼むこと。auto/opaque しか出さないモデルは
-          // 必ず拒否される。
-          background:
-            operation === "image.edit.remove_background"
-              ? "transparent"
-              : undefined,
-          },
+          operation,
         ),
       );
       // 使えるモデルがひとつも無いのは、能力が読めなかったからではない（読め

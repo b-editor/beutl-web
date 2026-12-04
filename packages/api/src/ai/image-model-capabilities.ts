@@ -11,6 +11,7 @@ import {
 } from "./openrouter";
 import { DEFAULT_AI_PROVIDER_ID } from "./providers/registry";
 import { aiCapabilityKey } from "./providers/types";
+import { listGatewayModelTypes } from "./providers/vercel-gateway/models";
 
 // What each image model will accept, read from the provider.
 //
@@ -68,6 +69,12 @@ type CacheEntry = {
 
 const cache = new Map<string, CacheEntry>();
 
+// One request lists every Gateway model, so the list is cached as a whole.
+let gatewayTypes: {
+  expiresAt: number;
+  types: ReadonlyMap<string, string>;
+} | null = null;
+
 // The public capability object remains the compact union consumed by existing
 // Web and C# clients. Request validation needs the correlation that union loses,
 // so loaded objects retain their normalized provider endpoint shapes here without
@@ -80,6 +87,7 @@ const endpointRequestShapes = new WeakMap<
 
 export function clearAiImageModelCapabilitiesCache(): void {
   cache.clear();
+  gatewayTypes = null;
 }
 
 // Model ids are validated as "author/slug" before they are stored, so the first
@@ -305,12 +313,17 @@ const GATEWAY_IMAGE_REFERENCE_LIMITS = new Map<string, number>([
   ["openai/gpt-image-1", 4],
   ["openai/gpt-image-1.5", 4],
   ["openai/gpt-image-2", 4],
+  ["openai/gpt-image-2.5-flare", 4],
+  ["openai/gpt-image-2.5-sunburst", 4],
+  ["openai/gpt-image-2.6-sunburst", 4],
   ["bfl/flux-2-pro", 4],
   ["bfl/flux-2-flex", 4],
   ["bfl/flux-kontext-pro", 1],
   ["bfl/flux-kontext-max", 1],
   ["bytedance/seedream-4.0", 4],
   ["bytedance/seedream-4.5", 4],
+  ["bytedance/seedream-5.5", 4],
+  ["microsoft/mai-image-2.7", 4],
   ["spacexai/grok-imagine-image", 3],
 ]);
 
@@ -320,16 +333,48 @@ const GATEWAY_IMAGE_REFERENCE_LIMITS = new Map<string, number>([
 // ignore it and return an opaque result after the user has been charged.
 const GATEWAY_TRANSPARENT_BACKGROUND_MODELS = new Set<string>([
   "openai/gpt-image-2",
+  "openai/gpt-image-2.5-flare",
+  "openai/gpt-image-2.5-sunburst",
+  "openai/gpt-image-2.6-sunburst",
 ]);
 
-function gatewayImageCapabilities(modelId: string): AiImageModelCapabilities {
+async function loadGatewayModelTypes(
+  now: number,
+): Promise<ReadonlyMap<string, string>> {
+  if (gatewayTypes && gatewayTypes.expiresAt > now) return gatewayTypes.types;
+  let types: ReadonlyMap<string, string>;
+  let ttl = CACHE_TTL_MS;
+  try {
+    types = await listGatewayModelTypes();
+  } catch (error) {
+    // Fails open like the OpenRouter lookup above: a list that could not be
+    // read rules no model out.
+    console.warn("Failed to read vercel-gateway model types", {
+      message: error instanceof Error ? error.message : String(error),
+    });
+    types = new Map();
+    ttl = FAILURE_CACHE_TTL_MS;
+  }
+  gatewayTypes = { expiresAt: now + ttl, types };
+  return types;
+}
+
+function gatewayImageCapabilities(
+  modelId: string,
+  // What the Gateway lists the model as, or undefined when that is not known.
+  listedType: string | undefined,
+): AiImageModelCapabilities {
   const maxReferenceImages = Math.min(
     GATEWAY_IMAGE_REFERENCE_LIMITS.get(modelId) ?? 0,
     AI_MAX_IMAGE_REFERENCES,
   );
   return {
     modelId,
-    aspectRatios: [...AI_IMAGE_ASPECT_RATIOS],
+    // The image endpoint runs nothing listed as another type, so such a model
+    // has no shape to offer.
+    aspectRatios: listedType === undefined || listedType === "image"
+      ? [...AI_IMAGE_ASPECT_RATIOS]
+      : [],
     // OpenAI provider options pass through the Gateway, but only exact models
     // verified for transparent output may advertise it.
     backgrounds: GATEWAY_TRANSPARENT_BACKGROUND_MODELS.has(modelId)
@@ -361,10 +406,22 @@ export async function loadAiImageModelCapabilities(
       typeof model === "string" ? DEFAULT_AI_PROVIDER_ID : model.provider;
     wanted.set(aiCapabilityKey(provider, modelId), { modelId, provider });
   }
+  // A model with a verified allowance has been run through the image endpoint,
+  // which leaves only the others to be looked up.
+  const types = [...wanted.values()].some(
+      ({ modelId, provider }) =>
+        provider === "vercel-gateway" &&
+        !GATEWAY_IMAGE_REFERENCE_LIMITS.has(modelId),
+    )
+    ? loadGatewayModelTypes(now)
+    : null;
   const loaded = await Promise.all(
     [...wanted].map(async ([key, { modelId, provider }]) =>
       provider === "vercel-gateway"
-        ? ([key, gatewayImageCapabilities(modelId)] as const)
+        ? ([
+            key,
+            gatewayImageCapabilities(modelId, (await types)?.get(modelId)),
+          ] as const)
         : ([key, await loadOne(modelId, now)] as const),
     ),
   );
@@ -494,6 +551,26 @@ export function isImageModelUsable(
         isImageEndpointUsable(endpoint, requires)
       )
     : isImageEndpointUsable(capabilities, requires);
+}
+
+/**
+ * Whether the model can serve a single request of one image operation.
+ *
+ * The counterpart of `isVideoModelUsable`, and asked by every place that offers
+ * a model: an edit always hands over a picture, upscaling always asks for a
+ * size, and removing a background always asks for a transparent one.
+ */
+export function isImageModelUsableFor(
+  capabilities: AiImageModelCapabilities | undefined,
+  operation: string,
+): boolean {
+  return isImageModelUsable(capabilities, {
+    referenceImages: operation.startsWith("image.edit."),
+    resolution: operation === "image.edit.upscale",
+    background: operation === "image.edit.remove_background"
+      ? "transparent"
+      : undefined,
+  });
 }
 
 function isImageEndpointUsable(

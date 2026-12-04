@@ -498,8 +498,9 @@ describe("costing an operation at the provider that serves it", () => {
 
       const expected = { status: "unknown", reason: "invalid_response" };
       expect(await estimateFor(operation, "x/y", "vercel-gateway")).toEqual(expected);
+      const requests = fetchMock.mock.calls.length;
       expect(await estimateFor(operation, "x/y", "vercel-gateway")).toEqual(expected);
-      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(fetchMock).toHaveBeenCalledTimes(requests);
     }
   });
 

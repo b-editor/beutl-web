@@ -98,6 +98,24 @@ describe("Gateway requests through the installed SDK", () => {
     await editGatewayImage({ model: "openai/gpt-image-2", prompt: "Make it blue", task: "restyle", image: IMAGE, mimeType: "image/png" });
     expect(sent[0].body.files[0]).toMatchObject({ data: PNG, mediaType: "image/png" });
     expect(sent[0].body.prompt).toBe("Make it blue");
+    // The result keeps whatever background the source has.
+    expect(sent[0].body.providerOptions?.openai).toBeUndefined();
+  });
+
+  it("asks for the transparent canvas to be painted over when outpainting", async () => {
+    // GPT Image 2.5 Sunburst returned the canvas still transparent without
+    // either, and painted a checkerboard on it with the option alone.
+    await editGatewayImage({
+      model: "openai/gpt-image-2.5-sunburst",
+      task: "outpaint",
+      prompt: "Extend the hill and the sky",
+      image: IMAGE,
+      mimeType: "image/png",
+    });
+
+    expect(sent[0].body.files[0]).toMatchObject({ data: PNG, mediaType: "image/png" });
+    expect(sent[0].body.prompt).toMatch(/^Extend the hill and the sky\n.*paint over/);
+    expect(sent[0].body.providerOptions.openai).toEqual({ background: "opaque" });
   });
 
   it("requests a transparent PNG when removing a background", async () => {

@@ -27,6 +27,7 @@ import {
 } from "../../ai/video-model-capabilities";
 import {
   imageCapabilityOf,
+  isImageModelUsableFor,
   loadAiImageModelCapabilities,
 } from "../../ai/image-model-capabilities";
 import {
@@ -176,7 +177,15 @@ const app = new Hono().get("/", async (c) => {
     ),
   ]);
   const describeImageModels = (operation: string): ImageModelDescription[] =>
-    describeCatalogEntries(catalog, operation).map(({ provider, videoAudioRequired: _audioRequired, ...model }) => {
+    describeCatalogEntries(catalog, operation).filter((model) =>
+      isImageModelUsableFor(
+        imageCapabilityOf(imageCapabilities, {
+          modelId: model.id,
+          provider: model.provider,
+        }),
+        operation,
+      ),
+    ).map(({ provider, videoAudioRequired: _audioRequired, ...model }) => {
       const supported = imageCapabilityOf(imageCapabilities, {
         modelId: model.id,
         provider,
