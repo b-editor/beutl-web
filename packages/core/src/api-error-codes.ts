@@ -58,6 +58,9 @@ export const errorCodes = [
   "storageInvalidMove",
   "storageFolderNotEmpty",
 
+  // Feedback
+  "feedbackRateLimited",
+
   // Settings sync
   "settingsSyncConflict",
   "settingsSyncDocumentNotFound",
