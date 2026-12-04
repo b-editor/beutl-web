@@ -214,7 +214,7 @@
       "pickerPins": "ピン留めした項目",
       "browser": "ブラウザーのブックマークと設定",
       "dockLayouts": "ドックレイアウト",
-      "outputPresets": "出力プリセット",
+      "outputPresets": "書き出しプリセット",
       "templates": "テンプレート（{{count}}件）"
     },
     "changed": "最終変更 {{date}}",
