@@ -13,8 +13,8 @@
 
   "agentEyebrow": "AI agents",
   "agentHeadline": "AI drafts it. You finish it.",
-  "agentText": "Ask in the Agent tab and watch the edit take shape in the project you have open. With Generative UI, the agent builds the controls you need right in the conversation: options to pick from, a curve to drag. Every edit lands on the timeline as ordinary layers, keyframes, and effects, so you can take over at any point and keep going. Its edits and yours share one undo history.",
-  "agentVideoLabel": "Beutl's Agent tab replaying recorded agent edits, sped up. One request fills the timeline with elements, and the agent fixes a defect it found in its own render. Asked for options, it shows four looks to pick from, then the controls of the chosen one. Its easing curve is changed by hand, opened in the Graph Editor, undone and redone, and the finished teaser plays.",
+  "agentText": "An AI agent can build an edit in the project you have open while you watch. Everything it makes lands on the timeline as ordinary layers, keyframes, and effects, so you can take over at any point and keep going. Its edits and yours share one undo history.",
+  "agentVideoLabel": "Beutl's Agent tab replaying recorded agent edits, sped up. The timeline fills with elements, the agent fixes a defect it found in its own render, and the project is then refined by hand, undone and redone, and played as the finished teaser.",
   "agentVideoCaption": "A replay of recorded agent edits, sped up, followed by editing the same project by hand.",
 
   "tocTimeline": "Timeline",
