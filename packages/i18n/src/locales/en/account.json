@@ -214,7 +214,7 @@
       "pickerPins": "Pinned items",
       "browser": "Browser bookmarks and settings",
       "dockLayouts": "Dock layouts",
-      "outputPresets": "Output presets",
+      "outputPresets": "Export presets",
       "templates": "Templates ({{count}})"
     },
     "changed": "Last changed {{date}}",
