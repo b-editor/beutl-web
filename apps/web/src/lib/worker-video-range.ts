@@ -8,7 +8,7 @@ type ByteRange = { start: number; end: number };
 // showcase.webm stays out: browsers that pick it play without ranges, and listing
 // it would send most landing page views through the Worker for nothing.
 export const RANGE_SERVED_VIDEOS: ReadonlyMap<string, number> = new Map([
-  ["/img/agent-demo.mp4", 16_520_404],
+  ["/img/agent-demo.mp4", 14_173_266],
   ["/img/showcase.mp4", 21_706_291],
 ]);
 

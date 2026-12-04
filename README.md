@@ -144,6 +144,12 @@ command with this checkout as `--web`. Commit `apps/web/public/img/showcase.mp4`
 30 fps, and the poster is the first frame. Keep the showcase dimensions and the
 English/Japanese description in sync with the recording.
 
+The AI agent demonstration comes from `scripts/demo.py agent` in the same repository.
+Copy its `agent-demo.mp4` and `agent-demo-poster.png` to `apps/web/public/img/`, state
+the video's new size in `apps/web/src/lib/worker-video-range.ts`, and keep the `agent*`
+texts in sync with what it shows. The poster has no caption, because the player's
+controls would cover it.
+
 ## Continuous integration and deployment
 
 [GitHub Actions](.github/workflows/ci.yml) type-checks the workspaces, runs the Vitest
