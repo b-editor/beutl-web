@@ -11,6 +11,7 @@ import preview from "./v3/preview";
 import repos from "./v3/repos";
 import git from "./v3/git";
 import settingsSync from "./v3/settings-sync";
+import feedback from "./v3/feedback";
 import aiCapabilities from "./v3/ai/capabilities";
 import aiImages from "./v3/ai/images";
 import aiJobs from "./v3/ai/jobs";
@@ -42,4 +43,5 @@ export const v3 = new Hono()
   .route("/repos", repos)
   .route("/git", git)
   .route("/settings-sync", settingsSync)
+  .route("/feedback", feedback)
   .onError(apiOnErrorHandler);
