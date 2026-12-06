@@ -52,7 +52,10 @@ export class GitObjectReader {
   private readonly packs = new Map<string, Promise<Uint8Array>>();
   private readonly entries = new Map<string, Promise<Entry | null>>();
   private readonly infos = new Map<string, GitObjectInfo>();
-  private readonly deltaSizes = new WeakMap<Entry, Promise<{ source: number; target: number }>>();
+  // OFS_DELTA bases are materialized as fresh Entry objects on every visit.
+  // Key by the physical entry so a cached chain does not inflate its
+  // instructions again just to read the delta header.
+  private readonly deltaSizes = new Map<string | Entry, Promise<{ source: number; target: number }>>();
   private names?: Promise<string[]>;
   private prefetchedIndexes = false;
   constructor(private readonly repository: Repository, { packIndexNames }: { packIndexNames?: string[] } = {}) {
@@ -299,14 +302,15 @@ export class GitObjectReader {
     checkSize?.(entry.size);
     const data = inspect?.();
     if (!entry.base) return entry.size;
-    let pending = this.deltaSizes.get(entry);
+    const key: string | Entry = entry.packId ?? entry;
+    let pending = this.deltaSizes.get(key);
     if (!pending) {
       pending = (async () => {
         const header = data ?? (entry.size <= MAX_GIT_OBJECT_BYTES
           ? inflateEntry(entry) : await streamPrefix(inflateStream(entry.data), 16));
         return readDeltaHeader(header);
       })();
-      this.deltaSizes.set(entry, pending);
+      this.deltaSizes.set(key, pending);
     }
     const { source, target } = await pending;
     checkSize?.(source); checkSize?.(target);
