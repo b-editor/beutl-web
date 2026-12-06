@@ -455,14 +455,19 @@ it.each([{ counts: [262_145] }, { counts: [131_072, 131_073] }])("bounds delta o
 it.each([
   { type: 6, operations: 87_380, children: 2, chain: false, status: 200 },
   { type: 7, operations: 87_380, children: 2, chain: false, status: 200 },
-  { type: 6, operations: 87_381, children: 2, chain: false, status: 413 },
-  { type: 7, operations: 87_381, children: 2, chain: false, status: 413 },
-  { type: 6, operations: 87_380, children: 2, chain: true, status: 413 },
-  { type: 7, operations: 87_380, children: 2, chain: true, status: 413 },
-  { type: 7, operations: 250_000, children: 1_000, chain: false, status: 413 },
+  // A shared in-pack ancestor is replayed once; the dependents pay only their own deltas.
+  { type: 6, operations: 87_381, children: 2, chain: false, status: 200 },
+  { type: 7, operations: 87_381, children: 2, chain: false, status: 200 },
+  { type: 6, operations: 87_380, children: 2, chain: true, status: 200 },
+  { type: 7, operations: 87_380, children: 2, chain: true, status: 200 },
+  // The review's 250k ancestor with tiny dependents replays once, not per dependent.
+  { type: 7, operations: 250_000, children: 1_000, chain: false, status: 200 },
+  // Dependents' own instructions are still bounded by the shared budget.
+  { type: 7, operations: 250_000, children: 1_000, chain: false, childOperations: 20, status: 413 },
+  { type: 7, operations: 262_144, children: 2, chain: false, status: 413 },
   { type: 7, operations: 87_380, children: 2, chain: false, duplicate: true, status: 200 },
-  { type: 7, operations: 87_381, children: 2, chain: false, duplicate: true, status: 413 },
-])("charges in-pack ancestor replays: type=$type operations=$operations children=$children chain=$chain duplicate=$duplicate", async ({ type, operations, children, chain, duplicate, status }) => {
+  { type: 7, operations: 262_144, children: 2, chain: false, duplicate: true, status: 413 },
+])("bounds the instructions in-pack deltas replay: type=$type operations=$operations children=$children chain=$chain duplicate=$duplicate childOperations=$childOperations", async ({ type, operations, children, chain, duplicate, childOperations = 2, status }) => {
   const bucket = new Bucket(), reserve = vi.fn(async () => status === 200);
   const data = Buffer.from("x"), ancestor = Buffer.alloc(operations, 97);
   const entries: Parameters<typeof pushBody>[0] = [{ data }, {
@@ -470,6 +475,14 @@ it.each([
   }];
   const entryLength = (entry: typeof entries[number]) => packEntryHeader(entry.type ?? 3, entry.data.length).length
     + (entry.base?.length ?? 0) + deflateSync(entry.data).length;
+  const childDelta = (base: Buffer, target: Buffer) => {
+    const instructions = Buffer.alloc(target.length * 2);
+    for (let i = 0; i < target.length; i++) {
+      instructions[i * 2] = 1;
+      instructions[i * 2 + 1] = target[i];
+    }
+    return Buffer.concat([unsigned(base.length), unsigned(target.length), instructions]);
+  };
   let distance = entryLength(entries[1]), base = ancestor, target = ancestor;
   // A cheap encoding can expose the OID before a more expensive encoding resolves.
   if (duplicate) entries.unshift({ data: ancestor });
@@ -478,9 +491,9 @@ it.each([
     for (let remaining = Math.floor(distance / 128); remaining; remaining = Math.floor(remaining / 128)) {
       remaining--; offset.unshift(128 | (remaining & 127));
     }
-    target = Buffer.from([98, i % 256]);
+    target = Buffer.alloc(childOperations, 98 + (i % 16));
     const entry = { type, base: type === 7 ? Buffer.from(blobOid(base), "hex") : Buffer.from(offset),
-      data: Buffer.concat([unsigned(base.length), unsigned(target.length), Buffer.from([1, target[0], 1, target[1]])]) };
+      data: childDelta(base, target) };
     entries.push(entry);
     distance = (chain ? 0 : distance) + entryLength(entry);
     if (chain) base = target;
@@ -773,7 +786,10 @@ it.each([
   { stored: 131_072, incoming: 131_073, depth: 1, status: 413 },
   { stored: 262_143, incoming: 1, depth: 1, status: 200 },
   { stored: 131_071, incoming: 1, depth: 1, copies: 2, status: 200 },
-  { stored: 131_072, incoming: 1, depth: 1, copies: 2, status: 413 },
+  // The stored chain is replayed once; every dependent pays only its own delta.
+  { stored: 131_072, incoming: 1, depth: 1, copies: 2, status: 200 },
+  { stored: 131_072, incoming: 1, depth: 1, copies: 100, status: 200 },
+  { stored: 262_143, incoming: 1, depth: 1, copies: 2, status: 413 },
 ])("shares the delta budget with $stored stored operations at depth $depth and $incoming incoming operations (copies=$copies)", async ({ stored, incoming, depth, copies = 1, status }) => {
   const bucket = new Bucket(), reserve = vi.fn(async () => true);
   const contents = [Buffer.from("x"), Buffer.alloc(stored, 97), Buffer.from("ab")].slice(0, depth + 1);
@@ -804,8 +820,8 @@ it.each([
   }
 });
 
-it.each([{ operations: 131_070, status: 200 }, { operations: 131_071, status: 413 }])(
-  "charges $operations cached ancestor operations for each stored base", async ({ operations, status }) => {
+it.each([{ operations: 131_072, status: 200 }, { operations: 262_144, status: 413 }])(
+  "charges a cached stored ancestor once when several stored bases share it ($operations operations)", async ({ operations, status }) => {
     const bucket = new Bucket(), reserve = vi.fn(async () => true);
     const contents = [Buffer.from("x"), Buffer.alloc(operations, 97), Buffer.from("ab"), Buffer.from("ac")];
     const pack = createGitPack(contents.map((content, i) => {
