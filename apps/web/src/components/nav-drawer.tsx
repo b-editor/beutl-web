@@ -38,16 +38,16 @@ export async function StandardDrawer({ lang }: { lang: string }) {
         <div className="h-full flex flex-col justify-between">
           <div>
             <SheetHeader>
-              <SheetTitle className="flex gap-2">
+              <SheetTitle className="flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  className="align-bottom ml-2"
+                  className="ml-2"
                   width={28}
                   height={28}
                   src="/img/logo_mark.png"
                   alt="Logo"
                 />
-                <span className="font-semibold text-xl mt-1">Beutl</span>
+                <span className="text-[19px] font-bold tracking-[-0.02em] leading-none">Beutl</span>
               </SheetTitle>
             </SheetHeader>
 
