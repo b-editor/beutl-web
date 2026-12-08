@@ -11,6 +11,11 @@ export const errorCodes = [
   "packageNotFound",
   "packageNotFoundById",
   "packageIsPrivate",
+  // A package file sent to be published could not be read as one.
+  "invalidPackageFile",
+  // The version of a package file sent to be published exists, or existed and was deleted.
+  "releaseVersionAlreadyExists",
+  "storageQuotaExceeded",
 
   // ユーザー
   "userNotFound",

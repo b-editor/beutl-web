@@ -10,6 +10,16 @@ import { blobReader, InvalidNugetPackageError, readNugetPackage } from "./archiv
 export const NUGET_PUSH_LIMIT = 90 * 1024 * 1024;
 export class NugetPushTooLargeError extends Error {}
 export class NugetOwnershipError extends Error {}
+/** The package has no project yet, and the push was told not to create one. */
+export class NugetUnknownPackageError extends Error {}
+
+export type NugetPushOptions = {
+  /**
+   * Refuse an ID that is not a project yet. The Beutl app publishes only to projects made in the dashboard, which
+   * gives a store extension its audience, rather than creating a development library as the CLI does.
+   */
+  requireExistingPackage?: boolean;
+};
 
 /** NuGet sends the archive in the first multipart part; its name/filename are immaterial. */
 export async function readPushBody(request: Request): Promise<Blob> {
@@ -51,9 +61,10 @@ export async function readPushBody(request: Request): Promise<Blob> {
   return body;
 }
 
-async function checkIdentity(tx: PrismaTransaction, name: string, version: string, userId: string) {
+async function checkIdentity(tx: PrismaTransaction, name: string, version: string, userId: string, options: NugetPushOptions = {}) {
   const pkg = await tx.package.findFirst({ where: { name: packageNameFilter(name) }, include: { Release: { orderBy: { createdAt: "desc" }, select: { version: true, targetVersion: true, published: true, nugetListed: true } } } });
   if (pkg && pkg.userId !== userId) throw new NugetOwnershipError();
+  if (!pkg && options.requireExistingPackage) throw new NugetUnknownPackageError();
   // A hidden project takes versions too, so that its releases can be ready before it is shown. It stays hidden: the
   // feed and the store list only published projects, and pushing never publishes one.
   if (!pkg) await assertPackageIdNotReserved(tx, name);
@@ -72,16 +83,17 @@ function declaredTargetVersion(metadata: NugetMetadata): string | undefined {
   return declared && /\d/u.test(declared) && (semver.valid(declared) || isValidNuGetVersionRange(declared)) ? declared : undefined;
 }
 
-export async function pushNugetPackage(request: Request, userId: string, execution?: Parameters<typeof createStorageOperations>[0]) {
+export async function pushNugetPackage(request: Request, userId: string, execution?: Parameters<typeof createStorageOperations>[0],
+  options: NugetPushOptions = {}) {
   const body = await readPushBody(request);
   const nuget = await readNugetPackage(blobReader(body));
   const { metadata } = nuget;
   const name = normalizeNugetId(metadata.id), version = normalizeNugetVersion(metadata.version);
-  await checkIdentity(await getDb(), name, version, userId);
+  await checkIdentity(await getDb(), name, version, userId, options);
   const file = new File([body], `${name}.${version}.nupkg`, { type: "application/octet-stream" });
   const result = await createStorageOperations(execution).createDedicatedStorageFile({ file, userId,
     publish: async (tx, record) => {
-      let pkg = await checkIdentity(tx, name, version, userId);
+      let pkg = await checkIdentity(tx, name, version, userId, options);
       const searchable = nugetSearchableMetadata(metadata);
       if (pkg?.audience === "DEVELOPMENT" && pkg.Release.every((release) =>
         !release.published || !release.nugetListed || compareNugetVersions(version, release.version) > 0)) {

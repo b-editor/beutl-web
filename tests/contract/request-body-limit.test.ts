@@ -9,6 +9,7 @@ import {
   MAX_AUTH_REQUEST_BODY_BYTES,
   MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES,
   MAX_INTERNAL_STORAGE_START_BODY_BYTES,
+  MAX_PACKAGE_PUBLISH_BYTES,
   MAX_REQUEST_BODY_BYTES,
   MAX_SETTINGS_SYNC_DOCUMENT_BYTES,
   MAX_SETTINGS_SYNC_REQUEST_BYTES,
@@ -221,5 +222,15 @@ describe("counting a body that does not say how long it is", () => {
 
     await expect(drain(boundedBody(endless, 1024))).rejects.toThrow();
     expect(produced).toBeLessThan(2048);
+  });
+});
+
+describe("package publish body limit", () => {
+  it("lets the app send a .nupkg as large as a NuGet push, on that route alone", () => {
+    expect(requestBodyLimit("/api/v3/packages", "PUT", "application/octet-stream")).toBe(MAX_PACKAGE_PUBLISH_BYTES);
+    expect(requestBodyLimit("/api/v3/packages", "POST", "application/octet-stream")).toBe(MAX_API_JSON_REQUEST_BYTES);
+    expect(requestBodyLimit("/api/v3/packages/Some.Package", "PUT", "application/octet-stream"))
+      .toBe(MAX_API_JSON_REQUEST_BYTES);
+    expect(MAX_PACKAGE_PUBLISH_BYTES).toBeLessThan(MAX_REQUEST_BODY_BYTES);
   });
 });
