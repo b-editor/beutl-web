@@ -118,7 +118,7 @@ describe("email template", () => {
 
   it("renders a primary button and escapes its label and href", () => {
     const button = emailButton('https://x.test/?q="1"', "<b>Go</b>");
-    expect(button).toContain('bgcolor="#2563eb"');
+    expect(button).toContain('bgcolor="#2b69ef"');
     expect(button).toContain('href="https://x.test/?q=&quot;1&quot;"');
     expect(button).toContain(">&lt;b&gt;Go&lt;/b&gt;</a>");
   });

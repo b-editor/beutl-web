@@ -203,7 +203,7 @@
     --popover: 240 3% 6%;
     --popover-foreground: 220 8% 92%;
 
-    --primary: 221 83% 53%;
+    --primary: 221 86% 55.4%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 228 7% 14%;
@@ -221,7 +221,7 @@
     --accent: 228 5% 18%;
     --accent-foreground: 220 8% 92%;
 
-    --destructive: 357 84% 64%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
 
     --border: hsl(0 0% 100% / 0.09);
@@ -234,7 +234,7 @@
     */
     --sidebar: 240 3% 6%;
     --sidebar-foreground: 220 8% 92%;
-    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary: 221 86% 55.4%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 228 5% 18%;
     --sidebar-accent-foreground: 220 8% 92%;

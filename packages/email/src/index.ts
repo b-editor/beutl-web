@@ -17,7 +17,7 @@ const palette = {
   card: "#0e0e0f", // --card: 240 3% 6%
   foreground: "#eaebed", // --foreground: 220 8% 92%
   mutedForeground: "#9fa0a4", // --muted-foreground: 228 3% 63%
-  primary: "#2563eb", // --primary: 221 83% 53%
+  primary: "#2b69ef", // --primary: 221 86% 55.4%
   primaryForeground: "#ffffff", // --primary-foreground: 0 0% 100%
   // --border は白の 9% 透過。半透明を落とすクライアントがあるので、
   // --sidebar-border と同じくカード地に潰した不透明色を使う。
