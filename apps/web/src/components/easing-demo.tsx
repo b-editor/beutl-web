@@ -191,7 +191,7 @@ export default function EasingDemo({
               cy={dot.y}
               r="5"
               style={{ fill: color }}
-              stroke="#09080f"
+              stroke="#09090a"
               strokeWidth="2"
             />
           </>

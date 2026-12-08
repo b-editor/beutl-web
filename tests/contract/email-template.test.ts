@@ -44,8 +44,8 @@ describe("email template", () => {
     });
 
     // globals.css の .dark --background / --card / --primary と同じ色
-    expect(html).toContain('bgcolor="#0a0911"');
-    expect(html).toContain('bgcolor="#100f14"');
+    expect(html).toContain('bgcolor="#09090a"');
+    expect(html).toContain('bgcolor="#0e0e0f"');
     expect(html).toContain('<meta name="color-scheme" content="dark">');
     // ナビバーと同じロゴ + 見出し。画像はサイトに頼らず cid: のインライン添付
     expect(html).toContain(
@@ -65,10 +65,10 @@ describe("email template", () => {
       expect(attachment.content.startsWith("iVBORw0KGgo")).toBe(true); // PNG
     }
     // Gmail のダークモード反転対策: 面は gradient、文字は blend ラッパーで包む
-    expect(html).toContain("background-image: linear-gradient(#100f14, #100f14)");
+    expect(html).toContain("background-image: linear-gradient(#0e0e0f, #0e0e0f)");
     // 罫線とカード枠も border ではなく gradient の面で描く (Gmail は border 色も反転する)
     expect(html).not.toMatch(/border(-top|-bottom)?: 1px solid/);
-    expect(html).toContain("background-image: linear-gradient(#242329, #242329)");
+    expect(html).toContain("background-image: linear-gradient(#242425, #242425)");
     expect(html).toContain(
       '<div class="gmail-blend-screen"><div class="gmail-blend-difference"><p>こんにちは</p></div></div>',
     );
@@ -118,7 +118,7 @@ describe("email template", () => {
 
   it("renders a primary button and escapes its label and href", () => {
     const button = emailButton('https://x.test/?q="1"', "<b>Go</b>");
-    expect(button).toContain('bgcolor="#6c59f7"');
+    expect(button).toContain('bgcolor="#2563eb"');
     expect(button).toContain('href="https://x.test/?q=&quot;1&quot;"');
     expect(button).toContain(">&lt;b&gt;Go&lt;/b&gt;</a>");
   });

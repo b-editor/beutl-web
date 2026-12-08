@@ -44,39 +44,39 @@ export function NodeGraphMock({ t }: { t: Translator }) {
 export function ShaderCodeMock() {
   return (
     <>
-      <pre className="overflow-x-auto whitespace-pre rounded-lg border border-lp-border bg-[#0b0916] px-4 py-[14px] font-mono text-xs leading-[1.75]">
+      <pre className="overflow-x-auto whitespace-pre rounded-lg border border-lp-border bg-[#0b0b0c] px-4 py-[14px] font-mono text-xs leading-[1.75]">
         <code>
         <span className="text-lp-faint">{"// SKSL filter effect"}</span>
         <br />
-        <span className="text-lp-indigo-bright">uniform</span>{" "}
-        <span className="text-lp-indigo-bright">shader</span> src;
+        <span className="text-lp-accent-bright">uniform</span>{" "}
+        <span className="text-lp-accent-bright">shader</span> src;
         <br />
-        <span className="text-lp-indigo-bright">uniform</span>{" "}
-        <span className="text-lp-indigo-bright">float</span> iTime;
+        <span className="text-lp-accent-bright">uniform</span>{" "}
+        <span className="text-lp-accent-bright">float</span> iTime;
         <br />
         <br />
-        <span className="text-lp-indigo-bright">half4</span>{" "}
+        <span className="text-lp-accent-bright">half4</span>{" "}
         <span className="text-lp-cyan">main</span>(
-        <span className="text-lp-indigo-bright">float2</span> fragCoord) {"{"}
+        <span className="text-lp-accent-bright">float2</span> fragCoord) {"{"}
         <br />
         {"  "}
-        <span className="text-lp-indigo-bright">float</span> w ={" "}
+        <span className="text-lp-accent-bright">float</span> w ={" "}
         <span className="text-lp-cyan">sin</span>(fragCoord.y *{" "}
         <span className="text-lp-coral">0.05</span> + iTime *{" "}
         <span className="text-lp-coral">2.0</span>);
         <br />
-        {"  "}<span className="text-lp-indigo-bright">float2</span> uv ={" "}
-        <span className="text-lp-indigo-bright">float2</span>(fragCoord.x + w *{" "}
+        {"  "}<span className="text-lp-accent-bright">float2</span> uv ={" "}
+        <span className="text-lp-accent-bright">float2</span>(fragCoord.x + w *{" "}
         <span className="text-lp-coral">6.0</span>, fragCoord.y);
         <br />
         {"  "}
-        <span className="text-lp-indigo-bright">return</span>{" "}
+        <span className="text-lp-accent-bright">return</span>{" "}
         src.<span className="text-lp-cyan">eval</span>(uv);
         <br />
         {"}"}
         </code>
       </pre>
-      <div className="mt-3 h-[60px] animate-lp-slide rounded-lg bg-[linear-gradient(100deg,#0b0916,var(--color-lp-indigo),var(--color-lp-coral),var(--color-lp-cyan))] bg-[length:300%_100%] motion-reduce:animate-none" />
+      <div className="mt-3 h-[60px] animate-lp-slide rounded-lg bg-[linear-gradient(100deg,#0b0b0c,var(--color-lp-accent),var(--color-lp-coral),var(--color-lp-cyan))] bg-[length:300%_100%] motion-reduce:animate-none" />
     </>
   );
 }
@@ -111,7 +111,7 @@ export function TextMock({ t }: { t: Translator }) {
         aria-hidden="true"
         className={cn(
           TEXT_MOCK_TYPE,
-          "absolute translate-x-[10px] translate-y-[10px] text-transparent [-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-lp-indigo-bright)_35%,transparent)]",
+          "absolute translate-x-[10px] translate-y-[10px] text-transparent [-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--color-lp-accent-bright)_35%,transparent)]",
         )}
       >
         {chars.map((char, index) => (
@@ -132,7 +132,7 @@ export function TextMock({ t }: { t: Translator }) {
             key={index}
             className={cn(
               TEXT_MOCK_CHAR,
-              "bg-[linear-gradient(100deg,var(--color-lp-indigo-bright),var(--color-lp-coral))] bg-clip-text text-transparent",
+              "bg-[linear-gradient(100deg,var(--color-lp-accent-bright),var(--color-lp-coral))] bg-clip-text text-transparent",
             )}
             style={{
               animationDelay: `${index * TEXT_CHAR_STAGGER_S}s`,
@@ -161,8 +161,8 @@ export function TextMock({ t }: { t: Translator }) {
  */
 const GPU_W = 160;
 const GPU_H = 100;
-const GPU_DARK = [12, 10, 24];
-const GPU_INDIGO = [109, 92, 247];
+const GPU_DARK = [14, 14, 15];
+const GPU_ACCENT = [37, 99, 235];
 const GPU_CORAL = [255, 122, 107];
 const GPU_BG = { x: 0.32, y: 0.28, falloff: 1.45 };
 const GPU_BLOB = { x: 0.66, y: 0.72, falloff: 2.3, peak: 0.85 };
@@ -182,7 +182,7 @@ function gpuRgb(c: number[]) {
 function gpuScene(u: number, v: number) {
   const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
   const dBg = Math.hypot(u - GPU_BG.x, v - GPU_BG.y);
-  let c = gpuLerp(GPU_DARK, GPU_INDIGO, clamp01(1 - dBg * GPU_BG.falloff));
+  let c = gpuLerp(GPU_DARK, GPU_ACCENT, clamp01(1 - dBg * GPU_BG.falloff));
   const dBlob = Math.hypot(u - GPU_BLOB.x, v - GPU_BLOB.y);
   c = gpuLerp(
     c,
@@ -264,7 +264,7 @@ export function GpuMock({ t }: { t: Translator }) {
             cy={GPU_BG.y}
             r={1 / GPU_BG.falloff}
           >
-            <stop offset="0" stopColor={gpuRgb(GPU_INDIGO)} />
+            <stop offset="0" stopColor={gpuRgb(GPU_ACCENT)} />
             <stop offset="1" stopColor={gpuRgb(GPU_DARK)} />
           </radialGradient>
           <radialGradient
@@ -348,7 +348,7 @@ export function PackagesMock({
               decoding="async"
             />
           ) : (
-            <div className="size-[46px] flex-none rounded-md bg-[linear-gradient(135deg,var(--color-lp-indigo),var(--color-lp-coral))]" />
+            <div className="size-[46px] flex-none rounded-md bg-[linear-gradient(135deg,var(--color-lp-accent),var(--color-lp-coral))]" />
           )}
           <div className="min-w-0">
             <h3 className="text-[15px] font-extrabold [overflow-wrap:anywhere]">
@@ -370,7 +370,7 @@ export function PackagesMock({
 
       <div className="flex items-center justify-center gap-[14px] rounded-lg border border-dashed border-lp-border bg-lp-surface p-4 text-center">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-extrabold text-lp-indigo-bright">
+          <h3 className="text-[15px] font-extrabold text-lp-accent-bright">
             {t("main:buildExtensions")}
           </h3>
           <p className="mt-[3px] text-[12.5px] text-lp-muted">

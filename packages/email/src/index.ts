@@ -13,15 +13,15 @@ const SITE_URL = "https://beutl.beditor.net";
 // 描画されるので、メールも同じ地色に置く。メールクライアントは CSS 変数や hsl() を
 // 落とすことがあるため、ここでは値をベタ書きする。
 const palette = {
-  background: "#0a0911", // --background: 249 30% 5%
-  card: "#100f14", // --card: 249 14% 7%
-  foreground: "#eeecf9", // --foreground: 249 50% 95%
-  mutedForeground: "#a9a4c6", // --muted-foreground: 249 23% 71%
-  primary: "#6c59f7", // --primary: 247 91% 66%
-  primaryForeground: "#f8f7fc", // --primary-foreground: 249 50% 98%
+  background: "#09090a", // --background: 240 5% 4%
+  card: "#0e0e0f", // --card: 240 3% 6%
+  foreground: "#eaebed", // --foreground: 220 8% 92%
+  mutedForeground: "#9fa0a4", // --muted-foreground: 228 3% 63%
+  primary: "#2563eb", // --primary: 221 83% 53%
+  primaryForeground: "#ffffff", // --primary-foreground: 0 0% 100%
   // --border は白の 9% 透過。半透明を落とすクライアントがあるので、
   // --sidebar-border と同じくカード地に潰した不透明色を使う。
-  border: "#242329",
+  border: "#242425",
 } as const;
 
 const fontFamily =

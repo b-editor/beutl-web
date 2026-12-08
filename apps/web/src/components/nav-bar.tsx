@@ -28,7 +28,9 @@ export default async function NavBar({ lang }: { lang: string }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             className="align-bottom"
-            src="/img/logo_dark.svg"
+            width={28}
+            height={28}
+            src="/img/logo_mark.png"
             alt="Logo" />
           <h1 className="font-semibold text-xl mt-1">Beutl</h1>
         </Link>

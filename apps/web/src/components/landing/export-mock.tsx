@@ -58,7 +58,7 @@ export default function ExportMock({ statusLabel }: { statusLabel: string }) {
             key={name}
             className={cn(
               "rounded-md border border-lp-border2 bg-white/[0.03] px-3.5 py-[9px] font-mono text-[13px] font-bold text-lp-text",
-              index === 0 && "border-lp-indigo-bright/60 bg-lp-indigo/[0.18]",
+              index === 0 && "border-lp-accent-bright/60 bg-lp-accent/[0.18]",
             )}
           >
             {name}
@@ -68,7 +68,7 @@ export default function ExportMock({ statusLabel }: { statusLabel: string }) {
       <div className="mt-[18px] h-2 overflow-hidden rounded-full bg-white/[0.08]">
         <i
           ref={barRef}
-          className="block h-full rounded-full bg-[linear-gradient(90deg,var(--color-lp-indigo),var(--color-lp-coral))]"
+          className="block h-full rounded-full bg-[linear-gradient(90deg,var(--color-lp-accent),var(--color-lp-coral))]"
           style={{ width: "0%" }}
         />
       </div>

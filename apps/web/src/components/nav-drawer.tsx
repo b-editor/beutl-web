@@ -42,7 +42,9 @@ export async function StandardDrawer({ lang }: { lang: string }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className="align-bottom ml-2"
-                  src="/img/logo_dark.svg"
+                  width={28}
+                  height={28}
+                  src="/img/logo_mark.png"
                   alt="Logo"
                 />
                 <span className="font-semibold text-xl mt-1">Beutl</span>

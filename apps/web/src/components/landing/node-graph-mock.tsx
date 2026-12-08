@@ -5,7 +5,7 @@ import { type PointerEvent, useRef, useState } from "react";
 const VIEW_W = 380;
 const VIEW_H = 210;
 const NODE_HEADER_H = 22;
-const NODE_BODY_FILL = "#14121F";
+const NODE_BODY_FILL = "#17181A";
 const NODE_STROKE = "rgba(255,255,255,0.16)";
 /** Wires and the ports they land on share one colour, as in the editor. */
 const NODE_WIRE = "#3FB950";
@@ -317,7 +317,7 @@ function GraphNode({
         {title}
       </text>
       {!collapsed && (
-        <text x={x + 10} y={paramY} fill="#A8A3C6" fontSize="9">
+        <text x={x + 10} y={paramY} fill="#A3A5AA" fontSize="9">
           {param}
         </text>
       )}

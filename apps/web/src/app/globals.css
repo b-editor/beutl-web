@@ -53,18 +53,20 @@
   --radius-sm: calc(var(--radius) - 4px);
 
   /* Landing page palette. The landing page renders on its own dark canvas
-     rather than the themed app surfaces, so it carries a dedicated scale. */
-  --color-lp-bg: #09080f;
-  --color-lp-bg2: #111116;
-  --color-lp-surface: #18181f;
-  --color-lp-surface2: #22222b;
+     rather than the themed app surfaces, so it carries a dedicated scale.
+     Surfaces, text and the accent follow the Beutl editor's default theme
+     (beutl.dark.border, accent #2563EB). */
+  --color-lp-bg: #09090a;
+  --color-lp-bg2: #0e0e0f;
+  --color-lp-surface: #17181a;
+  --color-lp-surface2: #222327;
   --color-lp-border: rgba(255, 255, 255, 0.09);
   --color-lp-border2: rgba(255, 255, 255, 0.16);
-  --color-lp-text: #ededf0;
-  --color-lp-muted: #acaab5;
-  --color-lp-faint: #85818f;
-  --color-lp-indigo: #6d5cf7;
-  --color-lp-indigo-bright: #9a8cff;
+  --color-lp-text: #eaebed;
+  --color-lp-muted: #9fa0a4;
+  --color-lp-faint: #84868b;
+  --color-lp-accent: #2563eb;
+  --color-lp-accent-bright: #60a5fa;
   --color-lp-coral: #ff7a6b;
   --color-lp-cyan: #57d6e6;
   --color-lp-lime: #c8f45c;
@@ -158,7 +160,7 @@
     --popover: 240 10% 94%;
     --popover-foreground: 240 8% 5%;
 
-    --primary: 244 86% 57%;
+    --primary: 221 83% 53%;
     --primary-foreground: 240 9% 98%;
 
     --secondary: 250 12% 91%;
@@ -175,16 +177,16 @@
 
     --border: hsl(250 9% 87%);
     --input: 247 9% 80%;
-    --ring: 243 36% 72%;
+    --ring: 217 91% 72%;
 
     --sidebar: 240 10% 94%;
     --sidebar-foreground: 240 8% 5%;
-    --sidebar-primary: 244 86% 57%;
+    --sidebar-primary: 221 83% 53%;
     --sidebar-primary-foreground: 240 9% 98%;
     --sidebar-accent: 240 8% 91%;
     --sidebar-accent-foreground: 240 8% 5%;
     --sidebar-border: 250 9% 87%;
-    --sidebar-ring: 243 36% 72%;
+    --sidebar-ring: 217 91% 72%;
 
     --radius: 0.5rem;
   }
@@ -192,20 +194,20 @@
   /* The app renders dark-only, and these mirror the landing page palette above
      so the rest of the site sits on the same ground. */
   .dark {
-    --background: 249 30% 5%;
-    --foreground: 249 50% 95%;
+    --background: 240 5% 4%;
+    --foreground: 220 8% 92%;
 
-    --card: 249 14% 7%;
-    --card-foreground: 249 50% 95%;
+    --card: 240 3% 6%;
+    --card-foreground: 220 8% 92%;
 
-    --popover: 249 14% 7%;
-    --popover-foreground: 249 50% 95%;
+    --popover: 240 3% 6%;
+    --popover-foreground: 220 8% 92%;
 
-    --primary: 247 91% 66%;
-    --primary-foreground: 249 50% 98%;
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 249 8% 16%;
-    --secondary-foreground: 249 50% 95%;
+    --secondary: 228 7% 14%;
+    --secondary-foreground: 220 8% 92%;
 
     /*
       --muted is a surface, and it has to stay a step above --secondary and well
@@ -213,36 +215,36 @@
       bg-muted, and table rows use it for hover and selection. Pulling it down to
       --secondary would leave those a few points from the panel they sit on.
     */
-    --muted: 249 8% 24%;
-    --muted-foreground: 249 23% 71%;
+    --muted: 228 4% 22%;
+    --muted-foreground: 228 3% 63%;
 
-    --accent: 247 30% 20%;
-    --accent-foreground: 249 50% 95%;
+    --accent: 228 5% 18%;
+    --accent-foreground: 220 8% 92%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 357 84% 64%;
     --destructive-foreground: 0 0% 98%;
 
     --border: hsl(0 0% 100% / 0.09);
-    --input: 250 6% 20%;
-    --ring: 247 91% 66%;
+    --input: 225 4% 21%;
+    --ring: 217 91% 60%;
 
     /*
       The sidebar sits on the same raised surface as --card, so the page body
       (--background) reads as the recessed side of the shell.
     */
-    --sidebar: 249 14% 7%;
-    --sidebar-foreground: 249 50% 95%;
-    --sidebar-primary: 247 91% 66%;
-    --sidebar-primary-foreground: 249 50% 98%;
-    --sidebar-accent: 247 30% 20%;
-    --sidebar-accent-foreground: 249 50% 95%;
+    --sidebar: 240 3% 6%;
+    --sidebar-foreground: 220 8% 92%;
+    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 228 5% 18%;
+    --sidebar-accent-foreground: 220 8% 92%;
     /*
       Unlike --border this one has to stay an H S L triple: sidebar.tsx feeds it
       to a box-shadow, so it is wrapped in hsl() at both use sites. The value is
       the translucent --border flattened onto the 7% sidebar surface.
     */
-    --sidebar-border: 249 8% 15%;
-    --sidebar-ring: 247 91% 66%;
+    --sidebar-border: 240 1% 14%;
+    --sidebar-ring: 217 91% 60%;
   }
 }
 

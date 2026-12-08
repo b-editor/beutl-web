@@ -171,7 +171,7 @@ export function PreviewViewer({ lang, basePath }: { lang: string; basePath: stri
       <form id="pair-form" onSubmit={pair} className="grid w-full max-w-80 gap-4">
         <div className="mb-4 flex items-center gap-2.5 text-xl font-semibold tracking-tight">
           {/* Use the same brand asset as the rest of Beutl Web. */}
-          <img src="/img/logo_dark.svg" width={28} height={28} alt="" /><span>Beutl</span>
+          <img src="/img/logo_mark.png" width={28} height={28} alt="" /><span>Beutl</span>
         </div>
         <h1 id="pair-title" className="text-2xl font-semibold">{t("preview:code")}</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">{t("preview:instructions")}</p>

@@ -25,7 +25,8 @@ export default function Form({ lang }: { lang: string }) {
             width={40}
             height={40}
             className="w-10 h-10 align-bottom"
-            src="/img/logo_dark.svg"
+            unoptimized
+            src="/img/logo_mark.png"
             alt="Logo"
           />
           <h1 className="font-semibold text-3xl mt-1">Beutl</h1>
