@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { setDbProvider } from "@beutl/db";
-import { NugetOwnershipError, pushNugetPackage } from "../../packages/api/src/nuget/push";
+import { NugetOwnershipError, NugetUnknownPackageError, pushNugetPackage } from "../../packages/api/src/nuget/push";
 
 const publication = vi.hoisted(() => ({ createRelease: vi.fn(), updateRelease: vi.fn(), store: vi.fn() }));
 vi.mock("@beutl/db", async (original) => ({ ...await original<typeof import("@beutl/db")>(),
@@ -61,6 +61,18 @@ describe("NuGet push searchable metadata", () => {
     // The release is ready for when the project is shown; the push never shows the project itself.
     expect(publication.updateRelease).toHaveBeenCalledWith(expect.objectContaining({ id: "new-release", published: true, fileId: "uploaded-file" }));
     expect(tx.package.update).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ published: expect.anything() }) }));
+    expect(tx.package.create).not.toHaveBeenCalled();
+  });
+  it("creates no project for an unknown ID when the push must find one", async () => {
+    tx.package.findFirst.mockResolvedValue(null);
+    const nuspec = `<package><metadata><id>Library</id><version>2.0.0</version><authors>Author</authors>
+      <description>Description</description></metadata></package>`;
+    const request = new Request("https://beutl.example/api/v3/packages", {
+      method: "PUT", body: new Blob([zipSync({ "Library.nuspec": strToU8(nuspec) })]),
+    });
+    await expect(pushNugetPackage(request, "owner", undefined, { requireExistingPackage: true }))
+      .rejects.toBeInstanceOf(NugetUnknownPackageError);
+    expect(publication.store).not.toHaveBeenCalled();
     expect(tx.package.create).not.toHaveBeenCalled();
   });
   it("still refuses a hidden project of another account", async () => {

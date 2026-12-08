@@ -29,6 +29,9 @@ export const MAX_GIT_NEGOTIATION_BYTES = 2 * 1024 * 1024;
 // Git smart HTTP and LFS tus parts are read by both the Worker cap and the route.
 export const MAX_GIT_PUSH_BYTES = 8 * 1024 * 1024;
 export const MAX_GIT_LFS_PART_BYTES = 32 * 1024 * 1024;
+// A .nupkg the Beutl app publishes for its signed-in user (b-editor/beutl-web#373): the NuGet push limit, 90 MiB,
+// with the same room for a multipart envelope that the NuGet route gives.
+export const MAX_PACKAGE_PUBLISH_BYTES = 90 * 1024 * 1024 + 64 * 1024;
 export const MAX_AUTH_REQUEST_BODY_BYTES = 64 * 1024;
 // One settings sync document plus its short revision and device fields. The
 // route reads its body with the same number, and the document's own cap is
@@ -85,6 +88,7 @@ export function apiRequestBodyLimit(
   if (normalizedMethod === "PUT" && /^\/api\/v3\/repos\/[0-9a-f-]+\/thumbnail$/u.test(path)) {
     return MAX_GIT_REPOSITORY_THUMBNAIL_BYTES;
   }
+  if (normalizedMethod === "PUT" && path === "/api/v3/packages") return MAX_PACKAGE_PUBLISH_BYTES;
   if (normalizedMethod === "PUT" && /^\/api\/v3\/settings-sync\/[^/]+$/u.test(path)) {
     return MAX_SETTINGS_SYNC_REQUEST_BYTES;
   }

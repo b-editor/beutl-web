@@ -8,11 +8,54 @@ import { findPackageBasicByName } from "@beutl/db";
 import { findReleaseByPackageAndVersion, findReleasesForPackage } from "@beutl/db";
 import { compareNugetVersions, localizedReleaseDescription } from "@beutl/core";
 import { getLanguage } from "../lang-utils";
+import { InvalidNugetIdentityError } from "@beutl/core";
+import { ReleaseArtifactLockedError, ReleaseIdentityConflictError } from "@beutl/db";
+import { InvalidNugetPackageError } from "../nuget/archive";
+import { NugetOwnershipError, NugetPushTooLargeError, NugetUnknownPackageError, pushNugetPackage } from "../nuget/push";
 
 const app = new Hono()
   .use("*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     await next();
+  })
+  // Publishes a .nupkg as a new release of one of the signed-in user's projects, for the Beutl app, which sends it
+  // with its session once the user approves (b-editor/beutl-web#373). It is the NuGet push, so ownership, reserved
+  // IDs, versions taken before and the size limit work as they do for `dotnet nuget push`, and a hidden project stays
+  // hidden. Unlike the CLI, it never creates a project: an ID that is not one gets packageNotFound, so the user
+  // creates the project in the dashboard, which gives a store extension its audience.
+  .put("/", async (c) => {
+    const userId = await getUserId(c);
+    if (!userId) {
+      await c.req.raw.body?.cancel();
+      return c.json(await apiErrorResponse("authenticationIsRequired"), 401);
+    }
+    try {
+      const result = await pushNugetPackage(c.req.raw, userId, {
+        waitUntil: (task) => {
+          // Workers have an execution context; local Hono tests do not.
+          try {
+            c.executionCtx.waitUntil(task);
+          } catch {
+            /* Durable cleanup still owns uncertain writes. */
+          }
+        },
+      }, { requireExistingPackage: true });
+      return result.kind === "created"
+        ? c.body(null, 201)
+        : c.json(await apiErrorResponse("storageQuotaExceeded"), 413);
+    } catch (error) {
+      if (error instanceof NugetUnknownPackageError) return c.json(await apiErrorResponse("packageNotFound"), 404);
+      if (error instanceof NugetOwnershipError) return c.json(await apiErrorResponse("doNotHavePermissions"), 403);
+      if (error instanceof ReleaseIdentityConflictError || error instanceof ReleaseArtifactLockedError ||
+          (error instanceof Error && "code" in error && error.code === "P2002")) {
+        return c.json(await apiErrorResponse("releaseVersionAlreadyExists"), 409);
+      }
+      if (error instanceof NugetPushTooLargeError) return c.json(await apiErrorResponse("fileIsTooLarge"), 413);
+      if (error instanceof InvalidNugetPackageError || error instanceof InvalidNugetIdentityError) {
+        return c.json(await apiErrorResponse("invalidPackageFile"), 400);
+      }
+      throw error;
+    }
   })
   .get("/:name", async (c) => {
     const name = c.req.param("name");
