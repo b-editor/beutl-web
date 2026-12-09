@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "check:runtime": "node ../../scripts/check-next-worker.mjs",
-    "dev": "next dev --turbopack -p 3001",
+    "dev": "next dev -p 3001",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
