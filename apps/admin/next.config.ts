@@ -1,5 +1,7 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+const nextConfig: NextConfig = {
   // /api (better-auth) は middleware の matcher から除外されているため、
   // ページ応答に付与される HSTS と Referrer-Policy をここで補う。
   async headers() {
@@ -27,6 +29,7 @@ const nextConfig = {
     "pg",
     "@prisma/adapter-pg",
   ],
+  // 本番ビルドは `next build --webpack` のまま。理由は apps/web/next.config.ts。
   webpack: (config) => {
     // instrumentation hook のバンドルには serverExternalPackages が適用されないため、
     // pg 系を明示的に外部化する (ランタイムの node_modules から解決される)。
@@ -41,7 +44,7 @@ const nextConfig = {
     return config;
   },
 };
+
 export default nextConfig;
 
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 initOpenNextCloudflareForDev();

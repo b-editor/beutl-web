@@ -172,7 +172,7 @@ describe("wiring", () => {
     expect(middleware).toContain('"/((?!_next|api/).*)"');
   });
 
-  it.each(["../../apps/web/next.config.mjs", "../../apps/admin/next.config.mjs"])(
+  it.each(["../../apps/web/next.config.ts", "../../apps/admin/next.config.ts"])(
     "adds HSTS for /api in %s",
     async (configPath) => {
       const source = await readFile(new URL(configPath, import.meta.url), "utf8");
