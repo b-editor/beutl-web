@@ -84,13 +84,17 @@ export function NameDialog({
     >
       <DialogContent
         className="sm:max-w-md"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
+        initialFocus={() => {
           const input = inputRef.current;
-          if (!input) return;
-          input.focus();
-          const dot = selectStem ? initialName.lastIndexOf(".") : -1;
-          input.setSelectionRange(0, dot > 0 ? dot : initialName.length);
+          if (input) {
+            // The dialog selects a filled field's whole value as it focuses
+            // it; narrow that to the stem once it has.
+            const dot = selectStem ? initialName.lastIndexOf(".") : -1;
+            setTimeout(() =>
+              input.setSelectionRange(0, dot > 0 ? dot : initialName.length),
+            );
+          }
+          return input;
         }}
       >
         <form onSubmit={submit} className="flex flex-col gap-4">

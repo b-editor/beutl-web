@@ -68,10 +68,8 @@ export function ConnectedDevices({
               </p>
             </div>
             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="outline" disabled={pending !== null}>
-                  {t("account:devices.disconnect")}
-                </Button>
+              <AlertDialogTrigger render={<Button variant="outline" disabled={pending !== null} />}>
+                {t("account:devices.disconnect")}
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>

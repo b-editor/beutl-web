@@ -135,14 +135,16 @@ export function ScreenshotForm({
               />
               <div className="absolute top-2 right-2">
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="invisible group-hover:visible max-lg:visible"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </Button>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="invisible group-hover:visible max-lg:visible"
+                      />
+                    }
+                  >
+                    <MoreVertical className="w-4 h-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
                     <DropdownMenuItem onClick={() => handleMove(-1, item)}>

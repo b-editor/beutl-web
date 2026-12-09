@@ -200,15 +200,11 @@ export function ClientPage({
                 </Badge>
               </div>
               <Button
-                asChild
                 variant="link"
                 className="p-0 h-auto text-muted-foreground"
+                render={<Link href={`/${lang}/publishers/${pkg.user.Profile?.userName}`} />}
               >
-                <Link
-                  href={`/${lang}/publishers/${pkg.user.Profile?.userName}`}
-                >
-                  {pkg.user.Profile?.userName}
-                </Link>
+                {pkg.user.Profile?.userName}
               </Button>
             </div>
           </div>
@@ -232,14 +228,16 @@ export function ClientPage({
           </div>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="max-sm:absolute max-sm:right-0 top-0"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </Button>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="max-sm:absolute max-sm:right-0 top-0"
+              />
+            }
+          >
+            <MoreVertical className="w-4 h-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {owned && (
@@ -349,10 +347,12 @@ export function ClientPage({
           <Separator />
           <div className="flex gap-2 my-4 justify-between">
             <h4>{t("store:author")}</h4>
-            <Button asChild variant="link" className="p-0 h-auto">
-              <Link href={`/${lang}/publishers/${pkg.user.Profile?.userName}`}>
-                {pkg.user.Profile?.userName}
-              </Link>
+            <Button
+              variant="link"
+              className="p-0 h-auto"
+              render={<Link href={`/${lang}/publishers/${pkg.user.Profile?.userName}`} />}
+            >
+              {pkg.user.Profile?.userName}
             </Button>
           </div>
           <Separator />

@@ -31,6 +31,26 @@ does the bundle check in `check:runtime`; regenerate the patch against the new
 version then. Remove the patch when pnpm warns that it could not apply it while
 that test passes: the release then escapes the character itself.
 
+## @ui-sdk/core
+
+The toast queue joins the announcements of several toasts with a regular
+expression whose character class holds `…`, `。`, `！` and `？` as raw
+characters (still so in 0.1.0-beta.24). For the same reason as the
+isomorphic-git patch above, they survive minification into the Web and admin
+Worker bundles, where any character above U+00FF makes V8 hold the whole
+source as UTF-16. The patch writes them as `\u` escapes in
+`dist/components/toast/toast-api.js`; Next's SWC and esbuild both keep the
+escapes of a regular expression literal as written.
+
+The patch is keyed by the package name without a version, like the
+isomorphic-git one, so a dependency update keeps it. When it no longer applies,
+pnpm only warns; the bundle check in `check:runtime`, which the pull request
+build runs, fails while any such character remains. Regenerate the patch
+against the new version then, or remove it once the release escapes the
+characters itself. Other ui-sdk modules hold such characters too (date input,
+trigger menu, agent); none of them is bundled today, and the same check names
+any that starts to be.
+
 ## next 16.4.3
 
 Next strips `_rsc` from the URL that middleware sees and copies it back onto a

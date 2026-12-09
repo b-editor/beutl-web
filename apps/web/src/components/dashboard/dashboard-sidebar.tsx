@@ -200,25 +200,27 @@ export function DashboardSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             {/* 選択状態は下のメニューが持つので、ここは素性の表示に徹する。 */}
-            <SidebarMenuButton size="lg" asChild tooltip={displayName}>
-              <Link href={`/${lang}/dashboard/account/profile`} prefetch={false}>
-                <Avatar className="h-8 w-8 shrink-0 rounded-lg">
-                  {user.image && (
-                    <AvatarImage src={user.image} alt={displayName} />
-                  )}
-                  <AvatarFallback className="rounded-lg">
-                    <CircleUser className="h-4 w-4" />
-                  </AvatarFallback>
-                </Avatar>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{displayName}</span>
-                  {user.email && (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </span>
-                  )}
-                </div>
-              </Link>
+            <SidebarMenuButton
+              size="lg"
+              tooltip={displayName}
+              render={<Link href={`/${lang}/dashboard/account/profile`} prefetch={false} />}
+            >
+              <Avatar className="h-8 w-8 shrink-0 rounded-lg">
+                {user.image && (
+                  <AvatarImage src={user.image} alt={displayName} />
+                )}
+                <AvatarFallback className="rounded-lg">
+                  <CircleUser className="h-4 w-4" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">{displayName}</span>
+                {user.email && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {user.email}
+                  </span>
+                )}
+              </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -236,29 +238,29 @@ export function DashboardSidebar({
                     // defaultOpen は uncontrolled なのでマウント時にしか効かない。
                     // 配下への出入りで張り直し、開閉状態を追従させる。
                     key={`${item.section}-${section === item.section}`}
-                    asChild
                     defaultOpen={section === item.section}
                     className="group/collapsible"
+                    render={<SidebarMenuItem />}
                   >
-                    <SidebarMenuItem>
-                      <CollapsibleTrigger asChild>
+                    <CollapsibleTrigger
+                      render={
                         <SidebarMenuButton
                           isActive={section === item.section}
                           tooltip={item.label}
-                        >
-                          <item.icon />
-                          <span>{item.label}</span>
-                          <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                        </SidebarMenuButton>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <SidebarMenuSub>
-                          {(item.section === "account" ? accountItems : aiItems).map((sub) => (
-                            <SidebarMenuSubItem key={sub.slug}>
-                              <SidebarMenuSubButton
-                                asChild
-                                isActive={subSlug === sub.slug}
-                              >
+                        />
+                      }
+                    >
+                      <item.icon />
+                      <span>{item.label}</span>
+                      <ChevronRight className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <SidebarMenuSub>
+                        {(item.section === "account" ? accountItems : aiItems).map((sub) => (
+                          <SidebarMenuSubItem key={sub.slug}>
+                            <SidebarMenuSubButton
+                              isActive={subSlug === sub.slug}
+                              render={
                                 <Link
                                   prefetch={false}
                                   href={
@@ -266,28 +268,26 @@ export function DashboardSidebar({
                                       ? `/${lang}/dashboard/account/${sub.slug}`
                                       : `/${lang}/dashboard/ai/${sub.slug}`
                                   }
-                                >
-                                  <sub.icon />
-                                  <span>{sub.label}</span>
-                                </Link>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      </CollapsibleContent>
-                    </SidebarMenuItem>
+                                />
+                              }
+                            >
+                              <sub.icon />
+                              <span>{sub.label}</span>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
+                    </CollapsibleContent>
                   </Collapsible>
                 ) : (
                   <SidebarMenuItem key={item.section}>
                     <SidebarMenuButton
-                      asChild
                       isActive={section === item.section}
                       tooltip={item.label}
+                      render={<Link href={item.href} prefetch={false} />}
                     >
-                      <Link href={item.href} prefetch={false}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                      </Link>
+                      <item.icon />
+                      <span>{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ),
@@ -303,20 +303,22 @@ export function DashboardSidebar({
               ここに置く。 */}
           {siteItems.map((item) => (
             <SidebarMenuItem key={item.key}>
-              <SidebarMenuButton asChild tooltip={item.label}>
-                <Link href={item.href} prefetch={false}>
-                  <item.icon />
-                  <span>{item.label}</span>
-                </Link>
+              <SidebarMenuButton
+                tooltip={item.label}
+                render={<Link href={item.href} prefetch={false} />}
+              >
+                <item.icon />
+                <span>{item.label}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={t("signOut")}>
-              <Link href={`/${lang}/account/sign-out`} prefetch={false}>
-                <LogOut />
-                <span>{t("signOut")}</span>
-              </Link>
+            <SidebarMenuButton
+              tooltip={t("signOut")}
+              render={<Link href={`/${lang}/account/sign-out`} prefetch={false} />}
+            >
+              <LogOut />
+              <span>{t("signOut")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

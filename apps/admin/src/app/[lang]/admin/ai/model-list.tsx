@@ -166,16 +166,13 @@ function ModelDetailLink({
     ?.label ?? provider;
   const linkLabel = t("admin:ai.models.openProvider", { provider: label });
   return (
-    <Button asChild size="sm" variant="ghost">
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer noopener"
-        title={linkLabel}
-      >
-        <ExternalLink className="h-4 w-4" />
-        <span className="sr-only">{linkLabel}</span>
-      </a>
+    <Button
+      size="sm"
+      variant="ghost"
+      render={<a href={href} target="_blank" rel="noreferrer noopener" title={linkLabel} />}
+    >
+      <ExternalLink className="h-4 w-4" />
+      <span className="sr-only">{linkLabel}</span>
     </Button>
   );
 }
@@ -468,32 +465,34 @@ export function AiOperationModels({
     // have shown at a glance — which model a request lands on, how many are on
     // offer, and whether it holds an unsaved edit.
     <Collapsible className="group/operation flex flex-col gap-3">
-      <CollapsibleTrigger asChild>
-        <button
-          type="button"
-          className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1 text-left transition-colors hover:bg-accent/40"
-        >
-          <span className="flex items-center gap-2">
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]/operation:rotate-90" />
-            <span className="text-lg font-semibold">{title}</span>
-            {changed && (
-              <Badge variant="secondary">{t("admin:ai.form.unsaved")}</Badge>
-            )}
-          </span>
-          {/* The model name is placed rather than interpolated: i18next
-              escapes interpolated values, and a model id is mostly slash. */}
-          <span className="text-xs text-muted-foreground">
-            {defaultModel ? (
-              <>
-                {defaultModel.displayName ?? defaultModel.modelId}
-                {" · "}
-                {t("admin:ai.models.summaryCount", { total: models.length })}
-              </>
-            ) : (
-              t("admin:ai.models.summaryNone")
-            )}
-          </span>
-        </button>
+      <CollapsibleTrigger
+        render={
+          <button
+            type="button"
+            className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1 text-left transition-colors hover:bg-accent/40"
+          />
+        }
+      >
+        <span className="flex items-center gap-2">
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-open/operation:rotate-90" />
+          <span className="text-lg font-semibold">{title}</span>
+          {changed && (
+            <Badge variant="secondary">{t("admin:ai.form.unsaved")}</Badge>
+          )}
+        </span>
+        {/* The model name is placed rather than interpolated: i18next
+            escapes interpolated values, and a model id is mostly slash. */}
+        <span className="text-xs text-muted-foreground">
+          {defaultModel ? (
+            <>
+              {defaultModel.displayName ?? defaultModel.modelId}
+              {" · "}
+              {t("admin:ai.models.summaryCount", { total: models.length })}
+            </>
+          ) : (
+            t("admin:ai.models.summaryNone")
+          )}
+        </span>
       </CollapsibleTrigger>
       <Separator />
 

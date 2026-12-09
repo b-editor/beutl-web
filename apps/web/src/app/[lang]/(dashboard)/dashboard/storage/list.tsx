@@ -71,7 +71,6 @@ import {
   TableRow,
 } from "@beutl/ui/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@beutl/ui/ui/toggle-group";
-import { TooltipProvider } from "@beutl/ui/ui/tooltip";
 import {
   cn,
   formatDateTime,
@@ -237,19 +236,21 @@ function FilterChip({
   const current = options.find((option) => option.value === value);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(
-            "h-8 gap-1 rounded-full pl-3 pr-2",
-            active && "border-primary/50 bg-primary/10",
-          )}
-        >
-          {active && current ? `${label}: ${current.label}` : label}
-          <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(
+              "h-8 gap-1 rounded-full pl-3 pr-2",
+              active && "border-primary/50 bg-primary/10",
+            )}
+          />
+        }
+      >
+        {active && current ? `${label}: ${current.label}` : label}
+        <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
@@ -284,16 +285,18 @@ function SortChip({
   const Arrow = desc ? ArrowDown : ArrowUp;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1 rounded-full pl-3 pr-2"
-        >
-          {t("storage:sortBy")}: {labels[field]}
-          <Arrow className="h-3.5 w-3.5 opacity-70" aria-hidden />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1 rounded-full pl-3 pr-2"
+          />
+        }
+      >
+        {t("storage:sortBy")}: {labels[field]}
+        <Arrow className="h-3.5 w-3.5 opacity-70" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup
@@ -1544,430 +1547,429 @@ export function List({
   );
 
   return (
-    <TooltipProvider>
-      <div
-        className="flex flex-col gap-4"
-        onDragEnter={onOsDragEnter}
-        onDragOver={onOsDragOver}
-        onDragLeave={onOsDragLeave}
-        onDrop={onOsDrop}
-      >
-        {completionPending && (
-          <Alert>
-            <RefreshCw className="h-4 w-4" aria-hidden />
-            <AlertTitle>{t("storage:pendingCompletionTitle")}</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              <span>{t("storage:pendingCompletionDescription")}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void resumePending()}
-                disabled={busy}
-              >
-                {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <RefreshCw className="h-4 w-4" aria-hidden />
-                )}
-                {t("storage:resumeUpload")}
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
+    <div
+      className="flex flex-col gap-4"
+      onDragEnter={onOsDragEnter}
+      onDragOver={onOsDragOver}
+      onDragLeave={onOsDragLeave}
+      onDrop={onOsDrop}
+    >
+      {completionPending && (
+        <Alert>
+          <RefreshCw className="h-4 w-4" aria-hidden />
+          <AlertTitle>{t("storage:pendingCompletionTitle")}</AlertTitle>
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>{t("storage:pendingCompletionDescription")}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void resumePending()}
+              disabled={busy}
+            >
+              {uploading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <RefreshCw className="h-4 w-4" aria-hidden />
+              )}
+              {t("storage:resumeUpload")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
-        <div className="flex flex-wrap items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+      <div className="flex flex-wrap items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
               <Button
                 type="button"
                 disabled={busy}
                 data-pending-completion={completionPending || undefined}
-              >
-                {uploading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <Plus className="h-4 w-4" aria-hidden />
-                )}
-                {t("storage:new")}
-                <ChevronDown className="h-4 w-4 opacity-70" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-56">
-              <DropdownMenuItem onSelect={() => void handleUploadClick()}>
-                <Upload className="mr-2 h-4 w-4" aria-hidden />
-                {t("storage:uploadFiles")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setNewFolderOpen(true)}>
-                <FolderPlus className="mr-2 h-4 w-4" aria-hidden />
-                {t("storage:newFolder")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <div className="relative min-w-[12rem] flex-1 sm:max-w-md">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              placeholder={t("storage:searchPlaceholder")}
-              aria-label={t("storage:searchPlaceholder")}
-              value={searchText}
-              onChange={(event) => changeSearch(event.target.value)}
-              className="pl-9 pr-9"
-            />
-            {searchText && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground"
-                aria-label={t("storage:clearSearch")}
-              >
-                <X className="h-4 w-4" aria-hidden />
-              </button>
+              />
+            }
+          >
+            {uploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Plus className="h-4 w-4" aria-hidden />
             )}
-          </div>
-          <div className="ml-auto flex items-center gap-1">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              size="sm"
-              value={view}
-              onValueChange={(value) => {
-                if (value === "grid" || value === "list") {
-                  setView(value);
-                  storeView(value);
-                }
-              }}
-              aria-label={t("storage:viewMode")}
-            >
-              <ToggleGroupItem value="grid" aria-label={t("storage:viewGrid")}>
-                <LayoutGrid className="h-4 w-4" aria-hidden />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="list" aria-label={t("storage:viewList")}>
-                <ListIcon className="h-4 w-4" aria-hidden />
-              </ToggleGroupItem>
-            </ToggleGroup>
-            <Button
+            {t("storage:new")}
+            <ChevronDown className="h-4 w-4 opacity-70" aria-hidden />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuItem onSelect={() => void handleUploadClick()}>
+              <Upload className="mr-2 h-4 w-4" aria-hidden />
+              {t("storage:uploadFiles")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setNewFolderOpen(true)}>
+              <FolderPlus className="mr-2 h-4 w-4" aria-hidden />
+              {t("storage:newFolder")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <div className="relative min-w-[12rem] flex-1 sm:max-w-md">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            placeholder={t("storage:searchPlaceholder")}
+            aria-label={t("storage:searchPlaceholder")}
+            value={searchText}
+            onChange={(event) => changeSearch(event.target.value)}
+            className="pl-9 pr-9"
+          />
+          {searchText && (
+            <button
               type="button"
-              variant={detailsOpen ? "secondary" : "ghost"}
-              size="icon"
-              className="hidden h-9 w-9 lg:inline-flex"
-              onClick={() => setDetailsOpen((open) => !open)}
-              aria-pressed={detailsOpen}
-              aria-label={detailsOpen ? t("storage:hideDetails") : t("storage:showDetails")}
+              onClick={clearSearch}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground"
+              aria-label={t("storage:clearSearch")}
             >
-              <Info className="h-4 w-4" aria-hidden />
-            </Button>
-          </div>
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          )}
         </div>
+        <div className="ml-auto flex items-center gap-1">
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            value={[view]}
+            onValueChange={([value]) => {
+              if (value === "grid" || value === "list") {
+                setView(value);
+                storeView(value);
+              }
+            }}
+            aria-label={t("storage:viewMode")}
+          >
+            <ToggleGroupItem value="grid" aria-label={t("storage:viewGrid")}>
+              <LayoutGrid className="h-4 w-4" aria-hidden />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="list" aria-label={t("storage:viewList")}>
+              <ListIcon className="h-4 w-4" aria-hidden />
+            </ToggleGroupItem>
+          </ToggleGroup>
+          <Button
+            type="button"
+            variant={detailsOpen ? "secondary" : "ghost"}
+            size="icon"
+            className="hidden h-9 w-9 lg:inline-flex"
+            onClick={() => setDetailsOpen((open) => !open)}
+            aria-pressed={detailsOpen}
+            aria-label={detailsOpen ? t("storage:hideDetails") : t("storage:showDetails")}
+          >
+            <Info className="h-4 w-4" aria-hidden />
+          </Button>
+        </div>
+      </div>
 
-        {breadcrumbs}
+      {breadcrumbs}
 
-        {selectedFiles.length > 0 ? (
-          <SelectionBar
+      {selectedFiles.length > 0 ? (
+        <SelectionBar
+          files={selectedFiles}
+          lang={lang}
+          busy={busy}
+          handlers={handlers}
+          onClear={clearSelection}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterChip
+            label={t("storage:filterKind")}
+            value={kindFilter}
+            options={kindOptions}
+            onChange={setKindFilter}
+          />
+          <FilterChip
+            label={t("storage:filterVisibility")}
+            value={visibilityFilter}
+            options={visibilityOptions}
+            onChange={setVisibilityFilter}
+          />
+          {view === "grid" && (
+            <SortChip
+              lang={lang}
+              sorting={sorting[0]}
+              onChange={(field, desc) => navigate({ sort: field, descending: desc })}
+            />
+          )}
+        </div>
+      )}
+
+      {uploadStatus && (
+        <div
+          className="flex flex-col gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+          aria-live="polite"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="truncate">
+              {uploadStatus.total > 1
+                ? t("storage:uploadingFileOf", {
+                    name: uploadStatus.name,
+                    index: uploadStatus.index,
+                    total: uploadStatus.total,
+                    ...RAW,
+                  })
+                : t("storage:uploadingFile", { name: uploadStatus.name, ...RAW })}
+            </span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">
+              {Math.round(uploadStatus.progress * 100)}%
+            </span>
+          </div>
+          <Progress
+            value={Math.round(uploadStatus.progress * 100)}
+            max={100}
+            className="h-1.5"
+          />
+        </div>
+      )}
+
+      <div className="flex items-start gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {searching && (
+            <p className="text-sm text-muted-foreground">
+              {t("storage:searchEverywhere")}
+            </p>
+          )}
+          <div
+            aria-busy={navigating}
+            className={cn("transition-opacity", navigating && "opacity-60")}
+          >
+            {content}
+          </div>
+          {!rootEmpty && filteredCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+              <span className="tabular-nums">
+                {t("storage:showingRange", {
+                  from: rangeFrom,
+                  to: rangeTo,
+                  total: filteredCount,
+                })}
+              </span>
+              {pageCount > 1 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate({ page: page - 1 })}
+                    disabled={page <= 1 || navigating}
+                  >
+                    <ChevronLeft className="h-4 w-4" aria-hidden />
+                    {t("storage:previousPage")}
+                  </Button>
+                  <span className="tabular-nums">
+                    {t("storage:pageOf", { page: pageIndex + 1, pages: pageCount })}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate({ page: page + 1 })}
+                    disabled={page >= pageCount || navigating}
+                  >
+                    {t("storage:nextPage")}
+                    <ChevronRight className="h-4 w-4" aria-hidden />
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        {detailsOpen && isLarge && (
+          <DetailsPanel
             files={selectedFiles}
             lang={lang}
             busy={busy}
             handlers={handlers}
-            onClear={clearSelection}
+            locationOf={locationOf}
+            onClose={() => setDetailsOpen(false)}
           />
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterChip
-              label={t("storage:filterKind")}
-              value={kindFilter}
-              options={kindOptions}
-              onChange={setKindFilter}
-            />
-            <FilterChip
-              label={t("storage:filterVisibility")}
-              value={visibilityFilter}
-              options={visibilityOptions}
-              onChange={setVisibilityFilter}
-            />
-            {view === "grid" && (
-              <SortChip
-                lang={lang}
-                sorting={sorting[0]}
-                onChange={(field, desc) => navigate({ sort: field, descending: desc })}
-              />
-            )}
-          </div>
         )}
-
-        {uploadStatus && (
-          <div
-            className="flex flex-col gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
-            aria-live="polite"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="truncate">
-                {uploadStatus.total > 1
-                  ? t("storage:uploadingFileOf", {
-                      name: uploadStatus.name,
-                      index: uploadStatus.index,
-                      total: uploadStatus.total,
-                      ...RAW,
-                    })
-                  : t("storage:uploadingFile", { name: uploadStatus.name, ...RAW })}
-              </span>
-              <span className="shrink-0 tabular-nums text-muted-foreground">
-                {Math.round(uploadStatus.progress * 100)}%
-              </span>
-            </div>
-            <Progress
-              value={Math.round(uploadStatus.progress * 100)}
-              max={100}
-              className="h-1.5"
-            />
-          </div>
-        )}
-
-        <div className="flex items-start gap-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-4">
-            {searching && (
-              <p className="text-sm text-muted-foreground">
-                {t("storage:searchEverywhere")}
-              </p>
-            )}
-            <div
-              aria-busy={navigating}
-              className={cn("transition-opacity", navigating && "opacity-60")}
-            >
-              {content}
-            </div>
-            {!rootEmpty && filteredCount > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-                <span className="tabular-nums">
-                  {t("storage:showingRange", {
-                    from: rangeFrom,
-                    to: rangeTo,
-                    total: filteredCount,
-                  })}
-                </span>
-                {pageCount > 1 && (
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate({ page: page - 1 })}
-                      disabled={page <= 1 || navigating}
-                    >
-                      <ChevronLeft className="h-4 w-4" aria-hidden />
-                      {t("storage:previousPage")}
-                    </Button>
-                    <span className="tabular-nums">
-                      {t("storage:pageOf", { page: pageIndex + 1, pages: pageCount })}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => navigate({ page: page + 1 })}
-                      disabled={page >= pageCount || navigating}
-                    >
-                      {t("storage:nextPage")}
-                      <ChevronRight className="h-4 w-4" aria-hidden />
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-          {detailsOpen && isLarge && (
-            <DetailsPanel
-              files={selectedFiles}
-              lang={lang}
-              busy={busy}
-              handlers={handlers}
-              locationOf={locationOf}
-              onClose={() => setDetailsOpen(false)}
-            />
-          )}
-        </div>
-
-        <FilePreviewDialog
-          files={previewFiles}
-          index={previewIndex < 0 ? null : previewIndex}
-          onIndexChange={(index) => setPreviewId(index === null ? null : previewFiles[index].key)}
-          lang={lang}
-        />
-
-        <AlertDialog
-          open={confirmDelete !== null}
-          onOpenChange={(open) => {
-            if (!open && !deleting) setConfirmDelete(null);
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("storage:deleteTitle", { count: confirmDelete?.files.length ?? 1 })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {confirmDelete?.files.length === 1
-                  ? t("storage:deleteConfirmation", {
-                      name: confirmDelete.files[0].name,
-                      ...RAW,
-                    })
-                  : t("storage:deleteConfirmationMany", {
-                      count: confirmDelete?.files.length ?? 0,
-                    })}
-                {confirmDelete && confirmDelete.skipped > 0 && (
-                  <>
-                    {" "}
-                    {t("storage:deleteSkipsDedicated", { count: confirmDelete.skipped })}
-                  </>
-                )}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={deleting}
-                className="bg-destructive text-white hover:bg-destructive/90"
-                onClick={(event) => {
-                  // Keep the dialog open until the server has answered, so a
-                  // failure is shown in context rather than after it closed.
-                  event.preventDefault();
-                  confirmDeletion();
-                }}
-              >
-                {deleting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                )}
-                {t("delete")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        <AlertDialog
-          open={confirmDeleteFolder !== null}
-          onOpenChange={(open) => {
-            if (!open && !deleting) setConfirmDeleteFolder(null);
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("storage:deleteFolderTitle")}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {confirmDeleteFolder &&
-                  (folderDeleteCounts?.folderId === confirmDeleteFolder.id
-                    ? t("storage:deleteFolderConfirmation", {
-                        name: confirmDeleteFolder.name,
-                        folders: folderDeleteCounts.folders,
-                        files: folderDeleteCounts.files,
-                        ...RAW,
-                      })
-                    : t("storage:countingFolderContents"))}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={deleting}
-                className="bg-destructive text-white hover:bg-destructive/90"
-                onClick={(event) => {
-                  event.preventDefault();
-                  confirmFolderDeletion();
-                }}
-              >
-                {deleting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <Trash2 className="h-4 w-4" aria-hidden />
-                )}
-                {t("delete")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        <NameDialog
-          open={renameTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) setRenameTarget(null);
-          }}
-          lang={lang}
-          title={t("storage:renameTitle")}
-          description={
-            renameTarget?.kind === "file"
-              ? t("storage:renameDescription")
-              : t("storage:newFolderDescription")
-          }
-          label={renameTarget?.kind === "folder" ? t("storage:folderName") : t("storage:newName")}
-          initialName={
-            renameTarget?.kind === "file"
-              ? renameTarget.file.name
-              : (renameTarget?.folder.name ?? "")
-          }
-          submitLabel={t("save")}
-          selectStem={renameTarget?.kind === "file"}
-          invalidMessage={
-            renameTarget?.kind === "folder"
-              ? t("storage:invalidFolderName")
-              : t("storage:invalidFileName")
-          }
-          onSubmit={(name) => {
-            if (!renameTarget) return Promise.resolve(false);
-            return renameTarget.kind === "file"
-              ? mutate(() => renameFile(renameTarget.file.id, name), t("storage:renamed"))
-              : mutate(() => renameFolder(renameTarget.folder.id, name), t("storage:renamed"));
-          }}
-        />
-
-        <NameDialog
-          open={newFolderOpen}
-          onOpenChange={setNewFolderOpen}
-          lang={lang}
-          title={t("storage:newFolder")}
-          description={t("storage:newFolderDescription")}
-          label={t("storage:folderName")}
-          initialName={t("storage:untitledFolder")}
-          submitLabel={t("storage:create")}
-          allowUnchanged
-          invalidMessage={t("storage:invalidFolderName")}
-          onSubmit={(name) =>
-            mutate(() => createFolder(name, currentFolderId), t("storage:folderCreated"))
-          }
-        />
-
-        <MoveDialog
-          open={moveTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) setMoveTarget(null);
-          }}
-          lang={lang}
-          folders={folders}
-          currentFolderId={
-            moveTarget?.kind === "folder" ? parentOf(moveTarget.folder) : currentFolderId
-          }
-          disabledFolderIds={
-            moveTarget?.kind === "folder" ? subtreeIds(moveTarget.folder.id) : new Set()
-          }
-          title={t("storage:moveTitle")}
-          onMove={async (targetId) => {
-            if (!moveTarget) return false;
-            const ok =
-              moveTarget.kind === "files"
-                ? await mutate(
-                    () => moveFiles(moveTarget.files.map((file) => file.id), targetId),
-                    t("storage:movedTo", { name: folderName(targetId), ...RAW }),
-                  )
-                : await mutate(
-                    () => moveFolder(moveTarget.folder.id, targetId),
-                    t("storage:movedTo", { name: folderName(targetId), ...RAW }),
-                  );
-            if (ok) setRowSelection({});
-            return ok;
-          }}
-        />
       </div>
-    </TooltipProvider>
+
+      <FilePreviewDialog
+        files={previewFiles}
+        index={previewIndex < 0 ? null : previewIndex}
+        onIndexChange={(index) => setPreviewId(index === null ? null : previewFiles[index].key)}
+        lang={lang}
+      />
+
+      <AlertDialog
+        open={confirmDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setConfirmDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("storage:deleteTitle", { count: confirmDelete?.files.length ?? 1 })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDelete?.files.length === 1
+                ? t("storage:deleteConfirmation", {
+                    name: confirmDelete.files[0].name,
+                    ...RAW,
+                  })
+                : t("storage:deleteConfirmationMany", {
+                    count: confirmDelete?.files.length ?? 0,
+                  })}
+              {confirmDelete && confirmDelete.skipped > 0 && (
+                <>
+                  {" "}
+                  {t("storage:deleteSkipsDedicated", { count: confirmDelete.skipped })}
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={(event) => {
+                // Keep the dialog open until the server has answered, so a
+                // failure is shown in context rather than after it closed.
+                event.preventDefault();
+                confirmDeletion();
+              }}
+            >
+              {deleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden />
+              )}
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={confirmDeleteFolder !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setConfirmDeleteFolder(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("storage:deleteFolderTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDeleteFolder &&
+                (folderDeleteCounts?.folderId === confirmDeleteFolder.id
+                  ? t("storage:deleteFolderConfirmation", {
+                      name: confirmDeleteFolder.name,
+                      folders: folderDeleteCounts.folders,
+                      files: folderDeleteCounts.files,
+                      ...RAW,
+                    })
+                  : t("storage:countingFolderContents"))}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              className="bg-destructive text-white hover:bg-destructive/90"
+              onClick={(event) => {
+                event.preventDefault();
+                confirmFolderDeletion();
+              }}
+            >
+              {deleting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Trash2 className="h-4 w-4" aria-hidden />
+              )}
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <NameDialog
+        open={renameTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRenameTarget(null);
+        }}
+        lang={lang}
+        title={t("storage:renameTitle")}
+        description={
+          renameTarget?.kind === "file"
+            ? t("storage:renameDescription")
+            : t("storage:newFolderDescription")
+        }
+        label={renameTarget?.kind === "folder" ? t("storage:folderName") : t("storage:newName")}
+        initialName={
+          renameTarget?.kind === "file"
+            ? renameTarget.file.name
+            : (renameTarget?.folder.name ?? "")
+        }
+        submitLabel={t("save")}
+        selectStem={renameTarget?.kind === "file"}
+        invalidMessage={
+          renameTarget?.kind === "folder"
+            ? t("storage:invalidFolderName")
+            : t("storage:invalidFileName")
+        }
+        onSubmit={(name) => {
+          if (!renameTarget) return Promise.resolve(false);
+          return renameTarget.kind === "file"
+            ? mutate(() => renameFile(renameTarget.file.id, name), t("storage:renamed"))
+            : mutate(() => renameFolder(renameTarget.folder.id, name), t("storage:renamed"));
+        }}
+      />
+
+      <NameDialog
+        open={newFolderOpen}
+        onOpenChange={setNewFolderOpen}
+        lang={lang}
+        title={t("storage:newFolder")}
+        description={t("storage:newFolderDescription")}
+        label={t("storage:folderName")}
+        initialName={t("storage:untitledFolder")}
+        submitLabel={t("storage:create")}
+        allowUnchanged
+        invalidMessage={t("storage:invalidFolderName")}
+        onSubmit={(name) =>
+          mutate(() => createFolder(name, currentFolderId), t("storage:folderCreated"))
+        }
+      />
+
+      <MoveDialog
+        open={moveTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setMoveTarget(null);
+        }}
+        lang={lang}
+        folders={folders}
+        currentFolderId={
+          moveTarget?.kind === "folder" ? parentOf(moveTarget.folder) : currentFolderId
+        }
+        disabledFolderIds={
+          moveTarget?.kind === "folder" ? subtreeIds(moveTarget.folder.id) : new Set()
+        }
+        title={t("storage:moveTitle")}
+        onMove={async (targetId) => {
+          if (!moveTarget) return false;
+          const ok =
+            moveTarget.kind === "files"
+              ? await mutate(
+                  () => moveFiles(moveTarget.files.map((file) => file.id), targetId),
+                  t("storage:movedTo", { name: folderName(targetId), ...RAW }),
+                )
+              : await mutate(
+                  () => moveFolder(moveTarget.folder.id, targetId),
+                  t("storage:movedTo", { name: folderName(targetId), ...RAW }),
+                );
+          if (ok) setRowSelection({});
+          return ok;
+        }}
+      />
+    </div>
   );
 }

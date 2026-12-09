@@ -494,16 +494,18 @@ export function ReleaseForm({
               {t("developer:release.packageFile")}
             </Label>
             <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="w-6 h-6"
-                  aria-label={t(pkg.audience === "DEVELOPMENT" ? "developer:nuget.nupkgRequired" : "developer:release.packageFileHelp")}
-                  disabled={saving}
-                >
-                  <Info className="w-4 h-4" />
-                </Button>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="w-6 h-6"
+                    aria-label={t(pkg.audience === "DEVELOPMENT" ? "developer:nuget.nupkgRequired" : "developer:release.packageFileHelp")}
+                    disabled={saving}
+                  />
+                }
+              >
+                <Info className="w-4 h-4" />
               </PopoverTrigger>
               <PopoverContent className="w-80 text-sm">
                 {t(pkg.audience === "DEVELOPMENT" ? "developer:nuget.nupkgRequired" : "developer:release.packageFileHelp")}

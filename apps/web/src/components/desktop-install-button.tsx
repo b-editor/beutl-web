@@ -20,13 +20,15 @@ export function DesktopInstallButton({
   return (
     <>
       {version ? (
-        <Button asChild>
-          <a
-            href={desktopInstallUrl(packageName, version)}
-            onClick={() => setLaunchRequested(true)}
-          >
-            {t("store:installInBeutl")}
-          </a>
+        <Button
+          render={
+            <a
+              href={desktopInstallUrl(packageName, version)}
+              onClick={() => setLaunchRequested(true)}
+            />
+          }
+        >
+          {t("store:installInBeutl")}
         </Button>
       ) : (
         <Button disabled>{t("store:installInBeutl")}</Button>

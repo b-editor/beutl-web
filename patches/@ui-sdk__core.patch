@@ -1,0 +1,13 @@
+diff --git a/dist/components/toast/toast-api.js b/dist/components/toast/toast-api.js
+index fa3ae8ee2a1291a20505e017e5e9ce9e40ca7a7d..8c6dfb71449d8c2fc688abb0e4af145efacfd550 100644
+--- a/dist/components/toast/toast-api.js
++++ b/dist/components/toast/toast-api.js
+@@ -45,7 +45,7 @@ var findItem = (items, id) => items.find((item) => item.toast.id === id);
+ var isExpanded = (state) => state.alwaysExpanded || state.hovered || state.focused;
+ var hasToasts = (items) => items.some((item) => !item.leaving);
+ var sentences = (texts) => texts.reduce(
+-  (all, text) => all ? `${all}${/[.!?…。！？]$/u.test(all) ? " " : ". "}${text}` : text,
++  (all, text) => all ? `${all}${/[.!?\u2026\u3002\uff01\uff1f]$/u.test(all) ? " " : ". "}${text}` : text,
+   ""
+ );
+ var initialToastState = (options) => ({

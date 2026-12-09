@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@beutl/ui/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@beutl/ui/ui/alert-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@beutl/ui/ui/dropdown-menu";
 import { createRepository, deleteRepository, renameRepository, retrieveRepositories } from "./actions";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@beutl/ui/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@beutl/ui/ui/tooltip";
 import { RepositoryNameDialog } from "./repository-name-dialog";
 import { RepositoryConnectionDialog } from "./repository-connection-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
@@ -122,7 +122,7 @@ export function RepositoryManager({ lang, userId, initialResult }: {
     </Button>;
   };
 
-  return <TooltipProvider><div className="flex flex-col gap-6">
+  return <div className="flex flex-col gap-6">
     <div className="flex items-center gap-3">
       <h1 className="text-2xl font-bold">{t("dashboard:repositories.title")}</h1>
       {available && <Badge variant="secondary" className="tabular-nums font-normal">{repositories.length} / {GIT_REPOSITORY_LIMIT}</Badge>}
@@ -139,12 +139,23 @@ export function RepositoryManager({ lang, userId, initialResult }: {
           {query && <button className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground" onClick={() => setQuery("")} aria-label={t("storage:clearSearch")}><X className="size-4" aria-hidden /></button>}
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={changeView} aria-label={t("storage:viewMode")}>
+          <ToggleGroup variant="outline" size="sm" value={[view]} onValueChange={([next]) => changeView(next)} aria-label={t("storage:viewMode")}>
             <ToggleGroupItem value="grid" aria-label={t("storage:viewGrid")}><LayoutGrid className="size-4" aria-hidden /></ToggleGroupItem>
             <ToggleGroupItem value="list" aria-label={t("storage:viewList")}><ListIcon className="size-4" aria-hidden /></ToggleGroupItem>
           </ToggleGroup>
           <Tooltip>
-            <TooltipTrigger asChild><Button variant="ghost" size="icon" className="size-9" onClick={refresh} disabled={pending} aria-label={t("dashboard:repositories.refresh")}><RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} aria-hidden /></Button></TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-9"
+                  onClick={refresh}
+                  disabled={pending}
+                  aria-label={t("dashboard:repositories.refresh")}
+                />
+              }
+            ><RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} aria-hidden /></TooltipTrigger>
             <TooltipContent>{t("dashboard:repositories.refresh")}</TooltipContent>
           </Tooltip>
         </div>
@@ -152,7 +163,11 @@ export function RepositoryManager({ lang, userId, initialResult }: {
       {atLimit && available && <p className="text-sm text-muted-foreground">{t("dashboard:repositories.errors.limitReached")}</p>}
       {available && repositories.length > 0 && view === "grid" && <div>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="outline" size="sm" className="h-8 gap-1 rounded-full pl-3 pr-2">{t("storage:sortBy")}: {sortLabel(sort.field)}{sort.descending ? <ArrowDown className="size-3.5 opacity-70" aria-hidden /> : <ArrowUp className="size-3.5 opacity-70" aria-hidden />}</Button></DropdownMenuTrigger>
+          <DropdownMenuTrigger
+            render={
+              <Button variant="outline" size="sm" className="h-8 gap-1 rounded-full pl-3 pr-2" />
+            }
+          >{t("storage:sortBy")}: {sortLabel(sort.field)}{sort.descending ? <ArrowDown className="size-3.5 opacity-70" aria-hidden /> : <ArrowUp className="size-3.5 opacity-70" aria-hidden />}</DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuRadioGroup value={sort.field} onValueChange={(field) => { if (field === "name" || field === "createdAt") setSort({ ...sort, field }); }}>
               <DropdownMenuRadioItem value="name">{sortLabel("name")}</DropdownMenuRadioItem>
@@ -229,5 +244,5 @@ export function RepositoryManager({ lang, userId, initialResult }: {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  </div></TooltipProvider>;
+  </div>;
 }

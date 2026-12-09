@@ -17,7 +17,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 import { Button } from "@beutl/ui/ui/button";
 import {
   ContextMenu,
@@ -352,12 +352,12 @@ export function FileContextMenu({
   files: StorageFile[];
   lang: string;
   handlers: FileListHandlers;
-  children: ReactNode;
+  children: ReactElement;
 }) {
   const { actions, note } = useFileActions(files, lang, handlers);
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger render={children} />
       <ActionContextContent actions={actions} note={note} />
     </ContextMenu>
   );
@@ -372,12 +372,12 @@ export function FolderContextMenu({
   folder: StorageFolder;
   lang: string;
   handlers: FolderHandlers;
-  children: ReactNode;
+  children: ReactElement;
 }) {
   const { actions } = useFolderActions(folder, lang, handlers);
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger render={children} />
       <ActionContextContent actions={actions} />
     </ContextMenu>
   );
@@ -400,17 +400,19 @@ export function RowActionsButton({
   const { actions, note } = useFileActions([file], lang, handlers);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={cn("h-8 w-8", className)}
-          disabled={busy}
-          aria-label={t("storage:actionsFor", { name: file.name, ...RAW })}
-        >
-          <MoreVertical className="h-4 w-4" />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={cn("h-8 w-8", className)}
+            disabled={busy}
+            aria-label={t("storage:actionsFor", { name: file.name, ...RAW })}
+          />
+        }
+      >
+        <MoreVertical className="h-4 w-4" />
       </DropdownMenuTrigger>
       <ActionDropdownContent actions={actions} note={note} />
     </DropdownMenu>
@@ -434,17 +436,19 @@ export function FolderActionsButton({
   const { actions } = useFolderActions(folder, lang, handlers);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className={cn("h-8 w-8", className)}
-          disabled={busy}
-          aria-label={t("storage:actionsFor", { name: folder.name, ...RAW })}
-        >
-          <MoreVertical className="h-4 w-4" />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={cn("h-8 w-8", className)}
+            disabled={busy}
+            aria-label={t("storage:actionsFor", { name: folder.name, ...RAW })}
+          />
+        }
+      >
+        <MoreVertical className="h-4 w-4" />
       </DropdownMenuTrigger>
       <ActionDropdownContent actions={actions} />
     </DropdownMenu>

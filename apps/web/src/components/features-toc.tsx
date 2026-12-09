@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { remToPx } from "@/lib/client-utils";
 import { useRouter } from "next/navigation";
 import { Button } from "@beutl/ui/ui/button";

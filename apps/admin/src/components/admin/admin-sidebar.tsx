@@ -96,20 +96,22 @@ export function AdminSidebar({ lang }: { lang: string }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="Beutl Admin">
-              <Link href={`/${lang}/admin`} prefetch={false}>
-                <span className="flex size-8 shrink-0 items-center justify-center">
-                  <Image
-                    unoptimized
-                    src="/img/logo_mark.png"
-                    width={24}
-                    height={24}
-                    className="size-6"
-                    alt=""
-                  />
-                </span>
-                <span className="font-semibold">Beutl Admin</span>
-              </Link>
+            <SidebarMenuButton
+              size="lg"
+              tooltip="Beutl Admin"
+              render={<Link href={`/${lang}/admin`} prefetch={false} />}
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center">
+                <Image
+                  unoptimized
+                  src="/img/logo_mark.png"
+                  width={24}
+                  height={24}
+                  className="size-6"
+                  alt=""
+                />
+              </span>
+              <span className="font-semibold">Beutl Admin</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -123,58 +125,69 @@ export function AdminSidebar({ lang }: { lang: string }) {
                 !("href" in item) ? (
                   <Collapsible
                     key={item.section}
-                    asChild
                     open={openGroups[item.section]}
                     onOpenChange={(nextOpen) =>
                       setOpenGroups((previous) => ({ ...previous, [item.section]: nextOpen }))
                     }
                     className="group/collapsible"
+                    render={<SidebarMenuItem />}
                   >
-                    <SidebarMenuItem>
-                      {!isMobile && !open ? (
-                        <SidebarMenuButton
-                          isActive={section === item.section}
-                          tooltip={item.label}
-                          aria-label={item.label}
-                          onClick={() => {
-                            setOpenGroups(groupsOpenFor(item.section));
-                            setOpen(true);
-                          }}
-                        >
-                          <item.icon />
-                          <span>{item.label}</span>
-                        </SidebarMenuButton>
-                      ) : (
-                        <CollapsibleTrigger asChild>
-                          <SidebarMenuButton isActive={section === item.section} tooltip={item.label}>
-                            <item.icon />
-                            <span>{item.label}</span>
-                            <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                      )}
-                      <CollapsibleContent>
-                        <SidebarMenuSub>
-                          {children[item.section].map((child) => (
-                            <SidebarMenuSubItem key={child.slug ?? "index"}>
-                              <SidebarMenuSubButton asChild isActive={section === item.section && subSection === child.slug}>
-                                <Link href={`/${lang}/admin/${item.section}${child.slug ? `/${child.slug}` : ""}`} prefetch={false}>
-                                  <span>{child.label}</span>
-                                </Link>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      </CollapsibleContent>
-                    </SidebarMenuItem>
+                    {!isMobile && !open ? (
+                      <SidebarMenuButton
+                        isActive={section === item.section}
+                        tooltip={item.label}
+                        aria-label={item.label}
+                        onClick={() => {
+                          setOpenGroups(groupsOpenFor(item.section));
+                          setOpen(true);
+                        }}
+                      >
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    ) : (
+                      <CollapsibleTrigger
+                        render={
+                          <SidebarMenuButton
+                            isActive={section === item.section}
+                            tooltip={item.label}
+                          />
+                        }
+                      >
+                        <item.icon />
+                        <span>{item.label}</span>
+                        <ChevronRight className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                      </CollapsibleTrigger>
+                    )}
+                    <CollapsibleContent>
+                      <SidebarMenuSub>
+                        {children[item.section].map((child) => (
+                          <SidebarMenuSubItem key={child.slug ?? "index"}>
+                            <SidebarMenuSubButton
+                              isActive={section === item.section && subSection === child.slug}
+                              render={
+                                <Link
+                                  href={`/${lang}/admin/${item.section}${child.slug ? `/${child.slug}` : ""}`}
+                                  prefetch={false}
+                                />
+                              }
+                            >
+                              <span>{child.label}</span>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
+                    </CollapsibleContent>
                   </Collapsible>
                 ) : (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={section === item.section} tooltip={item.label}>
-                      <Link href={item.href} prefetch={false}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                      </Link>
+                    <SidebarMenuButton
+                      isActive={section === item.section}
+                      tooltip={item.label}
+                      render={<Link href={item.href} prefetch={false} />}
+                    >
+                      <item.icon />
+                      <span>{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ),
@@ -187,11 +200,12 @@ export function AdminSidebar({ lang }: { lang: string }) {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={t("admin:nav.signOut")}>
-              <Link href={`/${lang}/account/sign-out`} prefetch={false}>
-                <LogOut />
-                <span>{t("admin:nav.signOut")}</span>
-              </Link>
+            <SidebarMenuButton
+              tooltip={t("admin:nav.signOut")}
+              render={<Link href={`/${lang}/account/sign-out`} prefetch={false} />}
+            >
+              <LogOut />
+              <span>{t("admin:nav.signOut")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

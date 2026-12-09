@@ -427,10 +427,9 @@ export function ImageEditForm({
         <div className="flex flex-col space-y-1.5">
           <Label>{t("dashboard:ai.task")}</Label>
           <ToggleGroup
-            type="single"
             variant="outline"
-            value={editTask}
-            onValueChange={setChosenTask}
+            value={[editTask]}
+            onValueChange={([next]) => next && setChosenTask(next)}
             // One per row on a phone: at two columns the longest label
             // ("オブジェクト除去") is wider than the cell and truncates.
             className="grid grid-cols-1 gap-2 sm:grid-cols-2"
@@ -483,10 +482,9 @@ export function ImageEditForm({
           <div className="flex flex-col space-y-1.5">
             <Label>{t("dashboard:ai.outpaintExpansion")}</Label>
             <ToggleGroup
-              type="single"
               variant="outline"
-              value={outpaintExpansion}
-              onValueChange={(next) => next && setChosenExpansion(next)}
+              value={[outpaintExpansion]}
+              onValueChange={([next]) => next && setChosenExpansion(next)}
               className="grid grid-cols-3"
             >
               {OUTPAINT_EXPANSIONS.map((percent) => (
@@ -577,11 +575,10 @@ export function ImageEditForm({
       >
         {sourcePreview && (
           <ToggleGroup
-            type="single"
             variant="outline"
             size="sm"
-            value={comparisonMode}
-            onValueChange={(next) => next && setComparisonMode(next)}
+            value={[comparisonMode]}
+            onValueChange={([next]) => next && setComparisonMode(next)}
             className="justify-start"
           >
             <ToggleGroupItem value="result">

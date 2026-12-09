@@ -229,12 +229,14 @@ export function AiAccessNotice({
             ? t("dashboard:ai.planRequired")
             : t("dashboard:ai.balanceExhaustedDescription")}
         </span>
-        <Button asChild size="sm" variant={isPlan ? "default" : "outline"}>
-          <Link href={billingHref(lang)} prefetch={false}>
-            {isPlan
-              ? t("account:aiPlan.subscribe")
-              : t("account:aiPlan.buyCredits")}
-          </Link>
+        <Button
+          size="sm"
+          variant={isPlan ? "default" : "outline"}
+          render={<Link href={billingHref(lang)} prefetch={false} />}
+        >
+          {isPlan
+            ? t("account:aiPlan.subscribe")
+            : t("account:aiPlan.buyCredits")}
         </Button>
       </AlertDescription>
     </Alert>
@@ -306,10 +308,12 @@ export function AiUsageCard({
                 percent: balance.remainingPercent,
               })}
         </p>
-        <Button asChild variant="outline" size="sm">
-          <Link href={billingHref(lang)} prefetch={false}>
-            {t("account:aiPlan.buyCredits")}
-          </Link>
+        <Button
+          variant="outline"
+          size="sm"
+          render={<Link href={billingHref(lang)} prefetch={false} />}
+        >
+          {t("account:aiPlan.buyCredits")}
         </Button>
       </div>
 
@@ -1176,16 +1180,13 @@ export function AdvancedOptions({
   const { t } = useTranslation(lang);
   return (
     <Collapsible defaultOpen={defaultOpen} className="group/advanced">
-      <CollapsibleTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="-ml-2 text-muted-foreground"
-        >
-          <ChevronRight className="mr-1 h-4 w-4 transition-transform duration-200 group-data-[state=open]/advanced:rotate-90" />
-          {t("dashboard:ai.advancedOptions")}
-        </Button>
+      <CollapsibleTrigger
+        render={
+          <Button type="button" variant="ghost" size="sm" className="-ml-2 text-muted-foreground" />
+        }
+      >
+        <ChevronRight className="mr-1 h-4 w-4 transition-transform duration-200 group-data-open/advanced:rotate-90" />
+        {t("dashboard:ai.advancedOptions")}
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-4 pt-4">
         {children}

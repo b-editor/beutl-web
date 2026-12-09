@@ -45,10 +45,8 @@ function ConfirmButton({
   const { t } = useTranslation(lang);
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button size="sm" variant={variant} disabled={disabled}>
-          {label}
-        </Button>
+      <AlertDialogTrigger render={<Button size="sm" variant={variant} disabled={disabled} />}>
+        {label}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

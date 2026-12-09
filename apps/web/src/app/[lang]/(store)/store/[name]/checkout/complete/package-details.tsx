@@ -51,12 +51,10 @@ export function PackageDetails({
                 {pkg.displayName || pkg.name}
               </h2>
               <Button
-                asChild
                 variant="link"
                 className="p-0 h-auto text-muted-foreground"
-              >
-                <Link href="/">{pkg.user.Profile?.userName}</Link>
-              </Button>
+                render={<Link href="/" />}
+              >{pkg.user.Profile?.userName}</Button>
             </div>
           </div>
         </div>

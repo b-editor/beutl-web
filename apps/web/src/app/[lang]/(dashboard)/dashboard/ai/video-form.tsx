@@ -1067,11 +1067,14 @@ export function VideoForm({
   ) : state.success ? (
     <ResultPanel title={t("dashboard:ai.videoQueuedTitle")}>
       <p className="text-sm text-muted-foreground">{t("dashboard:ai.videoQueued")}</p>
-      <Button asChild variant="outline" size="sm" className="self-start">
-        <Link href={`/${lang}/dashboard/ai/jobs`} prefetch={false}>
-          <History className="mr-2 h-4 w-4" />
-          {t("dashboard:ai.jobHistory")}
-        </Link>
+      <Button
+        variant="outline"
+        size="sm"
+        className="self-start"
+        render={<Link href={`/${lang}/dashboard/ai/jobs`} prefetch={false} />}
+      >
+        <History className="mr-2 h-4 w-4" />
+        {t("dashboard:ai.jobHistory")}
       </Button>
     </ResultPanel>
   ) : (

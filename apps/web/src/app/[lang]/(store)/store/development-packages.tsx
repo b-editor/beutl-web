@@ -50,8 +50,11 @@ export async function DevelopmentPackages({ lang, query, page: requestedPage }: 
       </div>
       {!cards.length && <div className="rounded-lg border border-dashed text-muted-foreground text-center py-16">{t("developer:nuget.empty")}</div>}
       <nav className="flex justify-between" aria-label={t("developer:nuget.packages")}>
-        {page > 1 ? <Button asChild variant="outline"><Link href={pageUrl(page - 1)}>{t("developer:nuget.previous")}</Link></Button> : <span />}
-        {page * 20 < totalHits && <Button asChild variant="outline"><Link href={pageUrl(page + 1)}>{t("developer:nuget.next")}</Link></Button>}
+        {page > 1 ? <Button variant="outline" render={<Link href={pageUrl(page - 1)} />}>{t("developer:nuget.previous")}</Button> : <span />}
+        {page * 20 < totalHits && <Button
+                                    variant="outline"
+                                    render={<Link href={pageUrl(page + 1)} />}
+                                  >{t("developer:nuget.next")}</Button>}
       </nav>
     </section>
   );

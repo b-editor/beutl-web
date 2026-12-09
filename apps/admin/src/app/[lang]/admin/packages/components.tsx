@@ -75,10 +75,16 @@ export function PublishToggleButton({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        <Button size="sm" variant={next ? "outline" : "destructive"} disabled={pending || disabled}>
-          {label}
-        </Button>
+      <AlertDialogTrigger
+        render={
+          <Button
+            size="sm"
+            variant={next ? "outline" : "destructive"}
+            disabled={pending || disabled}
+          />
+        }
+      >
+        {label}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

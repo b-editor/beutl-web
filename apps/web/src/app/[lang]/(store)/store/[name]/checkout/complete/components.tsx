@@ -70,10 +70,8 @@ export async function ClientPage({
         <div className="mt-4">{statusContent.text}</div>
       </div>
       <div className="flex flex-col gap-2">
-        <Button asChild>
-          <Link href={`/${lang}/store/${name}`}>
-            {t("store:returnToProductPage")}
-          </Link>
+        <Button render={<Link href={`/${lang}/store/${name}`} />}>
+          {t("store:returnToProductPage")}
         </Button>
       </div>
     </div>
