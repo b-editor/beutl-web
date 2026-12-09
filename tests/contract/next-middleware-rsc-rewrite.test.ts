@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { localeMiddleware } from "@beutl/next/middleware";
 
-// The edge runtime provides this global, and Next reads it as its modules load.
+// OpenNext's proxy bundle (like the edge runtime) provides this global, and
+// Next reads it as its modules load.
 await vi.hoisted(async () => {
   const { AsyncLocalStorage } = await import("node:async_hooks");
   Object.assign(globalThis, { AsyncLocalStorage });
 });
-// The installed adapter that runs middleware; the patch under test lives here.
+// The installed adapter that runs the proxy (src/proxy.ts); the patch under
+// test lives here.
 const { adapter } = await import("../../apps/web/node_modules/next/dist/server/web/adapter.js");
 
 const ORIGIN = "https://beutl.beditor.net";
@@ -14,7 +16,7 @@ const ORIGIN = "https://beutl.beditor.net";
 async function rewriteFor(search: string, rsc: boolean) {
   const { response } = await adapter({
     handler: localeMiddleware,
-    page: "/middleware",
+    page: "/src/proxy",
     request: {
       url: `${ORIGIN}/account/sign-in${search}`,
       method: "GET",
