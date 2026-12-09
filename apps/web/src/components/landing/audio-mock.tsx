@@ -135,7 +135,7 @@ export default function AudioMock() {
             y2={WAVE_H}
           >
             <stop offset="0" style={{ stopColor: "var(--color-lp-cyan)" }} />
-            <stop offset="1" style={{ stopColor: "var(--color-lp-indigo)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-lp-accent)" }} />
           </linearGradient>
         </defs>
         {INITIAL_WAVE.map((height, index) => (
@@ -167,7 +167,7 @@ export default function AudioMock() {
             y2={SPEC_H}
           >
             <stop offset="0" style={{ stopColor: "var(--color-lp-coral)" }} />
-            <stop offset="1" style={{ stopColor: "var(--color-lp-indigo)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-lp-accent)" }} />
           </linearGradient>
         </defs>
         {INITIAL_SPECTRUM.map((height, index) => (

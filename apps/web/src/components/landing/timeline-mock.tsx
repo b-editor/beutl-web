@@ -35,7 +35,7 @@ const TIMELINE_CLIPS: {
     left: 2,
     width: 46,
     background:
-      "linear-gradient(90deg,var(--color-lp-indigo-bright),var(--color-lp-indigo))",
+      "linear-gradient(90deg,var(--color-lp-accent-bright),var(--color-lp-accent))",
   },
   {
     key: "text",
@@ -105,7 +105,7 @@ const AUDIO_WAVE_PATH = (() => {
 })();
 
 const CLIP_LABEL_CLASS =
-  "shrink-0 px-2 text-[14px] font-bold whitespace-nowrap text-[#0c0a18]";
+  "shrink-0 px-2 text-[14px] font-bold whitespace-nowrap text-[#0e0e0f]";
 
 type Drag = {
   key: TimelineClipKey;
@@ -239,7 +239,7 @@ export default function TimelineMock({
             <path
               d={KEYFRAME_CURVE}
               fill="none"
-              stroke="#E8E6F5"
+              stroke="#EAEBED"
               strokeWidth="1.5"
               vectorEffect="non-scaling-stroke"
             />

@@ -100,7 +100,8 @@ export function AdminSidebar({ lang }: { lang: string }) {
               <Link href={`/${lang}/admin`} prefetch={false}>
                 <span className="flex size-8 shrink-0 items-center justify-center">
                   <Image
-                    src="/img/logo_dark.svg"
+                    unoptimized
+                    src="/img/logo_mark.png"
                     width={24}
                     height={24}
                     className="size-6"

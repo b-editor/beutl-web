@@ -56,7 +56,7 @@ export default function BentoSection({ t }: { t: Translator }) {
                 cell.big && "col-span-2",
               )}
             >
-              <div className="mb-3 grid size-[34px] place-items-center rounded-md bg-lp-indigo/[0.14] text-lp-indigo-bright [&>svg]:size-[18px]">
+              <div className="mb-3 grid size-[34px] place-items-center rounded-md bg-lp-accent/[0.14] text-lp-accent-bright [&>svg]:size-[18px]">
                 {cell.icon}
               </div>
               <h3 className="mb-1.5 text-[15.5px] font-extrabold">

@@ -34,7 +34,7 @@ const GITHUB_HREF = "https://github.com/b-editor/beutl";
 const EASINGS: { easing: EasingName; color: string }[] = [
   {
     easing: "easeIn",
-    color: "var(--color-lp-indigo-bright)",
+    color: "var(--color-lp-accent-bright)",
   },
   {
     easing: "easeInOut",
@@ -50,7 +50,7 @@ const EASINGS: { easing: EasingName; color: string }[] = [
   },
   {
     easing: "easeBack",
-    color: "var(--color-lp-indigo-bright)",
+    color: "var(--color-lp-accent-bright)",
   },
   {
     easing: "easeBounce",
