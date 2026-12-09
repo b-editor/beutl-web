@@ -1,0 +1,24 @@
+{
+  // Shared by every workspace tsconfig.json. Keep `paths` in each workspace:
+  // TypeScript resolves them against the file that declares them.
+  //
+  // `strict` and `esModuleInterop` are TypeScript 6 defaults, but an editor
+  // running an older language service would read them as off, so they stay.
+  // The `dom.iterable` lib is gone: TypeScript 6 merged it into `dom`.
+  "compilerOptions": {
+    "strict": true,
+    "esModuleInterop": true,
+    "target": "ES2022",
+    "lib": ["dom", "esnext"],
+    // Without it the module kind follows `target` (es2022), which rejects
+    // import attributes.
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    // TypeScript 6 no longer loads every @types package by default.
+    "types": ["node"],
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}
