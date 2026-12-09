@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import git from "../packages/api/node_modules/isomorphic-git/index.js";
 import { GitFileSystem } from "../packages/api/src/git/git-filesystem";
 import { cacheGitObjectStore } from "../packages/api/src/git/cached-object-store";

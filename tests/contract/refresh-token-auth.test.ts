@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createDecipheriv, pbkdf2Sync } from "node:crypto";
 import { decode, sign } from "hono/jwt";
 import { createSessionPrisma } from "../stubs/session-prisma";

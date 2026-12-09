@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { getDb, runWithDbProvider, setDbProvider } from "@beutl/db";
 import { authenticated } from "@/lib/auth-guard";
 import { updateTag } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/actions/package";

@@ -6,7 +6,7 @@
 // lookup catches a failed request and carries on with a default, and the test
 // passes at another price. The request is therefore recorded here and the test
 // is failed once it has finished.
-import { afterEach, expect } from "vitest";
+import { afterEach, expect } from "vite-plus/test";
 
 // The opt-in live checks exist to reach the real services.
 const LIVE_TEST = /[\\/]tests[\\/]integration[\\/]|[.-]live\.test\.ts$/;

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const auth = vi.hoisted(() => ({ getUserId: vi.fn() }));
 const push = vi.hoisted(() => ({ pushNugetPackage: vi.fn() }));

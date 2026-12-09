@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
   MAX_TRANSLATION_CHARACTERS,

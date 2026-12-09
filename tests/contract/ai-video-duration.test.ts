@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { readVideoDurationSeconds, videoDurationStatus } from "../../apps/web/src/lib/ai-video-duration";
 
 describe("reading video duration in the browser", () => {

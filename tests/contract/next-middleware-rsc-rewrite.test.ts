@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { localeMiddleware } from "@beutl/next/middleware";
 
 // The edge runtime provides this global, and Next reads it as its modules load.

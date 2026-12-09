@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { discoverPackageCheckoutAttempt } from "../../packages/api/src/package-checkout-discovery";
 
 const expected = { customerId: "cus_1", userId: "u1", packageId: "p1", discoveryToken: "a1" };

@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createRequire } from "node:module";
 import { sign } from "hono/jwt";
 import { setDbProvider } from "@beutl/db";

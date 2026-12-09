@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const createVideoJob = vi.hoisted(() => vi.fn());
 const getVideoJob = vi.hoisted(() => vi.fn());

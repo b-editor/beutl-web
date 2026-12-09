@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { createPreviewIceServers } from '../../packages/api/src/preview/turn';
 
 afterEach(() => vi.unstubAllGlobals());

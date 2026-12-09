@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
 import { contentEntityTag } from "../../apps/web/src/lib/content-cache";
 import { servePublicContentImage } from "../../apps/web/src/lib/worker-content-image-cache";

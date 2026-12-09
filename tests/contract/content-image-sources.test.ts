@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { contentImageSources } from "../../apps/web/src/lib/content-image";
 
 describe("stored image preview URLs", () => {

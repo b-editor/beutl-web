@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { PrismaClient } from "@prisma/client";
 import { getDb, runWithDbProvider, setDbProvider } from "@beutl/db";
 import {

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { runWithSharedDb } from "@beutl/db";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 

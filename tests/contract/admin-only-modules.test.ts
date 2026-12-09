@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 // The allowance and cost helpers live in @beutl/core so the admin console can
 // use them, which also puts them within reach of the user-facing web app and

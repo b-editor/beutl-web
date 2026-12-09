@@ -127,8 +127,8 @@ Use the Cloudflare dashboard's **Secrets Store** page, or authenticate Wrangler
 and create each required name interactively from the repository root:
 
 ```sh
-pnpm --filter @beutl/web exec wrangler login
-pnpm --filter @beutl/web exec wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name BETTER_AUTH_SECRET --scopes workers --remote
+vp exec --filter @beutl/web wrangler login
+vp exec --filter @beutl/web wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name BETTER_AUTH_SECRET --scopes workers --remote
 ```
 
 Repeat the second command with each name in the table. Enter the value at the
@@ -179,12 +179,12 @@ for Next.js. Reads are scoped to each invocation; failed reads stop it without
 falling back to an old credential. Plain string secrets remain supported during
 migration and for local tests.
 
-`pnpm dev` and `pnpm dev:admin` retain their `.env` workflow. For `wrangler dev`
+`vp run dev` and `vp run dev:admin` retain their `.env` workflow. For `wrangler dev`
 or OpenNext `preview`, create **local** entries for every enabled binding, using
 the same store ID and `secret_name` but omitting `--remote`:
 
 ```sh
-pnpm --filter @beutl/web exec wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name BETTER_AUTH_SECRET --scopes workers
+vp exec --filter @beutl/web wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name BETTER_AUTH_SECRET --scopes workers
 ```
 
 Repeat in each application's directory (or with its workspace filter): local
@@ -385,7 +385,7 @@ an unsigned payload (`x-amz-content-sha256: UNSIGNED-PAYLOAD`). This has been
 verified against MinIO, and R2 and AWS S3 document support for it; check
 another provider accepts it before relying on it. Configure the bucket to abort
 incomplete multipart uploads after 7 days, matching the R2 lifecycle rule that
-`pnpm verify:r2-lifecycle` checks, so that an upload id whose owner never
+`vp run verify:r2-lifecycle` checks, so that an upload id whose owner never
 returned is not paid for indefinitely.
 
 ### Switching providers
@@ -846,7 +846,7 @@ Only the selected tab fetches data. Missing Loki configuration or a failed query
 does not prevent viewing usage statistics. IP, location and instance metadata
 are excluded from the report.
 
-Validate locally with `vp exec vitest run tests/contract/desktop-usage*.test.ts tests/contract/desktop-errors*.test.ts`
+Validate locally with `vp test tests/contract/desktop-usage*.test.ts tests/contract/desktop-errors*.test.ts`
 and `vp run --filter @beutl/admin typecheck`. Deploying this code does not itself
 configure Grafana credentials or change backend retention/sampling.
 

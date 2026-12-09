@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { revokeAllUserSessions, setDbProvider } from "@beutl/db";
 import { auth, getAuth } from "../../apps/web/src/lib/better-auth";
 import { getAuth as getAdminAuth } from "../../apps/admin/src/lib/better-auth";

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const LEGACY_COHORT = "pre-owner-metadata-2026-08-09";
 const mocks = vi.hoisted(() => ({

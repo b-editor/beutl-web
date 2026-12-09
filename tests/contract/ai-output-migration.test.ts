@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const migrationUrl = new URL(
   "../../packages/db/prisma/migrations/20260809133000_secure_ai_outputs/migration.sql",

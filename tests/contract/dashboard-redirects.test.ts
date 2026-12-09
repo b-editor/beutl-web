@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 // @ts-expect-error next.config から読まれる純データの .mjs で、型定義は持たない。
 import { dashboardRedirects } from "../../apps/web/next.redirects.mjs";
 

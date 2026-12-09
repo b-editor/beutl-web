@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { expect, it, vi } from "vite-plus/test";
 import { createHash } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { GitObjectReader } from "../packages/api/src/git/object-reader";

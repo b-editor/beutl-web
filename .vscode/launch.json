@@ -5,8 +5,8 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "command": "pnpm dev",
-      "name": "Run npm dev",
+      "command": "vp run dev",
+      "name": "Run dev",
       "request": "launch",
       "type": "node-terminal"
     }

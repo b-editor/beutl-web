@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vite-plus/test";
 import { Hono } from "hono";
 import { sign } from "hono/jwt";
 import { createHmac } from "node:crypto";

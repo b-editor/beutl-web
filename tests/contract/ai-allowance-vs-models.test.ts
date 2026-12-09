@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AI_DEFAULT_OPERATION_MODELS, aiMinimumChargeOf } from "@beutl/core";
 import { aiOperationsGoingOffline } from "../../apps/admin/src/lib/ai-operation-model-changes";
 

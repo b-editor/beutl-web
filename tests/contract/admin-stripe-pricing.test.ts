@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
 import { resolveOfferPricing } from "../../apps/admin/src/lib/stripe-pricing";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";

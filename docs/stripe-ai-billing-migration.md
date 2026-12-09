@@ -486,8 +486,8 @@ subscription and persist a terminal status when Stripe has ended it.
 Rows stranded before that fix still need a one-off repair:
 
 ```bash
-pnpm --filter @beutl/web reconcile:stale-subscriptions          # report only
-pnpm --filter @beutl/web reconcile:stale-subscriptions --apply  # write
+vp run --filter @beutl/web reconcile:stale-subscriptions          # report only
+vp run --filter @beutl/web reconcile:stale-subscriptions --apply  # write
 ```
 
 The script inspects every non-terminal subscription, retrieves the canonical

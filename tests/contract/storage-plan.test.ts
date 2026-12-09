@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   STORAGE_FREE_FILE_COUNT_LIMIT,
   STORAGE_FREE_QUOTA_BYTES,

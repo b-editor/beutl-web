@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const migration = readFile(new URL("../../packages/db/prisma/migrations/20261004000000_add_git_access_tokens/migration.sql", import.meta.url), "utf8");
 const schema = readFile(new URL("../../packages/db/prisma/schema.prisma", import.meta.url), "utf8");

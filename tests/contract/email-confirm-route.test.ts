@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 
 const calls = vi.hoisted(() => ({ approve: vi.fn(), update: vi.fn() }));
 vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/email/actions", () => ({
