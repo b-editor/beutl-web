@@ -43,11 +43,10 @@ source as UTF-16. The patch writes them as `\u` escapes in
 escapes of a regular expression literal as written.
 
 The patch is keyed by the package name without a version, like the
-isomorphic-git one, so a dependency update keeps it. When it no longer applies,
-pnpm only warns; the bundle check in `check:runtime`, which the pull request
-build runs, fails while any such character remains. Regenerate the patch
-against the new version then, or remove it once the release escapes the
-characters itself. Other ui-sdk modules hold such characters too (date input,
+isomorphic-git one, so a dependency update keeps it. Regenerate it when it no
+longer applies to a new version, or remove it once the release escapes the
+characters itself. The bundle check in `check:runtime`, which the pull request
+build runs, fails while any such character remains. Other ui-sdk modules hold such characters too (date input,
 trigger menu, agent); none of them is bundled today, and the same check names
 any that starts to be.
 
