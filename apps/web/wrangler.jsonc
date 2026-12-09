@@ -78,6 +78,10 @@
     // Static assets ignore Range, and Safari will not play an MP4 without it.
     // See src/lib/worker-video-range.ts.
     "run_worker_first": ["/img/agent-demo.mp4", "/img/showcase.mp4"],
+    // With `run_worker_first`, the OpenNext build refuses any other value:
+    // Next.js serves a public file only at its exact path. The assets hold no
+    // HTML files, so nothing was served at another path before either.
+    "html_handling": "none",
   },
   "images": {
     // Images Free is confirmed for this deployment. The Worker still requires

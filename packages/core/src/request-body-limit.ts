@@ -13,7 +13,7 @@ import { MAX_SETTINGS_SYNC_DOCUMENT_BYTES } from "./settings-sync";
 /**
  * 1 リクエストの本文に許す大きさ。
  *
- * next.config.mjs の `serverActions.bodySizeLimit` と同じ数——いちばん大きいもの、
+ * next.config.ts の `serverActions.bodySizeLimit` と同じ数——いちばん大きいもの、
  * パッケージの送信に合わせてある。二つに分かれているのは、あちらが Next の設定で
  * 文字列、こちらが Worker の入口で数だから。片方だけ動かすと、通ったものが次で
  * 断られる。
