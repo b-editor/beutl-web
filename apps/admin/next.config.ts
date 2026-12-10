@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
+  // Memoizes components and hooks at build time (babel-plugin-react-compiler).
+  reactCompiler: true,
   // /api (better-auth) は proxy の matcher から除外されているため、
   // ページ応答に付与される HSTS と Referrer-Policy をここで補う。
   async headers() {

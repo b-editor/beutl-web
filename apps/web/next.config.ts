@@ -4,6 +4,8 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { dashboardRedirects } from "./next.redirects.mjs";
 
 const nextConfig: NextConfig = {
+  // Memoizes components and hooks at build time (babel-plugin-react-compiler).
+  reactCompiler: true,
   async redirects() {
     return dashboardRedirects();
   },
