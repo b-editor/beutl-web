@@ -6,9 +6,10 @@ import { apiErrorResponse } from "../../api/error";
 import { parseJsonWithBodyLimit } from "../../ai/upload-limits";
 import { createStorageOperations } from "../../storage/files";
 
-const saveSchema = z
-  .object({ folderId: z.string().min(1).max(128).nullable(), saveKey: z.uuid() })
-  .strict();
+const saveSchema = z.strictObject({
+  folderId: z.string().min(1).max(128).nullable(),
+  saveKey: z.uuid(),
+});
 
 export default new Hono()
   .get("/storage-folders", async (c) => {

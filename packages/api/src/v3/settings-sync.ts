@@ -22,20 +22,18 @@ import { isUploadLimitExceeded, parseJsonWithBodyLimit } from "../ai/upload-limi
 
 type Routes = { Variables: { userId: string } };
 
-const putBodySchema = z
-  .object({
-    // null: the document must not exist yet.
-    baseRevision: z.number().int().min(1).max(MAX_SETTINGS_SYNC_REVISION).nullable(),
-    // Validated without copying, so the stored text is serialized from the
-    // parsed value itself.
-    content: z.custom<object>(
-      (value) => typeof value === "object" && value !== null && !Array.isArray(value),
-    ),
-    // A client that writes absent members as null is treated as omitting them.
-    deviceName: z.string().refine(validNativeDeviceName).nullish(),
-    clientVersion: z.string().max(MAX_SETTINGS_SYNC_CLIENT_VERSION_LENGTH).nullish(),
-  })
-  .strict();
+const putBodySchema = z.strictObject({
+  // null: the document must not exist yet.
+  baseRevision: z.number().int().min(1).max(MAX_SETTINGS_SYNC_REVISION).nullable(),
+  // Validated without copying, so the stored text is serialized from the
+  // parsed value itself.
+  content: z.custom<object>(
+    (value) => typeof value === "object" && value !== null && !Array.isArray(value),
+  ),
+  // A client that writes absent members as null is treated as omitting them.
+  deviceName: z.string().refine(validNativeDeviceName).nullish(),
+  clientVersion: z.string().max(MAX_SETTINGS_SYNC_CLIENT_VERSION_LENGTH).nullish(),
+});
 
 async function failure(
   c: Context<Routes>,

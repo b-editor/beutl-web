@@ -73,34 +73,30 @@ import {
 // generateAudio defaults to true so an existing client keeps the behaviour it
 // has today, and so the figure the admin console estimates — which has always
 // assumed audio — keeps matching what is actually requested.
-const createSchema = z
-  .object({
-    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-    durationSeconds: z.number().refine(isAiVideoDurationSeconds),
-    resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
-    aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
-    generateAudio: z.boolean().default(true),
-    seed: z.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
-    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-  })
-  .strict();
+const createSchema = z.strictObject({
+  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+  durationSeconds: z.number().refine(isAiVideoDurationSeconds),
+  resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
+  aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
+  generateAudio: z.boolean().default(true),
+  seed: z.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
+  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+});
 
-const createFramesSchema = z
-  .object({
-    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-    // Multipart carries strings, so the length arrives as one.
-    durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
-    resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
-    aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
-    // Multipart carries strings, so the flag arrives as one.
-    generateAudio: z
-      .enum(["true", "false"])
-      .default("true")
-      .transform((value) => value === "true"),
-    seed: z.coerce.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
-    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-  })
-  .strict();
+const createFramesSchema = z.strictObject({
+  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+  // Multipart carries strings, so the length arrives as one.
+  durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
+  resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
+  aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
+  // Multipart carries strings, so the flag arrives as one.
+  generateAudio: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true"),
+  seed: z.coerce.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
+  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+});
 
 /**
  * Whether the source clip is one the chosen model will take.
@@ -272,13 +268,11 @@ function videoReferenceKindOf(declared: string): VideoReferenceKind | null {
 
 // The same request with the source sent inline instead of named. Multipart, so
 // every scalar arrives as a string and the length has to be coerced.
-const uploadedSourceVideoSchema = z
-  .object({
-    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-    durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds).optional(),
-    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-  })
-  .strict();
+const uploadedSourceVideoSchema = z.strictObject({
+  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+  durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds).optional(),
+  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+});
 
 /**
  * The size of the largest file in a set, or 0 for an empty one.
@@ -301,17 +295,15 @@ function isMultipartRequest(request: Request): boolean {
 }
 
 // Motion control uploads both the character picture and its source video.
-const motionSchema = z
-  .object({
-    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-    durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
-    // Whether the result follows the character picture's shape or the reference
-    // video's. The provider allows a longer result for the latter.
-    orientation: z.enum(["image", "video"]).default("video"),
-    quality: z.enum(["standard", "pro"]).default("standard"),
-    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-  })
-  .strict();
+const motionSchema = z.strictObject({
+  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+  durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
+  // Whether the result follows the character picture's shape or the reference
+  // video's. The provider allows a longer result for the latter.
+  orientation: z.enum(["image", "video"]).default("video"),
+  quality: z.enum(["standard", "pro"]).default("standard"),
+  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+});
 
 const supportedFrameImageTypes = new Set<AiInputImageMimeType>([
   "image/png",

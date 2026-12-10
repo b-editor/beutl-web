@@ -32,33 +32,27 @@ import { publicHttpsOrigin, videoCallbackUrl } from "./videos";
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
-const listQuerySchema = z
-  .object({
-    cursor: z
-      .string()
-      .min(1)
-      .max(512)
-      .regex(/^[A-Za-z0-9_-]+$/)
-      .optional(),
-    limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
-  })
-  .strict();
+const listQuerySchema = z.strictObject({
+  cursor: z
+    .string()
+    .min(1)
+    .max(512)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+});
 
-const pathParamsSchema = z
-  .object({
-    id: z.uuid(),
-  })
-  .strict();
+const pathParamsSchema = z.strictObject({
+  id: z.uuid(),
+});
 
-const cursorPayloadSchema = z
-  .object({
-    createdAt: z.string().refine((value) => {
-      const date = new Date(value);
-      return !Number.isNaN(date.getTime()) && date.toISOString() === value;
-    }),
-    id: z.uuid(),
-  })
-  .strict();
+const cursorPayloadSchema = z.strictObject({
+  createdAt: z.string().refine((value) => {
+    const date = new Date(value);
+    return !Number.isNaN(date.getTime()) && date.toISOString() === value;
+  }),
+  id: z.uuid(),
+});
 
 type AiJobRecord = NonNullable<Awaited<ReturnType<typeof getAiJobByUserId>>>;
 
