@@ -4,8 +4,12 @@ import { isValidNuGetVersionRange } from "./nuget-version-range";
 // The rules a developer project and its releases follow. The developer dashboard's forms and the owner API
 // (/api/v3/developer/packages) both read them from here, so the two cannot accept different things.
 
-/** A package ID: words joined by single periods, underscores or hyphens. */
-export const PACKAGE_NAME_PATTERN = /^\w+(?:[._-]\w+)*$/u;
+/**
+ * A package ID: letters, digits and underscores, in parts joined by single periods or hyphens. An underscore is a
+ * word character, so it needs no place among the separators; listing it there too made the pattern backtrack
+ * exponentially on a run of underscores followed by an invalid character.
+ */
+export const PACKAGE_NAME_PATTERN = /^\w+(?:[.-]\w+)*$/u;
 export const PACKAGE_NAME_MIN_LENGTH = 3;
 export const PACKAGE_NAME_MAX_LENGTH = 50;
 

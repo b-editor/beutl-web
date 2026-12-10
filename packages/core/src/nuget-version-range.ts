@@ -1,29 +1,25 @@
 import semver from "semver";
 
+/**
+ * Whether `range` is a NuGet version range: an optional "(" or "[", a lower bound, one comma, an upper bound and an
+ * optional ")" or "]", where each bound is empty or a SemVer version. It is read in one pass: the regular expression
+ * it replaces backtracked for seconds on a long run of spaces with no comma.
+ */
 export function isValidNuGetVersionRange(range: string): boolean {
-  const trimmedRange = range.trim();
+  let rest = range.trim();
+  if (rest.startsWith("(") || rest.startsWith("[")) rest = rest.slice(1);
+  if (rest.endsWith(")") || rest.endsWith("]")) rest = rest.slice(0, -1);
 
-  // 正規表現で形式を確認
-  const regex = /^([\(\[])?\s*([^,]*)\s*,\s*([^,\)\]]*)\s*([\)\]])?$/;
-  const match = trimmedRange.match(regex);
+  const comma = rest.indexOf(",");
+  if (comma < 0) return false;
+  const lower = rest.slice(0, comma);
+  const upper = rest.slice(comma + 1);
+  // No second comma, and no bracket inside the upper bound.
+  if (/[,)\]]/u.test(upper)) return false;
 
-  if (!match) {
-    return false; // 正規表現に一致しない場合は無効
-  }
+  return isEmptyOrSemVer(lower.trim()) && isEmptyOrSemVer(upper.trim());
+}
 
-  const [, startSymbol, minVersionStr, maxVersionStr, endSymbol] = match;
-
-  // 開始と終了の記号が正しいか確認
-  const validStartSymbol = startSymbol === "[" || startSymbol === "(" || startSymbol === undefined;
-  const validEndSymbol = endSymbol === "]" || endSymbol === ")" || endSymbol === undefined;
-
-  if (!validStartSymbol || !validEndSymbol) {
-    return false;
-  }
-
-  // バージョン部分が空文字列か正しいSemantic Version形式かを確認
-  const isValidMinVersion = !minVersionStr || semver.valid(minVersionStr) !== null;
-  const isValidMaxVersion = !maxVersionStr || semver.valid(maxVersionStr) !== null;
-
-  return isValidMinVersion && isValidMaxVersion;
+function isEmptyOrSemVer(version: string): boolean {
+  return version === "" || semver.valid(version) !== null;
 }
