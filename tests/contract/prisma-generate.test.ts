@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, wri
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const run = promisify(execFile);
 const repo = resolve(import.meta.dirname, "../..");

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { transform } from "esbuild";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("hono", () => {
   throw new Error("Shared API services must not load HTTP routers");
@@ -15,9 +15,13 @@ function source(relativePath: string): string {
 function packageJson(relativePath: string): {
   dependencies?: Record<string, string>;
   exports?: Record<string, string>;
-  pnpm?: { overrides?: Record<string, string> };
 } {
   return JSON.parse(source(relativePath));
+}
+
+// pnpm reads overrides from pnpm-workspace.yaml, not from package.json.
+function workspaceOverrides(): string {
+  return source("pnpm-workspace.yaml").match(/^overrides:\n((?:[ \t]+.*\n)+)/mu)?.[1] ?? "";
 }
 
 function sourceFiles(directory: string): string[] {
@@ -92,7 +96,7 @@ describe("Cloudflare Worker memory footprint", () => {
     ]) {
       expect(packageJson(path).dependencies?.zod, path).toBe("^4.6.7");
     }
-    expect(packageJson("package.json").pnpm?.overrides?.zod).toBe("4.6.7");
+    expect(workspaceOverrides()).toMatch(/^[ \t]+zod: 4\.6\.7$/mu);
     expect(source("pnpm-lock.yaml")).not.toContain("zod@4.3.6");
   });
 

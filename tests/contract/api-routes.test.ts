@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { Hono } from "hono";
 
 // v2/identity/signInWith は NextResponse.redirect (デフォルト 307) の単一リダイレクトシム。

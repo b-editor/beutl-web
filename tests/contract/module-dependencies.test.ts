@@ -3,7 +3,7 @@ import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 // TypeScript 7 does not ship the compiler API; this is the official TS 6 package for it.
 import ts from "@typescript/typescript6";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const compilerOptions = {

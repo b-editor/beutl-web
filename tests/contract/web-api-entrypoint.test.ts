@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { existsSync, readFileSync } from "node:fs";
 import { sign } from "hono/jwt";
 import { MAX_API_JSON_REQUEST_BYTES, MAX_SETTINGS_SYNC_REQUEST_BYTES } from "@beutl/core";

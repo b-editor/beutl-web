@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { setDbProvider, upsertAiOperationModel } from "@beutl/db";
 import { loadAiModelCatalog } from "@beutl/api";
 import { AI_DEFAULT_OPERATION_MODELS, AI_OPERATIONS } from "@beutl/core";

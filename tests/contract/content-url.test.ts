@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach } from "vite-plus/test";
 import { getContentUrl } from "@beutl/api";
 
 // content-url の origin 解決順序を固定する契約テスト。

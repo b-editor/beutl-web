@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Hono } from "hono";
 import { setDbProvider } from "@beutl/db";
 import { v3 } from "@beutl/api/app";

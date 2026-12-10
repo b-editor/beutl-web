@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { sign } from "hono/jwt";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SETTINGS_SYNC_DOCUMENT_LIMIT,
   SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT,

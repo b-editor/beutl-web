@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   AI_DEFAULT_OPERATION_MODELS,
   AI_PLAN_MONTHLY_USAGE_LIMIT_KEY,

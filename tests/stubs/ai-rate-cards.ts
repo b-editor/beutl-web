@@ -5,7 +5,7 @@
 // the Gateway parsers validate them. The usage units asserted in the tests
 // that call useFixedAiRateCards() follow from these prices at the default
 // $0.01 per usage unit and the 20% reservation buffer.
-import { afterEach, beforeEach, expect, vi } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vite-plus/test";
 import { clearAiImageModelCapabilitiesCache } from "../../packages/api/src/ai/image-model-capabilities";
 import { clearAiModelPricingCache } from "../../packages/api/src/ai/model-pricing";
 

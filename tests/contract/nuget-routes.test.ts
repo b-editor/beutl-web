@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { zipSync, strToU8 } from "fflate";
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
 import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
 import app from "../../packages/api/src/nuget/app";

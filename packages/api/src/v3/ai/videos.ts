@@ -1281,12 +1281,6 @@ const app = new Hono()
       return c.json(await apiErrorResponse(denial.errorCode), { status: denial.status });
     }
     requestSignal.throwIfAborted();
-    let prompt: string;
-    let requestedDuration: number | undefined;
-    let requestedModel: string | undefined;
-    let sourceVideo: { bytes: ArrayBuffer; mimeType: string };
-    let sourceDurationSeconds: number;
-
     let body: Awaited<ReturnType<typeof c.req.parseBody>>;
     try {
       body = await parseBodyWithUploadLimit(
@@ -1342,11 +1336,14 @@ const app = new Hono()
         status: 400,
       });
     }
-    prompt = fields.data.prompt;
-    requestedDuration = fields.data.durationSeconds;
-    requestedModel = fields.data.model;
-    sourceVideo = { bytes, mimeType: metadata.mimeType };
-    sourceDurationSeconds = metadata.durationSeconds;
+    const prompt: string = fields.data.prompt;
+    const requestedDuration: number | undefined = fields.data.durationSeconds;
+    const requestedModel: string | undefined = fields.data.model;
+    const sourceVideo: { bytes: ArrayBuffer; mimeType: string } = {
+      bytes,
+      mimeType: metadata.mimeType,
+    };
+    const sourceDurationSeconds: number = metadata.durationSeconds;
 
     // An edit produces something as long as what it was given, so naming a
     // length for one would be a number nothing honours.

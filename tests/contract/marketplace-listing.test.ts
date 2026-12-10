@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
 vi.mock("../../packages/api/src/api/auth", () => ({ getUserId: async () => "reader" }));
 vi.mock("../../packages/api/src/currency", () => ({ guessCurrency: async () => "USD" }));

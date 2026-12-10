@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 // TypeScript 7 はコンパイラ API を同梱しないので、公式の TS 6 パッケージで構文解析する。
 import ts from "@typescript/typescript6";
 import type * as TypeScript from "@typescript/typescript6";

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   AI_SETTINGS,
   aiModelSettingKey,
@@ -8,7 +8,7 @@ import { clearAiModelPricingCache, loadAiCostEstimates } from "@beutl/api";
 
 // Hits OpenRouter's public price endpoints for real, so it is opt-in:
 //
-//   TEST_OPENROUTER_PRICING=1 pnpm vitest run tests/integration/ai-cost-estimate-live.test.ts
+//   TEST_OPENROUTER_PRICING=1 vp test tests/integration/ai-cost-estimate-live.test.ts
 //
 // The assertions stay loose on purpose. Provider prices move, and this exists
 // to catch the response *shape* changing under us, not to pin a number.

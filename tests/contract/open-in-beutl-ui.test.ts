@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, createElement } from "../../apps/web/node_modules/react";
 import { createRoot, type Root } from "../../apps/web/node_modules/react-dom/client";
 import { OpenInBeutlButton } from "../../apps/web/src/components/open-in-beutl-button";
@@ -94,6 +94,8 @@ describe("Open in Beutl", () => {
     };
     const view = menu === "dropdown"
       ? createElement(RepositoryActions, props)
+      // The menu types children as a required prop, which createElement checks against props.
+      // eslint-disable-next-line react/no-children-prop
       : createElement(RepositoryContextMenu, { ...props, children: createElement("div", {}, repository.name) });
     await act(() => root.render(view));
 

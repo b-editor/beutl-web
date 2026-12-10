@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { getTranslation } from "@beutl/i18n";
 import { createElement } from "../../apps/admin/node_modules/react";
 import { renderToStaticMarkup } from "../../apps/admin/node_modules/react-dom/server";

@@ -32,14 +32,14 @@ for dependency direction and the next refactoring priorities.
 
 ## Getting started
 
-Use the Node.js version in [`.nvmrc`](.nvmrc) and the pnpm version declared in
-[`package.json`](package.json). Corepack can activate that pnpm version.
+Install the [Vite+ CLI](https://viteplus.dev/guide/) (`vp`). It runs the
+Node.js version in [`.nvmrc`](.nvmrc) and the pnpm version declared in
+[`package.json`](package.json), and downloads them when they are missing.
 
 ```bash
-corepack enable
-pnpm install
+vp install
 cp apps/web/.env.sample apps/web/.env.local
-pnpm dev
+vp run dev
 ```
 
 Fill in the values needed for the flow you are developing. The public Web app
@@ -49,7 +49,7 @@ To run the admin console at `http://localhost:3001`:
 
 ```bash
 cp apps/admin/.env.sample apps/admin/.env.local
-pnpm dev:admin
+vp run dev:admin
 ```
 
 Local environment files and Wrangler `.dev.vars` files are ignored by Git and
@@ -70,14 +70,20 @@ commands run from this package and load its `.env`; `migrate:fresh-cockroach` an
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Start the public Web app |
-| `pnpm dev:admin` | Start the admin console |
-| `pnpm build` | Build both Next.js apps, image and NuGet Workers, and type-check the shared API |
-| `pnpm lint` | Lint both Next.js apps |
-| `pnpm typecheck` | Type-check every workspace that defines a type-check script |
-| `pnpm test` | Run the Vitest contract and integration suites |
-| `pnpm test:watch` | Run Vitest in watch mode |
-| `pnpm preview` | Build and preview the public Cloudflare Worker locally |
+| `vp run dev` | Start the public Web app |
+| `vp run dev:admin` | Start the admin console |
+| `vp run build` | Build both Next.js apps, image and NuGet Workers, and type-check the shared API |
+| `vp lint` | Lint the whole workspace |
+| `vp run typecheck` | Type-check every workspace that defines a type-check script |
+| `vp test` | Run the Vitest contract and integration suites |
+| `vp test watch` | Run Vitest in watch mode |
+| `vp run preview` | Build and preview the public Cloudflare Worker locally |
+
+`vp run <script>` runs a `package.json` script, and `vp lint` and `vp test` read
+their settings from [`vite.config.ts`](vite.config.ts). `vp run` passes every
+argument after the script name to the script, including a `--` separator, so
+leave the separator out. To start the Web app on another port, set `PORT`, as
+in `PORT=3100 vp run dev`.
 
 CockroachDB integration tests require `TEST_DATABASE_URL` pointing to a disposable
 local database initialized through the fresh CockroachDB migration command. The
@@ -88,8 +94,8 @@ With a local server running:
 ```bash
 cockroach sql --insecure --host=127.0.0.1:26257 --execute='CREATE DATABASE beutl_test'
 export TEST_DATABASE_URL='postgresql://root@127.0.0.1:26257/beutl_test?sslmode=disable'
-FRESH_COCKROACH_DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @beutl/web migrate:fresh-cockroach
-pnpm test tests/integration --maxWorkers=2 --testTimeout=60000 --hookTimeout=120000
+FRESH_COCKROACH_DATABASE_URL="$TEST_DATABASE_URL" vp run --filter @beutl/web migrate:fresh-cockroach
+vp test tests/integration --maxWorkers=2 --testTimeout=60000 --hookTimeout=120000
 ```
 
 Without `TEST_DATABASE_URL`, database tests are skipped. Live provider tests are
@@ -152,13 +158,14 @@ controls would cover it.
 
 ## Continuous integration and deployment
 
-[GitHub Actions](.github/workflows/ci.yml) type-checks the workspaces, runs the Vitest
-suite (including module boundary checks), and runs the CockroachDB integration
+[GitHub Actions](.github/workflows/ci.yml) lints and type-checks the workspaces, runs the
+Vitest suite (including module boundary checks), and runs the CockroachDB integration
 suite against a disposable database on pull requests and pushes to `main`.
 Pull requests also build both Web and Admin with OpenNext and render pages
 through the generated Workers in local workerd, without production credentials.
-Run `pnpm --filter @beutl/web check:runtime` or
-`pnpm --filter @beutl/admin check:runtime` after the corresponding OpenNext build.
+Run `vp run --filter @beutl/web check:runtime` or
+`vp run --filter @beutl/admin check:runtime` after the corresponding OpenNext build
+(`vp exec --filter @beutl/web opennextjs-cloudflare build`).
 The same runtime checks run before deployment on `main`.
 After tests and type checks pass on `main`, it builds and deploys
 `beutl-ai-images`, `beutl-nuget-server`, `beutl-web` (including desktop APIs), and
@@ -219,9 +226,10 @@ entrypoint dispatches `/api/v{1,2,3}/*` before OpenNext so uploads remain stream
 | `beutl-admin` | `admin.beutl.beditor.net/*` | `vp run deploy:admin` |
 | `beutl-ai-images` | Service binding only; no public route | `vp run deploy:image-worker` |
 
-The `vp` commands require the [Vite+ CLI](https://viteplus.dev/guide/).
-The workspace also supports the pnpm runner configured in `package.json`: use
-`pnpm run deploy:web` or `pnpm run deploy:admin` when Vite+ is not installed.
+The `vp` commands use the [Vite+ CLI](https://viteplus.dev/guide/). Without a
+global installation, run the same scripts through pnpm, such as
+`pnpm run deploy:web` or `pnpm run deploy:admin`: the scripts call the `vp` that
+the workspace installs with its `vite-plus` dependency.
 
 Deploy `beutl-ai-images` and configure its secrets before deploying a Web
 version that binds to it.

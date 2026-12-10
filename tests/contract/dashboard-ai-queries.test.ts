@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const getEntitlements = vi.hoisted(() => vi.fn());
 const loadAiModelCatalog = vi.hoisted(() => vi.fn());

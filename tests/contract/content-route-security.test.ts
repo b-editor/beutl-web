@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
 
 const dbMocks = vi.hoisted(() => ({

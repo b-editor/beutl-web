@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { strToU8, zipSync } from "fflate";
 import { normalizeNugetVersion, requiresNugetSemVer2 } from "@beutl/core";
 import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";

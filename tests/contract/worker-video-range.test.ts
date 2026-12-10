@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { isRangeServedVideo, RANGE_SERVED_VIDEOS, serveVideoWithRange } from "../../apps/web/src/lib/worker-video-range";
 
 const PATH = "/img/agent-demo.mp4";

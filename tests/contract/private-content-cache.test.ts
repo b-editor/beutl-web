@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { resolveContentAccess } from "@beutl/core";
 import { contentCacheHeaders } from "../../apps/web/src/lib/content-cache";
 

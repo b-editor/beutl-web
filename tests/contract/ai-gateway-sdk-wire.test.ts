@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { generateGatewayImage, editGatewayImage } from "../../packages/api/src/ai/providers/vercel-gateway/image";
 import { startGatewayVideoJob, getGatewayVideoJob } from "../../packages/api/src/ai/providers/vercel-gateway/video";
 import { transcribeGatewayAudio } from "../../packages/api/src/ai/providers/vercel-gateway/transcription";

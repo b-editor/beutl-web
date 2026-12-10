@@ -1,4 +1,4 @@
-import { describe, expect, it, afterEach, vi } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vite-plus/test";
 import { sign } from "hono/jwt";
 import worker, {
   requestBodyLimitForWorker,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { runAiStream } from "../../apps/web/src/lib/ai-event-stream";
 import { eventStreamResponse } from "../../packages/api/src/ai/sse";
 import {

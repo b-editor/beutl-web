@@ -4,7 +4,7 @@ import {
   reconcileSubscriptionEntitlementHold,
   setDbProvider,
 } from "@beutl/db";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const augustStart = new Date("2026-08-01T00:00:00.000Z");
 const septemberStart = new Date("2026-09-01T00:00:00.000Z");

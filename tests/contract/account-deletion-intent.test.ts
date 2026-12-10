@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   ACCOUNT_DELETION_INTENT_LIFETIME_MS,
   authorizeAccountDeletionIntent,

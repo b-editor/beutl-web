@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { formatDateTime } from "@beutl/core";
 import { browserTimeZone } from "../../apps/web/src/lib/client-time-zone";
 

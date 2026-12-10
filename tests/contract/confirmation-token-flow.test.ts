@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createHash } from "@beutl/core";
 import { setDbProvider } from "@beutl/db";
 import {

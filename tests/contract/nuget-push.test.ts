@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { zipSync, strToU8 } from "fflate";
 import { setDbProvider } from "@beutl/db";
 import { NugetOwnershipError, NugetUnknownPackageError, pushNugetPackage } from "../../packages/api/src/nuget/push";

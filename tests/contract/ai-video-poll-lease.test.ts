@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { PROVIDER_POLL_LEASE_MARGIN_MILLISECONDS } from "../../packages/api/src/ai/video-jobs";
 import { DEFAULT_AI_PROVIDER_ID, videoProviderFor } from "../../packages/api/src/ai/providers/registry";
 

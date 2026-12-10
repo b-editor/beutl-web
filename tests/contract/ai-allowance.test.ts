@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   AI_OPERATIONS,
   AI_DEFAULT_OPERATION_MODELS,

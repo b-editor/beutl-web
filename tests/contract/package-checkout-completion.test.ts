@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PACKAGE_PAYMENT_EVENT_RANK } from "@beutl/db";
 import {
   resolvePackageCheckoutCompletionStatus,

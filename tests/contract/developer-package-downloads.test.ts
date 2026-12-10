@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { getTranslation } from "@beutl/i18n";
 
 const mocks = vi.hoisted(() => ({ retrieveDevPackageByName: vi.fn() }));
