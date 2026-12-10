@@ -191,7 +191,7 @@ function ListItem({
           <DropdownMenuContent>
             <DropdownMenuItem
               disabled={pending}
-              onClick={async () => {
+              onSelect={async () => {
                 setPending(true);
                 try {
                   const data = new FormData();
@@ -341,7 +341,7 @@ function PasskeyListItem({
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem
-                onClick={() => setEditing(true)}
+                onSelect={() => setEditing(true)}
                 disabled={pending}
               >
                 <Edit className="w-4 h-4 mr-2" />
@@ -349,7 +349,7 @@ function PasskeyListItem({
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={pending}
-                onClick={async () => {
+                onSelect={async () => {
                   setPending(true);
                   try {
                     const result = await deletePasskey({

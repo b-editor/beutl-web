@@ -147,15 +147,15 @@ export function ScreenshotForm({
                     <MoreVertical className="w-4 h-4" />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
-                    <DropdownMenuItem onClick={() => handleMove(-1, item)}>
+                    <DropdownMenuItem onSelect={() => handleMove(-1, item)}>
                       <ArrowLeft className="w-4 h-4 mr-2" />
                       {t("developer:screenshots.moveLeft")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleMove(1, item)}>
+                    <DropdownMenuItem onSelect={() => handleMove(1, item)}>
                       <ArrowRight className="w-4 h-4 mr-2" />
                       {t("developer:screenshots.moveRight")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDelete(item)}>
+                    <DropdownMenuItem onSelect={() => handleDelete(item)}>
                       <Trash className="w-4 h-4 mr-2" />
                       {t("developer:common.delete")}
                     </DropdownMenuItem>

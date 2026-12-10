@@ -241,7 +241,7 @@ export function ClientPage({
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {owned && (
-              <DropdownMenuItem onClick={() => setOpen(true)}>
+              <DropdownMenuItem onSelect={() => setOpen(true)}>
                 {t("store:removeFromLibrary")}
               </DropdownMenuItem>
             )}

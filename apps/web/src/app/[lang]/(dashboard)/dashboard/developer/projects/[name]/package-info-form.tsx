@@ -302,10 +302,10 @@ export function PackageInfoForm({
                     {t("developer:common.actions")}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setDeleteDialog(true)}>
+                  <DropdownMenuItem onSelect={() => setDeleteDialog(true)}>
                     {t("developer:common.delete")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleChangeVisibility}>
+                  <DropdownMenuItem onSelect={handleChangeVisibility}>
                     {pkg.published
                       ? t("developer:packageInfo.unpublish")
                       : t("developer:common.publish")}

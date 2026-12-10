@@ -78,11 +78,14 @@ function DropdownMenuSubContent({
   );
 }
 
+// ui-sdk runs onSelect for a pointer or keyboard selection. Enter and Space
+// dispatch no click on an ordinary item, so an onClick handler would never run
+// from the keyboard; leaving onClick out of the props makes that a type error.
 function DropdownMenuItem({
   className,
   inset,
   ...props
-}: StyledPartProps<React.ComponentProps<typeof MenuItem>> & {
+}: StyledPartProps<Omit<React.ComponentProps<typeof MenuItem>, "onClick">> & {
   inset?: boolean;
 }) {
   return (
@@ -113,14 +116,18 @@ function DropdownMenuCheckboxItem({
   );
 }
 
+// ui-sdk keeps the menu open after a radio choice by default. Close it, as
+// Radix did, unless the caller passes closeOnSelect={false}.
 function DropdownMenuRadioItem({
   className,
   children,
+  closeOnSelect = true,
   ...props
 }: StyledPartProps<React.ComponentProps<typeof MenuRadioItem>>) {
   return (
     <MenuRadioItem
       className={cn(menuIndicatorItemClassName, className)}
+      closeOnSelect={closeOnSelect}
       {...props}
     >
       <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
