@@ -24,15 +24,17 @@ export async function StandardDrawer({ lang }: { lang: string }) {
   const { t } = await getTranslation(lang);
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button
-          className="w-9 h-9 md:hidden"
-          variant="ghost"
-          size="icon"
-          aria-label={t("openMenu")}
-        >
-          <Menu className="h-4 w-4" />
-        </Button>
+      <SheetTrigger
+        render={
+          <Button
+            className="w-9 h-9 md:hidden"
+            variant="ghost"
+            size="icon"
+            aria-label={t("openMenu")}
+          />
+        }
+      >
+        <Menu className="h-4 w-4" />
       </SheetTrigger>
       <SheetContent side="left">
         <div className="h-full flex flex-col justify-between">
@@ -69,14 +71,14 @@ export async function StandardDrawer({ lang }: { lang: string }) {
                         navigationMenuTriggerStyle(),
                         "w-full justify-start",
                       )}
-                      asChild
+                      render={
+                        <Link
+                          href={navHref(key, lang)}
+                          prefetch={key === "docs" ? false : undefined}
+                        />
+                      }
                     >
-                      <Link
-                        href={navHref(key, lang)}
-                        prefetch={key === "docs" ? false : undefined}
-                      >
-                        {t(key)}
-                      </Link>
+                      {t(key)}
                     </NavigationMenuLink>
                   </NavigationMenuItem>
                 ))}
@@ -95,18 +97,16 @@ export async function StandardDrawer({ lang }: { lang: string }) {
                         navigationMenuTriggerStyle(),
                         "w-full justify-start",
                       )}
-                      asChild
+                      render={<Link href={social.href} />}
                     >
-                      <Link href={social.href}>
-                        <Image
-                          width={24}
-                          height={24}
-                          alt={social.label}
-                          className="w-5 h-5 invert mr-2"
-                          src={social.iconSrc}
-                        />
-                        {social.label}
-                      </Link>
+                      <Image
+                        width={24}
+                        height={24}
+                        alt={social.label}
+                        className="w-5 h-5 invert mr-2"
+                        src={social.iconSrc}
+                      />
+                      {social.label}
                     </NavigationMenuLink>
                   </NavigationMenuItem>
                 ))}

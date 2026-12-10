@@ -58,11 +58,9 @@ export function DeleteUserButton({ lang, userId }: { lang: string; userId: strin
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm">
-          <Trash2 className="mr-2 h-4 w-4" />
-          {t("admin:users.delete")}
-        </Button>
+      <AlertDialogTrigger render={<Button variant="destructive" size="sm" />}>
+        <Trash2 className="mr-2 h-4 w-4" />
+        {t("admin:users.delete")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -123,11 +121,11 @@ export function RevokeSessionsButton({
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={disabled || isPending}>
-          <LogOut className="mr-2 h-4 w-4" />
-          {t("admin:users.security.revoke")}
-        </Button>
+      <AlertDialogTrigger
+        render={<Button variant="outline" size="sm" disabled={disabled || isPending} />}
+      >
+        <LogOut className="mr-2 h-4 w-4" />
+        {t("admin:users.security.revoke")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

@@ -57,7 +57,11 @@ export default async function Page({ params, searchParams }: {
           <div className="flex gap-2 flex-wrap"><Badge>{release.version}</Badge><Badge variant="outline">{t("developer:nuget.title")}</Badge>{!release.nugetListed && <Badge variant="secondary">{t("developer:nuget.unlisted")}</Badge>}</div>
           {m.title !== pkg.name && <p className="text-lg text-muted-foreground">{m.title}</p>}
         </div>
-        <Button asChild variant="outline" className="shrink-0"><a href={nugetPackageUrl(pkg.name, release.version, origin)}><Download className="mr-2 size-4" />{t("developer:nuget.download")}</a></Button>
+        <Button
+          variant="outline"
+          className="shrink-0"
+          render={<a href={nugetPackageUrl(pkg.name, release.version, origin)} />}
+        ><Download className="mr-2 size-4" />{t("developer:nuget.download")}</Button>
       </div>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_280px] gap-8">
         <div className="min-w-0 space-y-8">

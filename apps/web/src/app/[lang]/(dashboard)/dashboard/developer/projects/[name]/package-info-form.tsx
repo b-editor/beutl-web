@@ -288,24 +288,24 @@ export function PackageInfoForm({
                 <Edit className="w-4 h-4" />
               </Button>}
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" disabled={pendingActions}>
-                    {pendingActions ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <MoreVertical className="w-4 h-4" />
-                    )}
-                  </Button>
+                <DropdownMenuTrigger
+                  render={<Button variant="ghost" size="icon" disabled={pendingActions} />}
+                >
+                  {pendingActions ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <MoreVertical className="w-4 h-4" />
+                  )}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                   <DropdownMenuLabel>
                     {t("developer:common.actions")}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setDeleteDialog(true)}>
+                  <DropdownMenuItem onSelect={() => setDeleteDialog(true)}>
                     {t("developer:common.delete")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleChangeVisibility}>
+                  <DropdownMenuItem onSelect={handleChangeVisibility}>
                     {pkg.published
                       ? t("developer:packageInfo.unpublish")
                       : t("developer:common.publish")}

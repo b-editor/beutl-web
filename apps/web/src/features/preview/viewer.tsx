@@ -206,7 +206,7 @@ export function PreviewViewer({ lang, basePath }: { lang: string; basePath: stri
         className={cn("absolute bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 w-[min(720px,calc(100%-32px))] -translate-x-1/2 rounded-xl border border-white/10 bg-zinc-900/90 px-3 pb-2 pt-2.5 transition-opacity motion-reduce:transition-none",
           !controlsVisible && "pointer-events-none opacity-0")}>
         <div className="flex min-h-7 items-center gap-3">
-          <Slider id="seek" aria-label={t("preview:seek")} aria-valuetext={time(position, true)}
+          <Slider id="seek" aria-label={t("preview:seek")} format={(value) => time(value, true)}
             min={playback.minimum} max={Math.max(playback.minimum, playback.duration)} step={1 / playback.frameRate}
             value={[position]} disabled={!canControl || playback.duration <= playback.minimum}
             onValueChange={value => setSeeking(value[0])} onValueCommit={value => void control("seek", value[0])}

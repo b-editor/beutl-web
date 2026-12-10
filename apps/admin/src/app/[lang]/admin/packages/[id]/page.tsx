@@ -45,11 +45,14 @@ export default async function Page(props: {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Button variant="ghost" size="sm" asChild className="mb-2">
-          <Link href={`/${lang}/admin/packages`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {t("admin:users.back")}
-          </Link>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-2"
+          render={<Link href={`/${lang}/admin/packages`} />}
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          {t("admin:users.back")}
         </Button>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

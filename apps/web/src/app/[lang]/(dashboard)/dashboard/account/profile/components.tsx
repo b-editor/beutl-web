@@ -54,17 +54,19 @@ function ChangeUserName({
         />
 
         <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="outline"
-              className={locked ? "" : "pointer-events-none select-none"}
-            >
-              {locked ? (
-                <Lock className="w-4 h-4" />
-              ) : (
-                <LockOpen className="w-4 h-4" />
-              )}
-            </Button>
+          <AlertDialogTrigger
+            render={
+              <Button
+                variant="outline"
+                className={locked ? "" : "pointer-events-none select-none"}
+              />
+            }
+          >
+            {locked ? (
+              <Lock className="w-4 h-4" />
+            ) : (
+              <LockOpen className="w-4 h-4" />
+            )}
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>

@@ -1,58 +1,39 @@
-"use client";
-
 import * as React from "react";
-import * as TooltipPrimitive from "@radix-ui/react-tooltip";
+import {
+  Tooltip as TooltipPrimitive,
+  TooltipContent as TooltipContentPrimitive,
+  TooltipTrigger,
+} from "@ui-sdk/react/tooltip";
 
 import { cn } from "@beutl/core";
+import type { StyledPartProps } from "../lib/props";
 
-function TooltipProvider({
-  delayDuration = 0,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
-  return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
-      {...props}
-    />
-  );
-}
-
+// Tooltips open at once, as the Radix provider's delay of 0 did. ui-sdk needs no
+// provider: a tooltip opened right after another one skips its delay anyway.
 function Tooltip({
+  delay = 0,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
-}
-
-function TooltipTrigger({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+}: React.ComponentProps<typeof TooltipPrimitive>) {
+  return <TooltipPrimitive delay={delay} {...props} />;
 }
 
 function TooltipContent({
   className,
   sideOffset = 4,
-  children,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+}: StyledPartProps<React.ComponentProps<typeof TooltipContentPrimitive>>) {
   return (
-    <TooltipPrimitive.Portal>
-      <TooltipPrimitive.Content
-        data-slot="tooltip-content"
-        sideOffset={sideOffset}
-        className={cn(
-          // 他のオーバーレイ (popover / dropdown-menu / select) と同じ popover 面に
-          // 揃える。shadcn 既定の bg-foreground による反転配色と枠なしの矢印は使わない。
-          "z-50 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-md border bg-popover px-3 py-1.5 text-xs text-balance text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </TooltipPrimitive.Content>
-    </TooltipPrimitive.Portal>
+    <TooltipContentPrimitive
+      sideOffset={sideOffset}
+      className={cn(
+        // 他のオーバーレイ (popover / dropdown-menu / select) と同じ popover 面に
+        // 揃える。shadcn 既定の bg-foreground による反転配色と枠なしの矢印は使わない。
+        "w-fit origin-(--transform-origin) rounded-md border bg-popover px-3 py-1.5 text-xs text-balance text-popover-foreground shadow-md transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none motion-reduce:transition-none",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+export { Tooltip, TooltipTrigger, TooltipContent };

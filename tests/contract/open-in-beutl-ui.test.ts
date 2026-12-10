@@ -102,7 +102,8 @@ describe("Open in Beutl", () => {
     const trigger = container.firstElementChild!;
     await act(() => {
       if (menu === "dropdown") {
-        trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+        // The trigger is a native button, which Enter and Space press.
+        trigger.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
       } else {
         trigger.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
       }

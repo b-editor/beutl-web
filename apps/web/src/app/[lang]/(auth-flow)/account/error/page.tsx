@@ -22,10 +22,8 @@ export default async function Page(props: {
             <p className="text-muted-foreground">
               {t("auth:signInErrorDescription")}
             </p>
-            <Button asChild className="w-full">
-              <Link href={`/${lang}/account/sign-in`}>
-                {t("auth:backToSignIn")}
-              </Link>
+            <Button className="w-full" render={<Link href={`/${lang}/account/sign-in`} />}>
+              {t("auth:backToSignIn")}
             </Button>
           </CardContent>
         </Card>

@@ -20,16 +20,18 @@ export function HelpPopover({
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-7 shrink-0 text-muted-foreground"
-          aria-label={t("admin:common.helpFor", { name: title, ...RAW })}
-        >
-          <CircleHelp className="size-4" aria-hidden="true" />
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0 text-muted-foreground"
+            aria-label={t("admin:common.helpFor", { name: title, ...RAW })}
+          />
+        }
+      >
+        <CircleHelp className="size-4" aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent align="start" className="max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto text-sm">
         <p className="mb-2 font-medium">{title}</p>

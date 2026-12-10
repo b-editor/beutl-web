@@ -171,19 +171,21 @@ export function PromptLibrary({
 
   return (
     <Collapsible className="group/library rounded-lg border">
-      <CollapsibleTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full justify-start px-4 py-3 font-normal"
-        >
-          <ChevronRight className="mr-2 h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]/library:rotate-90" />
-          <BookMarked className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="font-bold">{t("dashboard:ai.promptLibrary")}</span>
-          <span className="ml-2 text-sm text-muted-foreground">
-            {t("dashboard:ai.promptLibraryCount", { total: templates.length })}
-          </span>
-        </Button>
+      <CollapsibleTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full justify-start px-4 py-3 font-normal"
+          />
+        }
+      >
+        <ChevronRight className="mr-2 h-4 w-4 shrink-0 transition-transform duration-200 group-data-open/library:rotate-90" />
+        <BookMarked className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+        <span className="font-bold">{t("dashboard:ai.promptLibrary")}</span>
+        <span className="ml-2 text-sm text-muted-foreground">
+          {t("dashboard:ai.promptLibraryCount", { total: templates.length })}
+        </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-3 border-t p-4">
         <p className="text-sm text-muted-foreground">

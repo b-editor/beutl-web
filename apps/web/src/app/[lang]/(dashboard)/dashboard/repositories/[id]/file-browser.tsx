@@ -16,13 +16,13 @@ import {
   MoreVertical,
 } from "lucide-react";
 import {
-  forwardRef,
   Fragment,
   useEffect,
   useState,
-  type HTMLAttributes,
+  type ComponentProps,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import { cn, fileKind, formatBytes, mimeTypeFromFileName, type GitTreeEntry } from "@beutl/core";
@@ -95,21 +95,29 @@ function ActionsButton({ name, actions, lang, className }: { name: string; actio
   if (actions.length === 0) return null;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className={cn("h-8 w-8", className)} aria-label={t("storage:actionsFor", { name, ...RAW })}>
-          <MoreVertical className="h-4 w-4" />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={cn("h-8 w-8", className)}
+            aria-label={t("storage:actionsFor", { name, ...RAW })}
+          />
+        }
+      >
+        <MoreVertical className="h-4 w-4" />
       </DropdownMenuTrigger>
       <ActionDropdownContent actions={actions} />
     </DropdownMenu>
   );
 }
 
-function ActionsContextMenu({ actions, children }: { actions: ItemAction[]; children: ReactNode }) {
+function ActionsContextMenu({ actions, children }: { actions: ItemAction[]; children: ReactElement }) {
   if (actions.length === 0) return <>{children}</>;
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger render={children} />
       <ActionContextContent actions={actions} />
     </ContextMenu>
   );
@@ -144,81 +152,75 @@ function SortHeader({ field, label, sorting, onSort, align = "left" }: {
   );
 }
 
-const FolderCard = forwardRef<HTMLDivElement, { entry: GitTreeEntry; actions: ItemAction[]; lang: string } & HTMLAttributes<HTMLDivElement>>(
-  function FolderCard({ entry, actions, lang, className, ...rest }, ref) {
-    const Icon = entryIcon(entry);
-    // A submodule's card opens nothing, so it is not announced as a button.
-    const opens = entry.type === "tree";
-    return (
-      <div
-        ref={ref}
-        role={opens ? "button" : undefined}
-        tabIndex={opens ? 0 : undefined}
-        className={cn(
-          "group flex select-none items-center gap-2 rounded-lg border bg-card px-3 py-2.5 text-card-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring",
-          className,
+function FolderCard({ entry, actions, lang, className, ...rest }: { entry: GitTreeEntry; actions: ItemAction[]; lang: string } & ComponentProps<"div">) {
+  const Icon = entryIcon(entry);
+  // A submodule's card opens nothing, so it is not announced as a button.
+  const opens = entry.type === "tree";
+  return (
+    <div
+      role={opens ? "button" : undefined}
+      tabIndex={opens ? 0 : undefined}
+      className={cn(
+        "group flex select-none items-center gap-2 rounded-lg border bg-card px-3 py-2.5 text-card-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring",
+        className,
+      )}
+      {...rest}
+    >
+      <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1 truncate text-sm font-medium" title={entry.name}>{entry.name}</span>
+      <ActionsButton name={entry.name} actions={actions} lang={lang} className="-mr-1.5 h-7 w-7" />
+    </div>
+  );
+}
+
+function FileCard({ entry, file, actions, selected, lang, className, ...rest }: {
+  entry: GitTreeEntry; file: PreviewFile; actions: ItemAction[]; selected: boolean; lang: string;
+} & ComponentProps<"div">) {
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
+  const Icon = entryIcon(entry);
+  const thumbnail = previewKind(file.mimeType) === "image" && file.size > 0 && file.size <= THUMBNAIL_MAX_BYTES && !thumbnailFailed;
+  return (
+    <div
+      role="option"
+      tabIndex={0}
+      aria-selected={selected}
+      className={cn(
+        "group relative flex select-none flex-col overflow-hidden rounded-lg border bg-card text-card-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring",
+        selected && "border-primary/60 bg-primary/10 hover:bg-primary/15",
+        className,
+      )}
+      {...rest}
+    >
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted/40">
+        {thumbnail ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={file.url}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onError={() => setThumbnailFailed(true)}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <Icon className="h-10 w-10 text-muted-foreground" aria-hidden />
         )}
-        {...rest}
-      >
-        <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+        {entry.lfs && (
+          <Badge variant="secondary" className="absolute right-2 top-2 bg-background/80 px-1.5 py-0 text-[10px] font-normal backdrop-blur-sm">
+            LFS
+          </Badge>
+        )}
+      </div>
+      <div className="flex items-center gap-2 px-3 py-2">
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-sm font-medium" title={entry.name}>{entry.name}</span>
         <ActionsButton name={entry.name} actions={actions} lang={lang} className="-mr-1.5 h-7 w-7" />
       </div>
-    );
-  },
-);
-
-const FileCard = forwardRef<HTMLDivElement, {
-  entry: GitTreeEntry; file: PreviewFile; actions: ItemAction[]; selected: boolean; lang: string;
-} & HTMLAttributes<HTMLDivElement>>(
-  function FileCard({ entry, file, actions, selected, lang, className, ...rest }, ref) {
-    const [thumbnailFailed, setThumbnailFailed] = useState(false);
-    const Icon = entryIcon(entry);
-    const thumbnail = previewKind(file.mimeType) === "image" && file.size > 0 && file.size <= THUMBNAIL_MAX_BYTES && !thumbnailFailed;
-    return (
-      <div
-        ref={ref}
-        role="option"
-        tabIndex={0}
-        aria-selected={selected}
-        className={cn(
-          "group relative flex select-none flex-col overflow-hidden rounded-lg border bg-card text-card-foreground outline-none transition-colors hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring",
-          selected && "border-primary/60 bg-primary/10 hover:bg-primary/15",
-          className,
-        )}
-        {...rest}
-      >
-        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-muted/40">
-          {thumbnail ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={file.url}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              onError={() => setThumbnailFailed(true)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <Icon className="h-10 w-10 text-muted-foreground" aria-hidden />
-          )}
-          {entry.lfs && (
-            <Badge variant="secondary" className="absolute right-2 top-2 bg-background/80 px-1.5 py-0 text-[10px] font-normal backdrop-blur-sm">
-              LFS
-            </Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2">
-          <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-sm font-medium" title={entry.name}>{entry.name}</span>
-          <ActionsButton name={entry.name} actions={actions} lang={lang} className="-mr-1.5 h-7 w-7" />
-        </div>
-        <div className="px-3 pb-2.5 text-xs tabular-nums text-muted-foreground">{formatBytes(file.size)}</div>
-      </div>
-    );
-  },
-);
+      <div className="px-3 pb-2.5 text-xs tabular-nums text-muted-foreground">{formatBytes(file.size)}</div>
+    </div>
+  );
+}
 
 /**
  * One directory of a commit, laid out like the storage screen: folders open
@@ -503,12 +505,11 @@ export function FileBrowser({
       <div className="flex items-center gap-2">
         {breadcrumbs}
         <ToggleGroup
-          type="single"
           variant="outline"
           size="sm"
           className="ml-auto"
-          value={view}
-          onValueChange={(value) => {
+          value={[view]}
+          onValueChange={([value]) => {
             if (value === "grid" || value === "list") {
               setView(value);
               storeView(value);

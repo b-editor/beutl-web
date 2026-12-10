@@ -38,13 +38,14 @@ export function Pagination({
   return (
     <nav className="flex items-center justify-center gap-2">
       {hasPrevious ? (
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            href={buildHref(basePath, params, currentPage - 1)}
-            aria-label={previousLabel}
-          >
-            <span aria-hidden="true">&laquo;</span>
-          </Link>
+        <Button
+          variant="outline"
+          size="sm"
+          render={
+            <Link href={buildHref(basePath, params, currentPage - 1)} aria-label={previousLabel} />
+          }
+        >
+          <span aria-hidden="true">&laquo;</span>
         </Button>
       ) : (
         <Button variant="outline" size="sm" disabled aria-label={previousLabel}>
@@ -55,13 +56,14 @@ export function Pagination({
         {currentPage} / {totalPages}
       </span>
       {hasNext ? (
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            href={buildHref(basePath, params, currentPage + 1)}
-            aria-label={nextLabel}
-          >
-            <span aria-hidden="true">&raquo;</span>
-          </Link>
+        <Button
+          variant="outline"
+          size="sm"
+          render={
+            <Link href={buildHref(basePath, params, currentPage + 1)} aria-label={nextLabel} />
+          }
+        >
+          <span aria-hidden="true">&raquo;</span>
         </Button>
       ) : (
         <Button variant="outline" size="sm" disabled aria-label={nextLabel}>

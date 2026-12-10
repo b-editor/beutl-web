@@ -89,9 +89,7 @@ export default async function Page(
             </div>
           </CardContent>
           <CardFooter className="block">
-            <Button className="w-full" asChild>
-              <Link href={returnUrl}>{t("continue")}</Link>
-            </Button>
+            <Button className="w-full" render={<Link href={returnUrl} />}>{t("continue")}</Button>
             <Link
               href={`/${lang}/account/native-auth/sign-up?returnUrl=${encodeURIComponent(continueUrl)}`}
               prefetch={false}

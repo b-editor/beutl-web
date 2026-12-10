@@ -30,14 +30,19 @@ export function OpenInBeutlButton({
 
   return (
     <div className={cn("flex min-w-0 flex-col items-start", containerClassName)}>
-      <Button asChild variant={variant} size={size} className={className}>
-        <a
-          href={desktopOpenRepositoryUrl(repositoryId, refName)}
-          onClick={showLaunchNotice ? () => setLaunchRequested(true) : undefined}
-        >
-          <AppWindow aria-hidden />
-          {t("dashboard:repositories.openInBeutl")}
-        </a>
+      <Button
+        variant={variant}
+        size={size}
+        className={className}
+        render={
+          <a
+            href={desktopOpenRepositoryUrl(repositoryId, refName)}
+            onClick={showLaunchNotice ? () => setLaunchRequested(true) : undefined}
+          />
+        }
+      >
+        <AppWindow aria-hidden />
+        {t("dashboard:repositories.openInBeutl")}
       </Button>
       {showLaunchNotice && (
         <div role="status">

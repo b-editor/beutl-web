@@ -127,14 +127,16 @@ export function SettingsSync({
                     </p>
                   </div>
                   <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        disabled={pending}
-                        aria-label={`${text("remove")} ${environment.name}`}
-                      >
-                        {text("remove")}
-                      </Button>
+                    <AlertDialogTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          disabled={pending}
+                          aria-label={`${text("remove")} ${environment.name}`}
+                        />
+                      }
+                    >
+                      {text("remove")}
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
@@ -165,10 +167,8 @@ export function SettingsSync({
         {overview.hasData && (
           <div className="flex justify-end px-6 py-4">
             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="outline" disabled={pending}>
-                  {text("deleteAll")}
-                </Button>
+              <AlertDialogTrigger render={<Button variant="outline" disabled={pending} />}>
+                {text("deleteAll")}
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>

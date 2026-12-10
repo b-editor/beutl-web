@@ -149,7 +149,7 @@ export default async function Page(props: {
       )}
       {nextCursor && (
         <div className="flex justify-end">
-          <Button asChild variant="outline"><Link href={`/${lang}/admin/ai/jobs?${next}`}>{t("admin:common.nextPage")}</Link></Button>
+          <Button variant="outline" render={<Link href={`/${lang}/admin/ai/jobs?${next}`} />}>{t("admin:common.nextPage")}</Button>
         </div>
       )}
     </div>

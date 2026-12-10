@@ -1,5 +1,5 @@
+@import "@ui-sdk/core/layer.css";
 @import 'tailwindcss';
-@plugin "tailwindcss-animate";
 
 /* 共有 UI パッケージ (packages/ui) を Tailwind のスキャン対象に含める */
 @source "../../../../packages/ui/src";

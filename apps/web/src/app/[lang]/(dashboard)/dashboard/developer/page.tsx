@@ -17,13 +17,10 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{t("developer:portal.title")}</h1>
-        <Button asChild>
-          <Link
-            href={`/${lang}/dashboard/developer/new/project`}
-            prefetch={false}
-          >
-            {t("developer:portal.createNewExtension")}
-          </Link>
+        <Button
+          render={<Link href={`/${lang}/dashboard/developer/new/project`} prefetch={false} />}
+        >
+          {t("developer:portal.createNewExtension")}
         </Button>
       </div>
 

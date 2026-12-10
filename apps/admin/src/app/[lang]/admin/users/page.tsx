@@ -62,10 +62,12 @@ export default async function Page(props: {
                       {formatTimestamp(user.createdAt, lang)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href={`/${lang}/admin/users/${user.id}`}>
-                          {t("admin:users.detail")}
-                        </Link>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        render={<Link href={`/${lang}/admin/users/${user.id}`} />}
+                      >
+                        {t("admin:users.detail")}
                       </Button>
                     </TableCell>
                   </TableRow>

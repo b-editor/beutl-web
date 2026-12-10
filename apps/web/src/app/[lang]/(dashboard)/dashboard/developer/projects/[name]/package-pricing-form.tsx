@@ -210,11 +210,9 @@ export function PackagePricingForm({
         )}
 
         <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className="w-fit">
-              <Plus className="h-4 w-4 mr-1" />
-              {t("developer:pricing.addPrice")}
-            </Button>
+          <PopoverTrigger render={<Button variant="outline" size="sm" className="w-fit" />}>
+            <Plus className="h-4 w-4 mr-1" />
+            {t("developer:pricing.addPrice")}
           </PopoverTrigger>
           <PopoverContent className="w-72">
             <form className="flex flex-col gap-3" onSubmit={handleAddPricing}>

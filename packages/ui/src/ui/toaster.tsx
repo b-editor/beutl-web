@@ -1,35 +1,27 @@
 "use client";
 
-import { useToast } from "../hooks/use-toast";
 import {
   Toast,
   ToastClose,
   ToastDescription,
-  ToastProvider,
+  ToastRegion,
   ToastTitle,
-  ToastViewport,
 } from "./toast";
 
+// Renders the toasts that toast() from use-toast queues. The title and
+// description parts show the text of each toast's data.
 export function Toaster() {
-  const { toasts } = useToast();
-
   return (
-    <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
-        return (
-          <Toast key={id} {...props}>
-            <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
-              {description && (
-                <ToastDescription>{description}</ToastDescription>
-              )}
-            </div>
-            {action}
-            <ToastClose />
-          </Toast>
-        );
-      })}
-      <ToastViewport />
-    </ToastProvider>
+    <ToastRegion side="bottom" align="end" maxVisible={3}>
+      {() => (
+        <Toast>
+          <div className="grid gap-1">
+            <ToastTitle />
+            <ToastDescription />
+          </div>
+          <ToastClose />
+        </Toast>
+      )}
+    </ToastRegion>
   );
 }

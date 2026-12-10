@@ -33,13 +33,14 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tanstack/react-table": "^9.3.1",
+    "@ui-sdk/core": "0.1.0-beta.24",
     "better-auth": "^1.7.16",
     "country-to-currency": "^3.0.1",
     "embla-carousel-react": "^8.6.0",
-    "framer-motion": "^14.9.0",
     "hono": "^4.13.16",
     "jose": "^6.2.15",
     "lucide-react": "^1.66.0",
+    "motion": "^15.0.2",
     "music-metadata": "^12.3.3",
     "next": "16.5.1",
     "pg": "^8.23.1",
@@ -47,7 +48,6 @@
     "react-dom": "19.3.1",
     "semver": "^7.8.5",
     "stripe": "^23.1.0",
-    "tailwindcss-animate": "^1.0.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {

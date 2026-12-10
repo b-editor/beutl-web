@@ -49,18 +49,20 @@ export function VisibilityBadge({
   const spec = useVisibilitySpec(visibility, lang);
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Badge
-          variant="outline"
-          className={cn(
-            "gap-1 whitespace-nowrap font-medium",
-            spec.className,
-            className,
-          )}
-        >
-          <spec.Icon className="h-3 w-3" aria-hidden />
-          {spec.label}
-        </Badge>
+      <TooltipTrigger
+        render={
+          <Badge
+            variant="outline"
+            className={cn(
+              "gap-1 whitespace-nowrap font-medium",
+              spec.className,
+              className,
+            )}
+          />
+        }
+      >
+        <spec.Icon className="h-3 w-3" aria-hidden />
+        {spec.label}
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">{spec.hint}</TooltipContent>
     </Tooltip>

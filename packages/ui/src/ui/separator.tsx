@@ -1,20 +1,17 @@
-"use client";
-
 import * as React from "react";
-import * as SeparatorPrimitive from "@radix-ui/react-separator";
+import { Separator as SeparatorPrimitive } from "@ui-sdk/react/separator";
 
 import { cn } from "@beutl/core";
+import type { StyledPartProps } from "../lib/props";
 
-const Separator = React.forwardRef<
-  React.ElementRef<typeof SeparatorPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SeparatorPrimitive.Root>
->(
-  (
-    { className, orientation = "horizontal", decorative = true, ...props },
-    ref,
-  ) => (
-    <SeparatorPrimitive.Root
-      ref={ref}
+function Separator({
+  className,
+  orientation = "horizontal",
+  decorative = true,
+  ...props
+}: StyledPartProps<React.ComponentProps<typeof SeparatorPrimitive>>) {
+  return (
+    <SeparatorPrimitive
       decorative={decorative}
       orientation={orientation}
       className={cn(
@@ -24,8 +21,7 @@ const Separator = React.forwardRef<
       )}
       {...props}
     />
-  ),
-);
-Separator.displayName = SeparatorPrimitive.Root.displayName;
+  );
+}
 
 export { Separator };

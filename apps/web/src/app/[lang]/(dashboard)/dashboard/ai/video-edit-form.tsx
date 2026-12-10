@@ -442,10 +442,9 @@ export function VideoEditForm({
         <div className="flex flex-col space-y-1.5">
           <Label>{t("dashboard:ai.videoEditModeLabel")}</Label>
           <ToggleGroup
-            type="single"
             variant="outline"
-            value={mode}
-            onValueChange={(value) => {
+            value={[mode]}
+            onValueChange={([value]) => {
               if (value) setMode(value as AiVideoEditMode);
             }}
             // One per row on a phone: at two columns the longest label is
@@ -651,11 +650,13 @@ export function VideoEditForm({
       <p className="text-sm text-muted-foreground">
         {t("dashboard:ai.videoQueued")}
       </p>
-      <Button asChild variant="outline" size="sm">
-        <Link href={`/${lang}/dashboard/ai/jobs`} prefetch={false}>
-          <History className="h-4 w-4" />
-          {t("dashboard:ai.jobHistory")}
-        </Link>
+      <Button
+        variant="outline"
+        size="sm"
+        render={<Link href={`/${lang}/dashboard/ai/jobs`} prefetch={false} />}
+      >
+        <History className="h-4 w-4" />
+        {t("dashboard:ai.jobHistory")}
       </Button>
     </ResultPanel>
   ) : (

@@ -39,11 +39,14 @@ export default async function Page(props: {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Button variant="ghost" size="sm" asChild className="mb-2">
-          <Link href={`/${lang}/admin/users`}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {t("admin:users.back")}
-          </Link>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-2"
+          render={<Link href={`/${lang}/admin/users`} />}
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          {t("admin:users.back")}
         </Button>
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold">
@@ -100,20 +103,28 @@ export default async function Page(props: {
           </div>
         </dl>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/${lang}/admin/audit-log?userId=${encodeURIComponent(user.id)}`}>
-              {t("admin:users.links.auditLog")}
-            </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            render={
+              <Link href={`/${lang}/admin/audit-log?userId=${encodeURIComponent(user.id)}`} />
+            }
+          >
+            {t("admin:users.links.auditLog")}
           </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/${lang}/admin/ai/jobs?userId=${encodeURIComponent(user.id)}`}>
-              {t("admin:users.links.aiJobs")}
-            </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href={`/${lang}/admin/ai/jobs?userId=${encodeURIComponent(user.id)}`} />}
+          >
+            {t("admin:users.links.aiJobs")}
           </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href={`/${lang}/admin/packages?owner=${encodeURIComponent(user.id)}`}>
-              {t("admin:users.links.packages")}
-            </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href={`/${lang}/admin/packages?owner=${encodeURIComponent(user.id)}`} />}
+          >
+            {t("admin:users.links.packages")}
           </Button>
         </div>
       </section>

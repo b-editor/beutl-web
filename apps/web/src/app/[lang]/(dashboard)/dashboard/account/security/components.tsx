@@ -181,19 +181,17 @@ function ListItem({
 
       <div className="flex gap-2 justify-end">
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
-              {pending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <MoreVertical className="w-4 h-4" />
-              )}
-            </Button>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
+            {pending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <MoreVertical className="w-4 h-4" />
+            )}
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem
               disabled={pending}
-              onClick={async () => {
+              onSelect={async () => {
                 setPending(true);
                 try {
                   const data = new FormData();
@@ -334,18 +332,16 @@ function PasskeyListItem({
       <div className="flex gap-2 justify-end">
         {!editing && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                {pending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <MoreVertical className="w-4 h-4" />
-                )}
-              </Button>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
+              {pending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <MoreVertical className="w-4 h-4" />
+              )}
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem
-                onClick={() => setEditing(true)}
+                onSelect={() => setEditing(true)}
                 disabled={pending}
               >
                 <Edit className="w-4 h-4 mr-2" />
@@ -353,7 +349,7 @@ function PasskeyListItem({
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={pending}
-                onClick={async () => {
+                onSelect={async () => {
                   setPending(true);
                   try {
                     const result = await deletePasskey({

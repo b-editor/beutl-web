@@ -63,14 +63,12 @@ export function StorageTierDialog({
         if (!next) setSelected(null);
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant={changing ? "outline" : "default"}>
-          {t(
-            changing
-              ? "account:storagePlan.changeTier"
-              : "account:storagePlan.choosePlan",
-          )}
-        </Button>
+      <DialogTrigger render={<Button variant={changing ? "outline" : "default"} />}>
+        {t(
+          changing
+            ? "account:storagePlan.changeTier"
+            : "account:storagePlan.choosePlan",
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form

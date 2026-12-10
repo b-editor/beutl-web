@@ -107,10 +107,10 @@ export function TopUpInterventionPanel({
             {t("admin:users.aiTopUpInterventionResume")}
           </Button>
           <AlertDialog open={terminalizeOpen} onOpenChange={setTerminalizeOpen}>
-            <AlertDialogTrigger asChild>
-              <Button size="sm" variant="destructive" disabled={pending}>
-                {t("admin:users.aiTopUpInterventionTerminalize")}
-              </Button>
+            <AlertDialogTrigger
+              render={<Button size="sm" variant="destructive" disabled={pending} />}
+            >
+              {t("admin:users.aiTopUpInterventionTerminalize")}
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

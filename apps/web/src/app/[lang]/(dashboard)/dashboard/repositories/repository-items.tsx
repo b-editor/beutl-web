@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppWindow, Check, Copy, FolderOpen, GitBranch, KeyRound, LockKeyhole, MoreVertical, Pencil, Trash2 } from "lucide-react";
@@ -38,11 +38,12 @@ function MenuItems({ repository, lang, disabled, copied, handlers, context = fal
   const Separator = context ? ContextMenuSeparator : DropdownMenuSeparator;
   return <>
     <Item disabled={disabled} onSelect={() => router.push(repositoryPageHref(lang, repository))}><FolderOpen className="mr-2 size-4" aria-hidden />{t("dashboard:repositories.browse")}</Item>
-    <Item asChild disabled={disabled}>
-      <a href={disabled ? undefined : desktopOpenRepositoryUrl(repository.id)}>
-        <AppWindow className="mr-2 size-4" aria-hidden />
-        {t("dashboard:repositories.openInBeutl")}
-      </a>
+    <Item
+      disabled={disabled}
+      render={<a href={disabled ? undefined : desktopOpenRepositoryUrl(repository.id)} />}
+    >
+      <AppWindow className="mr-2 size-4" aria-hidden />
+      {t("dashboard:repositories.openInBeutl")}
     </Item>
     <Item disabled={disabled} onSelect={() => handlers.connect(repository)}><KeyRound className="mr-2 size-4" aria-hidden />{t("dashboard:repositories.connect")}</Item>
     <Item onSelect={() => handlers.copyUrl(repository)}>{copied ? <Check className="mr-2 size-4" aria-hidden /> : <Copy className="mr-2 size-4" aria-hidden />}{t("dashboard:repositories.copyUrl")}</Item>
@@ -55,18 +56,25 @@ function MenuItems({ repository, lang, disabled, copied, handlers, context = fal
 export function RepositoryActions(props: ItemProps) {
   const { t } = useTranslation(props.lang);
   return <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button variant="ghost" size="icon" className="size-8" aria-label={t("storage:actionsFor", { name: props.repository.name, interpolation: { escapeValue: false } })}>
-        <MoreVertical className="size-4" aria-hidden />
-      </Button>
+    <DropdownMenuTrigger
+      render={
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          aria-label={t("storage:actionsFor", { name: props.repository.name, interpolation: { escapeValue: false } })}
+        />
+      }
+    >
+      <MoreVertical className="size-4" aria-hidden />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end"><MenuItems {...props} /></DropdownMenuContent>
   </DropdownMenu>;
 }
 
-export function RepositoryContextMenu({ children, ...props }: ItemProps & { children: ReactNode }) {
+export function RepositoryContextMenu({ children, ...props }: ItemProps & { children: ReactElement }) {
   return <ContextMenu>
-    <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+    <ContextMenuTrigger render={children} />
     <ContextMenuContent><MenuItems {...props} context /></ContextMenuContent>
   </ContextMenu>;
 }

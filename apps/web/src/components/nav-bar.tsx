@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { StandardDrawer } from "./nav-drawer";
 import {
+  NavigationMenu,
   NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  NavigationMenuPrimitive,
+  NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@beutl/ui/ui/navigation-menu";
 import { CircleUser } from "lucide-react";
@@ -35,36 +36,30 @@ export default async function NavBar({ lang }: { lang: string }) {
         </Link>
       </div>
       <div>
-        <NavigationMenuPrimitive.Root
-          className={cn(
-            "relative z-10 flex max-w-max flex-1 items-center justify-center",
-          )}
-        >
+        <NavigationMenu>
           <NavigationMenuList>
 
             {(["docs", "store"] as NavLinkKey[]).map((key) => (
               <NavigationMenuItem key={key}>
                 <NavigationMenuLink
-                  asChild
                   className={cn(navigationMenuTriggerStyle(), "max-md:hidden")}
+                  render={
+                    <Link
+                      href={navHref(key, lang)}
+                      prefetch={key === "docs" ? false : undefined}
+                    />
+                  }
                 >
-                  <Link
-                    href={navHref(key, lang)}
-                    prefetch={key === "docs" ? false : undefined}
-                  >
-                    {t(key)}
-                  </Link>
+                  {t(key)}
                 </NavigationMenuLink>
               </NavigationMenuItem>
             ))}
             {session?.user ? (
               <NavigationMenuItem>
-                <NavigationMenuPrimitive.Trigger
-                  className={cn(navigationMenuTriggerStyle(), "group")}
-                >
+                <NavigationMenuTrigger>
                   <CircleUser className="w-5 h-5" />
-                </NavigationMenuPrimitive.Trigger>
-                <NavigationMenuContent>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent align="end">
                   {/* 個々の画面への導線はダッシュボードのサイドバーが持つので、
                       ここは入口とサインアウトだけに絞る。 */}
                   <ul className="flex flex-col gap-1 p-2 w-auto">
@@ -88,13 +83,11 @@ export default async function NavBar({ lang }: { lang: string }) {
                       ] as const
                     ).map((item) => (
                       <li key={item.key}>
-                        <NavigationMenuLink asChild>
-                          <Link
-                            href={item.href}
-                            className="block whitespace-nowrap select-none space-y-1 rounded-md p-3 leading-none no-underline outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                          >
-                            {item.label}
-                          </Link>
+                        <NavigationMenuLink
+                          className="block whitespace-nowrap select-none space-y-1 rounded-md p-3 leading-none no-underline outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                          render={<Link href={item.href} />}
+                        >
+                          {item.label}
                         </NavigationMenuLink>
                       </li>
                     ))}
@@ -106,24 +99,14 @@ export default async function NavBar({ lang }: { lang: string }) {
               <NavigationMenuItem>
                 <NavigationMenuLink
                   className={cn(navigationMenuTriggerStyle(), "px-2 w-10")}
-                  asChild
+                  render={<Link href={`/${lang}/account`} />}
                 >
-                  <Link href={`/${lang}/account`}>
-                    <CircleUser className="w-5 h-5" />
-                  </Link>
+                  <CircleUser className="w-5 h-5" />
                 </NavigationMenuLink>
               </NavigationMenuItem>
             )}
           </NavigationMenuList>
-
-          <div className={cn("absolute right-0 top-full flex justify-center")}>
-            <NavigationMenuPrimitive.Viewport
-              className={cn(
-                "origin-top-center relative mt-1.5 h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 md:w-[var(--radix-navigation-menu-viewport-width)]",
-              )}
-            />
-          </div>
-        </NavigationMenuPrimitive.Root>
+        </NavigationMenu>
       </div>
     </header>
   );

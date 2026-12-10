@@ -451,12 +451,9 @@ export function ImageGenerateForm({
         <div className="flex flex-col space-y-1.5">
           <Label>{t("dashboard:ai.aspectRatio")}</Label>
           <ToggleGroup
-            type="single"
             variant="outline"
-            value={ratio}
-            // Radix clears the value when the active item is pressed again.
-            // A ratio is always required, so keep the last one.
-            onValueChange={(next) => next && setAspectRatio(next)}
+            value={[ratio]}
+            onValueChange={([next]) => next && setAspectRatio(next)}
             className="grid grid-cols-3 gap-2 sm:grid-cols-5"
           >
             {options.aspectRatios.map((option) => (

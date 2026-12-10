@@ -481,11 +481,10 @@ export function JobHistory({
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
           <ToggleGroup
-            type="single"
             variant="outline"
             size="sm"
-            value={statusFilter}
-            onValueChange={(next) => next && setStatusFilter(next)}
+            value={[statusFilter]}
+            onValueChange={([next]) => next && setStatusFilter(next)}
             className="flex-wrap justify-start"
           >
             <ToggleGroupItem value="all">

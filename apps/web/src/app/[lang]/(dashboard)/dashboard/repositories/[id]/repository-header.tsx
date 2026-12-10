@@ -82,12 +82,19 @@ export function RepositoryHeader({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b pb-3">
         {current !== null && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="max-w-full gap-2 sm:max-w-64" aria-label={t("dashboard:repositories.browser.switchRef")}>
-                <CurrentIcon className="size-4 shrink-0" aria-hidden />
-                <span className="truncate">{shown?.kind === "commit" ? shortOid(shown.name) : shown?.name}</span>
-                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-              </Button>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="max-w-full gap-2 sm:max-w-64"
+                  aria-label={t("dashboard:repositories.browser.switchRef")}
+                />
+              }
+            >
+              <CurrentIcon className="size-4 shrink-0" aria-hidden />
+              <span className="truncate">{shown?.kind === "commit" ? shortOid(shown.name) : shown?.name}</span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-y-auto">
               <DropdownMenuLabel>{t("dashboard:repositories.browser.branches")}</DropdownMenuLabel>
