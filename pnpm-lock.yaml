@@ -376,8 +376,8 @@ importers:
         specifier: ^0.9.1
         version: 0.9.1(hono@4.13.16)(zod@4.6.7)
       '@openrouter/sdk':
-        specifier: ^1.5.33
-        version: 1.5.33
+        specifier: ^1.5.185
+        version: 1.5.185
       '@prisma/adapter-pg':
         specifier: ^7.10.1
         version: 7.10.1
@@ -1598,8 +1598,8 @@ packages:
       rclone.js:
         optional: true
 
-  '@openrouter/sdk@1.5.33':
-    resolution: {integrity: sha512-hbg4q/tZHOnggBk7Sjkel6COExpbe1+2p4Mt2YyvAloDXtNNaFkMab0SgVfoBdTgzweBlrJJ4jUHwHt5rFiadA==}
+  '@openrouter/sdk@1.5.185':
+    resolution: {integrity: sha512-KPjhs7GQ9JiLXLMxBi+AR1mb4jOWtXNxI/kdVTK++M27gNPGyhON3/x9ONwOQxTFf5ARp6vxpa6qZvIgwGfEEw==}
 
   '@opentelemetry/api@1.9.0':
     resolution: {integrity: sha512-3giAOQvZiH5F9bMlMiv8+GSPMeqg0dbaeo58/0SlA9sxSqZhnUtxzX9/2FzyhS9sWQf5S0GJE0AKBrFqjpeYcg==}
@@ -6482,7 +6482,7 @@ snapshots:
       - encoding
       - supports-color
 
-  '@openrouter/sdk@1.5.33':
+  '@openrouter/sdk@1.5.185':
     dependencies:
       zod: 4.6.7
 
