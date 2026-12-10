@@ -14,6 +14,7 @@ import { getPasskeysByUserId } from "@beutl/db";
 import { ApiKeys } from "./api-keys";
 import { retrieveApiKeys } from "./api-key-actions";
 import { NUGET_ORIGIN } from "@beutl/core";
+import { firstSearchParam } from "@/lib/search-params";
 
 export default async function Page(props: {
   params: Promise<{ lang: string }>;
@@ -87,7 +88,7 @@ export default async function Page(props: {
   const devices = await listNativeDevices(session.user.id);
   const settingsSync = await loadSettingsSyncOverview(session.user.id);
   const nugetOrigin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
-  const { repository } = await props.searchParams;
+  const repository = firstSearchParam((await props.searchParams).repository);
 
   return (
     <div>

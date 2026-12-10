@@ -1,6 +1,7 @@
 import { auth } from "@/lib/better-auth";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { firstSearchParam } from "@/lib/search-params";
 
 export default async function Page(props: {
   searchParams: Promise<{ returnUrl: string }>;
@@ -12,7 +13,7 @@ export default async function Page(props: {
 
   const searchParams = await props.searchParams;
 
-  const { returnUrl } = searchParams;
+  const returnUrl = firstSearchParam(searchParams.returnUrl) ?? "";
 
   const session = await auth.api.getSession({ headers: await headers() });
   const continueUrl = `/${lang}/account/native-auth/continue?returnUrl=${encodeURIComponent(returnUrl)}`;

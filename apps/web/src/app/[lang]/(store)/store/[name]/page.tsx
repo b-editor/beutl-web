@@ -8,6 +8,7 @@ import { guessCurrency } from "@/lib/currency";
 import { selectPricing } from "@beutl/core";
 import { packageOwned, packagePaied, retrievePackage, retrievePrices } from "@/lib/store-utils";
 import { headers } from "next/headers";
+import { firstSearchParam } from "@/lib/search-params";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
 
@@ -43,7 +44,7 @@ export async function generateMetadata(props: {
 export default async function Page(props: Props) {
   const searchParams = await props.searchParams;
 
-  const { message } = searchParams;
+  const message = firstSearchParam(searchParams.message);
 
   const params = await props.params;
 
@@ -71,6 +72,13 @@ export default async function Page(props: Props) {
   }
 
   return (
-    <ClientPage pkg={pkg} owned={owned} message={message} lang={lang} price={price} paied={paied} />
+    <ClientPage
+      pkg={pkg}
+      owned={owned}
+      message={message === "PleaseOpenDesktopApp" ? message : undefined}
+      lang={lang}
+      price={price}
+      paied={paied}
+    />
   );
 }

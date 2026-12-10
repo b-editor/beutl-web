@@ -2,13 +2,14 @@ import { getTranslation } from "@beutl/i18n";
 import { auth } from "@/lib/better-auth";
 import { headers } from "next/headers";
 import { FeedbackForm } from "./components";
+import { firstSearchParam } from "@/lib/search-params";
 
 export default async function Page(props: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<{ traceId?: string }>;
 }) {
   const { lang } = await props.params;
-  const { traceId } = await props.searchParams;
+  const traceId = firstSearchParam((await props.searchParams).traceId);
   const { t } = await getTranslation(lang);
 
   const session = await auth.api.getSession({ headers: await headers() });
