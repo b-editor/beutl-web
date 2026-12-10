@@ -36,7 +36,7 @@
     "esbuild": "0.28.2",
     "fflate": "^0.8.4",
     "happy-dom": "21.0.4",
-    "hono": "^4.13.24",
+    "hono": "^5.0.0",
     "miniflare": "5.20261207.1",
     "typescript": "^7.0.2",
     "vite-plus": "1.10.0",

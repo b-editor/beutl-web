@@ -79,7 +79,7 @@
     "better-auth": "^1.7.30",
     "country-to-currency": "^3.0.2",
     "fast-xml-parser": "5.12.1",
-    "hono": "^4.13.24",
+    "hono": "^5.0.0",
     "isomorphic-git": "1.45.6",
     "music-metadata": "^12.8.5",
     "negotiator": "^1.1.0",
