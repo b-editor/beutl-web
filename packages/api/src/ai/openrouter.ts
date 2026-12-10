@@ -515,9 +515,10 @@ function toInputReference(reference: ImageReference) {
 // zero bytes further down.
 function parseGeneratedImage(response: CreateImagesResponse): GeneratedImage {
   // Streaming is never asked for, so a reply that carries no images at all is
-  // the provider answering something other than what was requested.
+  // the provider answering something other than what was requested. So is an
+  // image without `b64Json`: the SDK leaves it out only when a URL was asked for.
   const image = "data" in response ? response.data[0] : undefined;
-  if (!image || image.b64Json.length === 0) {
+  if (!image?.b64Json) {
     throw new AiProviderError("OpenRouter returned invalid image data");
   }
   const cost = providerCostUsd("usage" in response ? response.usage?.cost : undefined);

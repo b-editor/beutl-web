@@ -34,13 +34,13 @@
     "@types/ws": "8.18.2",
     "@typescript/typescript6": "^6.0.2",
     "esbuild": "0.28.2",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "happy-dom": "21.0.4",
     "hono": "^4.13.16",
-    "miniflare": "5.20261101.0-beta",
+    "miniflare": "5.20261207.1",
     "typescript": "^7.0.2",
     "vite-plus": "1.10.0",
-    "ws": "8.22.1"
+    "ws": "8.23.1"
   },
   "packageManager": "pnpm@11.29.0+sha512.d913f9b37cd5fe6780052e809774edabb7bdcf69a6e6d9b8fd3b38bc052fa8a7d891b6c201a38fb504a07ffce2e5e8c262ef54fb8f57db62f22d353a30bc8a96"
 }
