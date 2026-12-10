@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const listModelEndpoints = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {

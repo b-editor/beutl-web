@@ -7,7 +7,7 @@ import {
   setTopUpCheckoutSession,
   setDbProvider,
 } from "@beutl/db";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   processTopUpRefunds,
   TOP_UP_REFUND_BASE_RETRY_MS,

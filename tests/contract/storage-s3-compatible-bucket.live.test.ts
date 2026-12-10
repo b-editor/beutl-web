@@ -2,7 +2,7 @@
 // 走らない。ローカルの MinIO なら次のように設定する:
 //   BEUTL_S3_TEST_ENDPOINT=http://127.0.0.1:9000 BEUTL_S3_TEST_BUCKET=beutl-test
 //   BEUTL_S3_TEST_ACCESS_KEY_ID=minioadmin BEUTL_S3_TEST_SECRET_ACCESS_KEY=minioadmin
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   createS3CompatibleBucket,
   isTerminalMultipartAbortError,

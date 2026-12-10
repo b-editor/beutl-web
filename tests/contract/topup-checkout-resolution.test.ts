@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { recordTopUpCheckoutResolution, finalizeTopUpCheckoutResolutionAtomically } from "../../packages/db/src/topup-checkout-resolution";
 
 describe("TopUp checkout resolution", () => {

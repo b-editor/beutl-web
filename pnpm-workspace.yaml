@@ -1,3 +1,69 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# pnpm runs no dependency lifecycle scripts unless they are allowed here, and
+# fails the install when a dependency with one is missing from this list.
+allowBuilds:
+  # Downloads the schema engine that `prisma migrate` runs.
+  "@prisma/engines": true
+  # Checks that the Node.js version is supported.
+  prisma: true
+  # Verify their platform binaries, and download one if it is missing.
+  esbuild: true
+  workerd: true
+  # Fetches the OpenRouter model list on every install only to warn when its
+  # generated types are stale.
+  "@openrouter/sdk": false
+
+# pnpm adds a version here when it installs one younger than minimumReleaseAge
+# (one day by default); a frozen install rejects that version otherwise. Delete
+# an entry once its version is a day old or no longer in the lockfile.
+minimumReleaseAgeExclude:
+  - '@voidzero-dev/vite-plus-core@8.4.2000'
+  - '@voidzero-dev/vite-plus-darwin-arm64@1.10.0'
+  - '@voidzero-dev/vite-plus-darwin-x64@1.10.0'
+  - '@voidzero-dev/vite-plus-linux-arm64-gnu@1.10.0'
+  - '@voidzero-dev/vite-plus-linux-arm64-musl@1.10.0'
+  - '@voidzero-dev/vite-plus-linux-x64-gnu@1.10.0'
+  - '@voidzero-dev/vite-plus-linux-x64-musl@1.10.0'
+  - '@voidzero-dev/vite-plus-win32-arm64-msvc@1.10.0'
+  - '@voidzero-dev/vite-plus-win32-x64-msvc@1.10.0'
+  - vite-plus@1.10.0
+
+overrides:
+  zod: 4.6.7
+  "@types/react": 19.3.0
+  "@types/react-dom": 19.3.0
+  minimatch@3: 3.1.5
+  minimatch@9: 9.0.9
+  brace-expansion@1: 1.1.21
+  brace-expansion@2: 2.1.7
+  brace-expansion@5: 5.0.12
+  undici: 7.30.1
+  postcss: 8.5.32
+  lodash: 4.18.1
+  fast-xml-parser: 5.11.2
+  fast-xml-builder: 1.3.1
+  yaml: 2.9.1
+  body-parser: 2.4.0
+  qs: 6.17.1
+  path-to-regexp@8: 8.4.2
+  ws@7: 7.5.13
+  sharp: 0.35.5
+  form-data: 4.0.6
+  defu: 6.1.7
+  fast-uri: 3.1.9
+  mysql2: 3.24.6
+  "@simplewebauthn/server": 13.3.3
+  deepmerge-ts: 8.0.2
+  proxy-addr: 2.0.8
+  source-map-js: 1.2.2
+  glob@10: 10.5.0
+
+# See patches/README.md for why each patch exists and when to remove it.
+patchedDependencies:
+  "@ai-sdk/gateway@4.0.132": patches/@ai-sdk__gateway@4.0.132.patch
+  next@16.5.1: patches/next@16.5.1.patch
+  isomorphic-git: patches/isomorphic-git.patch
+  "@ui-sdk/core": patches/@ui-sdk__core.patch

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { runAiRequest } from "../../apps/web/src/lib/ai-request";
 import { INTERNAL_REQUEST_HEADER } from "../../apps/web/src/lib/internal-request";
 

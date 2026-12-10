@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 class RedirectSignal extends Error {
   constructor(readonly url: string) {

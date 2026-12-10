@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vite-plus/test';
 import preview from '../../packages/api/src/v3/preview';
 import { handlePreviewRequest } from '../../packages/api/src/preview/environment';
 const auth = vi.hoisted(() => vi.fn());

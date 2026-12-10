@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { zipSync, strToU8 } from "fflate";
 import { compareNugetVersions, isValidNugetVersion, normalizeNugetId, normalizeNugetVersion, requiresNugetSemVer2 } from "@beutl/core";
 import { blobReader, parseNuspec, readNugetPackage } from "../../packages/api/src/nuget/archive";

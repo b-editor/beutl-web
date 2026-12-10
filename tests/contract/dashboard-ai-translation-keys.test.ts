@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 // Every `dashboard:ai.*` key the AI screens ask for has to exist, in both
 // locales. i18next answers a missing key with the key itself, so the mistake

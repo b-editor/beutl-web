@@ -24,12 +24,13 @@ points.
 The patch is keyed by the package name without a version, so pnpm applies it
 to whichever version is installed and Dependabot updates keep it. The patch
 made for 1.44.9 applied unchanged to 1.44.13, where two of its lines had moved.
-When the patch does not apply, pnpm only warns ("Could not apply patch") and
-installs the package unpatched. `tests/contract/cloudflare-memory-footprint.test.ts`
-minifies those entry points and fails if a character above U+00FF remains, as
-does the bundle check in `check:runtime`; regenerate the patch against the new
-version then. Remove the patch when pnpm warns that it could not apply it while
-that test passes: the release then escapes the character itself.
+When the patch does not apply, the install stops with `ERR_PNPM_PATCH_FAILED`
+("Could not apply patch"), so CI fails on an update that changes the patched
+lines; regenerate the patch against the new version then.
+`tests/contract/cloudflare-memory-footprint.test.ts` minifies those entry points
+and fails if a character above U+00FF remains, as does the bundle check in
+`check:runtime`. Remove the patch when it no longer applies and that test passes
+without it: the release then escapes the character itself.
 
 ## @ui-sdk/core
 
@@ -69,5 +70,5 @@ with `localeMiddleware` and checks empty, non-empty and absent `_rsc` values.
 Remove this patch when upgrading to a Next version that passes these tests
 without it (Next 16.5.1 still uses the truthy check).
 
-The root `pnpm.patchedDependencies` entry and lockfile apply the patches during
-installation; they must remain committed with them.
+The `patchedDependencies` entries in `pnpm-workspace.yaml` and the lockfile
+apply the patches during installation; they must remain committed with them.

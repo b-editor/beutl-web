@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createTranslationSegmentReader } from "../../packages/api/src/ai/translation-stream";
 
 const REPLY = JSON.stringify({

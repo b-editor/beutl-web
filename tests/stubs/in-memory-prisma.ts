@@ -847,7 +847,7 @@ function matchesDateFilter(
 
 export function createInMemoryPrisma() {
   let transactionTail: Promise<void> = Promise.resolve();
-  let state: InMemoryPrismaState = {
+  const state: InMemoryPrismaState = {
     storageRevisions: new Map(),
     gitRepositories: new Map(),
     gitLfsStorage: new Map(),
@@ -2329,7 +2329,7 @@ export function createInMemoryPrisma() {
         include?: { resultFile?: unknown };
         select?: Record<string, unknown>;
       }) => {
-        let jobs = [...state.aiJobs.values()].filter((job) =>
+        const jobs = [...state.aiJobs.values()].filter((job) =>
           !where || matchesAiJobWhere(job, where));
         if (Array.isArray(orderBy)) {
           jobs.sort((left, right) => {

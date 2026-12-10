@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { accountScopedAiStorageKey } from "../../apps/web/src/lib/ai-browser-storage";
 
 describe("account-scoped AI browser storage", () => {

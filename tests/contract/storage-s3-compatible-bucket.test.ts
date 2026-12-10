@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { s3PublicOriginFromEnv } from "@beutl/api/storage/bucket-from-env";
 import {
   createS3CompatibleBucket,

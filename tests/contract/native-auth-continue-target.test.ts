@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isAllowedNativeAuthContinueUrl, nativeAuthCallbackUrl, resolveNativeAuthContinueTarget } from "@beutl/core";
 
 const ORIGIN = "https://beutl.beditor.net";

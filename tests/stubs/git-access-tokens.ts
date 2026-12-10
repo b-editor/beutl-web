@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 import { generateGitAccessToken, hashGitAccessToken } from "../../packages/api/src/git/tokens";
 
 export type GitAccessTokenRow = Awaited<ReturnType<typeof gitAccessTokenFixture>>["row"];

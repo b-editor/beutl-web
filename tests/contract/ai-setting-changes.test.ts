@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, AI_SETTINGS } from "@beutl/core";
 import {
   MAX_CHANGES_PER_SAVE,

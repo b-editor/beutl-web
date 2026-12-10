@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { assertFreshCockroachDatabase } from "../../apps/web/scripts/fresh-cockroach-preflight.mjs";
 
 function clientFor(...responses: Array<{ rows: unknown[] }>) {

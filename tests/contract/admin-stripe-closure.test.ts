@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@beutl/db", () => ({
   scheduleStripeCheckoutCleanup: vi.fn().mockResolvedValue({ id: "cleanup-1" }),

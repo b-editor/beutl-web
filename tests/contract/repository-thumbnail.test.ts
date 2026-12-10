@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { deflateSync } from "node:zlib";
 import { sign } from "hono/jwt";
 import { apiRequestBodyLimit, MAX_API_JSON_REQUEST_BYTES, MAX_GIT_REPOSITORY_THUMBNAIL_BYTES } from "@beutl/core";

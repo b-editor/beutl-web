@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { refuseOversizedAiUpload } from "../../apps/web/src/lib/ai-upload-guard";
 import {
   aiScreenUploadLimit,

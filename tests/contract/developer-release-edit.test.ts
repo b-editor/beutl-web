@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEDICATED_STORAGE_TRANSACTION, setDbProvider } from "@beutl/db";
 import { MATERIAL_TAG } from "@beutl/core";
 import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";

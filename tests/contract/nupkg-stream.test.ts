@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createHash } from "node:crypto";
 import { unzipSync } from "fflate";
 import { blobStream, createNupkgStream } from "@beutl/core";

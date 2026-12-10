@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const docsRoot = new URL(
   "../../apps/web/src/app/[lang]/(docs)/docs/",

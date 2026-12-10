@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { availableLanguages, isAvailableLanguage } from "@beutl/i18n/settings";
 import { getLanguageFromPathname } from "@beutl/i18n/language";
 

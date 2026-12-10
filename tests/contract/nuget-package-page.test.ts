@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { renderToReadableStream, renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server";
 import Page from "../../apps/web/src/app/[lang]/(main)/packages/[name]/page";
 import StorePage from "../../apps/web/src/app/[lang]/(store)/store/page";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { desktopInstallUrl, desktopOpenRepositoryUrl } from "../../apps/web/src/lib/desktop-install";
 
 describe("desktop install handoff", () => {

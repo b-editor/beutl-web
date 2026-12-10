@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { isApiErrorCode } from "@beutl/core";
 
 // エラーエンベロープ (packages/api/src/api/error.ts) のワイヤ契約を固定する。

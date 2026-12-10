@@ -3,7 +3,7 @@
 // migration and before deploying the billing page, otherwise every historical
 // payment renders without an amount.
 //
-// Usage: pnpm --filter @beutl/web backfill:package-payment-amounts [--apply]
+// Usage: vp run --filter @beutl/web backfill:package-payment-amounts [--apply]
 import { pathToFileURL } from "node:url";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";

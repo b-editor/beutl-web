@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   MAX_AGENT_FEEDBACK_REQUEST_BYTES,
   MAX_AI_IMAGE_UPLOAD_BYTES,

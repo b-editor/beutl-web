@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { AI_TEXT_RESULT_RETENTION_MILLISECONDS } from "@beutl/core";
 import { createAiJob, setDbProvider } from "@beutl/db";
 import { aiJobStateForIdempotencyKey } from "@beutl/api";
