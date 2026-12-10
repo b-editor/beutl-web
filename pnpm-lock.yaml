@@ -403,8 +403,8 @@ importers:
         specifier: ^4.13.16
         version: 4.13.16
       isomorphic-git:
-        specifier: 1.44.13
-        version: 1.44.13(patch_hash=df1f5d64be144d96a988d7b0c6da5056183be5a64ed61610237c727ab64f0dc6)
+        specifier: 1.45.3
+        version: 1.45.3(patch_hash=df1f5d64be144d96a988d7b0c6da5056183be5a64ed61610237c727ab64f0dc6)
       music-metadata:
         specifier: ^12.3.3
         version: 12.3.3(supports-color@10.2.2)
@@ -3869,8 +3869,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  isomorphic-git@1.44.13:
-    resolution: {integrity: sha512-qOupuYkgO8yalspNGU925T/61rzawetC+2LoJ1VQzs8Wt04K4Io0fAZJu560H0LSVR2QEQhNfw72841CopKs3g==}
+  isomorphic-git@1.45.3:
+    resolution: {integrity: sha512-Zdp/46GW08Jehpi1UyWg4sWlG9P0hl6MsuU3a29tLa8Cu78sfLI5kky3dkdyluoPKIcctSAqh8vW4vw/RmNJ7Q==}
     engines: {node: '>=14.17'}
     hasBin: true
 
@@ -8596,7 +8596,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isomorphic-git@1.44.13(patch_hash=df1f5d64be144d96a988d7b0c6da5056183be5a64ed61610237c727ab64f0dc6):
+  isomorphic-git@1.45.3(patch_hash=df1f5d64be144d96a988d7b0c6da5056183be5a64ed61610237c727ab64f0dc6):
     dependencies:
       async-lock: 1.4.1
       clean-git-ref: 2.0.1
