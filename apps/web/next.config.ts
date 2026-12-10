@@ -1,7 +1,9 @@
+import type { NextConfig } from "next";
+import analyzer from "@next/bundle-analyzer";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { dashboardRedirects } from "./next.redirects.mjs";
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+const nextConfig: NextConfig = {
   async redirects() {
     return dashboardRedirects();
   },
@@ -52,6 +54,10 @@ const nextConfig = {
     "pg",
     "@prisma/adapter-pg",
   ],
+  // 本番ビルドは `next build --webpack` のまま。Turbopack のビルドも OpenNext で
+  // 動くが、手元の workerd で同じページを巡回した後の GC 後のヒープが 68MB から
+  // 74MB に増えた (Next 16.5.1 で計測)。Worker は 128MB の上限に近いところで
+  // 動いている。
   webpack: (config) => {
     // instrumentation hook のバンドルには serverExternalPackages が適用されないため、
     // pg 系を明示的に外部化する (ランタイムの node_modules から解決される)。
@@ -77,12 +83,10 @@ const nextConfig = {
   },
 };
 
-import analyzer from '@next/bundle-analyzer';
 const withBundleAnalyzer = analyzer({
-  enabled: process.env.ANALYZE === 'true',
+  enabled: process.env.ANALYZE === "true",
 });
 
 export default withBundleAnalyzer(nextConfig);
 
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 initOpenNextCloudflareForDev();

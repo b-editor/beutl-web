@@ -7,6 +7,9 @@
     ".": "./src/index.ts",
     "./language": "./src/language.ts"
   },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "i18next": "^26.7.1",
     "negotiator": "^1.1.0",

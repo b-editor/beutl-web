@@ -9,7 +9,7 @@ type Redirect = {
 };
 
 // /storage, /library, /developer, /account/manage を /dashboard 配下へ移した際の
-// 旧 URL 互換を固定する。next.config.mjs の redirects() は localeMiddleware より
+// 旧 URL 互換を固定する。next.config.ts の redirects() は localeMiddleware より
 // 先に走るため、ロケール接頭辞なし (既定の ja は rewrite で届く) と接頭辞あり
 // (/en/...) の両系統が必要になる。
 describe("旧 URL から /dashboard へのリダイレクト", () => {
