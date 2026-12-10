@@ -3732,13 +3732,12 @@ describe("v3 AI endpoints contract", () => {
       form.append("prompt", "Encode this frame");
       form.append("durationSeconds", "4");
       form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
-      // Hono's JWT verification encodes with btoa too, so only the PNG frame
-      // fails to encode.
-      const encode = globalThis.btoa;
-      const pngSignature = String.fromCharCode(...PNG_BYTES.subarray(0, 8));
+      // Hono checks a token signature by encoding it again, so only the frame,
+      // whose bytes open with the PNG signature, fails to encode.
+      const encode = globalThis.btoa.bind(globalThis);
       vi.stubGlobal("btoa", (data: string) => {
-        if (data.startsWith(pngSignature)) throw new RangeError("base64 allocation failed");
-        return encode(data);
+        if (!data.startsWith("PNG", 1)) return encode(data);
+        throw new RangeError("base64 allocation failed");
       });
 
       try {
