@@ -52,7 +52,13 @@ type PackageSummary = {
   };
 };
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+// i18next 27 types t() as one call with a key alone and another with
+// interpolation values, so it no longer fits a single signature whose options
+// are optional.
+type Translate = {
+  (key: string): string;
+  (key: string, options: Record<string, unknown>): string;
+};
 
 function creditReversalNote(
   purchase: CreditPurchaseRow,

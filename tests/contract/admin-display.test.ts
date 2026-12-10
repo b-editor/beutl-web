@@ -8,7 +8,8 @@ import { RAW } from "../../apps/admin/src/lib/i18n";
 
 // React escapes text and attribute values when it renders them. If i18next
 // escapes the interpolated value as well, the operator sees entities such as
-// "2026&#x2F;09&#x2F;28" or "a&amp;b.png" instead of the value.
+// "a&amp;b.png" instead of the value (and, before i18next 27, dates such as
+// "2026&#x2F;09&#x2F;28").
 describe.each(["ja", "en"])("admin display text in %s", (lang) => {
   it("renders a revoked session's date without HTML entities", async () => {
     const { t } = await getTranslation(lang);
@@ -48,9 +49,9 @@ describe.each(["ja", "en"])("admin display text in %s", (lang) => {
 
   it("keeps escaping on for calls that do not opt out", async () => {
     const { t, i18n } = await getTranslation(lang);
-    const date = formatTimestamp(new Date("2026-09-28T08:56:00.000Z"), lang);
 
-    expect(t("admin:users.security.revokedAt", { date })).toContain("&#x2F;");
+    // i18next 27 leaves "/" as it is, so probe with a character it still escapes.
+    expect(t("admin:storage.messages.missing", { name: "a&b.png" })).toContain("a&amp;b.png");
     expect(i18n.options.interpolation?.escapeValue).toBe(true);
   });
 });
