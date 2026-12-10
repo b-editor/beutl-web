@@ -19,17 +19,7 @@ allowBuilds:
 # pnpm adds a version here when it installs one younger than minimumReleaseAge
 # (one day by default); a frozen install rejects that version otherwise. Delete
 # an entry once its version is a day old or no longer in the lockfile.
-minimumReleaseAgeExclude:
-  - '@voidzero-dev/vite-plus-core@8.4.2000'
-  - '@voidzero-dev/vite-plus-darwin-arm64@1.10.0'
-  - '@voidzero-dev/vite-plus-darwin-x64@1.10.0'
-  - '@voidzero-dev/vite-plus-linux-arm64-gnu@1.10.0'
-  - '@voidzero-dev/vite-plus-linux-arm64-musl@1.10.0'
-  - '@voidzero-dev/vite-plus-linux-x64-gnu@1.10.0'
-  - '@voidzero-dev/vite-plus-linux-x64-musl@1.10.0'
-  - '@voidzero-dev/vite-plus-win32-arm64-msvc@1.10.0'
-  - '@voidzero-dev/vite-plus-win32-x64-msvc@1.10.0'
-  - vite-plus@1.10.0
+minimumReleaseAgeExclude: []
 
 overrides:
   zod: 4.6.7
