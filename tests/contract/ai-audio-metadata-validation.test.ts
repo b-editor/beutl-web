@@ -123,6 +123,22 @@ describe("MP3 duration validation", () => {
     );
   });
 
+  // parseAudio picks a validator from the container name music-metadata
+  // reports, so a renamed container would reject every upload of that format.
+  it("reads a PCM WAVE upload through the metadata parser", async () => {
+    const parsed = await parseAudio(new File([pcmWav(8_000)], "speech.wav", { type: "audio/wav" }));
+
+    expect(parsed.durationSeconds).toBe(1);
+  });
+
+  it("reads an ADTS upload through the metadata parser", async () => {
+    const parsed = await parseAudio(
+      new File([join(adtsFrame(), adtsFrame())], "speech.aac", { type: "audio/aac" }),
+    );
+
+    expect(parsed.durationSeconds).toBeCloseTo((2 * 1024) / 44_100, 12);
+  });
+
   it.each([
     ["FLAC", "FLAC"],
     ["Ogg", "Opus"],
