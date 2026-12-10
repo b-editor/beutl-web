@@ -219,9 +219,7 @@ export async function repairMissingReleaseSha256(cursor?: string): Promise<Repai
 
     revalidatePackagePages();
     const nextCursor =
-      releases.length === MAX_HASH_REPAIRS
-        ? encodeHashCursor(releases[releases.length - 1])
-        : undefined;
+      releases.length === MAX_HASH_REPAIRS ? encodeHashCursor(releases.at(-1)!) : undefined;
     return {
       success: true,
       message: `Repaired ${repaired} file hash(es)${failed > 0 ? `; ${failed} could not be read` : ""}${nextCursor ? ". Run again to continue with the next batch." : "."}`,

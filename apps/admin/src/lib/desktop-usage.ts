@@ -196,7 +196,7 @@ export function buildUsageReport(
       .sort(([a], [b]) => a - b)
       .map(([timestampMs, count]) => ({ timestampMs, count })),
     since: new Date(windows[0].start * 1000),
-    until: new Date(windows[windows.length - 1].end * 1000),
+    until: new Date(windows.at(-1)!.end * 1000),
   };
 }
 
@@ -229,6 +229,6 @@ export function mergeUsageReports(reports: UsageReport[]): UsageReport {
     rows: [...rows.values()].sort((a, b) => b.count - a.count),
     activity: reports.flatMap((report) => report.activity),
     since: reports[0].since,
-    until: reports[reports.length - 1].until,
+    until: reports.at(-1)!.until,
   };
 }

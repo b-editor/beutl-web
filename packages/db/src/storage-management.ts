@@ -202,7 +202,7 @@ export async function storageFolderSummary(userId: string, id: string) {
   `;
   if (!counts || counts.folderCount === BigInt(0)) return null;
   return {
-    folder: path[path.length - 1],
+    folder: path.at(-1)!,
     ancestors: path.slice(0, -1),
     folderCount: Number(counts.folderCount) - 1,
     fileCount: Number(counts.fileCount),

@@ -96,7 +96,7 @@ export async function repairSubscriptions(prisma, stripe, { apply }) {
       if (subscriptions.length === 0) {
         break;
       }
-      const last = subscriptions[subscriptions.length - 1];
+      const last = subscriptions.at(-1);
       cursor = { userId: last.userId, planId: last.planId };
 
       for (const stored of subscriptions) {
