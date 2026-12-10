@@ -2,8 +2,8 @@
 
 import {
   createContext,
+  use,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -88,7 +88,7 @@ function isChanged(setting: AiSettingRow, draft: Draft): boolean {
 }
 
 export function useAiSettingField(key: string) {
-  const context = useContext(FormContext);
+  const context = use(FormContext);
   if (!context) {
     throw new Error("useAiSettingField must be used inside AiConfigurationForm");
   }
@@ -116,7 +116,7 @@ export function useAiModels(operation: string): {
   isPending: boolean;
   setModels(models: AiModelRow[]): void;
 } {
-  const context = useContext(FormContext);
+  const context = use(FormContext);
   if (!context) {
     throw new Error("useAiModels must be used inside AiConfigurationForm");
   }
@@ -304,7 +304,7 @@ export function AiConfigurationForm({
   );
 
   return (
-    <FormContext.Provider value={contextValue}>
+    <FormContext value={contextValue}>
       {children}
       {pendingCount > 0 && (
         <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -321,6 +321,6 @@ export function AiConfigurationForm({
           </div>
         </div>
       )}
-    </FormContext.Provider>
+    </FormContext>
   );
 }

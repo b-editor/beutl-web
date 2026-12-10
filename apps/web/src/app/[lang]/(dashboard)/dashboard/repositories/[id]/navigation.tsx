@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   createContext,
+  use,
   useCallback,
-  useContext,
   useMemo,
   useTransition,
   type ComponentProps,
@@ -29,10 +29,10 @@ export function RepositoryNavigationProvider({ children }: { children: ReactNode
     [router],
   );
   const value = useMemo(() => ({ pending, navigate }), [pending, navigate]);
-  return <Navigation.Provider value={value}>{children}</Navigation.Provider>;
+  return <Navigation value={value}>{children}</Navigation>;
 }
 
-export const useRepositoryNavigation = () => useContext(Navigation);
+export const useRepositoryNavigation = () => use(Navigation);
 
 /** A link whose plain clicks navigate in the shared transition; modified clicks stay the browser's. */
 export function PendingLink({
