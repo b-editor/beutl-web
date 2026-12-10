@@ -23,7 +23,7 @@ const profileSchema = (z: Zod) =>
     x: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
     github: z.string().optional().or(emptyStringToUndefined(z)),
     youtube: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
-    custom: z.string().url().optional().or(emptyStringToUndefined(z)),
+    custom: z.url().optional().or(emptyStringToUndefined(z)),
   });
 
 export type State = {

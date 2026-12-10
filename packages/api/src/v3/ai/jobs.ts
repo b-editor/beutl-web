@@ -46,7 +46,7 @@ const listQuerySchema = z
 
 const pathParamsSchema = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
   })
   .strict();
 
@@ -56,7 +56,7 @@ const cursorPayloadSchema = z
       const date = new Date(value);
       return !Number.isNaN(date.getTime()) && date.toISOString() === value;
     }),
-    id: z.string().uuid(),
+    id: z.uuid(),
   })
   .strict();
 

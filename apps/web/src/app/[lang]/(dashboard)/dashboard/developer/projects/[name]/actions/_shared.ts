@@ -76,7 +76,7 @@ const displayNameAndShortDescriptionSchema = (t: Translator) =>
   z.object({
     displayName: z.string().max(50, t("developer:validation.displayNameMax")),
     shortDescription: z.string().max(200, t("developer:validation.shortDescriptionMax")),
-    id: z.string().uuid(t("developer:validation.idInvalid")),
+    id: z.uuid(t("developer:validation.idInvalid")),
     translations: translationsJson(t, packageTranslationSchema(t)),
   });
 
@@ -84,7 +84,7 @@ const releaseSchema = (t: Translator) =>
   z.object({
     title: z.string().max(50, t("developer:validation.titleMax")),
     description: z.string().max(1000, t("developer:validation.descriptionMax")),
-    id: z.string().uuid(t("developer:validation.idInvalid")),
+    id: z.uuid(t("developer:validation.idInvalid")),
     translations: translationsJson(t, releaseTranslationSchema(t)),
     targetVersion: z
       .string()
@@ -100,7 +100,7 @@ const releaseSchema = (t: Translator) =>
 
 const descriptionUpdateSchema = (t: Translator) =>
   z.object({
-    packageId: z.string().uuid(t("developer:validation.idInvalid")),
+    packageId: z.uuid(t("developer:validation.idInvalid")),
     description: z.string().max(1000, t("developer:validation.descriptionMax")),
     translations: z.array(packageTranslationSchema(t)).optional(),
   });
@@ -159,7 +159,7 @@ async function createDedicatedFile(
 
 const pricingSchema = (t: Translator) =>
   z.object({
-    packageId: z.string().uuid(),
+    packageId: z.uuid(),
     pricings: z
       .array(
         z.object({
@@ -175,7 +175,7 @@ const pricingSchema = (t: Translator) =>
   });
 
 const intervalSchema = z.object({
-  packageId: z.string().uuid(),
+  packageId: z.uuid(),
   interval: z.enum(["ONCE", "MONTHLY", "YEARLY"]).nullable(),
 });
 

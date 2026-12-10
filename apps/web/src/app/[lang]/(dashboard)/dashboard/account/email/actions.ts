@@ -26,7 +26,7 @@ type State = {
 
 const emailSchema = (z: Zod) =>
   z.object({
-    newEmail: z.string().email(),
+    newEmail: z.email(),
   });
 
 async function sendEmail(email: string, token: string, newEmail: string, approval = false) {

@@ -11,7 +11,7 @@ import { isAuthEmailRateLimitError } from "@beutl/next/auth-email-rate-limit";
 
 const emailSchema = (z: Zod) =>
   z.object({
-    email: z.string().email(),
+    email: z.email(),
     returnUrl: z.string().optional(),
   });
 
