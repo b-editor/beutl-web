@@ -1,6 +1,6 @@
 import Form from "./form";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/account/sign-out">) {
   const params = await props.params;
 
   const { lang } = params;

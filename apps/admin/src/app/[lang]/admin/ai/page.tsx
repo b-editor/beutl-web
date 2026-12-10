@@ -25,7 +25,7 @@ import type { AiOperationModelSnapshot } from "@/lib/ai-configuration-changes";
 // Show administrators the latest value immediately after a setting change.
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/admin/ai">) {
   await requireAdmin();
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);

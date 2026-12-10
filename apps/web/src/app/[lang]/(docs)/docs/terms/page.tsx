@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishTermsPage } from "./english";
 
-type Props = {
-  params: Promise<{ lang: string }>;
-};
+type Props = PageProps<"/[lang]/docs/terms">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;

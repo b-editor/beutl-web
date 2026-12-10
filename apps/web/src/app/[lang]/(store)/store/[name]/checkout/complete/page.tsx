@@ -49,13 +49,7 @@ async function retrieveOwnedPaymentIntent({
   return null;
 }
 
-export default async function Page(props: {
-  params: Promise<{ name: string; lang: string }>;
-  searchParams: Promise<{
-    session_id?: string | string[];
-    payment_intent?: string | string[];
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/store/[name]/checkout/complete">) {
   const searchParams = await props.searchParams;
   const { name, lang } = await props.params;
 

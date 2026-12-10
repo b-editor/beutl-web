@@ -67,7 +67,7 @@ function publicOrigin(): string {
   return process.env.PUBLIC_ORIGIN || "https://beutl.beditor.net";
 }
 
-export default async function Page(props: { params: Promise<{ name: string; lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/store/[name]/checkout">) {
   const { name, lang } = await props.params;
 
   const session = await authOrSignIn();

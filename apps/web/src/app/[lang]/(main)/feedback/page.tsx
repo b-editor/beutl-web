@@ -4,10 +4,7 @@ import { headers } from "next/headers";
 import { FeedbackForm } from "./components";
 import { firstSearchParam } from "@/lib/search-params";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{ traceId?: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/feedback">) {
   const { lang } = await props.params;
   const traceId = firstSearchParam((await props.searchParams).traceId);
   const { t } = await getTranslation(lang);

@@ -5,10 +5,7 @@ import { headers } from "next/headers";
 import { AuthLegalLinks } from "@/components/auth/legal-links";
 import { firstSearchParam } from "@/lib/search-params";
 
-export default async function Page(props: {
-  searchParams: Promise<{ returnUrl?: string; email?: string }>;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/account/sign-up">) {
   const params = await props.params;
 
   const { lang } = params;

@@ -11,10 +11,7 @@ const PAGE_SIZE = 25;
 
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{ page?: string | string[] }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/payments">) {
   await requireAdmin();
   const { lang } = await props.params;
   const { page } = await props.searchParams;

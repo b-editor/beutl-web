@@ -5,10 +5,7 @@ import { readNativeOAuthQuery } from "@/lib/native-oauth";
 export default async function Page({
   searchParams,
   params,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-  params: Promise<{ lang: string }>;
-}) {
+}: PageProps<"/[lang]/account/native-auth/oauth-sign-in">) {
   const { lang } = await params;
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) {

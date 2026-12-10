@@ -6,10 +6,7 @@ import { retrieveFilesPage, retrieveFolders } from "./actions";
 import { List } from "./list";
 import { StorageUsage } from "./usage";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/storage">) {
   const [{ lang }, searchParams] = await Promise.all([props.params, props.searchParams]);
 
   const session = await authOrSignIn();

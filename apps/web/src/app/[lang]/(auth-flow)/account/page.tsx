@@ -2,7 +2,7 @@ import { auth } from "@/lib/better-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/account">) {
   const params = await props.params;
 
   const { lang } = params;

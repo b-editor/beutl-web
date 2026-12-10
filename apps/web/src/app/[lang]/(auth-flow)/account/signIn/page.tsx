@@ -6,10 +6,7 @@
 import { redirect } from "next/navigation";
 import { firstSearchParam } from "@/lib/search-params";
 
-export default async function Page(props: {
-  searchParams: Promise<{ returnUrl: string }>;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/account/signIn">) {
   const params = await props.params;
 
   const { lang } = params;

@@ -12,19 +12,9 @@ import { firstSearchParam } from "@/lib/search-params";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
 
-type Props = {
-  params: Promise<{
-    lang: string;
-    name: string;
-  }>;
-  searchParams: Promise<{
-    message?: "PleaseOpenDesktopApp";
-  }>;
-};
+type Props = PageProps<"/[lang]/store/[name]">;
 
-export async function generateMetadata(props: {
-  params: Promise<{ lang: string; name: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
   const { name, lang } = await props.params;
   const pkg = await getPackage(name, lang);
   if (!pkg) {

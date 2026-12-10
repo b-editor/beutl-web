@@ -17,7 +17,7 @@ import { requireAdmin } from "@/lib/auth-guard";
 // 対応待ちの行は一覧を開くまで見えない。滞留に気付けるよう件数をここに集める。
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/admin">) {
   await requireAdmin();
   const params = await props.params;
   const { lang } = params;

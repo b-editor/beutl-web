@@ -31,7 +31,7 @@ function unavailable(status: 404 | 503): NextResponse {
  */
 export async function GET(
   request: NextRequest,
-  props: { params: Promise<{ repositoryId: string }> },
+  props: RouteContext<"/api/repositories/[repositoryId]/content">,
 ) {
   const { repositoryId } = await props.params;
   const query = new URL(request.url).searchParams;

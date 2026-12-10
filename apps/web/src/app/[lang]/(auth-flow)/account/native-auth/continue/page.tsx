@@ -17,10 +17,7 @@ import { headers } from "next/headers";
 import { resolveNativeAuthReturnUrl } from "@beutl/next/local-redirect";
 import { AuthLegalLinks } from "@/components/auth/legal-links";
 
-export default async function Page(props: {
-  searchParams: Promise<{ returnUrl?: string }>;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/account/native-auth/continue">) {
   const params = await props.params;
 
   const { lang } = params;

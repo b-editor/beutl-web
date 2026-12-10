@@ -19,10 +19,7 @@ import { AuthLogo } from "@/components/auth/auth-logo";
 import { AuthLegalLinks } from "@/components/auth/legal-links";
 import { NativeAuthConsentForm } from "./components";
 
-export default async function Page(props: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/account/native-auth/handler">) {
   const { lang } = await props.params;
   const search = await props.searchParams;
   if (typeof search.sig === "string") {

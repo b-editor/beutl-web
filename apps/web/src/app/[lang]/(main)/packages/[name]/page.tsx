@@ -23,13 +23,7 @@ import { firstSearchParam } from "@/lib/search-params";
 
 const safeUrl = (value: string) => (/^https?:\/\//iu.test(value) ? value : null);
 
-export default async function Page({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ lang: string; name: string }>;
-  searchParams: Promise<{ version?: string }>;
-}) {
+export default async function Page({ params, searchParams }: PageProps<"/[lang]/packages/[name]">) {
   const { lang, name } = await params;
   const version = firstSearchParam((await searchParams).version);
   try {

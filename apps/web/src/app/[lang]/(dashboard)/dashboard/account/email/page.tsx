@@ -14,17 +14,7 @@ const EMAIL_STATUSES = [
   "emailRateLimited",
 ] as const;
 
-export default async function Page(props: {
-  searchParams: Promise<{
-    status?:
-      | "emailUpdated"
-      | "emailExists"
-      | "emailUpdateFailed"
-      | "emailVerificationSent"
-      | "emailRateLimited";
-  }>;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/account/email">) {
   const params = await props.params;
 
   const { lang } = params;
