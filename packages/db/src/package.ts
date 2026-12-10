@@ -761,6 +761,41 @@ export async function createDevPackageScreenshot({
   });
 }
 
+/**
+ * Adds a just-stored file as a package's last screenshot, in the transaction that commits the file. That
+ * transaction can run again after a lost response, so a file that is already a screenshot is left as it is.
+ */
+export async function appendDevPackageScreenshot({
+  packageId,
+  fileId,
+  tx,
+}: {
+  packageId: string;
+  fileId: string;
+  tx: PrismaTransaction;
+}) {
+  const existing = await tx.packageScreenshot.findUnique({
+    where: { packageId_fileId: { packageId, fileId } },
+  });
+  if (existing) return;
+  // Serialize max(order)+1 allocation on the Package row. Cockroach turns concurrent
+  // writers into a retryable transaction conflict before the unique order can diverge.
+  await tx.package.update({
+    where: { id: packageId },
+    data: { updatedAt: new Date() },
+  });
+  const lastScreenshot = await retrieveDevPackageLastScreenshotOrder({
+    packageId,
+    prisma: tx,
+  });
+  await createDevPackageScreenshot({
+    packageId,
+    fileId,
+    order: (lastScreenshot?.order ?? -1) + 1,
+    prisma: tx,
+  });
+}
+
 /** Replace one package's screenshot order without transiently violating its unique order. */
 export async function reorderDevPackageScreenshots({
   packageId,
