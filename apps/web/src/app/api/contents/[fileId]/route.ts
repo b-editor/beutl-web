@@ -19,7 +19,7 @@ import { canCacheImageBytes, getImageContentCache } from "@/lib/image-content-ca
 import { getContentImageVariant } from "@/lib/content-image-transform";
 import { isPublicImageCacheRequest } from "@/lib/worker-content-image-cache";
 
-type ContentProps = { params: Promise<{ fileId: string }> };
+type ContentProps = RouteContext<"/api/contents/[fileId]">;
 
 export async function GET(request: NextRequest, props: ContentProps) {
   return withOwnDb(() => serveContent(request, props, false));

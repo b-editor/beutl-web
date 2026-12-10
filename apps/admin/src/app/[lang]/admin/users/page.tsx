@@ -12,10 +12,7 @@ import { Pagination } from "@/components/admin/pagination";
 
 const PAGE_SIZE = 20;
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/users">) {
   await requireAdmin();
   const params = await props.params;
   const { lang } = params;

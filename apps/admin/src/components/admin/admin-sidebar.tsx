@@ -100,19 +100,35 @@ export function AdminSidebar({ lang }: { lang: string }) {
   ] as const;
   const children = {
     ai: [
-      { slug: undefined, label: t("admin:ai.tab.settings") },
-      { slug: "usage", label: t("admin:ai.tab.usage") },
-      { slug: "jobs", label: t("admin:ai.tab.jobs") },
+      { slug: undefined, href: `/${lang}/admin/ai`, label: t("admin:ai.tab.settings") },
+      { slug: "usage", href: `/${lang}/admin/ai/usage`, label: t("admin:ai.tab.usage") },
+      { slug: "jobs", href: `/${lang}/admin/ai/jobs`, label: t("admin:ai.tab.jobs") },
     ],
     storage: [
-      { slug: undefined, label: t("admin:storage.files.title") },
-      { slug: "usage", label: t("admin:storage.usagePage.title") },
-      { slug: "migration", label: t("admin:storage.migration.title") },
-      { slug: "interventions", label: t("admin:storage.interventions.title") },
+      { slug: undefined, href: `/${lang}/admin/storage`, label: t("admin:storage.files.title") },
+      {
+        slug: "usage",
+        href: `/${lang}/admin/storage/usage`,
+        label: t("admin:storage.usagePage.title"),
+      },
+      {
+        slug: "migration",
+        href: `/${lang}/admin/storage/migration`,
+        label: t("admin:storage.migration.title"),
+      },
+      {
+        slug: "interventions",
+        href: `/${lang}/admin/storage/interventions`,
+        label: t("admin:storage.interventions.title"),
+      },
     ],
     payments: [
-      { slug: undefined, label: t("admin:payments.title") },
-      { slug: "subscriptions", label: t("admin:payments.subscriptions.title") },
+      { slug: undefined, href: `/${lang}/admin/payments`, label: t("admin:payments.title") },
+      {
+        slug: "subscriptions",
+        href: `/${lang}/admin/payments/subscriptions`,
+        label: t("admin:payments.subscriptions.title"),
+      },
     ],
   } as const;
 
@@ -190,12 +206,7 @@ export function AdminSidebar({ lang }: { lang: string }) {
                           <SidebarMenuSubItem key={child.slug ?? "index"}>
                             <SidebarMenuSubButton
                               isActive={section === item.section && subSection === child.slug}
-                              render={
-                                <Link
-                                  href={`/${lang}/admin/${item.section}${child.slug ? `/${child.slug}` : ""}`}
-                                  prefetch={false}
-                                />
-                              }
+                              render={<Link href={child.href} prefetch={false} />}
                             >
                               <span>{child.label}</span>
                             </SidebarMenuSubButton>

@@ -68,7 +68,7 @@ function dearestOfferedResolution(supported: readonly string[] | null | undefine
   const offered = AI_VIDEO_RESOLUTIONS.filter(
     (resolution) => !supported || supported.includes(resolution),
   );
-  return offered[offered.length - 1] ?? AI_VIDEO_RESOLUTIONS[AI_VIDEO_RESOLUTIONS.length - 1]!;
+  return offered.at(-1) ?? AI_VIDEO_RESOLUTIONS.at(-1)!;
 }
 
 type CacheEntry = {

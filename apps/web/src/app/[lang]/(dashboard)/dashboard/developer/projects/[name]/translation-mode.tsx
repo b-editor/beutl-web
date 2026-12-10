@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useMemo, useState, type ReactNode } from "react";
 import type { LanguageLabel } from "@/lib/language-labels";
 
 // プロジェクト編集画面全体で共有する表示言語。原文 (null) を選ぶと従来どおり
@@ -73,12 +73,10 @@ export function TranslationModeProvider({
     }),
     [language, languages, added, addLanguage],
   );
-  return (
-    <TranslationModeContext.Provider value={value}>{children}</TranslationModeContext.Provider>
-  );
+  return <TranslationModeContext value={value}>{children}</TranslationModeContext>;
 }
 
 /** プロバイダーの外 (単体でフォームを描くテストなど) では原文として扱う。 */
 export function useTranslationMode(): TranslationMode {
-  return useContext(TranslationModeContext) ?? fallback;
+  return use(TranslationModeContext) ?? fallback;
 }

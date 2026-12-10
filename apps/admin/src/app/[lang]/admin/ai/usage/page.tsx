@@ -13,10 +13,7 @@ import { HelpPopover } from "@/components/admin/help-popover";
 // Every visit must reflect the ledger as it stands right now.
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{ range?: string | string[] }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/ai/usage">) {
   await requireAdmin();
   const { lang } = await props.params;
   const searchParams = await props.searchParams;

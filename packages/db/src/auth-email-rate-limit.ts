@@ -12,7 +12,7 @@ export async function consumeAuthEmailSendLimits(
   const consume = async (db: PrismaTransaction) => {
     const counters = [];
     // A fixed order avoids lock-order inversions for shared IP/recipient rows.
-    for (const limit of [...limits].sort((a, b) => a.key.localeCompare(b.key))) {
+    for (const limit of limits.toSorted((a, b) => a.key.localeCompare(b.key))) {
       const row = await db.authEmailRateLimit.findUnique({ where: { key: limit.key } });
       if (row && row.expiresAt > now && row.count >= limit.max) {
         return {

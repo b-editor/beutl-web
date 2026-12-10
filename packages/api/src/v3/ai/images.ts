@@ -47,7 +47,7 @@ import {
 // one of them is required, so an existing client keeps working unchanged and a
 // new one never has to guess which fixed size means which shape.
 const generateSchema = z
-  .object({
+  .strictObject({
     prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
     size: z.enum(AI_LEGACY_IMAGE_SIZES).optional(),
     aspectRatio: z.enum(AI_IMAGE_ASPECT_RATIOS).optional(),
@@ -55,19 +55,16 @@ const generateSchema = z
     seed: z.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
     model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
   })
-  .strict()
   .refine((value) => (value.size === undefined) !== (value.aspectRatio === undefined), {
     message: "Exactly one of size or aspectRatio is required",
   });
 
 const editTasks = AI_IMAGE_EDIT_TASKS;
-const editFieldsSchema = z
-  .object({
-    task: z.enum(editTasks),
-    prompt: z.string().trim().max(MAX_AI_PROMPT_LENGTH).optional(),
-    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-  })
-  .strict();
+const editFieldsSchema = z.strictObject({
+  task: z.enum(editTasks),
+  prompt: z.string().trim().max(MAX_AI_PROMPT_LENGTH).optional(),
+  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+});
 
 // v3 endpoints are shared package logic embedded in the beutl-web Worker.
 // Database and storage providers are injected by that host. Web actions reuse

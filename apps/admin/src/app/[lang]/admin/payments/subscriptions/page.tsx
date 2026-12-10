@@ -28,15 +28,7 @@ const STATUSES = [
 
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{
-    plan?: string | string[];
-    status?: string | string[];
-    current?: string | string[];
-    page?: string | string[];
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/payments/subscriptions">) {
   await requireAdmin();
   const { lang } = await props.params;
   const searchParams = await props.searchParams;

@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@beutl/ui/ui/card";
 import { getTranslation } from "@beutl/i18n";
 import { AuthLogo } from "@/components/auth/auth-logo";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/account/verify-request">) {
   const params = await props.params;
   const { lang } = params;
   const { t } = await getTranslation(lang);

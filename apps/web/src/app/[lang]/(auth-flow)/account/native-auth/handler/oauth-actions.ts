@@ -3,6 +3,7 @@
 import { nativeOAuthIssuer } from "@beutl/core";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Route } from "next";
 import { getAuth } from "@/lib/better-auth";
 import { readNativeOAuthQuery } from "@/lib/native-oauth";
 
@@ -37,5 +38,5 @@ export async function consentToNativeOAuth(
     return { success: false as const };
   }
   // Let Next.js finish the action before navigating away from its response stream.
-  redirect(callbackUrl);
+  redirect(callbackUrl as Route);
 }

@@ -6,9 +6,10 @@ import { apiErrorResponse } from "../../api/error";
 import { parseJsonWithBodyLimit } from "../../ai/upload-limits";
 import { createStorageOperations } from "../../storage/files";
 
-const saveSchema = z
-  .object({ folderId: z.string().min(1).max(128).nullable(), saveKey: z.string().uuid() })
-  .strict();
+const saveSchema = z.strictObject({
+  folderId: z.string().min(1).max(128).nullable(),
+  saveKey: z.uuid(),
+});
 
 export default new Hono()
   .get("/storage-folders", async (c) => {
@@ -20,7 +21,7 @@ export default new Hono()
   .post("/jobs/:id/storage", async (c) => {
     const userId = await getUserId(c);
     if (!userId) return c.json(await apiErrorResponse("authenticationIsRequired"), 401);
-    const jobId = z.string().uuid().safeParse(c.req.param("id"));
+    const jobId = z.uuid().safeParse(c.req.param("id"));
     let input: ReturnType<typeof saveSchema.safeParse>;
     try {
       input = saveSchema.safeParse(await parseJsonWithBodyLimit(c.req));

@@ -11,7 +11,7 @@ import { isAuthEmailRateLimitError, limitFeedbackSend } from "@beutl/next/auth-e
 const feedbackSchema = (z: Zod) =>
   z.object({
     name: z.string().min(1).max(100),
-    email: z.string().email(),
+    email: z.email(),
     category: z.enum(["BUG_REPORT", "FEATURE_REQUEST", "QUESTION", "OTHER"]),
     message: z.string().min(1).max(2000),
   });
@@ -34,7 +34,7 @@ export async function submitFeedback(state: State, formData: FormData): Promise<
   const validated = feedbackSchema(z).safeParse(Object.fromEntries(formData.entries()));
   if (!validated.success) {
     return {
-      errors: validated.error.flatten().fieldErrors,
+      errors: z.flattenError(validated.error).fieldErrors,
       message: t("invalidRequest"),
       success: false,
     };

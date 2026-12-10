@@ -25,14 +25,7 @@ const TYPE_FILTER_LABEL_KEYS: Record<PackageTypeFilter | "development", string> 
   development: "developer:nuget.title",
 };
 
-export default async function Page(props: {
-  searchParams: Promise<{
-    query?: string | string[];
-    type?: string | string[];
-    page?: string | string[];
-  }>;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/store">) {
   const params = await props.params;
 
   const { lang } = params;
@@ -79,7 +72,7 @@ export default async function Page(props: {
               return (
                 <Link
                   key={filter}
-                  href={`/${lang}/store${search ? `?${search}` : ""}`}
+                  href={search ? `/${lang}/store?${search}` : `/${lang}/store`}
                   aria-current={filter === type ? "page" : undefined}
                   className={cn(
                     "rounded-md border px-3 py-1.5 text-sm transition-colors",

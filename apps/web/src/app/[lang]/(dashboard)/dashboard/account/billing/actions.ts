@@ -41,6 +41,8 @@ import {
   requireTopUpRefund,
 } from "@beutl/db";
 import { redirect } from "next/navigation";
+import type { Route } from "next";
+import { unlocalizedRoute } from "@/lib/unlocalized-route";
 import type Stripe from "stripe";
 
 function expandableId(value: string | { id: string } | null | undefined): string | null {
@@ -72,7 +74,7 @@ export async function createProCheckout(): Promise<void> {
     userId: session.user.id,
     customerId,
   });
-  redirect(url);
+  redirect(url as Route);
 }
 
 const TOP_UP_CHECKOUT_RETENTION_MS = 24 * 60 * 60_000;
@@ -233,7 +235,7 @@ function isCompletedZeroCostTopUpSession(
 export async function createCreditCheckout(): Promise<void> {
   const authSession = await throwIfUnauth();
   if (!(await hasActiveProSubscription(authSession.user.id))) {
-    redirect("/dashboard/account/billing");
+    redirect(unlocalizedRoute("/dashboard/account/billing"));
   }
   const customerId = await createOrRetrieveOwnedCustomerId({
     email: authSession.user.email as string,
@@ -313,7 +315,11 @@ export async function createCreditCheckout(): Promise<void> {
           ) {
             throw new Error("Completed pre-promotion top-up Checkout failed canonical validation");
           }
-          redirect(`/dashboard/account/billing?checkout=success&session_id=${finalSession.id}`);
+          redirect(
+            unlocalizedRoute(
+              `/dashboard/account/billing?checkout=success&session_id=${finalSession.id}`,
+            ),
+          );
         }
         if (finalSession.status !== "expired") {
           throw new Error(
@@ -341,8 +347,8 @@ export async function createCreditCheckout(): Promise<void> {
         }
         continue;
       }
-      if (existing.status === "open" && existing.url) redirect(existing.url);
-      redirect("/dashboard/account/billing");
+      if (existing.status === "open" && existing.url) redirect(existing.url as Route);
+      redirect(unlocalizedRoute("/dashboard/account/billing"));
     }
 
     const leaseToken = crypto.randomUUID();
@@ -443,7 +449,7 @@ export async function createCreditCheckout(): Promise<void> {
             lastError: `${markerPrefix}${new Date(observedAt).toISOString()}`,
             notBefore: new Date(observedAt + 5 * 60_000),
           });
-          redirect("/dashboard/account/billing");
+          redirect(unlocalizedRoute("/dashboard/account/billing"));
         }
         checkoutSession = await stripe.checkout.sessions.create(params, {
           idempotencyKey: claim.attempt.checkoutKey,
@@ -529,15 +535,19 @@ export async function createCreditCheckout(): Promise<void> {
           : claim.attempt.expiresAt,
       });
       if (stored !== "stored-for-checkout") {
-        redirect("/dashboard/account/billing");
+        redirect(unlocalizedRoute("/dashboard/account/billing"));
       }
       if (checkoutSession.status === "open" && checkoutSession.url) {
-        redirect(checkoutSession.url);
+        redirect(checkoutSession.url as Route);
       }
       if (checkoutSession.status === "complete") {
-        redirect(`/dashboard/account/billing?checkout=success&session_id=${checkoutSession.id}`);
+        redirect(
+          unlocalizedRoute(
+            `/dashboard/account/billing?checkout=success&session_id=${checkoutSession.id}`,
+          ),
+        );
       }
-      redirect("/dashboard/account/billing");
+      redirect(unlocalizedRoute("/dashboard/account/billing"));
     } catch (error) {
       await releaseTopUpCheckoutCreation({
         attemptId: claim.attempt.id,
@@ -698,7 +708,7 @@ export async function createPaymentMethodPortalLink(): Promise<void> {
     return_url: returnUrl,
   });
 
-  redirect(portal.url);
+  redirect(portal.url as Route);
 }
 
 // Create a Stripe Customer Portal link for cancellations and billing management.
@@ -718,5 +728,5 @@ export async function createBillingPortalLink(): Promise<void> {
     return_url: `${process.env.PUBLIC_ORIGIN || "https://beutl.beditor.net"}/dashboard/account/billing?portal=returned`,
   });
 
-  redirect(portal.url);
+  redirect(portal.url as Route);
 }

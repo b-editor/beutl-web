@@ -3,25 +3,25 @@ import { Form } from "./components";
 import { Separator } from "@beutl/ui/ui/separator";
 import { getTranslation } from "@beutl/i18n";
 import { findEmailByUserId } from "@beutl/db";
+import { firstSearchParam } from "@/lib/search-params";
 
-export default async function Page(props: {
-  searchParams: Promise<{
-    status?:
-      | "emailUpdated"
-      | "emailExists"
-      | "emailUpdateFailed"
-      | "emailVerificationSent"
-      | "emailRateLimited";
-  }>;
-  params: Promise<{ lang: string }>;
-}) {
+// What the email actions and the confirm route put in `status`.
+const EMAIL_STATUSES = [
+  "emailUpdated",
+  "emailExists",
+  "emailUpdateFailed",
+  "emailVerificationSent",
+  "emailRateLimited",
+] as const;
+
+export default async function Page(props: PageProps<"/[lang]/dashboard/account/email">) {
   const params = await props.params;
 
   const { lang } = params;
 
   const searchParams = await props.searchParams;
 
-  const { status } = searchParams;
+  const status = EMAIL_STATUSES.find((value) => value === firstSearchParam(searchParams.status));
 
   const session = await authOrSignIn(true);
 

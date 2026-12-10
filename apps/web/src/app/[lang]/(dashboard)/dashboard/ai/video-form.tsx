@@ -834,7 +834,7 @@ export function VideoForm({
           <p className="text-xs text-muted-foreground">
             {t("dashboard:ai.durationRange", {
               min: options.durations[0] ?? duration,
-              max: options.durations[options.durations.length - 1] ?? duration,
+              max: options.durations.at(-1) ?? duration,
             })}
           </p>
           <input type="hidden" name="durationSeconds" value={duration} />

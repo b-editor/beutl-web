@@ -23,7 +23,7 @@ const MAX_CONTROL_BODY_BYTES = MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES;
 
 export async function POST(
   request: Request,
-  props: { params: Promise<{ id: string }> },
+  props: RouteContext<"/api/internal/storage/uploads/[id]">,
 ): Promise<Response> {
   if (!fromThisSite(request)) return unauthorizedResponse();
 
@@ -84,7 +84,7 @@ export async function POST(
 
 export async function DELETE(
   request: Request,
-  props: { params: Promise<{ id: string }> },
+  props: RouteContext<"/api/internal/storage/uploads/[id]">,
 ): Promise<Response> {
   if (!fromThisSite(request)) return unauthorizedResponse();
 

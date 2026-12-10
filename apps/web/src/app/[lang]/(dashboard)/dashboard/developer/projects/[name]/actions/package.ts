@@ -22,6 +22,7 @@ import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { compareNugetVersions } from "@beutl/core";
 import {
   createDedicatedFile,
@@ -43,7 +44,7 @@ export async function updateDisplayNameAndShortDescription(
     );
     if (!validated.success) {
       return {
-        errors: validated.error.flatten().fieldErrors,
+        errors: z.flattenError(validated.error).fieldErrors,
         message: t("developer:errors.invalidInput"),
         success: false,
       };

@@ -49,14 +49,7 @@ function LocationCell({
   );
 }
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{
-    q?: string | string[];
-    page?: string | string[];
-    order?: string | string[];
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/storage">) {
   await requireAdmin();
   const { lang } = await props.params;
   const searchParams = await props.searchParams;

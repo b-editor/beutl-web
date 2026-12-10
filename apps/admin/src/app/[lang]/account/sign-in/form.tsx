@@ -18,6 +18,7 @@ import { ErrorDisplay } from "@beutl/ui/error-display";
 import { useToast } from "@beutl/ui/use-toast";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { GitHubLogo, GoogleLogo } from "@beutl/ui/logo";
 import { AuthLogo } from "@/components/auth/auth-logo";
 import { useOAuthSignIn } from "@/components/auth/oauth";
@@ -39,7 +40,10 @@ export default function Form({ returnUrl, lang }: { returnUrl?: string; lang: st
       if (result?.error) {
         throw new Error(result.error.message);
       }
-      router.push(resolveSafeRedirectPath(returnUrl, window.location.origin) ?? `/${lang}/admin`);
+      // returnUrl comes from the query and is checked at runtime.
+      router.push(
+        (resolveSafeRedirectPath(returnUrl, window.location.origin) ?? `/${lang}/admin`) as Route,
+      );
     } catch (error) {
       console.error("Passkey sign-in failed", error);
       toast({

@@ -5,10 +5,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@beutl/ui/ui/side
 import { cookies } from "next/headers";
 
 // ダッシュボードはサイト共通の NavBar を出さず、サイドバーだけをシェルにする。
-export default async function Layout(props: {
-  children: React.ReactNode;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Layout(props: LayoutProps<"/[lang]/dashboard">) {
   const { lang } = await props.params;
   // ダッシュボード配下は全ページ認証必須。getSession は React cache 済みなので、
   // 配下の page が改めて authOrSignIn() を呼んでもセッション取得は 1 回で済む。

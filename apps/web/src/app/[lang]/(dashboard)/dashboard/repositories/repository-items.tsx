@@ -52,7 +52,7 @@ type ItemProps = {
 
 /** Where a repository's files are browsed. */
 export const repositoryPageHref = (lang: string, repository: Pick<GitRepositorySummary, "id">) =>
-  `/${lang}/dashboard/repositories/${repository.id}`;
+  `/${lang}/dashboard/repositories/${repository.id}` as const;
 
 function MenuItems({
   repository,

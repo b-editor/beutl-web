@@ -60,7 +60,7 @@ const EASINGS: { easing: EasingName; color: string }[] = [
 
 const AUDIO_CHIPS = ["audioChipEq", "audioChipCompressor", "audioChipLimiter", "audioChipDelay"];
 
-export default async function Home(props: { params: Promise<{ lang: string }> }) {
+export default async function Home(props: PageProps<"/[lang]">) {
   const { lang } = await props.params;
   const [{ t }, packages, release, requestHeaders] = await Promise.all([
     getTranslation(lang),

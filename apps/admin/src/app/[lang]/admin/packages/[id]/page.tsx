@@ -17,10 +17,7 @@ import { Pagination } from "@/components/admin/pagination";
 // 公開状態の切り替え直後に現在値を示す必要がある。
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string; id: string }>;
-  searchParams: Promise<{ page?: string | string[] }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/packages/[id]">) {
   await requireAdmin();
   const { lang, id } = await props.params;
   const { t } = await getTranslation(lang);

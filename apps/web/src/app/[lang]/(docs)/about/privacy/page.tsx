@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/about/privacy">) {
   const params = await props.params;
 
   const { lang } = params;

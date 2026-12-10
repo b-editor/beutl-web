@@ -3,7 +3,7 @@ import { getDb, getProfileByUserId, getSocialProfilesByUserId } from "@beutl/db"
 import { Form } from "./components";
 import { getTranslation } from "@beutl/i18n";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/account/profile">) {
   const { lang } = await props.params;
   const session = await authOrSignIn();
   const prisma = await getDb();

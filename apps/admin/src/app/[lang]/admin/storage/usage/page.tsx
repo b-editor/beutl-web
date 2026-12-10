@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/admin/storage/usage">) {
   await requireAdmin();
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);

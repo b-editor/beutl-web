@@ -33,18 +33,16 @@ export const storageIdSchema = z
   .regex(/^[^\u0000-\u001f\u007f/]+$/u);
 const nameSchema = z.string().trim().refine(isValidStorageName);
 const parentSchema = storageIdSchema.nullable();
-const createFolderSchema = z.object({ name: nameSchema, parentId: parentSchema }).strict();
+const createFolderSchema = z.strictObject({ name: nameSchema, parentId: parentSchema });
 const filePatchSchema = z
-  .object({
+  .strictObject({
     name: nameSchema.optional(),
     parentId: parentSchema.optional(),
     visibility: z.enum(["PRIVATE", "PUBLIC"]).optional(),
   })
-  .strict()
   .refine((value) => Object.keys(value).length > 0);
 const folderPatchSchema = z
-  .object({ name: nameSchema.optional(), parentId: parentSchema.optional() })
-  .strict()
+  .strictObject({ name: nameSchema.optional(), parentId: parentSchema.optional() })
   .refine((value) => Object.keys(value).length > 0);
 const idsSchema = z
   .array(storageIdSchema)
@@ -52,31 +50,27 @@ const idsSchema = z
   .max(STORAGE_BATCH_SIZE_MAX)
   .refine((ids) => new Set(ids).size === ids.length);
 const fileBatchSchema = z.discriminatedUnion("operation", [
-  z.object({ operation: z.literal("move"), ids: idsSchema, parentId: parentSchema }).strict(),
-  z
-    .object({
-      operation: z.literal("visibility"),
-      ids: idsSchema,
-      visibility: z.enum(["PRIVATE", "PUBLIC"]),
-    })
-    .strict(),
-  z.object({ operation: z.literal("delete"), ids: idsSchema }).strict(),
+  z.strictObject({ operation: z.literal("move"), ids: idsSchema, parentId: parentSchema }),
+  z.strictObject({
+    operation: z.literal("visibility"),
+    ids: idsSchema,
+    visibility: z.enum(["PRIVATE", "PUBLIC"]),
+  }),
+  z.strictObject({ operation: z.literal("delete"), ids: idsSchema }),
 ]);
 
 export async function moveManagedEntries(userId: string, input: unknown) {
   const value = parseStorageInput(
-    z
-      .object({
-        entries: z
-          .array(z.object({ id: storageIdSchema, kind: z.enum(["file", "folder"]) }).strict())
-          .min(1)
-          .max(STORAGE_BATCH_SIZE_MAX)
-          .refine(
-            (entries) => new Set(entries.map((x) => `${x.kind}:${x.id}`)).size === entries.length,
-          ),
-        parentId: parentSchema,
-      })
-      .strict(),
+    z.strictObject({
+      entries: z
+        .array(z.strictObject({ id: storageIdSchema, kind: z.enum(["file", "folder"]) }))
+        .min(1)
+        .max(STORAGE_BATCH_SIZE_MAX)
+        .refine(
+          (entries) => new Set(entries.map((x) => `${x.kind}:${x.id}`)).size === entries.length,
+        ),
+      parentId: parentSchema,
+    }),
     input,
   );
   const result = await moveOwnedStorageEntries(userId, value.entries, value.parentId);

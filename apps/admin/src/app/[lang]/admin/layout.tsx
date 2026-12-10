@@ -4,10 +4,7 @@ import { getTranslation } from "@beutl/i18n";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@beutl/ui/ui/sidebar";
 import { cookies } from "next/headers";
 
-export default async function Layout(props: {
-  children: React.ReactNode;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Layout(props: LayoutProps<"/[lang]/admin">) {
   const { lang } = await props.params;
   const { children } = props;
   await requireAdmin();

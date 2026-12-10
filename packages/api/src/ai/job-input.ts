@@ -32,12 +32,10 @@ const imageRetryInputSchema = z
 // A frame-conditioned video records which images it started from. The bytes are
 // not kept, so such a job cannot be rerun — but the history has to say the
 // frames were there, or it reads as a plain text-to-video job.
-const videoFrameHistorySchema = z
-  .object({
-    filename: z.string().min(1),
-    mimeType: z.string().min(1),
-  })
-  .strict();
+const videoFrameHistorySchema = z.strictObject({
+  filename: z.string().min(1),
+  mimeType: z.string().min(1),
+});
 
 const videoHistoryInputSchema = z.object({
   prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),

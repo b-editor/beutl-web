@@ -3,12 +3,7 @@ import { resolveSafeRedirectPath } from "@beutl/core";
 
 const DOCS_ORIGIN = "https://docs.beutl.beditor.net";
 
-type Props = {
-  params: Promise<{
-    lang: string;
-    slug: string[];
-  }>;
-};
+type Props = PageProps<"/[lang]/docs/[...slug]">;
 
 export default async function Page(props: Props) {
   const params = await props.params;

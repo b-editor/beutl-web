@@ -8,10 +8,9 @@ import { defaultRevision, loadRepository, requestedLocation } from "../repositor
 import { repositoryHref, shortOid } from "../links";
 import { PendingArea, PendingLink } from "../navigation";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string; id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function Page(
+  props: PageProps<"/[lang]/dashboard/repositories/[id]/commits">,
+) {
   const [{ lang, id }, query] = await Promise.all([props.params, props.searchParams]);
   const { t } = await getTranslation(lang);
   const loaded = await loadRepository(id);

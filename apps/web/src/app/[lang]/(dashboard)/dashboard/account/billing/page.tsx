@@ -15,15 +15,7 @@ import {
 } from "./components";
 import { retrieveBillingPage } from "./queries";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{
-    checkout?: string;
-    portal?: string;
-    session_id?: string;
-    tier?: string;
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/account/billing">) {
   const { lang } = await props.params;
   const searchParams = await props.searchParams;
   const session = await authOrSignIn();

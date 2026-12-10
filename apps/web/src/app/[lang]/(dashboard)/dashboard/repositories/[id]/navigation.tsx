@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import {
   createContext,
+  use,
   useCallback,
-  useContext,
   useMemo,
   useTransition,
   type ComponentProps,
@@ -16,7 +17,10 @@ import { cn } from "@beutl/core";
 // The repository pages share one transition, so whatever is about to be
 // replaced dims while the next folder, version or history page renders, as
 // the storage list does.
-const Navigation = createContext<{ pending: boolean; navigate: (href: string) => void }>({
+const Navigation = createContext<{
+  pending: boolean;
+  navigate: <T extends string>(href: Route<T>) => void;
+}>({
   pending: false,
   navigate: () => undefined,
 });
@@ -25,21 +29,21 @@ export function RepositoryNavigationProvider({ children }: { children: ReactNode
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const navigate = useCallback(
-    (href: string) => startTransition(() => router.push(href)),
+    <T extends string>(href: Route<T>) => startTransition(() => router.push(href)),
     [router],
   );
   const value = useMemo(() => ({ pending, navigate }), [pending, navigate]);
-  return <Navigation.Provider value={value}>{children}</Navigation.Provider>;
+  return <Navigation value={value}>{children}</Navigation>;
 }
 
-export const useRepositoryNavigation = () => useContext(Navigation);
+export const useRepositoryNavigation = () => use(Navigation);
 
 /** A link whose plain clicks navigate in the shared transition; modified clicks stay the browser's. */
-export function PendingLink({
+export function PendingLink<T extends string>({
   href,
   onClick,
   ...props
-}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: string }) {
+}: Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & { href: Route<T> }) {
   const { navigate } = useRepositoryNavigation();
   return (
     <Link

@@ -15,7 +15,7 @@ function unavailable(status: 404 | 503): NextResponse {
 
 async function serveThumbnail(
   request: NextRequest,
-  props: { params: Promise<{ repositoryId: string }> },
+  props: RouteContext<"/api/repositories/[repositoryId]/thumbnail">,
   headOnly: boolean,
 ): Promise<NextResponse> {
   const { repositoryId } = await props.params;
@@ -50,14 +50,14 @@ async function serveThumbnail(
 /** Private thumbnail for a repository owned by the signed-in dashboard user. */
 export async function GET(
   request: NextRequest,
-  props: { params: Promise<{ repositoryId: string }> },
+  props: RouteContext<"/api/repositories/[repositoryId]/thumbnail">,
 ) {
   return serveThumbnail(request, props, false);
 }
 
 export async function HEAD(
   request: NextRequest,
-  props: { params: Promise<{ repositoryId: string }> },
+  props: RouteContext<"/api/repositories/[repositoryId]/thumbnail">,
 ) {
   return serveThumbnail(request, props, true);
 }

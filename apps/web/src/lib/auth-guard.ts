@@ -5,6 +5,7 @@ import { auth } from "@/lib/better-auth";
 import type { BetterAuthSession, BetterAuthUser } from "@/lib/better-auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { unlocalizedRoute } from "@/lib/unlocalized-route";
 import { cache } from "react";
 
 export interface SafeUser extends BetterAuthUser {
@@ -30,7 +31,11 @@ export async function authOrSignIn(authoritative = false): Promise<SafeSession> 
   const result = await getSession(authoritative);
   if (!result?.user?.id) {
     const headersList = await headers();
-    redirect(`/account/sign-in?returnUrl=${encodeURIComponent(headersList.get("x-url") || "/")}`);
+    redirect(
+      unlocalizedRoute(
+        `/account/sign-in?returnUrl=${encodeURIComponent(headersList.get("x-url") || "/")}`,
+      ),
+    );
   }
 
   return result as SafeSession;

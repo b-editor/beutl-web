@@ -112,8 +112,8 @@ import {
   type PersistedAiRecoveryEntry,
 } from "@/lib/ai-screen";
 
-export function billingHref(lang: string): string {
-  return `/${lang}/dashboard/account/billing`;
+export function billingHref(lang: string) {
+  return `/${lang}/dashboard/account/billing` as const;
 }
 
 export function AiPageHeader({

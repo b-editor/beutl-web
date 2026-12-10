@@ -17,14 +17,7 @@ const ACTION_NAMES: string[] = Object.values(auditLogActions)
   .flatMap((group) => Object.values(group))
   .sort();
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{
-    action?: string | string[];
-    userId?: string | string[];
-    page?: string | string[];
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/audit-log">) {
   await requireAdmin();
   const params = await props.params;
   const { lang } = params;

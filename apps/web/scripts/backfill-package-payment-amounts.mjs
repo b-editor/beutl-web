@@ -81,7 +81,7 @@ async function main() {
       if (histories.length === 0) {
         break;
       }
-      cursor = histories[histories.length - 1].paymentId;
+      cursor = histories.at(-1).paymentId;
       inspected += histories.length;
 
       const resolved = await mapWithConcurrency(histories, CONCURRENCY, async ({ paymentId }) => {

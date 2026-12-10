@@ -3,7 +3,7 @@ import { retrievePackages } from "./actions";
 import { LibraryPackageCard } from "./package-card";
 import { getTranslation } from "@beutl/i18n";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/library">) {
   const { lang } = await props.params;
 
   const session = await authOrSignIn();

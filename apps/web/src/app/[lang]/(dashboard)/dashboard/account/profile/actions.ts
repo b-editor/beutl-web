@@ -23,7 +23,7 @@ const profileSchema = (z: Zod) =>
     x: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
     github: z.string().optional().or(emptyStringToUndefined(z)),
     youtube: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
-    custom: z.string().url().optional().or(emptyStringToUndefined(z)),
+    custom: z.url().optional().or(emptyStringToUndefined(z)),
   });
 
 export type State = {
@@ -47,7 +47,7 @@ export async function updateProfile(state: State, formData: FormData): Promise<S
     const validated = profileSchema(z).safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       return {
-        errors: validated.error.flatten().fieldErrors,
+        errors: z.flattenError(validated.error).fieldErrors,
         message: t("invalidRequest"),
         success: false,
       };

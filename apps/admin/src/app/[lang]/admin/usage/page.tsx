@@ -9,15 +9,7 @@ import { DesktopUsageView } from "./view";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{
-    range?: string | string[];
-    tool?: string | string[];
-    tab?: string | string[];
-    level?: string | string[];
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/usage">) {
   await requireAdmin();
   const { lang } = await props.params;
   const params = await props.searchParams;

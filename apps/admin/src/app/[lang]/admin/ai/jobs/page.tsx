@@ -35,10 +35,7 @@ function cursorToQuery(cursor: { createdAt: Date; id: string }) {
   return `${cursor.createdAt.getTime().toString(36)}.${cursor.id}`;
 }
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/ai/jobs">) {
   await requireAdmin();
   const { lang } = await props.params;
   const query = await props.searchParams;

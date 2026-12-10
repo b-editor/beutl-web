@@ -4,6 +4,7 @@ import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react
 import { motion } from "motion/react";
 import { remToPx } from "@/lib/client-utils";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { Button } from "@beutl/ui/ui/button";
 import { useTranslation } from "@beutl/ui/i18n-client";
 
@@ -60,7 +61,8 @@ export default function FeaturesToc({ lang }: { lang: string }) {
 
       if (top < prevTop && i === 1) {
         if (selected !== undefined) {
-          router.replace("", { scroll: false });
+          // "" is the current URL without its hash.
+          router.replace("" as Route, { scroll: false });
         }
         setSelected(undefined);
         break;

@@ -7,7 +7,7 @@ import { Download, Eye, EyeOff } from "lucide-react";
 import { retrievePackages } from "./actions";
 import Link from "next/link";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/developer">) {
   const { lang } = await props.params;
   await authOrSignIn();
   const { t } = await getTranslation(lang);

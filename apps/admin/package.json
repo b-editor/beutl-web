@@ -5,7 +5,7 @@
   "scripts": {
     "build": "next build --webpack",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "check:runtime": "node ../../scripts/check-next-worker.mjs",
     "dev": "next dev -p 3001",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

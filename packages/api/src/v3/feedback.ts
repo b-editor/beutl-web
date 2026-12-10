@@ -19,20 +19,18 @@ const MAX_CONTEXT_VALUE_LENGTH = 200;
 const ANONYMOUS_AGENT_NAME = "Beutl Agent";
 const ANONYMOUS_AGENT_EMAIL = "noreply@beditor.net";
 
-const feedbackRequestSchema = z
-  .object({
-    category: z.enum(["bug_report", "feature_request", "question", "other"]),
-    title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
-    message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
-    // The desktop agent names the failing tool and its error code so a report can
-    // be reproduced without project content or paths.
-    tool: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
-    errorCode: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
-    traceId: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
-    appVersion: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
-    os: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
-  })
-  .strict();
+const feedbackRequestSchema = z.strictObject({
+  category: z.enum(["bug_report", "feature_request", "question", "other"]),
+  title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
+  message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+  // The desktop agent names the failing tool and its error code so a report can
+  // be reproduced without project content or paths.
+  tool: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
+  errorCode: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
+  traceId: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
+  appVersion: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
+  os: z.string().trim().max(MAX_CONTEXT_VALUE_LENGTH).optional(),
+});
 
 type FeedbackRequest = z.infer<typeof feedbackRequestSchema>;
 
