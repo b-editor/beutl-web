@@ -158,8 +158,8 @@ controls would cover it.
 
 ## Continuous integration and deployment
 
-[GitHub Actions](.github/workflows/ci.yml) type-checks the workspaces, runs the Vitest
-suite (including module boundary checks), and runs the CockroachDB integration
+[GitHub Actions](.github/workflows/ci.yml) lints and type-checks the workspaces, runs the
+Vitest suite (including module boundary checks), and runs the CockroachDB integration
 suite against a disposable database on pull requests and pushes to `main`.
 Pull requests also build both Web and Admin with OpenNext and render pages
 through the generated Workers in local workerd, without production credentials.
