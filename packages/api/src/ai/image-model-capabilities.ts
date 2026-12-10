@@ -5,10 +5,7 @@ import {
   type AiImageAspectRatio,
   type AiImageBackground,
 } from "@beutl/core";
-import {
-  createPublicOpenRouterClient,
-  toAiProviderError,
-} from "./openrouter";
+import { createPublicOpenRouterClient, toAiProviderError } from "./openrouter";
 import { DEFAULT_AI_PROVIDER_ID } from "./providers/registry";
 import { aiCapabilityKey } from "./providers/types";
 import { listGatewayModelTypes } from "./providers/vercel-gateway/models";
@@ -123,9 +120,7 @@ function enumValues(descriptor: unknown): string[] | null {
     "values" in descriptor &&
     Array.isArray(descriptor.values)
   ) {
-    return descriptor.values.filter(
-      (value): value is string => typeof value === "string",
-    );
+    return descriptor.values.filter((value): value is string => typeof value === "string");
   }
   return null;
 }
@@ -146,14 +141,13 @@ function toEndpointRequestShape(
     return known ? known.has(value) : supported.has(name);
   };
   const listedRatios = values.get("aspect_ratio");
-  const aspectRatios = listedRatios && listedRatios.size > 0
-    ? AI_IMAGE_ASPECT_RATIOS.filter((ratio) => listedRatios.has(ratio))
-    : supported.has("aspect_ratio") || !modelPublishesAspectRatios
-      ? [...AI_IMAGE_ASPECT_RATIOS]
-      : [];
-  const referenceMaximum = rangeMaximum(
-    supportedParameters.input_references,
-  );
+  const aspectRatios =
+    listedRatios && listedRatios.size > 0
+      ? AI_IMAGE_ASPECT_RATIOS.filter((ratio) => listedRatios.has(ratio))
+      : supported.has("aspect_ratio") || !modelPublishesAspectRatios
+        ? [...AI_IMAGE_ASPECT_RATIOS]
+        : [];
+  const referenceMaximum = rangeMaximum(supportedParameters.input_references);
   const inputReferences = supported.has("input_references");
 
   return {
@@ -164,10 +158,7 @@ function toEndpointRequestShape(
     seed: supported.has("seed"),
     inputReferences,
     maxReferenceImages: inputReferences
-      ? Math.min(
-          referenceMaximum ?? AI_MAX_IMAGE_REFERENCES,
-          AI_MAX_IMAGE_REFERENCES,
-        )
+      ? Math.min(referenceMaximum ?? AI_MAX_IMAGE_REFERENCES, AI_MAX_IMAGE_REFERENCES)
       : 0,
     resolution: accepts("resolution", UPSCALE_RESOLUTION),
   };
@@ -187,9 +178,7 @@ function toCapabilities(
   // parameter that is not an enum has no values and is judged by its presence.
   const values = new Map<string, Set<string>>();
   for (const endpoint of endpoints) {
-    for (const [name, descriptor] of Object.entries(
-      endpoint.supportedParameters ?? {},
-    )) {
+    for (const [name, descriptor] of Object.entries(endpoint.supportedParameters ?? {})) {
       supported.add(name);
       const listed = enumValues(descriptor);
       if (listed) {
@@ -221,9 +210,10 @@ function toCapabilities(
     modelId,
     // A model that publishes no ratios states no restriction, which leaves
     // every ratio this service knows how to ask for on offer.
-    aspectRatios: ratios.size === 0
-      ? [...AI_IMAGE_ASPECT_RATIOS]
-      : AI_IMAGE_ASPECT_RATIOS.filter((ratio) => ratios.has(ratio)),
+    aspectRatios:
+      ratios.size === 0
+        ? [...AI_IMAGE_ASPECT_RATIOS]
+        : AI_IMAGE_ASPECT_RATIOS.filter((ratio) => ratios.has(ratio)),
     // The values, not the key: GPT Image-1 publishes "auto" and "transparent"
     // while GPT Image-2 publishes "auto" and "opaque", so asking either for the
     // other's comes back as `background: not supported`.
@@ -243,19 +233,13 @@ function toCapabilities(
   endpointRequestShapes.set(
     capabilities,
     endpoints.map((endpoint) =>
-      toEndpointRequestShape(
-        endpoint.supportedParameters ?? {},
-        ratios.size > 0,
-      )
+      toEndpointRequestShape(endpoint.supportedParameters ?? {}, ratios.size > 0),
     ),
   );
   return capabilities;
 }
 
-async function loadOne(
-  modelId: string,
-  now: number,
-): Promise<AiImageModelCapabilities | null> {
+async function loadOne(modelId: string, now: number): Promise<AiImageModelCapabilities | null> {
   const cached = cache.get(modelId);
   if (cached && cached.expiresAt > now) return cached.capabilities;
 
@@ -273,10 +257,7 @@ async function loadOne(
     const capabilities = toCapabilities(
       modelId,
       response.endpoints.map((endpoint) => ({
-        supportedParameters: endpoint.supportedParameters as Record<
-          string,
-          unknown
-        >,
+        supportedParameters: endpoint.supportedParameters as Record<string, unknown>,
       })),
     );
     cache.set(modelId, { expiresAt: now + CACHE_TTL_MS, capabilities });
@@ -287,8 +268,7 @@ async function loadOne(
     console.warn(
       "Failed to read OpenRouter image model capabilities",
       modelId,
-      toAiProviderError(error, "OpenRouter image model endpoints failed")
-        .message,
+      toAiProviderError(error, "OpenRouter image model endpoints failed").message,
     );
     cache.set(modelId, { expiresAt: now + FAILURE_CACHE_TTL_MS, capabilities: null });
     return null;
@@ -338,9 +318,7 @@ const GATEWAY_TRANSPARENT_BACKGROUND_MODELS = new Set<string>([
   "openai/gpt-image-2.6-sunburst",
 ]);
 
-async function loadGatewayModelTypes(
-  now: number,
-): Promise<ReadonlyMap<string, string>> {
+async function loadGatewayModelTypes(now: number): Promise<ReadonlyMap<string, string>> {
   if (gatewayTypes && gatewayTypes.expiresAt > now) return gatewayTypes.types;
   let types: ReadonlyMap<string, string>;
   let ttl = CACHE_TTL_MS;
@@ -372,9 +350,8 @@ function gatewayImageCapabilities(
     modelId,
     // The image endpoint runs nothing listed as another type, so such a model
     // has no shape to offer.
-    aspectRatios: listedType === undefined || listedType === "image"
-      ? [...AI_IMAGE_ASPECT_RATIOS]
-      : [],
+    aspectRatios:
+      listedType === undefined || listedType === "image" ? [...AI_IMAGE_ASPECT_RATIOS] : [],
     // OpenAI provider options pass through the Gateway, but only exact models
     // verified for transparent output may advertise it.
     backgrounds: GATEWAY_TRANSPARENT_BACKGROUND_MODELS.has(modelId)
@@ -402,33 +379,26 @@ export async function loadAiImageModelCapabilities(
   const wanted = new Map<string, { modelId: string; provider: string }>();
   for (const model of models) {
     const modelId = typeof model === "string" ? model : model.modelId;
-    const provider =
-      typeof model === "string" ? DEFAULT_AI_PROVIDER_ID : model.provider;
+    const provider = typeof model === "string" ? DEFAULT_AI_PROVIDER_ID : model.provider;
     wanted.set(aiCapabilityKey(provider, modelId), { modelId, provider });
   }
   // A model with a verified allowance has been run through the image endpoint,
   // which leaves only the others to be looked up.
   const types = [...wanted.values()].some(
-      ({ modelId, provider }) =>
-        provider === "vercel-gateway" &&
-        !GATEWAY_IMAGE_REFERENCE_LIMITS.has(modelId),
-    )
+    ({ modelId, provider }) =>
+      provider === "vercel-gateway" && !GATEWAY_IMAGE_REFERENCE_LIMITS.has(modelId),
+  )
     ? loadGatewayModelTypes(now)
     : null;
   const loaded = await Promise.all(
     [...wanted].map(async ([key, { modelId, provider }]) =>
       provider === "vercel-gateway"
-        ? ([
-            key,
-            gatewayImageCapabilities(modelId, (await types)?.get(modelId)),
-          ] as const)
+        ? ([key, gatewayImageCapabilities(modelId, (await types)?.get(modelId))] as const)
         : ([key, await loadOne(modelId, now)] as const),
     ),
   );
   return new Map(
-    loaded.filter((entry): entry is [string, AiImageModelCapabilities] =>
-      entry[1] !== null,
-    ),
+    loaded.filter((entry): entry is [string, AiImageModelCapabilities] => entry[1] !== null),
   );
 }
 
@@ -462,10 +432,7 @@ export function unsupportedImageRequestReason(
   },
 ): UnsupportedImageRequestReason | null {
   if (!capabilities) return null;
-  const unionReason = unsupportedImageRequestReasonForShape(
-    capabilities,
-    request,
-  );
+  const unionReason = unsupportedImageRequestReasonForShape(capabilities, request);
   if (unionReason) return unionReason;
 
   const endpointShapes = endpointRequestShapes.get(capabilities);
@@ -481,8 +448,7 @@ export function unsupportedImageRequestReason(
   // unsupported-request error, so use the first endpoint's deterministic
   // reason without widening the public reason contract.
   return endpointShapes.length > 0
-    ? unsupportedImageRequestReasonForShape(endpointShapes[0], request) ??
-      "aspectRatio"
+    ? (unsupportedImageRequestReasonForShape(endpointShapes[0], request) ?? "aspectRatio")
     : request.referenceImages !== undefined && request.referenceImages > 0
       ? "referenceImages"
       : request.resolution === true
@@ -547,9 +513,7 @@ export function isImageModelUsable(
   if (!capabilities) return true;
   const endpointShapes = endpointRequestShapes.get(capabilities);
   return endpointShapes
-    ? endpointShapes.some((endpoint) =>
-        isImageEndpointUsable(endpoint, requires)
-      )
+    ? endpointShapes.some((endpoint) => isImageEndpointUsable(endpoint, requires))
     : isImageEndpointUsable(capabilities, requires);
 }
 
@@ -567,9 +531,7 @@ export function isImageModelUsableFor(
   return isImageModelUsable(capabilities, {
     referenceImages: operation.startsWith("image.edit."),
     resolution: operation === "image.edit.upscale",
-    background: operation === "image.edit.remove_background"
-      ? "transparent"
-      : undefined,
+    background: operation === "image.edit.remove_background" ? "transparent" : undefined,
   });
 }
 
@@ -583,17 +545,16 @@ function isImageEndpointUsable(
 ): boolean {
   // Generation always supplies an aspect ratio. Edit operations identify
   // themselves by requiring an input image and do not send that parameter.
-  if (
-    requires.referenceImages !== true &&
-    capabilities.aspectRatios.length === 0
-  ) {
+  if (requires.referenceImages !== true && capabilities.aspectRatios.length === 0) {
     return false;
   }
   if (requires.referenceImages === true && capabilities.maxReferenceImages < 1) {
     return false;
   }
   if (requires.resolution === true && !capabilities.resolution) return false;
-  return requires.background === undefined ||
+  return (
+    requires.background === undefined ||
     requires.background === "auto" ||
-    capabilities.backgrounds.includes(requires.background);
+    capabilities.backgrounds.includes(requires.background)
+  );
 }

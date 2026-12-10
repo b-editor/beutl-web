@@ -18,24 +18,42 @@ async function read<T>(response: Response): Promise<T | null> {
     return null;
   }
   if (!response.ok) throw new Error(`Git browse request returned HTTP ${response.status}`);
-  return await response.json() as T;
+  return (await response.json()) as T;
 }
 
-export async function listRepositoryRefs(env: GitEnvironment, access: GitAccess): Promise<GitRefList> {
-  const refs = await read<GitRefList>(await gitRepositoryObject(env, access.repoId).browse(access, "refs"));
+export async function listRepositoryRefs(
+  env: GitEnvironment,
+  access: GitAccess,
+): Promise<GitRefList> {
+  const refs = await read<GitRefList>(
+    await gitRepositoryObject(env, access.repoId).browse(access, "refs"),
+  );
   return refs ?? { defaultBranch: null, branches: [], tags: [] };
 }
 
 /** Null when the ref or path does not exist. */
-export async function readRepositoryPath(env: GitEnvironment, access: GitAccess, ref: string, path: string):
-  Promise<GitPathView | null> {
+export async function readRepositoryPath(
+  env: GitEnvironment,
+  access: GitAccess,
+  ref: string,
+  path: string,
+): Promise<GitPathView | null> {
   return read(await gitRepositoryObject(env, access.repoId).browse(access, "path", { ref, path }));
 }
 
 /** Null when the ref or cursor does not name a commit. */
-export async function listRepositoryCommits(env: GitEnvironment, access: GitAccess, ref: string, cursor?: string):
-  Promise<GitCommitPage | null> {
-  return read(await gitRepositoryObject(env, access.repoId).browse(access, "log", { ref, ...(cursor ? { cursor } : {}) }));
+export async function listRepositoryCommits(
+  env: GitEnvironment,
+  access: GitAccess,
+  ref: string,
+  cursor?: string,
+): Promise<GitCommitPage | null> {
+  return read(
+    await gitRepositoryObject(env, access.repoId).browse(access, "log", {
+      ref,
+      ...(cursor ? { cursor } : {}),
+    }),
+  );
 }
 
 /**
@@ -45,23 +63,40 @@ export async function listRepositoryCommits(env: GitEnvironment, access: GitAcce
  * such file; the caller adds the type and disposition the dashboard serves it with.
  */
 export async function readRepositoryFile(
-  env: GitEnvironment, access: GitAccess, request: Request, ref: string, path: string,
+  env: GitEnvironment,
+  access: GitAccess,
+  request: Request,
+  ref: string,
+  path: string,
   bucket: GitObjectBucket = new S3GitObjectBucket(env),
 ): Promise<{ entry: GitTreeEntry; response: Response } | null> {
   const repository = gitRepositoryObject(env, access.repoId);
   const range = request.headers.get("range");
-  const file = await repository.browse(access, "file", { ref, path }, {
-    method: request.method === "HEAD" ? "HEAD" : "GET", headers: range ? { Range: range } : undefined,
-  });
+  const file = await repository.browse(
+    access,
+    "file",
+    { ref, path },
+    {
+      method: request.method === "HEAD" ? "HEAD" : "GET",
+      headers: range ? { Range: range } : undefined,
+    },
+  );
   if (!file.ok && file.status !== 416) {
     await file.body?.cancel();
     if (file.status === 404) return null;
     throw new Error(`Git file request returned HTTP ${file.status}`);
   }
-  const entry = JSON.parse(decodeURIComponent(file.headers.get("x-beutl-git-entry") ?? "")) as GitTreeEntry;
+  const entry = JSON.parse(
+    decodeURIComponent(file.headers.get("x-beutl-git-entry") ?? ""),
+  ) as GitTreeEntry;
   if (entry.lfs) {
     await file.body?.cancel();
-    const response = await downloadLfsObject(request, { bucket, repository, access, oid: entry.lfs.oid });
+    const response = await downloadLfsObject(request, {
+      bucket,
+      repository,
+      access,
+      oid: entry.lfs.oid,
+    });
     return { entry, response };
   }
   return { entry, response: file };

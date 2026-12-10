@@ -21,18 +21,24 @@ let worker;
 try {
   const { rawConfig } = experimental_readRawConfig({ config: "wrangler.jsonc" });
   const secrets = rawConfig.secrets_store_secrets ?? [];
-  const seed = new Miniflare(convertV4MiniflareOptions({
-    modules: true,
-    script: "export default { fetch() { return new Response(null); } }",
-    resourcePersistencePath: join(persistTo, "v3"),
-    secretsStoreSecrets: Object.fromEntries(secrets.map(({ binding, ...secret }) => [binding, secret])),
-  }));
+  const seed = new Miniflare(
+    convertV4MiniflareOptions({
+      modules: true,
+      script: "export default { fetch() { return new Response(null); } }",
+      resourcePersistencePath: join(persistTo, "v3"),
+      secretsStoreSecrets: Object.fromEntries(
+        secrets.map(({ binding, ...secret }) => [binding, secret]),
+      ),
+    }),
+  );
   try {
     for (const { binding } of secrets) {
       const api = (await seed.getSecretsStoreSecretAPI(binding))();
       await api.create(`worker-runtime-check-only-${binding}`);
     }
-  } finally { await seed.dispose(); }
+  } finally {
+    await seed.dispose();
+  }
 
   worker = await unstable_dev("worker.js", {
     config: "wrangler.jsonc",
@@ -63,11 +69,18 @@ try {
     pages.push([preview, 'id="viewer"'], [`/en${preview}`, 'aria-label="Mobile preview"']);
   }
   for (const [path, expected, headers] of pages) {
-    const response = await worker.fetch(path, { redirect: "manual", headers, signal: AbortSignal.timeout(30_000) });
+    const response = await worker.fetch(path, {
+      redirect: "manual",
+      headers,
+      signal: AbortSignal.timeout(30_000),
+    });
     const html = await response.text();
     assert.equal(response.status, 200, `${path}: ${html.slice(0, 1500)}`);
     assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
-    assert.ok(html.includes(expected), `${path}: missing rendered page content; labels: ${html.match(/aria-label="[^"]*"/gu)?.join(", ")}`);
+    assert.ok(
+      html.includes(expected),
+      `${path}: missing rendered page content; labels: ${html.match(/aria-label="[^"]*"/gu)?.join(", ")}`,
+    );
     assert.ok(!html.includes('id="__next_error__"'), `${path}: Next.js rendered an error`);
     console.log(`Worker rendered ${path}${headers ? " with a Cookie header" : ""} successfully.`);
   }
@@ -87,20 +100,36 @@ try {
 async function assertOneByteBundle() {
   const outdir = await mkdtemp(join(tmpdir(), "beutl-worker-bundle-"));
   try {
-    const wrangler = join(dirname(requireApp.resolve("wrangler/package.json")), "bin", "wrangler.js");
-    execFileSync(process.execPath, [wrangler, "deploy", "--dry-run", "--outdir", outdir, "--config", "wrangler.jsonc"], {
-      // Otherwise wrangler hands an OpenNext project to `opennextjs-cloudflare deploy`.
-      env: { ...process.env, OPEN_NEXT_DEPLOY: "true", WRANGLER_LOG: "error" },
-      stdio: ["ignore", "ignore", "inherit"],
-    });
+    const wrangler = join(
+      dirname(requireApp.resolve("wrangler/package.json")),
+      "bin",
+      "wrangler.js",
+    );
+    execFileSync(
+      process.execPath,
+      [wrangler, "deploy", "--dry-run", "--outdir", outdir, "--config", "wrangler.jsonc"],
+      {
+        // Otherwise wrangler hands an OpenNext project to `opennextjs-cloudflare deploy`.
+        env: { ...process.env, OPEN_NEXT_DEPLOY: "true", WRANGLER_LOG: "error" },
+        stdio: ["ignore", "ignore", "inherit"],
+      },
+    );
     const source = await readFile(join(outdir, "worker.js"), "utf8");
     const size = `${(source.length / 1e6).toFixed(1)} MB`;
     const wide = [...source.matchAll(/[^\x00-\xff]/gu)];
-    assert.equal(wide.length, 0, [
-      `The ${size} Worker bundle has ${wide.length} characters above U+00FF, so V8 holds it as UTF-16:`,
-      ...wide.slice(0, 5).map(({ 0: character, index }) =>
-        `  U+${character.codePointAt(0).toString(16).toUpperCase()} in ...${source.slice(Math.max(0, index - 80), index + 20)}...`),
-    ].join("\n"));
+    assert.equal(
+      wide.length,
+      0,
+      [
+        `The ${size} Worker bundle has ${wide.length} characters above U+00FF, so V8 holds it as UTF-16:`,
+        ...wide
+          .slice(0, 5)
+          .map(
+            ({ 0: character, index }) =>
+              `  U+${character.codePointAt(0).toString(16).toUpperCase()} in ...${source.slice(Math.max(0, index - 80), index + 20)}...`,
+          ),
+      ].join("\n"),
+    );
     console.log(`Worker bundle is ${size}, every character within U+00FF.`);
   } finally {
     await rm(outdir, { recursive: true, force: true });

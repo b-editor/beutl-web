@@ -1,14 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  Box,
-  Braces,
-  Brush,
-  Contrast,
-  Shapes,
-  Sparkles,
-  Spline,
-  Undo2,
-} from "lucide-react";
+import { Box, Braces, Brush, Contrast, Shapes, Sparkles, Spline, Undo2 } from "lucide-react";
 import type { Translator } from "@beutl/i18n";
 import { cn } from "@beutl/core";
 import AnimatedSection from "./animated-section";
@@ -41,10 +32,7 @@ export default function BentoSection({ t }: { t: Translator }) {
       <AnimatedSection className={LP_WRAP}>
         <div className="mb-10 text-center">
           <Eyebrow className="justify-center">{t("main:bentoEyebrow")}</Eyebrow>
-          <Headline
-            text={t("main:bentoHeadline")}
-            className="mx-auto max-w-[24ch]"
-          />
+          <Headline text={t("main:bentoHeadline")} className="mx-auto max-w-[24ch]" />
         </div>
 
         <div className="grid grid-cols-2 gap-4 min-[780px]:grid-cols-4 [&>*]:min-w-0">

@@ -49,11 +49,13 @@ function canonicalRetryPayload({
   model: string | null | undefined;
   inputParams: unknown;
 }): string {
-  return JSON.stringify(canonicalize({
-    kind,
-    model: model ?? null,
-    inputParams,
-  }));
+  return JSON.stringify(
+    canonicalize({
+      kind,
+      model: model ?? null,
+      inputParams,
+    }),
+  );
 }
 
 export async function retryJobFingerprint(payload: {
@@ -65,19 +67,12 @@ export async function retryJobFingerprint(payload: {
     "SHA-256",
     new TextEncoder().encode(canonicalRetryPayload(payload)),
   );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function fingerprintText(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value),
-  );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function isFingerprint(value: unknown): value is string {
@@ -165,10 +160,7 @@ async function migrateLegacyAttempt(
     const current = readStoredRetryAttempt(storage, userId, attempt.jobId);
     if (!current || current.idempotencyKey !== attempt.idempotencyKey) return false;
     try {
-      storage.setItem(
-        retryAttemptStorageKey(userId, attempt.jobId),
-        JSON.stringify(migrated),
-      );
+      storage.setItem(retryAttemptStorageKey(userId, attempt.jobId), JSON.stringify(migrated));
       return true;
     } catch {
       // Browser storage is unavailable or full; the record is not migrated.
@@ -220,13 +212,14 @@ export async function getOrCreateStoredRetryAttempt({
         model?: unknown;
         inputParams?: unknown;
       };
-      fingerprint = typeof parsed.kind === "string"
-        ? await retryJobFingerprint({
-            kind: parsed.kind,
-            model: typeof parsed.model === "string" ? parsed.model : null,
-            inputParams: parsed.inputParams,
-          })
-        : "";
+      fingerprint =
+        typeof parsed.kind === "string"
+          ? await retryJobFingerprint({
+              kind: parsed.kind,
+              model: typeof parsed.model === "string" ? parsed.model : null,
+              inputParams: parsed.inputParams,
+            })
+          : "";
     } catch {
       // Payloads that are not JSON are fingerprinted as opaque text.
       fingerprint = await fingerprintText(expectedPayload);
@@ -250,9 +243,7 @@ export async function getOrCreateStoredRetryAttempt({
         const key = retryAttemptStorageKey(userId, jobId);
         storage.setItem(key, JSON.stringify(created));
         const persisted = readStoredRetryAttempt(storage, userId, jobId);
-        return persisted?.idempotencyKey === created.idempotencyKey
-          ? persisted
-          : null;
+        return persisted?.idempotencyKey === created.idempotencyKey ? persisted : null;
       } catch {
         // Browser storage is unavailable or full; the caller fails closed.
         return null;
@@ -278,23 +269,17 @@ export async function updateStoredRetryAttempt({
   if (!isFingerprint(attempt.expectedFingerprint)) return false;
   const run = () => {
     const current = readStoredRetryAttempt(storage, userId, attempt.jobId);
-    if (
-      expectedKey !== undefined &&
-      (!current || current.idempotencyKey !== expectedKey)
-    ) return false;
-    if (
-      expectedKey === undefined &&
-      current &&
-      current.idempotencyKey !== attempt.idempotencyKey
-    ) return false;
+    if (expectedKey !== undefined && (!current || current.idempotencyKey !== expectedKey))
+      return false;
+    if (expectedKey === undefined && current && current.idempotencyKey !== attempt.idempotencyKey)
+      return false;
     try {
-      storage.setItem(
-        retryAttemptStorageKey(userId, attempt.jobId),
-        JSON.stringify(attempt),
-      );
+      storage.setItem(retryAttemptStorageKey(userId, attempt.jobId), JSON.stringify(attempt));
       const persisted = readStoredRetryAttempt(storage, userId, attempt.jobId);
-      return persisted?.idempotencyKey === attempt.idempotencyKey &&
-        persisted.expectedFingerprint === attempt.expectedFingerprint;
+      return (
+        persisted?.idempotencyKey === attempt.idempotencyKey &&
+        persisted.expectedFingerprint === attempt.expectedFingerprint
+      );
     } catch {
       // Browser storage is unavailable or full; the caller fails closed.
       return false;
@@ -329,9 +314,9 @@ export async function removeStoredRetryAttempt({
     if (
       !current ||
       current.idempotencyKey !== expectedKey ||
-      (current.expectedFingerprint !== expectedFingerprint &&
-        !current.expectedPayload)
-    ) return false;
+      (current.expectedFingerprint !== expectedFingerprint && !current.expectedPayload)
+    )
+      return false;
     try {
       if (!storage.removeItem) return false;
       storage.removeItem(retryAttemptStorageKey(userId, jobId));
@@ -342,9 +327,5 @@ export async function removeStoredRetryAttempt({
     }
   };
   if (!locks) return false;
-  return locks.request(
-    `beutl.ai.retry-attempt.${userId}.${jobId}`,
-    { mode: "exclusive" },
-    run,
-  );
+  return locks.request(`beutl.ai.retry-attempt.${userId}.${jobId}`, { mode: "exclusive" }, run);
 }

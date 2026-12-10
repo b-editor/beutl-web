@@ -36,10 +36,16 @@ describe("isCacheableJwksRequest", () => {
   it("leaves other methods, paths and cross-origin requests to Next", () => {
     expect(isCacheableJwksRequest(new Request(URL_JWKS, { method: "HEAD" }))).toBe(false);
     expect(isCacheableJwksRequest(new Request(URL_JWKS, { method: "POST" }))).toBe(false);
-    expect(isCacheableJwksRequest(new Request("https://beutl.beditor.net/api/auth/token"))).toBe(false);
-    expect(isCacheableJwksRequest(new Request(URL_JWKS, {
-      headers: { Origin: "https://example.com" },
-    }))).toBe(false);
+    expect(isCacheableJwksRequest(new Request("https://beutl.beditor.net/api/auth/token"))).toBe(
+      false,
+    );
+    expect(
+      isCacheableJwksRequest(
+        new Request(URL_JWKS, {
+          headers: { Origin: "https://example.com" },
+        }),
+      ),
+    ).toBe(false);
   });
 });
 
@@ -54,7 +60,12 @@ describe("serveJwksFromCache", () => {
     await Promise.all(first.pending);
 
     const second = context();
-    const cached = await serveJwksFromCache(new Request(`${URL_JWKS}?refresh=1`), second, cache, render);
+    const cached = await serveJwksFromCache(
+      new Request(`${URL_JWKS}?refresh=1`),
+      second,
+      cache,
+      render,
+    );
     expect(await cached.json()).toEqual(KEYS);
     expect(render).toHaveBeenCalledTimes(1);
     expect(second.pending).toHaveLength(0);
@@ -62,9 +73,11 @@ describe("serveJwksFromCache", () => {
 
   it("keeps only the content type and a five-minute lifetime", async () => {
     const cache = memoryCache();
-    const render = renderer(() => Response.json(KEYS, {
-      headers: { "Set-Cookie": "session=1", "X-Request-Id": "abc" },
-    }));
+    const render = renderer(() =>
+      Response.json(KEYS, {
+        headers: { "Set-Cookie": "session=1", "X-Request-Id": "abc" },
+      }),
+    );
     const ctx = context();
 
     await serveJwksFromCache(new Request(URL_JWKS), ctx, cache, render);
@@ -81,8 +94,12 @@ describe("serveJwksFromCache", () => {
     const cache = memoryCache();
     const ctx = context();
 
-    const response = await serveJwksFromCache(new Request(URL_JWKS), ctx, cache,
-      renderer(() => new Response("error", { status: 500 })));
+    const response = await serveJwksFromCache(
+      new Request(URL_JWKS),
+      ctx,
+      cache,
+      renderer(() => new Response("error", { status: 500 })),
+    );
 
     expect(response.status).toBe(500);
     expect(ctx.pending).toHaveLength(0);
@@ -93,14 +110,22 @@ describe("serveJwksFromCache", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const failure = new Error("cache unavailable");
     const cache = {
-      match: vi.fn(async () => { throw failure; }),
-      put: vi.fn(async () => { throw failure; }),
+      match: vi.fn(async () => {
+        throw failure;
+      }),
+      put: vi.fn(async () => {
+        throw failure;
+      }),
     };
     const ctx = context();
 
     try {
-      const response = await serveJwksFromCache(new Request(URL_JWKS), ctx, cache,
-        renderer(() => Response.json(KEYS)));
+      const response = await serveJwksFromCache(
+        new Request(URL_JWKS),
+        ctx,
+        cache,
+        renderer(() => Response.json(KEYS)),
+      );
 
       expect(await response.json()).toEqual(KEYS);
       await expect(Promise.all(ctx.pending)).resolves.toBeDefined();

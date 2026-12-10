@@ -211,18 +211,15 @@ describe("administrator credit adjustments", () => {
     expect(state.creditTransactions).toHaveLength(2);
   });
 
-  it.each([0, 1.5, Number.NaN])(
-    "rejects the invalid credit delta %s",
-    async (delta) => {
-      await expect(
-        adjustPurchasedCreditsByAdmin({
-          userId: USER_ID,
-          creditDelta: delta,
-          adjustmentKey: "adjust-invalid",
-        }),
-      ).rejects.toBeInstanceOf(RangeError);
-    },
-  );
+  it.each([0, 1.5, Number.NaN])("rejects the invalid credit delta %s", async (delta) => {
+    await expect(
+      adjustPurchasedCreditsByAdmin({
+        userId: USER_ID,
+        creditDelta: delta,
+        adjustmentKey: "adjust-invalid",
+      }),
+    ).rejects.toBeInstanceOf(RangeError);
+  });
 });
 
 describe("administrator monthly usage adjustments", () => {

@@ -48,7 +48,11 @@ export function OAuthConsentForm({
               : "auth:deviceAuthorization.approve",
           )}
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => startTransition(() => submit(false))}>
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => startTransition(() => submit(false))}
+        >
           {t("auth:deviceAuthorization.deny")}
         </Button>
       </div>

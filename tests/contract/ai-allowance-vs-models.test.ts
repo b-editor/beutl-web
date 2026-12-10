@@ -15,8 +15,12 @@ describe("an allowance measured against the models on offer", () => {
     const offline = aiOperationsGoingOffline({
       minimumChargeOf,
       modelsByOperation: {
-        "video.generate": [{ modelId: "video", provider: "openrouter", priceUnits: 40, enabled: true }],
-        "image.generate": [{ modelId: "image", provider: "openrouter", priceUnits: 20, enabled: true }],
+        "video.generate": [
+          { modelId: "video", provider: "openrouter", priceUnits: 40, enabled: true },
+        ],
+        "image.generate": [
+          { modelId: "image", provider: "openrouter", priceUnits: 20, enabled: true },
+        ],
       },
       allowance: 39,
     });
@@ -60,17 +64,17 @@ describe("an allowance measured against the models on offer", () => {
     const offline = aiOperationsGoingOffline({
       minimumChargeOf,
       modelsByOperation: Object.fromEntries(
-        Object.entries(AI_DEFAULT_OPERATION_MODELS).map(
-          ([operation, defaults]) => [
-            operation,
-            [{
+        Object.entries(AI_DEFAULT_OPERATION_MODELS).map(([operation, defaults]) => [
+          operation,
+          [
+            {
               modelId: defaults.model,
               provider: "openrouter",
               priceUnits: defaults.price,
               enabled: true,
-            }],
+            },
           ],
-        ),
+        ]),
       ),
       allowance: 500,
     });

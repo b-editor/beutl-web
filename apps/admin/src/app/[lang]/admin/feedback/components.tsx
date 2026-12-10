@@ -51,33 +51,32 @@ export function FeedbackStatusSelect({
     [toast, t, router],
   );
 
-  const handleChange = useCallback((value: string) => {
-    const nextStatus = value as FeedbackStatus;
-    setSelectedStatus(nextStatus);
-    startTransition(async () => {
-      try {
-        const res = await updateStatus({
-          id: feedbackId,
-          status: nextStatus,
-        });
-        if (res.success) {
-          committedStatus.current = nextStatus;
-          toast({ title: t("admin:feedback.updateSuccess") });
-        } else {
-          notifyFailure(res.message);
+  const handleChange = useCallback(
+    (value: string) => {
+      const nextStatus = value as FeedbackStatus;
+      setSelectedStatus(nextStatus);
+      startTransition(async () => {
+        try {
+          const res = await updateStatus({
+            id: feedbackId,
+            status: nextStatus,
+          });
+          if (res.success) {
+            committedStatus.current = nextStatus;
+            toast({ title: t("admin:feedback.updateSuccess") });
+          } else {
+            notifyFailure(res.message);
+          }
+        } catch (e) {
+          notifyFailure(e instanceof Error ? e.message : String(e));
         }
-      } catch (e) {
-        notifyFailure(e instanceof Error ? e.message : String(e));
-      }
-    });
-  }, [feedbackId, startTransition, notifyFailure, toast, t]);
+      });
+    },
+    [feedbackId, startTransition, notifyFailure, toast, t],
+  );
 
   return (
-    <Select
-      value={selectedStatus}
-      disabled={isPending}
-      onValueChange={handleChange}
-    >
+    <Select value={selectedStatus} disabled={isPending} onValueChange={handleChange}>
       <SelectTrigger className="w-36">
         <SelectValue />
       </SelectTrigger>

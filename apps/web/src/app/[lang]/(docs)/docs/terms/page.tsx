@@ -19,10 +19,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       };
 }
 
-const sectionClass =
-  "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
-const subSectionClass =
-  "mt-6 scroll-m-20 text-xl font-semibold tracking-tight";
+const sectionClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
+const subSectionClass = "mt-6 scroll-m-20 text-xl font-semibold tracking-tight";
 const listClass = "my-6 ml-6 list-disc [&>li]:mt-2";
 const orderedListClass = "my-6 ml-6 list-decimal [&>li]:mt-2";
 const linkClass = "underline underline-offset-4 hover:text-primary";
@@ -40,9 +38,7 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
       <h1 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
         利用規約
       </h1>
-      <p className="mt-4 text-sm text-muted-foreground">
-        制定日・最終改定日：2026年9月6日
-      </p>
+      <p className="mt-4 text-sm text-muted-foreground">制定日・最終改定日：2026年9月6日</p>
       <p className="leading-7 not-first:mt-6">
         この利用規約（以下「本規約」といいます。）は、Beutlの運営者（以下「運営者」といいます。）が提供するアカウント、ストア、クラウドストレージ、有料AI機能、APIその他のオンラインサービス（以下、総称して「本サービス」といいます。）の利用条件を定めるものです。
       </p>
@@ -52,9 +48,7 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
 
       <h2 className={sectionClass}>1. 適用範囲と個別条件</h2>
       <ol className={orderedListClass}>
-        <li>
-          本規約は、本サービスの利用に関する運営者と利用者との間の一切の関係に適用されます。
-        </li>
+        <li>本規約は、本サービスの利用に関する運営者と利用者との間の一切の関係に適用されます。</li>
         <li>
           商品ページ、購入画面、ライセンス、ガイドライン、注意事項その他本サービス上で示す条件（以下「個別条件」といいます。）も本規約の一部を構成します。個別条件と本規約が矛盾する場合は、その個別条件が対象とする事項に限り個別条件が優先します。ただし、公開者その他の第三者が定める条件により、運営者と利用者との間の支払、セキュリティその他の関係を変更することはできません。
         </li>
@@ -78,18 +72,14 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
 
       <h2 className={sectionClass}>3. アカウント</h2>
       <ol className={orderedListClass}>
-        <li>
-          利用者は、正確かつ最新の情報を登録し、必要に応じて更新してください。
-        </li>
+        <li>利用者は、正確かつ最新の情報を登録し、必要に応じて更新してください。</li>
         <li>
           利用者は、メールのサインインリンク、連携アカウント、パスキー、セッショントークンその他の認証手段を適切に管理し、第三者に利用させてはなりません。
         </li>
         <li>
           アカウントを利用して行われた行為は、運営者に故意又は過失がある場合を除き、当該アカウントの利用者による行為として取り扱います。不正利用又は認証情報の漏えいに気付いた場合は、直ちに運営者へ連絡してください。
         </li>
-        <li>
-          アカウントを第三者へ譲渡、貸与又は売買することはできません。
-        </li>
+        <li>アカウントを第三者へ譲渡、貸与又は売買することはできません。</li>
       </ol>
 
       <h2 className={sectionClass}>4. 本サービスの内容</h2>
@@ -109,9 +99,7 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
         <li>
           有料サービスの価格、通貨、課金間隔、付与される権利又は利用枠その他の購入条件は、購入を確定する前に商品ページ又は決済画面に表示します。通信料金その他の本サービスへ接続するための費用は利用者の負担です。
         </li>
-        <li>
-          決済はStripeを通じて行います。利用者は、Stripeが定める条件にも従うものとします。
-        </li>
+        <li>決済はStripeを通じて行います。利用者は、Stripeが定める条件にも従うものとします。</li>
         <li>
           定期購入は、購入画面に表示された期間ごとに自動更新されます。利用者は、次回更新前に請求管理画面から解約できます。解約後も、画面に表示された現在の利用期限までは対象機能を利用できます。
         </li>
@@ -126,10 +114,7 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
         </li>
         <li>
           デジタル商品の性質上、法令又は個別条件により認められる場合を除き、購入確定後の利用者都合による返品又は返金は受け付けません。販売条件及び不具合時の取扱いは、
-          <Link
-            className={linkClass}
-            href={`/${lang}/docs/specified-commercial-transactions-act`}
-          >
+          <Link className={linkClass} href={`/${lang}/docs/specified-commercial-transactions-act`}>
             特定商取引法に基づく表記
           </Link>
           も確認してください。
@@ -166,9 +151,7 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
             <li>
               取得者が管理する端末上のBeutlでパッケージをインストールし、私的又は商用の制作に利用すること
             </li>
-            <li>
-              パッケージを用いて制作した映像その他の成果物を利用、公表、配信又は販売すること
-            </li>
+            <li>パッケージを用いて制作した映像その他の成果物を利用、公表、配信又は販売すること</li>
             <li>
               無料又は購入済みのパッケージは期間の定めなく利用すること。ただし、購入前に個別の利用期間が明示されている場合は、その期間中に限ります。
             </li>
@@ -185,7 +168,9 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
       <h2 className={sectionClass}>8. AI機能</h2>
       <ol className={orderedListClass}>
         <li>
-          AI機能では、利用者のプロンプト、画像、音声、字幕その他の入力が、経路を担う事業者（OpenRouter又はVercel AI Gateway）及び選択されたモデルを運用する事業者へ送信されます。機密情報、認証情報、法令上の要配慮情報又は第三者の個人情報は、送信する正当な権限及び必要性がある場合を除き入力しないでください。
+          AI機能では、利用者のプロンプト、画像、音声、字幕その他の入力が、経路を担う事業者（OpenRouter又はVercel
+          AI
+          Gateway）及び選択されたモデルを運用する事業者へ送信されます。機密情報、認証情報、法令上の要配慮情報又は第三者の個人情報は、送信する正当な権限及び必要性がある場合を除き入力しないでください。
         </li>
         <li>
           AIによる出力は、不正確、不完全、不適切又は第三者の出力と類似する場合があり、独自性、正確性、適法性、特定目的への適合性又は第三者の権利を侵害しないことを保証するものではありません。利用者は、利用又は公開の前に内容を確認し、必要な権利処理を行う責任を負います。
@@ -205,11 +190,17 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
       <ul className={listClass}>
         <li>法令、公序良俗、本規約又は第三者との契約に違反する行為</li>
         <li>他者の知的財産権、プライバシー、肖像権、名誉その他の権利利益を侵害する行為</li>
-        <li>児童の性的搾取に関するデータ、違法な性的コンテンツ、差別、脅迫、詐欺その他の有害又は違法なコンテンツを取り扱う行為</li>
-        <li>マルウェア、破壊的なコード又は利用者へ開示していない通信・追跡機能を含むパッケージを公開する行為</li>
+        <li>
+          児童の性的搾取に関するデータ、違法な性的コンテンツ、差別、脅迫、詐欺その他の有害又は違法なコンテンツを取り扱う行為
+        </li>
+        <li>
+          マルウェア、破壊的なコード又は利用者へ開示していない通信・追跡機能を含むパッケージを公開する行為
+        </li>
         <li>不正アクセス、認証の回避、脆弱性の悪用又はセキュリティ機能の妨害を行う行為</li>
         <li>利用上限、課金、技術的制限又はアクセス制御を回避する行為</li>
-        <li>本サービス又は他の利用者に過度な負荷を与える自動取得、スクレイピング、連続要求その他の行為</li>
+        <li>
+          本サービス又は他の利用者に過度な負荷を与える自動取得、スクレイピング、連続要求その他の行為
+        </li>
         <li>他者へのなりすまし、虚偽情報の登録又はアカウントの不正利用</li>
         <li>本サービス又はその一部を、運営者の許可なく第三者へ再販売又は再提供する行為</li>
         <li>前各号の行為を援助、誘発又は試みる行為</li>
@@ -269,9 +260,7 @@ function JapaneseTermsPage({ lang }: { lang: string }) {
         <li>
           運営者は、本サービスの利用又は利用不能によって損害が生じないこと、及び生じた損害が補償されることを保証しません。利用者は、重要なファイル及び成果物を自らバックアップし、本サービス、AI出力及びパッケージを自己の判断と責任で利用してください。
         </li>
-        <li>
-          本条は、運営者が法令上負うべき損害賠償責任まで免除するものではありません。
-        </li>
+        <li>本条は、運営者が法令上負うべき損害賠償責任まで免除するものではありません。</li>
       </ol>
 
       <h2 className={sectionClass}>15. 運営者の責任</h2>

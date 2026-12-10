@@ -1,9 +1,6 @@
 import type { Translator } from "@beutl/i18n";
 
-export function getDashboardGreeting(
-  t: Translator,
-  name: string | null | undefined,
-): string {
+export function getDashboardGreeting(t: Translator, name: string | null | undefined): string {
   const displayName = name?.trim();
   if (!displayName) return t("dashboard:overview.greetingWithoutName");
 

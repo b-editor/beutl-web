@@ -13,9 +13,7 @@ export type ApiErrorResponse = {
   documentation_url: string | null;
 };
 
-export async function apiErrorResponse(
-  errorCode: ApiErrorCode,
-): Promise<ApiErrorResponse> {
+export async function apiErrorResponse(errorCode: ApiErrorCode): Promise<ApiErrorResponse> {
   const { t } = await getTranslation();
   return {
     error_code: errorCode,

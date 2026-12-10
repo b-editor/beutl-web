@@ -7,13 +7,7 @@ import { Button } from "@beutl/ui/ui/button";
 import { Card } from "@beutl/ui/ui/card";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Textarea } from "@beutl/ui/ui/textarea";
 import { useToast } from "@beutl/ui/use-toast";
 import { AudioLines, Languages, Merge, Plus, Scissors, Trash2 } from "lucide-react";
@@ -140,21 +134,15 @@ export function TranscribeForm({
   // 持ちものを塗り替えると、画面はこちらの名前を見せながら、あちらの音声を
   // 送ることになる。
   const extraction = useRef(createAudioExtractionSelectionController<File | null>());
-  const [extractionError, setExtractionError] =
-    useState<AudioExtractionFailure | null>(null);
+  const [extractionError, setExtractionError] = useState<AudioExtractionFailure | null>(null);
   const [language, setLanguage] = useState("");
   // 送ることになる音声の見分け。動画から抜き出したときは、抜き出したほうを見る
   // ——送られるのはそちらで、サーバーはそれを指紋にする。
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
   const names = useAiRequestNames(userId, "audio.transcribe");
-  const [model, setModel] = useState(() =>
-    defaultModelId(access.models["audio.transcribe"] ?? []),
-  );
-  const transcribeModels = useMemo(
-    () => access.models["audio.transcribe"] ?? [],
-    [access.models],
-  );
+  const [model, setModel] = useState(() => defaultModelId(access.models["audio.transcribe"] ?? []));
+  const transcribeModels = useMemo(() => access.models["audio.transcribe"] ?? [], [access.models]);
   const [maxLineLength, setMaxLineLength] = useState<string>("42");
   const [maxLineCount, setMaxLineCount] = useState<string>("2");
   // What the focused timing field currently reads. A number input reports ""
@@ -184,8 +172,7 @@ export function TranscribeForm({
   );
   // 直前の失敗が名前を残していれば、残高で塞がない。支払い済みの結果を取りに
   // 行く道を閉じることになる。
-  const keepsName =
-    (state as { keepIdempotencyKey?: boolean }).keepIdempotencyKey === true;
+  const keepsName = (state as { keepIdempotencyKey?: boolean }).keepIdempotencyKey === true;
   useEffect(() => {
     names.settle(keepsName);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -197,20 +184,18 @@ export function TranscribeForm({
   // 選ばれた時に一度だけ読む。名前と大きさだけでは、中身の違う同名同サイズの
   // 音声が同じ依頼に見え、片方が走っている間もう片方を始められない。
   const audioFiles = useMemo(() => (audioFile ? [audioFile] : []), [audioFile]);
-  const { contents: audioContents, reading: readingAudio } =
-    useFileFingerprints(audioFiles, MAX_AI_TRANSCRIPTION_UPLOAD_BYTES);
+  const { contents: audioContents, reading: readingAudio } = useFileFingerprints(
+    audioFiles,
+    MAX_AI_TRANSCRIPTION_UPLOAD_BYTES,
+  );
   const audioContent = audioContents[0] ?? "";
-  const audioTooLarge = audioFile !== null &&
+  const audioTooLarge =
+    audioFile !== null &&
     !isVideoFile(audioFile) &&
     audioFile.size > MAX_AI_TRANSCRIPTION_UPLOAD_BYTES;
   const signature = audioTooLarge
     ? ""
-    : requestSignature([
-        model,
-        chosenLanguage,
-        audioFile,
-        audioContent,
-      ]);
+    : requestSignature([model, chosenLanguage, audioFile, audioContent]);
   useEffect(() => {
     if (names.ready && !readingAudio && !extracting && !audioTooLarge) {
       void names.ensure(signature);
@@ -223,36 +208,22 @@ export function TranscribeForm({
       setModel("");
       return;
     }
-    const corrected = correctedModelId(
-      transcribeModels,
-      model,
-      holdsSelectedModel,
-    );
+    const corrected = correctedModelId(transcribeModels, model, holdsSelectedModel);
     if (corrected !== model) setModel(corrected);
   }, [extracting, holdsSelectedModel, model, names, readingAudio, transcribeModels]);
   // いま画面にある依頼の名前を持っているか。直前の応答が決着していても、
   // 別の依頼の名前はまだ手元にある——そちらへ戻ったときに残高で塞ぐと、
   // 支払い済みの結果を取りに行く道が閉じる。
   const holdsName = names.holds(signature);
-  const submitBlocked = blocksSubmit(blocked, holdsName) ||
+  const submitBlocked =
+    blocksSubmit(blocked, holdsName) ||
     audioTooLarge ||
-    !canSubmitModelRequest(
-      transcribeModels,
-      model,
-      holdsSelectedModel,
-      holdsName,
-    );
+    !canSubmitModelRequest(transcribeModels, model, holdsSelectedModel, holdsName);
   const models = names.modelsWithHeld(transcribeModels);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      submitBlocked ||
-      isPending ||
-      readingAudio ||
-      extracting ||
-      audioTooLarge
-    ) {
+    if (submitBlocked || isPending || readingAudio || extracting || audioTooLarge) {
       return;
     }
     if (!names.ready) return;
@@ -284,10 +255,7 @@ export function TranscribeForm({
 
       setExtracting(true);
       try {
-        const audio = await extractAudioAsWav(
-          file,
-          MAX_AI_TRANSCRIPTION_UPLOAD_BYTES,
-        );
+        const audio = await extractAudioAsWav(file, MAX_AI_TRANSCRIPTION_UPLOAD_BYTES);
         // A newer selection is already represented by the input and state. The
         // old decode may finish, but it must never write its WAV over it.
         if (!extraction.current.isCurrent(generation)) continue;
@@ -328,8 +296,7 @@ export function TranscribeForm({
     // Advance the generation for every selection. Audio, removal, and video
     // replacement must all invalidate an in-flight extraction.
     setExtractionError(
-      file && !isVideoFile(file) &&
-          file.size > MAX_AI_TRANSCRIPTION_UPLOAD_BYTES
+      file && !isVideoFile(file) && file.size > MAX_AI_TRANSCRIPTION_UPLOAD_BYTES
         ? "tooLarge"
         : null,
     );
@@ -359,9 +326,7 @@ export function TranscribeForm({
 
   function updateCue(index: number, patch: Partial<SubtitleCue>) {
     setCues((current) =>
-      current.map((cue, position) =>
-        position === index ? { ...cue, ...patch } : cue,
-      ),
+      current.map((cue, position) => (position === index ? { ...cue, ...patch } : cue)),
     );
   }
 
@@ -372,10 +337,7 @@ export function TranscribeForm({
   function addCue() {
     setCues((current) => {
       const last = current.at(-1);
-      return [
-        ...current,
-        { start: last?.end ?? 0, end: (last?.end ?? 0) + 1, text: "" },
-      ];
+      return [...current, { start: last?.end ?? 0, end: (last?.end ?? 0) + 1, text: "" }];
     });
   }
 
@@ -384,12 +346,7 @@ export function TranscribeForm({
       const cue = current[index];
       if (!cue) return current;
       const [head, tail] = splitCueAtWord(cue, words);
-      return [
-        ...current.slice(0, index),
-        head,
-        tail,
-        ...current.slice(index + 1),
-      ];
+      return [...current.slice(0, index), head, tail, ...current.slice(index + 1)];
     });
   }
 
@@ -458,11 +415,7 @@ export function TranscribeForm({
 
   const form = (
     <Card>
-      <form
-        action={dispatch}
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-4 p-6"
-      >
+      <form action={dispatch} onSubmit={handleSubmit} className="flex flex-col gap-4 p-6">
         <IdempotencyKeyField name={names.nameFor(signature)} />
         <div className="flex flex-col space-y-1.5">
           <Label htmlFor="transcribeFile">{t("dashboard:ai.audio")}</Label>
@@ -480,8 +433,7 @@ export function TranscribeForm({
               ? t("dashboard:ai.audioExtracting")
               : t("dashboard:ai.audioHint", {
                   minutes: Math.floor(
-                    maximumExtractableSeconds(MAX_AI_TRANSCRIPTION_UPLOAD_BYTES)
-                      / 60,
+                    maximumExtractableSeconds(MAX_AI_TRANSCRIPTION_UPLOAD_BYTES) / 60,
                   ),
                 })}
           </p>
@@ -491,25 +443,16 @@ export function TranscribeForm({
             </p>
           )}
         </div>
-        <ModelSelect
-          lang={lang}
-          models={models}
-          value={model}
-          onChange={setModel}
-        />
+        <ModelSelect lang={lang} models={models} value={model} onChange={setModel} />
         <div className="flex flex-col space-y-1.5">
-          <Label htmlFor="transcribeLanguage">
-            {t("dashboard:ai.language")}
-          </Label>
+          <Label htmlFor="transcribeLanguage">{t("dashboard:ai.language")}</Label>
           <Select value={language} onValueChange={setLanguage}>
             <SelectTrigger id="transcribeLanguage" className="max-w-[16rem]">
               {/* An unset language is not a blank field: the model detects it. */}
               <SelectValue placeholder={t("dashboard:ai.sourceLanguageAuto")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="auto">
-                {t("dashboard:ai.sourceLanguageAuto")}
-              </SelectItem>
+              <SelectItem value="auto">{t("dashboard:ai.sourceLanguageAuto")}</SelectItem>
               {languages.map((option) => (
                 <SelectItem key={option.code} value={option.code}>
                   {option.name}
@@ -519,14 +462,8 @@ export function TranscribeForm({
           </Select>
           {/* "auto" is the picker's word for "say nothing"; the request omits
               the field, which is what the endpoint treats as detect. */}
-          <input
-            type="hidden"
-            name="language"
-            value={language === "auto" ? "" : language}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("dashboard:ai.languageHint")}
-          </p>
+          <input type="hidden" name="language" value={language === "auto" ? "" : language} />
+          <p className="text-xs text-muted-foreground">{t("dashboard:ai.languageHint")}</p>
         </div>
 
         {state.message && (
@@ -541,13 +478,7 @@ export function TranscribeForm({
           forceSpinner={isPending}
           // 中身を読んでいる間は送らない。読み終える前に送ると、中身の分から
           // ないまま作った名前で課金され、読み終えた時点で名前が変わる。
-          disabled={
-            submitBlocked ||
-            isPending ||
-            readingAudio ||
-            extracting ||
-            audioTooLarge
-          }
+          disabled={submitBlocked || isPending || readingAudio || extracting || audioTooLarge}
         >
           {t("dashboard:ai.transcribe")}
         </SubmitButton>
@@ -558,199 +489,172 @@ export function TranscribeForm({
   const result = isPending ? (
     <ResultShimmer label={t("dashboard:ai.processing")} />
   ) : cues.length > 0 ? (
-      <ResultPanel
-        title={t("dashboard:ai.transcriptionDone")}
-        actions={
-          <>
-            <DownloadButton
-              label="SRT"
-              onDownload={() =>
-                downloadTextFile(
-                  toSrt(cues),
-                  `${audioName}.srt`,
-                  "application/x-subrip;charset=utf-8",
-                )
-              }
-            />
-            <DownloadButton
-              label="VTT"
-              onDownload={() =>
-                downloadTextFile(
-                  toVtt(cues),
-                  `${audioName}.vtt`,
-                  "text/vtt;charset=utf-8",
-                )
-              }
-            />
-            <CopyButton
-              lang={lang}
-              text={() => toPlainText(cues)}
-              label={t("dashboard:ai.copyText")}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={sendToTranslation}
-            >
-              <Languages className="mr-2 h-4 w-4" />
-              {t("dashboard:ai.sendToTranslation")}
-            </Button>
-          </>
-        }
-      >
-        {/* Cue length limits are a subtitle convention, not a general text
+    <ResultPanel
+      title={t("dashboard:ai.transcriptionDone")}
+      actions={
+        <>
+          <DownloadButton
+            label="SRT"
+            onDownload={() =>
+              downloadTextFile(
+                toSrt(cues),
+                `${audioName}.srt`,
+                "application/x-subrip;charset=utf-8",
+              )
+            }
+          />
+          <DownloadButton
+            label="VTT"
+            onDownload={() =>
+              downloadTextFile(toVtt(cues), `${audioName}.vtt`, "text/vtt;charset=utf-8")
+            }
+          />
+          <CopyButton
+            lang={lang}
+            text={() => toPlainText(cues)}
+            label={t("dashboard:ai.copyText")}
+          />
+          <Button type="button" variant="outline" size="sm" onClick={sendToTranslation}>
+            <Languages className="mr-2 h-4 w-4" />
+            {t("dashboard:ai.sendToTranslation")}
+          </Button>
+        </>
+      }
+    >
+      {/* Cue length limits are a subtitle convention, not a general text
             setting, so they sit with the cues they reshape. */}
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <p className="text-sm text-muted-foreground">
-            {t("dashboard:ai.cueCount", { total: cues.length })}
-            {detectedLanguage && (
-              <>
-                {" · "}
-                {t("dashboard:ai.detectedLanguage", {
-                  language: detectedLanguage.toUpperCase(),
-                })}
-              </>
-            )}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1">
-              <Label
-                htmlFor="maxLineLength"
-                className="text-xs text-muted-foreground"
-              >
-                {t("dashboard:ai.maxLineLength")}
-              </Label>
-              <Input
-                id="maxLineLength"
-                type="number"
-                min="1"
-                max="200"
-                value={maxLineLength}
-                onChange={(event) => setMaxLineLength(event.target.value)}
-                className="w-20"
-              />
-            </div>
-            <div className="flex items-center gap-1">
-              <Label
-                htmlFor="maxLineCount"
-                className="text-xs text-muted-foreground"
-              >
-                {t("dashboard:ai.maxLineCount")}
-              </Label>
-              <Input
-                id="maxLineCount"
-                type="number"
-                min="1"
-                max="10"
-                value={maxLineCount}
-                onChange={(event) => setMaxLineCount(event.target.value)}
-                className="w-16"
-              />
-            </div>
-            <Button type="button" variant="outline" size="sm" onClick={wrapCues}>
-              {t("dashboard:ai.wrapCues")}
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={addCue}>
-              <Plus className="mr-2 h-4 w-4" />
-              {t("dashboard:ai.addCue")}
-            </Button>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {t("dashboard:ai.cueCount", { total: cues.length })}
+          {detectedLanguage && (
+            <>
+              {" · "}
+              {t("dashboard:ai.detectedLanguage", {
+                language: detectedLanguage.toUpperCase(),
+              })}
+            </>
+          )}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1">
+            <Label htmlFor="maxLineLength" className="text-xs text-muted-foreground">
+              {t("dashboard:ai.maxLineLength")}
+            </Label>
+            <Input
+              id="maxLineLength"
+              type="number"
+              min="1"
+              max="200"
+              value={maxLineLength}
+              onChange={(event) => setMaxLineLength(event.target.value)}
+              className="w-20"
+            />
           </div>
+          <div className="flex items-center gap-1">
+            <Label htmlFor="maxLineCount" className="text-xs text-muted-foreground">
+              {t("dashboard:ai.maxLineCount")}
+            </Label>
+            <Input
+              id="maxLineCount"
+              type="number"
+              min="1"
+              max="10"
+              value={maxLineCount}
+              onChange={(event) => setMaxLineCount(event.target.value)}
+              className="w-16"
+            />
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={wrapCues}>
+            {t("dashboard:ai.wrapCues")}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={addCue}>
+            <Plus className="mr-2 h-4 w-4" />
+            {t("dashboard:ai.addCue")}
+          </Button>
         </div>
+      </div>
 
-        <ul className="flex flex-col gap-2">
-          {cues.map((cue, index) => (
-            <li
-              key={index}
-              className="flex flex-col gap-2 rounded-lg border bg-background p-3"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="w-6 shrink-0 text-sm font-bold tabular-nums text-muted-foreground">
-                  {index + 1}
-                </span>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={cueTimeValue(index, "start", cue.start)}
-                  onChange={(event) =>
-                    editCueTime(index, "start", event.target.value)
-                  }
-                  onBlur={() => setTimeDraft(null)}
-                  className="w-24"
-                  aria-label={t("dashboard:ai.cueStart")}
-                />
-                <span className="text-muted-foreground">–</span>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={cueTimeValue(index, "end", cue.end)}
-                  onChange={(event) =>
-                    editCueTime(index, "end", event.target.value)
-                  }
-                  onBlur={() => setTimeDraft(null)}
-                  className="w-24"
-                  aria-label={t("dashboard:ai.cueEnd")}
-                />
-                <span className="text-xs tabular-nums text-muted-foreground">
-                  {formatCueClock(cue.start)} – {formatCueClock(cue.end)}
-                </span>
-                <div className="ml-auto flex gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    aria-label={t("dashboard:ai.splitCue")}
-                    title={t("dashboard:ai.splitCue")}
-                    onClick={() => splitCue(index)}
-                  >
-                    <Scissors className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    aria-label={t("dashboard:ai.mergeCue")}
-                    title={t("dashboard:ai.mergeCue")}
-                    disabled={index + 1 >= cues.length}
-                    onClick={() => mergeWithNext(index)}
-                  >
-                    <Merge className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    aria-label={t("dashboard:ai.delete")}
-                    title={t("dashboard:ai.delete")}
-                    onClick={() => removeCue(index)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              <Textarea
-                value={cue.text}
-                onChange={(event) =>
-                  updateCue(index, { text: event.target.value })
-                }
-                className="min-h-[48px]"
-                aria-label={t("dashboard:ai.cueText", { number: index + 1 })}
+      <ul className="flex flex-col gap-2">
+        {cues.map((cue, index) => (
+          <li key={index} className="flex flex-col gap-2 rounded-lg border bg-background p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-6 shrink-0 text-sm font-bold tabular-nums text-muted-foreground">
+                {index + 1}
+              </span>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={cueTimeValue(index, "start", cue.start)}
+                onChange={(event) => editCueTime(index, "start", event.target.value)}
+                onBlur={() => setTimeDraft(null)}
+                className="w-24"
+                aria-label={t("dashboard:ai.cueStart")}
               />
-            </li>
-          ))}
-        </ul>
-      </ResultPanel>
-    ) : (
-      <ResultPlaceholder
-        icon={AudioLines}
-        label={t("dashboard:ai.resultPlaceholderTranscription")}
-      />
-    );
+              <span className="text-muted-foreground">–</span>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                value={cueTimeValue(index, "end", cue.end)}
+                onChange={(event) => editCueTime(index, "end", event.target.value)}
+                onBlur={() => setTimeDraft(null)}
+                className="w-24"
+                aria-label={t("dashboard:ai.cueEnd")}
+              />
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {formatCueClock(cue.start)} – {formatCueClock(cue.end)}
+              </span>
+              <div className="ml-auto flex gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0"
+                  aria-label={t("dashboard:ai.splitCue")}
+                  title={t("dashboard:ai.splitCue")}
+                  onClick={() => splitCue(index)}
+                >
+                  <Scissors className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0"
+                  aria-label={t("dashboard:ai.mergeCue")}
+                  title={t("dashboard:ai.mergeCue")}
+                  disabled={index + 1 >= cues.length}
+                  onClick={() => mergeWithNext(index)}
+                >
+                  <Merge className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0"
+                  aria-label={t("dashboard:ai.delete")}
+                  title={t("dashboard:ai.delete")}
+                  onClick={() => removeCue(index)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <Textarea
+              value={cue.text}
+              onChange={(event) => updateCue(index, { text: event.target.value })}
+              className="min-h-[48px]"
+              aria-label={t("dashboard:ai.cueText", { number: index + 1 })}
+            />
+          </li>
+        ))}
+      </ul>
+    </ResultPanel>
+  ) : (
+    <ResultPlaceholder icon={AudioLines} label={t("dashboard:ai.resultPlaceholderTranscription")} />
+  );
 
   return (
     <div className="flex flex-col gap-4">

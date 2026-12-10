@@ -56,14 +56,13 @@ describe("account deletion intent authorization", () => {
       accountDeletionIntent: {
         findUnique: async ({ where }: any) => {
           const key = where.identifier_tokenHash;
-          return intent?.identifier === key.identifier &&
-            intent.tokenHash === key.tokenHash
+          return intent?.identifier === key.identifier && intent.tokenHash === key.tokenHash
             ? { ...intent }
             : null;
         },
         findFirst: async ({ where }: any) =>
           intent?.userId === where.userId &&
-            (!where.expiresAt || intent.expiresAt > where.expiresAt.gt)
+          (!where.expiresAt || intent.expiresAt > where.expiresAt.gt)
             ? { ...intent }
             : null,
         create: async ({ data }: any) => {
@@ -124,8 +123,7 @@ describe("account deletion intent authorization", () => {
             (where.checkoutKey !== undefined &&
               proCheckoutAttempt.checkoutKey !== where.checkoutKey) ||
             (where.stripeCheckoutSessionId !== undefined &&
-              proCheckoutAttempt.stripeCheckoutSessionId !==
-                where.stripeCheckoutSessionId)
+              proCheckoutAttempt.stripeCheckoutSessionId !== where.stripeCheckoutSessionId)
           ) {
             return { count: 0 };
           }
@@ -240,9 +238,7 @@ describe("account deletion intent authorization", () => {
       now,
     };
 
-    const authorizationPromise = authorizeAccountDeletionIntent(
-      authorizationOptions,
-    );
+    const authorizationPromise = authorizeAccountDeletionIntent(authorizationOptions);
     const bindingPromise = bindSubscriptionCheckoutSession({
       userId: "user-1",
       planId: "pro",
@@ -251,10 +247,7 @@ describe("account deletion intent authorization", () => {
       expiresAt: new Date("2026-08-10T00:00:00.000Z"),
       now,
     });
-    const [authorization, binding] = await Promise.all([
-      authorizationPromise,
-      bindingPromise,
-    ]);
+    const [authorization, binding] = await Promise.all([authorizationPromise, bindingPromise]);
 
     expect(authorization).toMatchObject({ status: "authorized" });
     expect(binding).toBe("account-deletion-authorized");
@@ -287,10 +280,7 @@ describe("account deletion intent authorization", () => {
       tokenHash: "hashed-token",
       now,
     });
-    const [binding, authorization] = await Promise.all([
-      bindingPromise,
-      authorizationPromise,
-    ]);
+    const [binding, authorization] = await Promise.all([bindingPromise, authorizationPromise]);
 
     expect(binding).toBe("bound");
     expect(authorization).toMatchObject({ status: "authorized" });
@@ -326,9 +316,7 @@ describe("account deletion intent authorization", () => {
 
     const result = await authorizeAccountDeletionIntent({
       ...options,
-      now: new Date(
-        options.now.getTime() + ACCOUNT_DELETION_INTENT_LIFETIME_MS,
-      ),
+      now: new Date(options.now.getTime() + ACCOUNT_DELETION_INTENT_LIFETIME_MS),
     });
 
     expect(result).toEqual({ status: "expired" });

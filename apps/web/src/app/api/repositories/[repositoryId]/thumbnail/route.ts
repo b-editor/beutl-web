@@ -2,7 +2,11 @@ import { isGitRepositoryId } from "@beutl/core";
 import { readGitRepositoryThumbnail } from "@beutl/api/git/thumbnails";
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/better-auth";
-import { contentCacheHeaders, contentDeliveryHeaders, contentDisposition } from "@/lib/content-cache";
+import {
+  contentCacheHeaders,
+  contentDeliveryHeaders,
+  contentDisposition,
+} from "@/lib/content-cache";
 import { GitRepositoryError, hostedGit } from "@/lib/git-repositories";
 
 function unavailable(status: 404 | 503): NextResponse {
@@ -28,7 +32,9 @@ async function serveThumbnail(
     throw error;
   }
 
-  const thumbnail = await readGitRepositoryThumbnail(env, session.user.id, repositoryId, { headOnly });
+  const thumbnail = await readGitRepositoryThumbnail(env, session.user.id, repositoryId, {
+    headOnly,
+  });
   if (!thumbnail) return unavailable(404);
 
   const delivery = contentDeliveryHeaders("image/png");
@@ -38,14 +44,20 @@ async function serveThumbnail(
     "Content-Length": String(thumbnail.size),
     ...contentCacheHeaders(false),
   });
-  return new NextResponse(headOnly ? null : thumbnail.body ?? null, { status: 200, headers });
+  return new NextResponse(headOnly ? null : (thumbnail.body ?? null), { status: 200, headers });
 }
 
 /** Private thumbnail for a repository owned by the signed-in dashboard user. */
-export async function GET(request: NextRequest, props: { params: Promise<{ repositoryId: string }> }) {
+export async function GET(
+  request: NextRequest,
+  props: { params: Promise<{ repositoryId: string }> },
+) {
   return serveThumbnail(request, props, false);
 }
 
-export async function HEAD(request: NextRequest, props: { params: Promise<{ repositoryId: string }> }) {
+export async function HEAD(
+  request: NextRequest,
+  props: { params: Promise<{ repositoryId: string }> },
+) {
   return serveThumbnail(request, props, true);
 }

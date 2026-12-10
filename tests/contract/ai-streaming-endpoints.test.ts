@@ -8,20 +8,14 @@ import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>();
   return { ...actual, translateSegments: vi.fn(), generateImage: vi.fn() };
 });
-vi.mock(
-  "../../packages/api/src/ai/image-model-capabilities",
-  async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("../../packages/api/src/ai/image-model-capabilities")
-    >();
-    return { ...actual, loadAiImageModelCapabilities: vi.fn(async () => new Map()) };
-  },
-);
+vi.mock("../../packages/api/src/ai/image-model-capabilities", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>();
+  return { ...actual, loadAiImageModelCapabilities: vi.fn(async () => new Map()) };
+});
 
 import {
   AiProviderError,
@@ -60,8 +54,7 @@ function makeApp() {
 async function authHeaders() {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        USER_ID,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
       exp: Math.floor(Date.now() / 1_000) + 300,
     },
     JWT_SECRET,
@@ -140,20 +133,12 @@ describe("asking an AI endpoint to answer as it goes", () => {
       return translated;
     });
 
-    const response = await post(
-      "/api/v3/ai/translations",
-      TRANSLATION_BODY,
-      "text/event-stream",
-    );
+    const response = await post("/api/v3/ai/translations", TRANSLATION_BODY, "text/event-stream");
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/event-stream");
     const events = await readEvents(response);
-    expect(events.map((event) => event.event)).toEqual([
-      "segment",
-      "segment",
-      "result",
-    ]);
+    expect(events.map((event) => event.event)).toEqual(["segment", "segment", "result"]);
     expect(events[0].data).toEqual({ id: "line-1", text: "訳1" });
     // The closing event is the same answer the caller would have waited for.
     expect(events[2].data).toMatchObject({
@@ -186,11 +171,7 @@ describe("asking an AI endpoint to answer as it goes", () => {
   it("refuses a request it cannot serve with a status code, not a stream", async () => {
     // A stream cannot take back its status, so everything that could refuse the
     // request has to be settled before the first byte goes out.
-    const response = await post(
-      "/api/v3/ai/translations",
-      TRANSLATION_BODY,
-      "text/event-stream",
-    );
+    const response = await post("/api/v3/ai/translations", TRANSLATION_BODY, "text/event-stream");
 
     expect(response.status).toBe(402);
     expect(response.headers.get("content-type")).toContain("application/json");
@@ -205,20 +186,14 @@ describe("asking an AI endpoint to answer as it goes", () => {
       throw new AiProviderError("the provider gave up");
     });
 
-    const response = await post(
-      "/api/v3/ai/translations",
-      TRANSLATION_BODY,
-      "text/event-stream",
-    );
+    const response = await post("/api/v3/ai/translations", TRANSLATION_BODY, "text/event-stream");
     const events = await readEvents(response);
 
     expect(events.map((event) => event.event)).toEqual(["segment", "error"]);
     expect(events[1].data).toMatchObject({ error_code: "aiProviderError" });
     // Shown early, but nothing was produced: the reservation goes back exactly
     // as it does without streaming.
-    expect(
-      state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(1);
+    expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
   });
 
   it("sends each rough picture and then the finished one", async () => {
@@ -239,11 +214,7 @@ describe("asking an AI endpoint to answer as it goes", () => {
     );
     const events = await readEvents(response);
 
-    expect(events.map((event) => event.event)).toEqual([
-      "partial",
-      "partial",
-      "result",
-    ]);
+    expect(events.map((event) => event.event)).toEqual(["partial", "partial", "result"]);
     expect(events[0].data).toEqual({ index: 0, image: "AAEC" });
     expect(events[2].data).toMatchObject({ contentType: "image/png" });
     // A rough version is a preview, so nothing about it may reveal what the
@@ -266,34 +237,40 @@ describe("asking an AI endpoint to answer as it goes", () => {
     const events = await readEvents(response);
 
     expect(events.map((event) => event.event)).toEqual(["partial", "error"]);
-    expect(
-      state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(1);
+    expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
   });
 
-  it.each(["translations", "images"])("does not claim a refunded failure when the %s refund transaction cannot run", async (operation) => {
-    await activatePro();
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const failWithUnavailableDatabase = async () => {
-      setDbProvider(async () => { throw new Error("Database unavailable during refund"); });
-      throw new AiProviderError("Provider response lost");
-    };
-    if (operation === "images") vi.mocked(generateImage).mockImplementationOnce(failWithUnavailableDatabase);
-    else vi.mocked(translateSegments).mockImplementationOnce(failWithUnavailableDatabase);
+  it.each(["translations", "images"])(
+    "does not claim a refunded failure when the %s refund transaction cannot run",
+    async (operation) => {
+      await activatePro();
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const failWithUnavailableDatabase = async () => {
+        setDbProvider(async () => {
+          throw new Error("Database unavailable during refund");
+        });
+        throw new AiProviderError("Provider response lost");
+      };
+      if (operation === "images")
+        vi.mocked(generateImage).mockImplementationOnce(failWithUnavailableDatabase);
+      else vi.mocked(translateSegments).mockImplementationOnce(failWithUnavailableDatabase);
 
-    try {
-      const response = await post(
-        `/api/v3/ai/${operation}`,
-        operation === "images" ? { prompt: "a lighthouse", aspectRatio: "16:9" } : TRANSLATION_BODY,
-        "text/event-stream",
-      );
-      expect(response.headers.get("content-type")).toContain("text/event-stream");
-      expect(await readEvents(response)).toEqual([]);
-      expect(state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(1);
-      expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
-      expect([...state.aiJobs.values()][0].status).toBe("running");
-    } finally {
-      setDbProvider(async () => prisma as never);
-    }
-  });
+      try {
+        const response = await post(
+          `/api/v3/ai/${operation}`,
+          operation === "images"
+            ? { prompt: "a lighthouse", aspectRatio: "16:9" }
+            : TRANSLATION_BODY,
+          "text/event-stream",
+        );
+        expect(response.headers.get("content-type")).toContain("text/event-stream");
+        expect(await readEvents(response)).toEqual([]);
+        expect(state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(1);
+        expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
+        expect([...state.aiJobs.values()][0].status).toBe("running");
+      } finally {
+        setDbProvider(async () => prisma as never);
+      }
+    },
+  );
 });

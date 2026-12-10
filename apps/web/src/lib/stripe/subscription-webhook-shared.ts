@@ -27,12 +27,8 @@ export function stripeEventCreatedAt(event: StripeEventObservation): Date {
   return new Date(event.created * 1000);
 }
 
-export function subscriptionCreatedAt(
-  subscription: Stripe.Subscription,
-): Date | null {
-  return subscription.created
-    ? new Date(subscription.created * 1000)
-    : null;
+export function subscriptionCreatedAt(subscription: Stripe.Subscription): Date | null {
+  return subscription.created ? new Date(subscription.created * 1000) : null;
 }
 
 export const ACTIVE_DISPUTE_STATUSES = new Set<Stripe.Dispute.Status>([
@@ -44,11 +40,7 @@ export const ACTIVE_DISPUTE_STATUSES = new Set<Stripe.Dispute.Status>([
 export function getInvoiceSubscription(
   invoice: VersionedInvoice,
 ): string | Stripe.Subscription | null {
-  return (
-    invoice.parent?.subscription_details?.subscription ??
-    invoice.subscription ??
-    null
-  );
+  return invoice.parent?.subscription_details?.subscription ?? invoice.subscription ?? null;
 }
 
 function subscriptionRank(
@@ -161,9 +153,7 @@ async function listAllStripeObjects<T extends { id: string }>(
     const page = await listPage(startingAfter);
     for (const item of page.data) {
       if (seen.has(item.id)) {
-        throw new Error(
-          `Stripe repeated ${resourceName} ${item.id} while paginating`,
-        );
+        throw new Error(`Stripe repeated ${resourceName} ${item.id} while paginating`);
       }
       seen.add(item.id);
       result.push(item);
@@ -171,9 +161,7 @@ async function listAllStripeObjects<T extends { id: string }>(
     if (!page.has_more) return result;
     const last = page.data.at(-1);
     if (!last) {
-      throw new Error(
-        `Stripe returned an empty ${resourceName} page with has_more`,
-      );
+      throw new Error(`Stripe returned an empty ${resourceName} page with has_more`);
     }
     startingAfter = last.id;
   }
@@ -181,17 +169,16 @@ async function listAllStripeObjects<T extends { id: string }>(
 
 async function listAllInvoicePayments(
   stripe: StripeClient,
-  params: Omit<
-    Stripe.InvoicePaymentListParams,
-    "ending_before" | "limit" | "starting_after"
-  >,
+  params: Omit<Stripe.InvoicePaymentListParams, "ending_before" | "limit" | "starting_after">,
 ): Promise<Stripe.InvoicePayment[]> {
-  return await listAllStripeObjects("invoice payment", async (startingAfter) =>
-    await stripe.invoicePayments.list({
-      ...params,
-      limit: 100,
-      ...(startingAfter ? { starting_after: startingAfter } : {}),
-    })
+  return await listAllStripeObjects(
+    "invoice payment",
+    async (startingAfter) =>
+      await stripe.invoicePayments.list({
+        ...params,
+        limit: 100,
+        ...(startingAfter ? { starting_after: startingAfter } : {}),
+      }),
   );
 }
 
@@ -199,12 +186,14 @@ async function listAllPaymentIntentCharges(
   stripe: StripeClient,
   stripePaymentIntentId: string,
 ): Promise<Stripe.Charge[]> {
-  return await listAllStripeObjects("charge", async (startingAfter) =>
-    await stripe.charges.list({
-      payment_intent: stripePaymentIntentId,
-      limit: 100,
-      ...(startingAfter ? { starting_after: startingAfter } : {}),
-    })
+  return await listAllStripeObjects(
+    "charge",
+    async (startingAfter) =>
+      await stripe.charges.list({
+        payment_intent: stripePaymentIntentId,
+        limit: 100,
+        ...(startingAfter ? { starting_after: startingAfter } : {}),
+      }),
   );
 }
 
@@ -212,12 +201,14 @@ async function listAllChargeDisputes(
   stripe: StripeClient,
   stripeChargeId: string,
 ): Promise<Stripe.Dispute[]> {
-  return await listAllStripeObjects("dispute", async (startingAfter) =>
-    await stripe.disputes.list({
-      charge: stripeChargeId,
-      limit: 100,
-      ...(startingAfter ? { starting_after: startingAfter } : {}),
-    })
+  return await listAllStripeObjects(
+    "dispute",
+    async (startingAfter) =>
+      await stripe.disputes.list({
+        charge: stripeChargeId,
+        limit: 100,
+        ...(startingAfter ? { starting_after: startingAfter } : {}),
+      }),
   );
 }
 
@@ -275,9 +266,7 @@ async function getActivePaymentIntentDisputeAmount({
     }
   }
   if (activeDisputeAmount > paymentIntent.amount_received) {
-    throw new Error(
-      `Stripe disputes exceed PaymentIntent ${paymentIntent.id} amount_received`,
-    );
+    throw new Error(`Stripe disputes exceed PaymentIntent ${paymentIntent.id} amount_received`);
   }
   return activeDisputeAmount;
 }
@@ -315,9 +304,7 @@ export async function resolveCanonicalInvoiceReversalTotals({
   const allocatedByPaymentIntent = new Map<string, number>();
   let paymentAmount = 0;
   for (const invoicePayment of invoicePayments) {
-    const invoicePaymentIntentId = getExpandableId(
-      invoicePayment.payment.payment_intent,
-    );
+    const invoicePaymentIntentId = getExpandableId(invoicePayment.payment.payment_intent);
     if (
       invoicePayment.status !== "paid" ||
       getExpandableId(invoicePayment.invoice) !== invoice.id ||
@@ -374,18 +361,11 @@ export async function resolveCanonicalInvoiceReversalTotals({
     });
     if (activeDisputeAmount === null) return null;
     const activeRefundAmount =
-      canonicalRefundState.succeededAmount +
-      canonicalRefundState.pendingAmount;
-    assertMoneyAmount(
-      activeRefundAmount,
-      `PaymentIntent ${paymentIntent.id} active refund amount`,
-    );
+      canonicalRefundState.succeededAmount + canonicalRefundState.pendingAmount;
+    assertMoneyAmount(activeRefundAmount, `PaymentIntent ${paymentIntent.id} active refund amount`);
     reversalAmount = addMoneyAmount(
       reversalAmount,
-      Math.min(
-        allocatedAmount,
-        activeRefundAmount + activeDisputeAmount,
-      ),
+      Math.min(allocatedAmount, activeRefundAmount + activeDisputeAmount),
       `PaymentIntent ${paymentIntent.id} active reversal amount`,
     );
   }
@@ -424,8 +404,7 @@ export async function resolveOwnedSubscriptionInvoicePayment(
     !invoiceId ||
     invoicePayment.status !== "paid" ||
     invoicePayment.payment.type !== "payment_intent" ||
-    getExpandableId(invoicePayment.payment.payment_intent) !==
-      stripePaymentIntentId ||
+    getExpandableId(invoicePayment.payment.payment_intent) !== stripePaymentIntentId ||
     invoicePayment.amount_paid === null ||
     invoicePayment.amount_paid <= 0
   ) {
@@ -444,12 +423,7 @@ export async function resolveOwnedSubscriptionInvoicePayment(
   const customer = await findCustomerByStripeId({ stripeId: customerId });
   if (
     !customer ||
-    !isOwnedSubscription(
-      subscription,
-      customerId,
-      customer.userId,
-      customer.ownership,
-    )
+    !isOwnedSubscription(subscription, customerId, customer.userId, customer.ownership)
   ) {
     return null;
   }

@@ -30,7 +30,11 @@ function ConfirmDeletion({ request }: { request: () => Promise<boolean> }) {
         AlertDialogHeader,
         null,
         createElement(AlertDialogTitle, null, "Delete the file?"),
-        createElement(AlertDialogDescription, null, failed ? "Deletion failed" : "This cannot be undone"),
+        createElement(
+          AlertDialogDescription,
+          null,
+          failed ? "Deletion failed" : "This cannot be undone",
+        ),
       ),
       createElement(
         AlertDialogFooter,

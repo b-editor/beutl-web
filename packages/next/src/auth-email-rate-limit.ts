@@ -1,6 +1,10 @@
 import "server-only";
 import { APIError, createAuthMiddleware, getIP, isAPIError } from "better-auth/api";
-import { consumeAuthEmailSendLimits, pruneAuthEmailSendLimits, type AuthEmailSendLimit } from "@beutl/db";
+import {
+  consumeAuthEmailSendLimits,
+  pruneAuthEmailSendLimits,
+  type AuthEmailSendLimit,
+} from "@beutl/db";
 
 const RATE_LIMIT_CODE = "AUTH_EMAIL_RATE_LIMITED";
 

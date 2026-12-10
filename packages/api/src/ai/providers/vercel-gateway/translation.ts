@@ -12,11 +12,7 @@
 
 import { streamText, generateText, jsonSchema, Output } from "ai";
 import { AiProviderError } from "../errors";
-import type {
-  AiTranslateRequest,
-  AiTranslationResult,
-  TranslationSegment,
-} from "../types";
+import type { AiTranslateRequest, AiTranslationResult, TranslationSegment } from "../types";
 import { createTranslationSegmentReader } from "../../translation-stream";
 import {
   parseTranslationContent,
@@ -25,10 +21,7 @@ import {
   translationSystemPrompt,
   translationUserMessage,
 } from "../../translation-contract";
-import {
-  createGatewayClient,
-  gatewayRequestSignal,
-} from "./config";
+import { createGatewayClient, gatewayRequestSignal } from "./config";
 import { toGatewayProviderError } from "./errors";
 import {
   gatewayProviderCostUsd,
@@ -45,16 +38,11 @@ function assertTranslationFinished(reason: string): void {
 }
 
 function buildRequest(request: AiTranslateRequest) {
-  const promptSegments = toTranslationPromptSegments(
-    request.segments,
-    request.contexts,
-  );
+  const promptSegments = toTranslationPromptSegments(request.segments, request.contexts);
   return {
     system: translationSystemPrompt({
       style: request.style,
-      hasDurations: promptSegments.some(
-        (segment) => "durationSeconds" in segment,
-      ),
+      hasDurations: promptSegments.some((segment) => "durationSeconds" in segment),
     }),
     user: translationUserMessage({
       sourceLanguage: request.sourceLanguage,
@@ -103,15 +91,9 @@ export async function translateGatewaySegments(
     text = result.text;
     cost = gatewayProviderCostUsd(result.finalStep.providerMetadata);
   } catch (cause) {
-    throw toGatewayProviderError(
-      cause,
-      "Vercel AI Gateway translation request failed",
-    );
+    throw toGatewayProviderError(cause, "Vercel AI Gateway translation request failed");
   }
-  return withProviderCost(
-    parseTranslationContent(text, request.segments, PROVIDER_LABEL),
-    cost,
-  );
+  return withProviderCost(parseTranslationContent(text, request.segments, PROVIDER_LABEL), cost);
 }
 
 async function translateStreaming({
@@ -146,7 +128,10 @@ async function translateStreaming({
       // The SDK otherwise console.error's the entire error object, including
       // requestBodyValues with the user's subtitle text. Log only safe fields.
       onError({ error }) {
-        const providerError = toGatewayProviderError(error, `${PROVIDER_LABEL} translation stream failed`);
+        const providerError = toGatewayProviderError(
+          error,
+          `${PROVIDER_LABEL} translation stream failed`,
+        );
         console.warn("Gateway translation stream failed", {
           httpStatus: providerError.httpStatus,
           errorType: error instanceof Error ? error.name : typeof error,
@@ -179,20 +164,12 @@ async function translateStreaming({
     }
     cost = gatewayProviderCostUsd(await result.providerMetadata);
   } catch (cause) {
-    throw toGatewayProviderError(
-      cause,
-      "Vercel AI Gateway translation request failed",
-    );
+    throw toGatewayProviderError(cause, "Vercel AI Gateway translation request failed");
   }
 
   if (!finished || content.length === 0) {
-    throw new AiProviderError(
-      "Vercel AI Gateway returned an incomplete translation stream",
-    );
+    throw new AiProviderError("Vercel AI Gateway returned an incomplete translation stream");
   }
   // The previews were shown early; this is what is accepted.
-  return withProviderCost(
-    parseTranslationContent(content, request.segments, PROVIDER_LABEL),
-    cost,
-  );
+  return withProviderCost(parseTranslationContent(content, request.segments, PROVIDER_LABEL), cost);
 }

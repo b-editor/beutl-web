@@ -1,11 +1,6 @@
 import { authOrSignIn } from "@/lib/auth-guard";
 import { parseStorageListingParams } from "@beutl/core";
-import {
-  countFilesByUserId,
-  getDb,
-  resolveStorageQuota,
-  sumFileSizeByUserId,
-} from "@beutl/db";
+import { countFilesByUserId, getDb, resolveStorageQuota, sumFileSizeByUserId } from "@beutl/db";
 import { getTranslation } from "@beutl/i18n";
 import { retrieveFilesPage, retrieveFolders } from "./actions";
 import { List } from "./list";
@@ -15,10 +10,7 @@ export default async function Page(props: {
   params: Promise<{ lang: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ lang }, searchParams] = await Promise.all([
-    props.params,
-    props.searchParams,
-  ]);
+  const [{ lang }, searchParams] = await Promise.all([props.params, props.searchParams]);
 
   const session = await authOrSignIn();
   const { t } = await getTranslation(lang);
@@ -32,8 +24,7 @@ export default async function Page(props: {
   const listing = {
     ...requested,
     folderId:
-      requested.folderId !== null &&
-      folders.some((folder) => folder.id === requested.folderId)
+      requested.folderId !== null && folders.some((folder) => folder.id === requested.folderId)
         ? requested.folderId
         : null,
   };

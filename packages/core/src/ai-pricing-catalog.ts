@@ -45,8 +45,7 @@ export const AI_PRICING_CATALOG = {
   },
 } as const;
 
-export type AiBillingUnit =
-  (typeof AI_PRICING_CATALOG)[keyof typeof AI_PRICING_CATALOG]["unit"];
+export type AiBillingUnit = (typeof AI_PRICING_CATALOG)[keyof typeof AI_PRICING_CATALOG]["unit"];
 
 export function aiBillingUnitOf(operation: string): AiBillingUnit | null {
   if (!Object.hasOwn(AI_PRICING_CATALOG, operation)) {
@@ -59,8 +58,7 @@ export function aiMinimumQuantityOf(operation: string): number | null {
   if (!Object.hasOwn(AI_PRICING_CATALOG, operation)) {
     return null;
   }
-  return AI_PRICING_CATALOG[operation as keyof typeof AI_PRICING_CATALOG]
-    .minimumQuantity;
+  return AI_PRICING_CATALOG[operation as keyof typeof AI_PRICING_CATALOG].minimumQuantity;
 }
 
 export type AiModelChargeCapabilities = {

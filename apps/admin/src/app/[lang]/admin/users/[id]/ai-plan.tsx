@@ -18,48 +18,30 @@ import { loadAiSettings } from "@beutl/api/ai/settings";
 import { getTranslation } from "@beutl/i18n";
 import { Badge } from "@beutl/ui/ui/badge";
 import { Progress } from "@beutl/ui/ui/progress";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@beutl/ui/ui/table";
-import {
-  formatNumber,
-  formatSignedNumber,
-  formatTimestamp,
-} from "@/lib/format";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
+import { formatNumber, formatSignedNumber, formatTimestamp } from "@/lib/format";
 import { AiPlanAdjustmentForm } from "./ai-plan-form";
 import { TopUpInterventionPanel } from "./topup-intervention-panel";
 
 const RECENT_LIMIT = 10;
 
-export async function AiPlanSection({
-  lang,
-  userId,
-}: {
-  lang: string;
-  userId: string;
-}) {
+export async function AiPlanSection({ lang, userId }: { lang: string; userId: string }) {
   const { t } = await getTranslation(lang);
   // Explicitly share the render-scoped client across this section's queries.
   const prisma = await getDb();
-  const [account, subscription, jobs, transactions, settings, intervention] =
-    await Promise.all([
-      findCreditAccount({ userId, prisma }),
-      // 権利を与えている側 (Stripe の契約か管理者の付与)。割当の期間もこれに従う。
-      getEntitlementSubscription({ userId, planId: PRO_PLAN.id, prisma }),
-      listRecentAiJobsByUserId({ userId, limit: RECENT_LIMIT, prisma }),
-      listRecentCreditTransactionsByUserId({
-        userId,
-        limit: RECENT_LIMIT,
-        prisma,
-      }),
-      loadAiSettings({ prisma }),
-      findTopUpCheckoutIntervention({ ownerUserId: userId, prisma }),
-    ]);
+  const [account, subscription, jobs, transactions, settings, intervention] = await Promise.all([
+    findCreditAccount({ userId, prisma }),
+    // 権利を与えている側 (Stripe の契約か管理者の付与)。割当の期間もこれに従う。
+    getEntitlementSubscription({ userId, planId: PRO_PLAN.id, prisma }),
+    listRecentAiJobsByUserId({ userId, limit: RECENT_LIMIT, prisma }),
+    listRecentCreditTransactionsByUserId({
+      userId,
+      limit: RECENT_LIMIT,
+      prisma,
+    }),
+    loadAiSettings({ prisma }),
+    findTopUpCheckoutIntervention({ ownerUserId: userId, prisma }),
+  ]);
 
   const isActive = isActiveProSubscription(subscription);
   const granted = subscription?.source === "grant";
@@ -80,9 +62,7 @@ export async function AiPlanSection({
   // toAiBalanceSnapshot は利用者向けに消費量を割当まで丸める。管理画面が出すのは
   // 実際に保存されている値: 割当を下げた後は保存値が割当を超えることがあり、
   // 丸めた値を出すと、下の調整フォームが「見えていない差分」を書き戻してしまう。
-  const storedMonthlyUsageUsed = storedPeriodIsCurrent
-    ? (account?.monthlyUsageUsed ?? 0)
-    : 0;
+  const storedMonthlyUsageUsed = storedPeriodIsCurrent ? (account?.monthlyUsageUsed ?? 0) : 0;
   const balance = toAiBalanceSnapshot(
     {
       monthlyUsageUsed: storedMonthlyUsageUsed,
@@ -91,10 +71,7 @@ export async function AiPlanSection({
     },
     monthlyUsageLimit,
   );
-  const usedPercent = toUsedPercent(
-    balance.monthlyUsage.used,
-    balance.monthlyUsage.limit,
-  );
+  const usedPercent = toUsedPercent(balance.monthlyUsage.used, balance.monthlyUsage.limit);
 
   return (
     <section className="rounded-lg border bg-card p-6">
@@ -103,55 +80,36 @@ export async function AiPlanSection({
         <Badge variant={isActive ? "default" : "outline"}>
           {t(isActive ? "admin:users.aiPlanActive" : "admin:users.aiPlanNone")}
         </Badge>
-        {granted && (
-          <Badge variant="secondary">{t("admin:users.grants.badge")}</Badge>
-        )}
+        {granted && <Badge variant="secondary">{t("admin:users.grants.badge")}</Badge>}
         {subscription?.status && !granted && (
-          <code className="text-xs text-muted-foreground">
-            {subscription.status}
-          </code>
+          <code className="text-xs text-muted-foreground">{subscription.status}</code>
         )}
       </div>
 
       <dl className="grid gap-4 text-sm sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiMonthlyUsage")}
-          </dt>
+          <dt className="text-muted-foreground">{t("admin:users.aiMonthlyUsage")}</dt>
           <dd className="mt-1 flex flex-col gap-1">
             <span className="font-medium">
               {t("admin:users.aiMonthlyUsageValue", {
                 used: formatNumber(storedMonthlyUsageUsed, lang),
                 limit: formatNumber(balance.monthlyUsage.limit, lang),
-                remaining: formatNumber(
-                  getMonthlyUsageRemaining(balance),
-                  lang,
-                ),
+                remaining: formatNumber(getMonthlyUsageRemaining(balance), lang),
               })}
             </span>
             <Progress value={usedPercent} className="h-2 max-w-md" />
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiPurchasedCredits")}
-          </dt>
-          <dd className="font-medium">
-            {formatNumber(balance.additionalCredits, lang)}
-          </dd>
+          <dt className="text-muted-foreground">{t("admin:users.aiPurchasedCredits")}</dt>
+          <dd className="font-medium">{formatNumber(balance.additionalCredits, lang)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiCreditDebt")}
-          </dt>
-          <dd className="font-medium">
-            {formatNumber(balance.additionalCreditDebt, lang)}
-          </dd>
+          <dt className="text-muted-foreground">{t("admin:users.aiCreditDebt")}</dt>
+          <dd className="font-medium">{formatNumber(balance.additionalCreditDebt, lang)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiUsagePeriod")}
-          </dt>
+          <dt className="text-muted-foreground">{t("admin:users.aiUsagePeriod")}</dt>
           <dd>
             {account?.usagePeriodStart && account.usagePeriodEnd
               ? `${formatTimestamp(account.usagePeriodStart, lang)} – ${formatTimestamp(account.usagePeriodEnd, lang)}`
@@ -159,9 +117,7 @@ export async function AiPlanSection({
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiSubscriptionPeriod")}
-          </dt>
+          <dt className="text-muted-foreground">{t("admin:users.aiSubscriptionPeriod")}</dt>
           <dd>
             {granted
               ? subscription.grant.endsAt
@@ -192,22 +148,16 @@ export async function AiPlanSection({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            {t("admin:users.aiRecentJobs")}
-          </h3>
+          <h3 className="mb-2 text-sm font-semibold">{t("admin:users.aiRecentJobs")}</h3>
           {jobs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("admin:common.empty")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("admin:common.empty")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("admin:ai.usage.kind")}</TableHead>
                   <TableHead>{t("admin:ai.usage.status")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("admin:ai.usage.reservedUnits")}
-                  </TableHead>
+                  <TableHead className="text-right">{t("admin:ai.usage.reservedUnits")}</TableHead>
                   <TableHead>{t("admin:auditLog.createdAt")}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -219,9 +169,7 @@ export async function AiPlanSection({
                         defaultValue: job.kind,
                       })}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {job.status}
-                    </TableCell>
+                    <TableCell className="font-mono text-xs">{job.status}</TableCell>
                     <TableCell className="text-right">
                       {formatNumber(job.reservedUnits, lang)}
                     </TableCell>
@@ -236,13 +184,9 @@ export async function AiPlanSection({
         </div>
 
         <div>
-          <h3 className="mb-2 text-sm font-semibold">
-            {t("admin:users.aiRecentTransactions")}
-          </h3>
+          <h3 className="mb-2 text-sm font-semibold">{t("admin:users.aiRecentTransactions")}</h3>
           {transactions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("admin:common.empty")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("admin:common.empty")}</p>
           ) : (
             <Table>
               <TableHeader>
@@ -261,10 +205,9 @@ export async function AiPlanSection({
                 {transactions.map((transaction) => (
                   <TableRow key={transaction.id}>
                     <TableCell>
-                      {t(
-                        `admin:users.aiTransactionKinds.${transaction.kind}`,
-                        { defaultValue: transaction.kind },
-                      )}
+                      {t(`admin:users.aiTransactionKinds.${transaction.kind}`, {
+                        defaultValue: transaction.kind,
+                      })}
                     </TableCell>
                     <TableCell className="text-right">
                       {formatSignedNumber(transaction.creditAmount, lang)}

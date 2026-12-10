@@ -7,13 +7,7 @@ const HEIGHT = 1080;
   Unlike the silent loop in the showcase, this video has a story and sound, so
   the reader starts it. preload="none" keeps its size off the first page load.
 */
-export default function AgentDemoVideo({
-  label,
-  caption,
-}: {
-  label: string;
-  caption: string;
-}) {
+export default function AgentDemoVideo({ label, caption }: { label: string; caption: string }) {
   return (
     <figure>
       <video

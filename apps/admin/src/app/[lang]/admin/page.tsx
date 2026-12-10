@@ -26,13 +26,14 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
   // Explicitly share the render-scoped client across these parallel queries.
   const prisma = await getDb();
   // listAuditLogs は絞り込みなしの total を返すため、総数は別クエリを発行せず流用する。
-  const [userCount, openFeedbackCount, recentLogs, interventions, activeSubscriptions] = await Promise.all([
-    countUsers({ prisma }),
-    countFeedback({ status: FeedbackStatus.OPEN, prisma }),
-    listAuditLogs({ page: 1, pageSize: 10, prisma }),
-    countAdminInterventions({ prisma }),
-    countActiveSubscriptionsByPlan({ prisma }),
-  ]);
+  const [userCount, openFeedbackCount, recentLogs, interventions, activeSubscriptions] =
+    await Promise.all([
+      countUsers({ prisma }),
+      countFeedback({ status: FeedbackStatus.OPEN, prisma }),
+      listAuditLogs({ page: 1, pageSize: 10, prisma }),
+      countAdminInterventions({ prisma }),
+      countActiveSubscriptionsByPlan({ prisma }),
+    ]);
   const auditLogCount = recentLogs.total;
 
   const stats = [
@@ -137,13 +138,17 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
                   href={`/${lang}/admin/payments/subscriptions?plan=${planId}&status=active&current=1`}
                   className="flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-accent/50"
                 >
-                  <span className="text-sm">{t(`admin:payments.subscriptions.planName.${planId}`)}</span>
+                  <span className="text-sm">
+                    {t(`admin:payments.subscriptions.planName.${planId}`)}
+                  </span>
                   <span className="font-bold">{activeSubscriptions[planId] ?? 0}</span>
                 </Link>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">{t("admin:dashboard.activeSubscriptionsNote")}</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {t("admin:dashboard.activeSubscriptionsNote")}
+          </p>
         </section>
       </div>
 

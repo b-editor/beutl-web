@@ -3,10 +3,7 @@ import {
   aiScreenUploadLimit,
   MAX_AI_TRANSLATION_JSON_REQUEST_BYTES,
 } from "./ai-capabilities";
-import {
-  STORAGE_UPLOAD_FINISH_BODY_BYTES,
-  STORAGE_UPLOAD_MAX_PART_BYTES,
-} from "./storage-quota";
+import { STORAGE_UPLOAD_FINISH_BODY_BYTES, STORAGE_UPLOAD_MAX_PART_BYTES } from "./storage-quota";
 import { MAX_GIT_REPOSITORY_THUMBNAIL_BYTES } from "./git-repositories";
 import { MAX_SETTINGS_SYNC_DOCUMENT_BYTES } from "./settings-sync";
 
@@ -36,13 +33,11 @@ export const MAX_AUTH_REQUEST_BODY_BYTES = 64 * 1024;
 // One settings sync document plus its short revision and device fields. The
 // route reads its body with the same number, and the document's own cap is
 // checked after parsing.
-export const MAX_SETTINGS_SYNC_REQUEST_BYTES =
-  MAX_SETTINGS_SYNC_DOCUMENT_BYTES + 64 * 1024;
+export const MAX_SETTINGS_SYNC_REQUEST_BYTES = MAX_SETTINGS_SYNC_DOCUMENT_BYTES + 64 * 1024;
 export const MAX_INTERNAL_STORAGE_START_BODY_BYTES = 4 * 1024;
 // A completion names every part, so the cap follows the part count rather
 // than a round figure; the finish route reads its body with the same number.
-export const MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES =
-  STORAGE_UPLOAD_FINISH_BODY_BYTES;
+export const MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES = STORAGE_UPLOAD_FINISH_BODY_BYTES;
 export const MAX_STRIPE_WEBHOOK_BODY_BYTES = 1024 * 1024;
 export const MAX_OPENROUTER_CALLBACK_BODY_BYTES = 64 * 1024;
 // The Gateway's delivery carries terminal facts only — no URLs and no bytes —
@@ -73,16 +68,30 @@ export function apiRequestBodyLimit(
 ): number {
   const normalizedMethod = method.toUpperCase();
   const path = pathname.length > 1 ? pathname.replace(/\/+$/u, "") : pathname;
-  if (normalizedMethod === "POST" && path === "/api/v3/storage/uploads") return MAX_INTERNAL_STORAGE_START_BODY_BYTES;
-  if (normalizedMethod === "POST" && /^\/api\/v3\/storage\/uploads\/[^/]+\/complete$/u.test(path)) return STORAGE_UPLOAD_FINISH_BODY_BYTES;
-  if (normalizedMethod === "PUT" && /^\/api\/v3\/storage\/uploads\/[^/]+\/parts\/\d+$/u.test(path)) return STORAGE_UPLOAD_MAX_PART_BYTES;
-  if (normalizedMethod === "POST" && /^\/api\/v3\/git\/[0-9a-f-]+\.git\/git-receive-pack$/u.test(path)) {
+  if (normalizedMethod === "POST" && path === "/api/v3/storage/uploads")
+    return MAX_INTERNAL_STORAGE_START_BODY_BYTES;
+  if (normalizedMethod === "POST" && /^\/api\/v3\/storage\/uploads\/[^/]+\/complete$/u.test(path))
+    return STORAGE_UPLOAD_FINISH_BODY_BYTES;
+  if (normalizedMethod === "PUT" && /^\/api\/v3\/storage\/uploads\/[^/]+\/parts\/\d+$/u.test(path))
+    return STORAGE_UPLOAD_MAX_PART_BYTES;
+  if (
+    normalizedMethod === "POST" &&
+    /^\/api\/v3\/git\/[0-9a-f-]+\.git\/git-receive-pack$/u.test(path)
+  ) {
     return MAX_GIT_PUSH_BYTES;
   }
-  if (normalizedMethod === "POST" && /^\/api\/v3\/git\/[0-9a-f-]+\.git\/git-upload-pack$/u.test(path)) {
+  if (
+    normalizedMethod === "POST" &&
+    /^\/api\/v3\/git\/[0-9a-f-]+\.git\/git-upload-pack$/u.test(path)
+  ) {
     return MAX_GIT_NEGOTIATION_BYTES;
   }
-  if (normalizedMethod === "PATCH" && /^\/api\/v3\/git\/[0-9a-f-]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/tus\/[0-9a-f-]+$/u.test(path)) {
+  if (
+    normalizedMethod === "PATCH" &&
+    /^\/api\/v3\/git\/[0-9a-f-]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/tus\/[0-9a-f-]+$/u.test(
+      path,
+    )
+  ) {
     return MAX_GIT_LFS_PART_BYTES;
   }
   if (normalizedMethod === "PUT" && /^\/api\/v3\/repos\/[0-9a-f-]+\/thumbnail$/u.test(path)) {
@@ -112,9 +121,8 @@ export function apiRequestBodyLimit(
     return STORAGE_UPLOAD_MAX_PART_BYTES;
   }
 
-  const multipartLimit = normalizedMethod === "POST" && isMultipart(contentType)
-    ? aiApiMultipartBodyLimit(path)
-    : null;
+  const multipartLimit =
+    normalizedMethod === "POST" && isMultipart(contentType) ? aiApiMultipartBodyLimit(path) : null;
   if (multipartLimit !== null) return multipartLimit;
 
   if (
@@ -148,16 +156,10 @@ export function requestBodyLimit(
     // outer stream only counts them; it never parses or rewrites the payload.
     return MAX_STRIPE_WEBHOOK_BODY_BYTES;
   }
-  if (
-    normalizedMethod === "POST" &&
-    path === "/api/internal/storage/uploads"
-  ) {
+  if (normalizedMethod === "POST" && path === "/api/internal/storage/uploads") {
     return MAX_INTERNAL_STORAGE_START_BODY_BYTES;
   }
-  if (
-    normalizedMethod === "POST" &&
-    /^\/api\/internal\/storage\/uploads\/[^/]+$/u.test(path)
-  ) {
+  if (normalizedMethod === "POST" && /^\/api\/internal\/storage\/uploads\/[^/]+$/u.test(path)) {
     return MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES;
   }
   if (

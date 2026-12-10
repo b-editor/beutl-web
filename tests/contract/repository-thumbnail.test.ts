@@ -1,7 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { deflateSync } from "node:zlib";
 import { sign } from "hono/jwt";
-import { apiRequestBodyLimit, MAX_API_JSON_REQUEST_BYTES, MAX_GIT_REPOSITORY_THUMBNAIL_BYTES } from "@beutl/core";
+import {
+  apiRequestBodyLimit,
+  MAX_API_JSON_REQUEST_BYTES,
+  MAX_GIT_REPOSITORY_THUMBNAIL_BYTES,
+} from "@beutl/core";
 import { runWithDbProvider, type PrismaClient } from "@beutl/db";
 import { api } from "@beutl/api/app";
 import {
@@ -36,12 +40,14 @@ vi.mock("@beutl/api/git/thumbnails", async (importOriginal) => {
   };
 });
 
-type ThumbnailRoute = typeof import("../../apps/web/src/app/api/repositories/[repositoryId]/thumbnail/route");
+type ThumbnailRoute =
+  typeof import("../../apps/web/src/app/api/repositories/[repositoryId]/thumbnail/route");
 let GET: ThumbnailRoute["GET"];
 let HEAD: ThumbnailRoute["HEAD"];
 
 beforeAll(async () => {
-  ({ GET, HEAD } = await import("../../apps/web/src/app/api/repositories/[repositoryId]/thumbnail/route"));
+  ({ GET, HEAD } =
+    await import("../../apps/web/src/app/api/repositories/[repositoryId]/thumbnail/route"));
 });
 
 const CRC32_TABLE = (() => {
@@ -84,7 +90,12 @@ function makePng(width: number, height: number): Uint8Array {
   ihdr[9] = 6; // RGBA
   const raw = new Uint8Array(height * (1 + width * 4));
   const idat = new Uint8Array(deflateSync(raw));
-  const chunks = [signature, pngChunk("IHDR", ihdr), pngChunk("IDAT", idat), pngChunk("IEND", new Uint8Array())];
+  const chunks = [
+    signature,
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", idat),
+    pngChunk("IEND", new Uint8Array()),
+  ];
   const total = chunks.reduce((sum, c) => sum + c.length, 0);
   const png = new Uint8Array(total);
   let offset = 0;
@@ -138,19 +149,28 @@ function memoryBucket() {
   });
   return {
     stored,
-    bucket: { get, head, put, delete: del, pruneGitVersions } satisfies GitRepositoryThumbnailBucket,
+    bucket: {
+      get,
+      head,
+      put,
+      delete: del,
+      pruneGitVersions,
+    } satisfies GitRepositoryThumbnailBucket,
     mocks: { get, head, put, delete: del, pruneGitVersions },
   };
 }
 
 describe("repository thumbnail body limits and validation", () => {
   it("allows up to 1 MiB only on PUT /api/v3/repos/:id/thumbnail", () => {
-    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}/thumbnail`, "image/png"))
-      .toBe(MAX_GIT_REPOSITORY_THUMBNAIL_BYTES);
-    expect(apiRequestBodyLimit("POST", `/api/v3/repos/${repoId}/thumbnail`, "image/png"))
-      .toBe(MAX_API_JSON_REQUEST_BYTES);
-    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}`, "image/png"))
-      .toBe(MAX_API_JSON_REQUEST_BYTES);
+    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}/thumbnail`, "image/png")).toBe(
+      MAX_GIT_REPOSITORY_THUMBNAIL_BYTES,
+    );
+    expect(apiRequestBodyLimit("POST", `/api/v3/repos/${repoId}/thumbnail`, "image/png")).toBe(
+      MAX_API_JSON_REQUEST_BYTES,
+    );
+    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}`, "image/png")).toBe(
+      MAX_API_JSON_REQUEST_BYTES,
+    );
   });
 
   it("accepts a valid PNG within thumbnail dimensions and rejects invalid or oversized images", async () => {
@@ -171,10 +191,19 @@ describe("repository thumbnail storage and metadata", () => {
 
   it("saves a validated PNG, updates thumbnailUpdatedAt, and prunes older object versions", async () => {
     const { stored, bucket, mocks } = memoryBucket();
-    const row = { id: repoId, ownerId: "owner", name: "Demo", createdAt, updatedAt: createdAt, thumbnailUpdatedAt: null as Date | null };
+    const row = {
+      id: repoId,
+      ownerId: "owner",
+      name: "Demo",
+      createdAt,
+      updatedAt: createdAt,
+      thumbnailUpdatedAt: null as Date | null,
+    };
     const db = {
       gitRepository: {
-        findFirst: vi.fn(async ({ where }) => where.id === repoId && where.ownerId === "owner" ? row : null),
+        findFirst: vi.fn(async ({ where }) =>
+          where.id === repoId && where.ownerId === "owner" ? row : null,
+        ),
         update: vi.fn(async ({ data }) => {
           row.thumbnailUpdatedAt = data.thumbnailUpdatedAt;
           return { ...row };
@@ -182,8 +211,10 @@ describe("repository thumbnail storage and metadata", () => {
       },
     } as unknown as PrismaClient;
 
-    const result = await runWithDbProvider(async () => db, () =>
-      saveGitRepositoryThumbnail(env, "owner", repoId, validPng, origin, { bucket }));
+    const result = await runWithDbProvider(
+      async () => db,
+      () => saveGitRepositoryThumbnail(env, "owner", repoId, validPng, origin, { bucket }),
+    );
 
     expect(result.status).toBe("updated");
     if (result.status === "updated") {
@@ -194,13 +225,17 @@ describe("repository thumbnail storage and metadata", () => {
     expect(stored.get(key)).toEqual(validPng);
     expect(mocks.pruneGitVersions).toHaveBeenCalledWith(gitRepositoryThumbnailPrefix(repoId));
 
-    const loaded = await runWithDbProvider(async () => db, () =>
-      readGitRepositoryThumbnail(env, "owner", repoId, { bucket }));
+    const loaded = await runWithDbProvider(
+      async () => db,
+      () => readGitRepositoryThumbnail(env, "owner", repoId, { bucket }),
+    );
     expect(loaded?.size).toBe(validPng.byteLength);
     expect(new Uint8Array(await new Response(loaded!.body).arrayBuffer())).toEqual(validPng);
 
-    const head = await runWithDbProvider(async () => db, () =>
-      readGitRepositoryThumbnail(env, "owner", repoId, { headOnly: true, bucket }));
+    const head = await runWithDbProvider(
+      async () => db,
+      () => readGitRepositoryThumbnail(env, "owner", repoId, { headOnly: true, bucket }),
+    );
     expect(head?.size).toBe(validPng.byteLength);
     expect(head?.body).toBeUndefined();
   });
@@ -209,18 +244,24 @@ describe("repository thumbnail storage and metadata", () => {
     const { stored, bucket, mocks } = memoryBucket();
     const db = {
       gitRepository: {
-        findFirst: vi.fn(async ({ where }) => where.ownerId === "owner" ? { id: repoId } : null),
-        update: vi.fn(async () => { throw { code: "P2025" }; }),
+        findFirst: vi.fn(async ({ where }) => (where.ownerId === "owner" ? { id: repoId } : null)),
+        update: vi.fn(async () => {
+          throw { code: "P2025" };
+        }),
       },
     } as unknown as PrismaClient;
 
-    const unauthorized = await runWithDbProvider(async () => db, () =>
-      saveGitRepositoryThumbnail(env, "other", repoId, validPng, origin, { bucket }));
+    const unauthorized = await runWithDbProvider(
+      async () => db,
+      () => saveGitRepositoryThumbnail(env, "other", repoId, validPng, origin, { bucket }),
+    );
     expect(unauthorized).toEqual({ status: "notFound" });
     expect(mocks.put).not.toHaveBeenCalled();
 
-    const raced = await runWithDbProvider(async () => db, () =>
-      saveGitRepositoryThumbnail(env, "owner", repoId, validPng, origin, { bucket }));
+    const raced = await runWithDbProvider(
+      async () => db,
+      () => saveGitRepositoryThumbnail(env, "owner", repoId, validPng, origin, { bucket }),
+    );
     expect(raced).toEqual({ status: "notFound" });
     expect(mocks.delete).toHaveBeenCalledWith(gitRepositoryThumbnailKey(repoId));
     expect(stored.size).toBe(0);
@@ -234,8 +275,10 @@ describe("repository thumbnail storage and metadata", () => {
       },
     } as unknown as PrismaClient;
 
-    const result = await runWithDbProvider(async () => db, () =>
-      readGitRepositoryThumbnail(env, "owner", repoId, { bucket }));
+    const result = await runWithDbProvider(
+      async () => db,
+      () => readGitRepositoryThumbnail(env, "owner", repoId, { bucket }),
+    );
     expect(result).toBeNull();
     expect(mocks.get).not.toHaveBeenCalled();
     expect(mocks.head).not.toHaveBeenCalled();
@@ -255,11 +298,17 @@ describe("dashboard repository thumbnail route", () => {
   it.each([
     ["an invalid id", "not-a-repo", () => undefined],
     ["a signed-out caller", repoId, () => routeMocks.getSession.mockResolvedValue(null)],
-    ["a missing thumbnail or unowned repo", repoId, () => routeMocks.readGitRepositoryThumbnail.mockResolvedValue(null)],
+    [
+      "a missing thumbnail or unowned repo",
+      repoId,
+      () => routeMocks.readGitRepositoryThumbnail.mockResolvedValue(null),
+    ],
   ])("returns a private 404 for %s", async (_label, id, arrange) => {
     arrange();
     const response = await GET(
-      new Request(`http://localhost/api/repositories/${id}/thumbnail`) as Parameters<ThumbnailRoute["GET"]>[0],
+      new Request(`http://localhost/api/repositories/${id}/thumbnail`) as Parameters<
+        ThumbnailRoute["GET"]
+      >[0],
       { params: Promise.resolve({ repositoryId: id }) },
     );
     expect(response.status).toBe(404);
@@ -274,7 +323,9 @@ describe("dashboard repository thumbnail route", () => {
     }));
 
     const getRes = await GET(
-      new Request(`http://localhost/api/repositories/${repoId}/thumbnail`) as Parameters<ThumbnailRoute["GET"]>[0],
+      new Request(`http://localhost/api/repositories/${repoId}/thumbnail`) as Parameters<
+        ThumbnailRoute["GET"]
+      >[0],
       { params: Promise.resolve({ repositoryId: repoId }) },
     );
     expect(getRes.status).toBe(200);
@@ -285,7 +336,9 @@ describe("dashboard repository thumbnail route", () => {
     expect(new Uint8Array(await getRes.arrayBuffer())).toEqual(validPng);
 
     const headRes = await HEAD(
-      new Request(`http://localhost/api/repositories/${repoId}/thumbnail`, { method: "HEAD" }) as Parameters<ThumbnailRoute["HEAD"]>[0],
+      new Request(`http://localhost/api/repositories/${repoId}/thumbnail`, {
+        method: "HEAD",
+      }) as Parameters<ThumbnailRoute["HEAD"]>[0],
       { params: Promise.resolve({ repositoryId: repoId }) },
     );
     expect(headRes.status).toBe(200);
@@ -323,17 +376,27 @@ describe("v3 repository thumbnail upload without Content-Length", () => {
     const db = {
       gitRepository: {
         findFirst: vi.fn(async () => ({ id: repoId })),
-        update: vi.fn(async ({ data }) => ({ ...row, thumbnailUpdatedAt: data.thumbnailUpdatedAt })),
+        update: vi.fn(async ({ data }) => ({
+          ...row,
+          thumbnailUpdatedAt: data.thumbnailUpdatedAt,
+        })),
       },
     } as unknown as PrismaClient;
 
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.includes("versions=")) {
-        return new Response("<ListVersionsResult><IsTruncated>false</IsTruncated></ListVersionsResult>", { status: 200 });
-      }
-      return new Response(null, { status: 200, headers: { "x-amz-version-id": "v1" } });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url =
+          typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes("versions=")) {
+          return new Response(
+            "<ListVersionsResult><IsTruncated>false</IsTruncated></ListVersionsResult>",
+            { status: 200 },
+          );
+        }
+        return new Response(null, { status: 200, headers: { "x-amz-version-id": "v1" } });
+      }),
+    );
 
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -349,13 +412,19 @@ describe("v3 repository thumbnail upload without Content-Length", () => {
     } as RequestInit & { duplex: "half" });
     expect(request.headers.get("content-length")).toBeNull();
 
-    const response = await runWithDbProvider(async () => db, () =>
-      api.fetch(request, {
-        ...env,
-        BEUTL_GIT_REPOSITORIES: { idFromName: (n: string) => n, get: () => ({ fetch: async () => new Response(null, { status: 204 }) }) },
-      }));
+    const response = await runWithDbProvider(
+      async () => db,
+      () =>
+        api.fetch(request, {
+          ...env,
+          BEUTL_GIT_REPOSITORIES: {
+            idFromName: (n: string) => n,
+            get: () => ({ fetch: async () => new Response(null, { status: 204 }) }),
+          },
+        }),
+    );
     expect(response.status).toBe(200);
-    const body = await response.json() as { thumbnailUpdatedAt: string | null };
+    const body = (await response.json()) as { thumbnailUpdatedAt: string | null };
     expect(body.thumbnailUpdatedAt).not.toBeNull();
   });
 });

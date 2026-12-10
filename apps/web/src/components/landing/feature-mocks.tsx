@@ -46,34 +46,35 @@ export function ShaderCodeMock() {
     <>
       <pre className="overflow-x-auto whitespace-pre rounded-lg border border-lp-border bg-[#0b0b0c] px-4 py-[14px] font-mono text-xs leading-[1.75]">
         <code>
-        <span className="text-lp-faint">{"// SKSL filter effect"}</span>
-        <br />
-        <span className="text-lp-accent-bright">uniform</span>{" "}
-        <span className="text-lp-accent-bright">shader</span> src;
-        <br />
-        <span className="text-lp-accent-bright">uniform</span>{" "}
-        <span className="text-lp-accent-bright">float</span> iTime;
-        <br />
-        <br />
-        <span className="text-lp-accent-bright">half4</span>{" "}
-        <span className="text-lp-cyan">main</span>(
-        <span className="text-lp-accent-bright">float2</span> fragCoord) {"{"}
-        <br />
-        {"  "}
-        <span className="text-lp-accent-bright">float</span> w ={" "}
-        <span className="text-lp-cyan">sin</span>(fragCoord.y *{" "}
-        <span className="text-lp-coral">0.05</span> + iTime *{" "}
-        <span className="text-lp-coral">2.0</span>);
-        <br />
-        {"  "}<span className="text-lp-accent-bright">float2</span> uv ={" "}
-        <span className="text-lp-accent-bright">float2</span>(fragCoord.x + w *{" "}
-        <span className="text-lp-coral">6.0</span>, fragCoord.y);
-        <br />
-        {"  "}
-        <span className="text-lp-accent-bright">return</span>{" "}
-        src.<span className="text-lp-cyan">eval</span>(uv);
-        <br />
-        {"}"}
+          <span className="text-lp-faint">{"// SKSL filter effect"}</span>
+          <br />
+          <span className="text-lp-accent-bright">uniform</span>{" "}
+          <span className="text-lp-accent-bright">shader</span> src;
+          <br />
+          <span className="text-lp-accent-bright">uniform</span>{" "}
+          <span className="text-lp-accent-bright">float</span> iTime;
+          <br />
+          <br />
+          <span className="text-lp-accent-bright">half4</span>{" "}
+          <span className="text-lp-cyan">main</span>(
+          <span className="text-lp-accent-bright">float2</span> fragCoord) {"{"}
+          <br />
+          {"  "}
+          <span className="text-lp-accent-bright">float</span> w ={" "}
+          <span className="text-lp-cyan">sin</span>(fragCoord.y *{" "}
+          <span className="text-lp-coral">0.05</span> + iTime *{" "}
+          <span className="text-lp-coral">2.0</span>);
+          <br />
+          {"  "}
+          <span className="text-lp-accent-bright">float2</span> uv ={" "}
+          <span className="text-lp-accent-bright">float2</span>(fragCoord.x + w *{" "}
+          <span className="text-lp-coral">6.0</span>, fragCoord.y);
+          <br />
+          {"  "}
+          <span className="text-lp-accent-bright">return</span> src.
+          <span className="text-lp-cyan">eval</span>(uv);
+          <br />
+          {"}"}
         </code>
       </pre>
       <div className="mt-3 h-[60px] animate-lp-slide rounded-lg bg-[linear-gradient(100deg,#0b0b0c,var(--color-lp-accent),var(--color-lp-coral),var(--color-lp-cyan))] bg-[length:300%_100%] motion-reduce:animate-none" />
@@ -81,11 +82,9 @@ export function ShaderCodeMock() {
   );
 }
 
-const TEXT_MOCK_TYPE =
-  "text-[clamp(52px,9vw,92px)] font-black tracking-[-0.02em] leading-none";
+const TEXT_MOCK_TYPE = "text-[clamp(52px,9vw,92px)] font-black tracking-[-0.02em] leading-none";
 
-const TEXT_MOCK_CHAR =
-  "inline-block whitespace-pre animate-lp-char motion-reduce:animate-none";
+const TEXT_MOCK_CHAR = "inline-block whitespace-pre animate-lp-char motion-reduce:animate-none";
 
 /**
  * Each character enters, holds and leaves on its own delay, so the word ripples
@@ -168,11 +167,7 @@ const GPU_BG = { x: 0.32, y: 0.28, falloff: 1.45 };
 const GPU_BLOB = { x: 0.66, y: 0.72, falloff: 2.3, peak: 0.85 };
 
 function gpuLerp(a: number[], b: number[], t: number) {
-  return [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-    a[2] + (b[2] - a[2]) * t,
-  ];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
 function gpuRgb(c: number[]) {
@@ -184,11 +179,7 @@ function gpuScene(u: number, v: number) {
   const dBg = Math.hypot(u - GPU_BG.x, v - GPU_BG.y);
   let c = gpuLerp(GPU_DARK, GPU_ACCENT, clamp01(1 - dBg * GPU_BG.falloff));
   const dBlob = Math.hypot(u - GPU_BLOB.x, v - GPU_BLOB.y);
-  c = gpuLerp(
-    c,
-    GPU_CORAL,
-    clamp01(1 - dBlob * GPU_BLOB.falloff) * GPU_BLOB.peak,
-  );
+  c = gpuLerp(c, GPU_CORAL, clamp01(1 - dBlob * GPU_BLOB.falloff) * GPU_BLOB.peak);
   return gpuRgb(c);
 }
 
@@ -196,21 +187,15 @@ const GPU_PREVIEW_COLS = 11;
 const GPU_PREVIEW_ROWS = 7;
 const GPU_CELL_W = GPU_W / GPU_PREVIEW_COLS;
 const GPU_CELL_H = GPU_H / GPU_PREVIEW_ROWS;
-const GPU_PREVIEW_CELLS = Array.from(
-  { length: GPU_PREVIEW_COLS * GPU_PREVIEW_ROWS },
-  (_, i) => {
-    const col = i % GPU_PREVIEW_COLS;
-    const row = Math.floor(i / GPU_PREVIEW_COLS);
-    return {
-      x: col * GPU_CELL_W,
-      y: row * GPU_CELL_H,
-      fill: gpuScene(
-        (col + 0.5) / GPU_PREVIEW_COLS,
-        (row + 0.5) / GPU_PREVIEW_ROWS,
-      ),
-    };
-  },
-);
+const GPU_PREVIEW_CELLS = Array.from({ length: GPU_PREVIEW_COLS * GPU_PREVIEW_ROWS }, (_, i) => {
+  const col = i % GPU_PREVIEW_COLS;
+  const row = Math.floor(i / GPU_PREVIEW_COLS);
+  return {
+    x: col * GPU_CELL_W,
+    y: row * GPU_CELL_H,
+    fill: gpuScene((col + 0.5) / GPU_PREVIEW_COLS, (row + 0.5) / GPU_PREVIEW_ROWS),
+  };
+});
 
 function GpuFrame({
   label,
@@ -258,26 +243,12 @@ export function GpuMock({ t }: { t: Translator }) {
       </GpuFrame>
       <GpuFrame label={t("main:gpuExport")} scale="2.0×">
         <defs>
-          <radialGradient
-            id="lp-gpu-bg"
-            cx={GPU_BG.x}
-            cy={GPU_BG.y}
-            r={1 / GPU_BG.falloff}
-          >
+          <radialGradient id="lp-gpu-bg" cx={GPU_BG.x} cy={GPU_BG.y} r={1 / GPU_BG.falloff}>
             <stop offset="0" stopColor={gpuRgb(GPU_ACCENT)} />
             <stop offset="1" stopColor={gpuRgb(GPU_DARK)} />
           </radialGradient>
-          <radialGradient
-            id="lp-gpu-blob"
-            cx={GPU_BLOB.x}
-            cy={GPU_BLOB.y}
-            r={1 / GPU_BLOB.falloff}
-          >
-            <stop
-              offset="0"
-              stopColor={gpuRgb(GPU_CORAL)}
-              stopOpacity={GPU_BLOB.peak}
-            />
+          <radialGradient id="lp-gpu-blob" cx={GPU_BLOB.x} cy={GPU_BLOB.y} r={1 / GPU_BLOB.falloff}>
+            <stop offset="0" stopColor={gpuRgb(GPU_CORAL)} stopOpacity={GPU_BLOB.peak} />
             <stop offset="1" stopColor={gpuRgb(GPU_CORAL)} stopOpacity="0" />
           </radialGradient>
         </defs>

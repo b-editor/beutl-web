@@ -8,10 +8,7 @@ import {
   STORAGE_UPLOAD_ETAG_MAX_LENGTH,
 } from "@beutl/core";
 
-const routes = new URL(
-  "../../apps/web/src/app/api/internal/storage/uploads/",
-  import.meta.url,
-);
+const routes = new URL("../../apps/web/src/app/api/internal/storage/uploads/", import.meta.url);
 
 // The routes decide before the transaction what could never be stored. Those
 // limits must be the bucket's, not the free tier's, or a paid account is cut
@@ -39,9 +36,7 @@ describe("storage upload route limits", () => {
         etag: "e".repeat(STORAGE_UPLOAD_ETAG_MAX_LENGTH),
       })),
     });
-    expect(Buffer.byteLength(largest)).toBeLessThanOrEqual(
-      MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES,
-    );
+    expect(Buffer.byteLength(largest)).toBeLessThanOrEqual(MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES);
   });
 
   it("lets the Worker's outer body guard pass what the finish route can read", () => {

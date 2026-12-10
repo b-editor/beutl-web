@@ -43,11 +43,12 @@ const LATE_COST_DAILY_AFTER_MILLISECONDS = 7 * LATE_COST_HOURLY_AFTER_MILLISECON
 // is assumed: old jobs are still retried, but only once a day.
 export function lateCostRetryUpdatedAt(now: Date, settledAt: Date): Date {
   const age = Math.max(0, now.getTime() - settledAt.getTime());
-  const delay = age < LATE_COST_HOURLY_AFTER_MILLISECONDS
-    ? LATE_COST_RETRY_DELAY_MILLISECONDS
-    : age < LATE_COST_DAILY_AFTER_MILLISECONDS
-      ? 60 * 60 * 1000
-      : 24 * 60 * 60 * 1000;
+  const delay =
+    age < LATE_COST_HOURLY_AFTER_MILLISECONDS
+      ? LATE_COST_RETRY_DELAY_MILLISECONDS
+      : age < LATE_COST_DAILY_AFTER_MILLISECONDS
+        ? 60 * 60 * 1000
+        : 24 * 60 * 60 * 1000;
   // The scan selects updatedAt <= now - 15 minutes. Move the timestamp
   // forward so that same predicate becomes due after the chosen delay.
   return new Date(now.getTime() + delay - LATE_COST_RETRY_DELAY_MILLISECONDS);
@@ -85,9 +86,7 @@ type AiJobReconciliationResult = {
   lateCostErrors: number;
 };
 
-export async function reconcileAiJobs(
-  now = new Date(),
-): Promise<AiJobReconciliationResult> {
+export async function reconcileAiJobs(now = new Date()): Promise<AiJobReconciliationResult> {
   const cleanup = await reconcileAiStorageCleanups(now);
   const jobs = await listActiveAiJobsForReconciliation({
     updatedBefore: new Date(now.getTime() - SCAN_DELAY_MILLISECONDS),
@@ -183,15 +182,12 @@ export async function reconcileAiJobs(
       }
 
       const synchronized = await synchronizeAiVideoJob({ job, now });
-      const current = synchronized ?? await getAiJobById({ jobId: job.id });
+      const current = synchronized ?? (await getAiJobById({ jobId: job.id }));
       if (current?.status === "succeeded") {
         result.succeeded++;
       } else if (current?.status === "failed") {
         result.failed++;
-      } else if (
-        current &&
-        hasFreshAiJobFinalizationLease(current, now)
-      ) {
+      } else if (current && hasFreshAiJobFinalizationLease(current, now)) {
         result.pending++;
       } else if (age >= maximumVideoJobAgeOf(job.provider)) {
         await failAiJobAndRefundUsage({
@@ -209,10 +205,7 @@ export async function reconcileAiJobs(
       if (job.kind === "video" && age >= maximumVideoJobAgeOf(job.provider)) {
         try {
           const current = await getAiJobById({ jobId: job.id });
-          if (
-            current &&
-            hasFreshAiJobFinalizationLease(current, now)
-          ) {
+          if (current && hasFreshAiJobFinalizationLease(current, now)) {
             result.errors++;
             continue;
           }
@@ -270,8 +263,8 @@ export async function reconcileAiJobs(
 
     try {
       const completedAt = job.resultFile?.createdAt ?? job.updatedAt;
-      const graceExpired = now.getTime() - completedAt.getTime() >=
-        GATEWAY_VIDEO_COST_GRACE_MILLISECONDS;
+      const graceExpired =
+        now.getTime() - completedAt.getTime() >= GATEWAY_VIDEO_COST_GRACE_MILLISECONDS;
       let providerCostUsd: ProviderCostUsd | undefined;
       if (job.providerJobId && job.model) {
         try {
@@ -357,8 +350,12 @@ export async function reconcileAiJobs(
         result.lateCostPending++;
       }
     } catch (error) {
-      await deferEstimatedGatewayVideoCostLookup({ jobId: job.id, updatedAt: retryUpdatedAt })
-        .catch((deferError) => console.error("Failed to defer a Gateway late video cost check", job.id, deferError));
+      await deferEstimatedGatewayVideoCostLookup({
+        jobId: job.id,
+        updatedAt: retryUpdatedAt,
+      }).catch((deferError) =>
+        console.error("Failed to defer a Gateway late video cost check", job.id, deferError),
+      );
       console.warn("Gateway late video cost check failed", {
         jobId: job.id,
         errorType: error instanceof Error ? error.name : typeof error,

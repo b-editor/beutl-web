@@ -18,10 +18,7 @@ import {
 } from "@beutl/db";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse, type ApiErrorCode } from "../api/error";
-import {
-  isUploadLimitExceeded,
-  parseJsonWithBodyLimit,
-} from "../ai/upload-limits";
+import { isUploadLimitExceeded, parseJsonWithBodyLimit } from "../ai/upload-limits";
 
 type Routes = { Variables: { userId: string } };
 

@@ -18,11 +18,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@beutl/ui/ui/alert-dialog";
-import {
-  normalizeUsageUnits,
-  randomUuid,
-  type ActionResult,
-} from "@beutl/core";
+import { normalizeUsageUnits, randomUuid, type ActionResult } from "@beutl/core";
 import { adjustAiCredits, setAiMonthlyUsage } from "./actions";
 
 function ConfirmButton({
@@ -85,9 +81,7 @@ export function AiPlanAdjustmentForm({
   // 入力されている訂正を一意に識別するキー。同じ訂正が二回届いても付与は一度しか
   // 適用されない。入力が変わるたびに発行し直すため、適用後に空になった欄へ同じ額を
   // 打ち直せば、それは新しい訂正として通る。
-  const [creditAdjustmentKey, setCreditAdjustmentKey] = useState(() =>
-    randomUuid(),
-  );
+  const [creditAdjustmentKey, setCreditAdjustmentKey] = useState(() => randomUuid());
   const [usageValue, setUsageValue] = useState(String(monthlyUsageUsed));
   // router.refresh() でサーバーの値が変わっても、この入力は初期値のまま残る。
   // 古い値を掴んだまま適用すると、その間に動いた分を無自覚に打ち消してしまう。
@@ -129,9 +123,7 @@ export function AiPlanAdjustmentForm({
 
   const parsedCreditDelta = Number(creditDelta);
   const creditDeltaValid =
-    creditDelta.trim() !== "" &&
-    Number.isSafeInteger(parsedCreditDelta) &&
-    parsedCreditDelta !== 0;
+    creditDelta.trim() !== "" && Number.isSafeInteger(parsedCreditDelta) && parsedCreditDelta !== 0;
 
   const parsedUsage = Number(usageValue);
   const normalizedUsage = normalizeUsageUnits(parsedUsage);
@@ -148,9 +140,7 @@ export function AiPlanAdjustmentForm({
         <Label htmlFor="ai-credit-delta" className="text-sm font-semibold">
           {t("admin:users.aiAdjustCredits")}
         </Label>
-        <p className="text-xs text-muted-foreground">
-          {t("admin:users.aiAdjustCreditsHint")}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("admin:users.aiAdjustCreditsHint")}</p>
         <div className="flex flex-wrap items-center gap-2">
           <Input
             id="ai-credit-delta"
@@ -215,10 +205,9 @@ export function AiPlanAdjustmentForm({
             lang={lang}
             label={t("admin:users.aiAdjustApply")}
             title={t("admin:users.aiAdjustMonthlyUsageConfirmTitle")}
-            description={t(
-              "admin:users.aiAdjustMonthlyUsageConfirmDescription",
-              { value: usageValid ? parsedUsage : monthlyUsageUsed },
-            )}
+            description={t("admin:users.aiAdjustMonthlyUsageConfirmDescription", {
+              value: usageValid ? parsedUsage : monthlyUsageUsed,
+            })}
             disabled={isPending || !canAdjustMonthlyUsage || !usageValid}
             onConfirm={() => {
               if (!usageValid || normalizedUsage === null) return;
@@ -237,9 +226,7 @@ export function AiPlanAdjustmentForm({
             label={t("admin:users.aiResetMonthlyUsage")}
             title={t("admin:users.aiResetMonthlyUsageConfirmTitle")}
             description={t("admin:users.aiResetMonthlyUsageConfirmDescription")}
-            disabled={
-              isPending || !canAdjustMonthlyUsage || monthlyUsageUsed === 0
-            }
+            disabled={isPending || !canAdjustMonthlyUsage || monthlyUsageUsed === 0}
             onConfirm={() =>
               run(
                 () =>

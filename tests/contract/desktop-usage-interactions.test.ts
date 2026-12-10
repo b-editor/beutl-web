@@ -1,10 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { act, createElement } from "../../apps/admin/node_modules/react";
-import {
-  createRoot,
-  type Root,
-} from "../../apps/admin/node_modules/react-dom/client";
+import { createRoot, type Root } from "../../apps/admin/node_modules/react-dom/client";
 import { UsageActivityChart } from "../../apps/admin/src/app/[lang]/admin/usage/chart";
 import { DesktopUsageView } from "../../apps/admin/src/app/[lang]/admin/usage/view";
 import type { UsageReport } from "../../apps/admin/src/lib/desktop-usage";
@@ -55,8 +52,7 @@ describe("desktop usage interactions", () => {
         result: { status: "ready", report },
       });
       await act(() => root.render(view));
-      const select =
-        container.querySelector<HTMLSelectElement>("select[name=tool]")!;
+      const select = container.querySelector<HTMLSelectElement>("select[name=tool]")!;
       expect(select.value).toBe(tool);
       expect(new FormData(select.form!).get("tool")).toBe(tool);
     }
@@ -110,16 +106,11 @@ describe("desktop usage interactions", () => {
       await act(() => {
         bar.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
       });
-      expect(container.querySelector("output")!.textContent).toContain(
-        `: ${index + 1}`,
-      );
+      expect(container.querySelector("output")!.textContent).toContain(`: ${index + 1}`);
     }
     expect(formatter).toHaveBeenCalledTimes(1);
     await render("ja");
     expect(formatter).toHaveBeenCalledTimes(2);
-    expect(formatter).toHaveBeenLastCalledWith(
-      "ja",
-      expect.objectContaining({ timeZone: "UTC" }),
-    );
+    expect(formatter).toHaveBeenLastCalledWith("ja", expect.objectContaining({ timeZone: "UTC" }));
   });
 });

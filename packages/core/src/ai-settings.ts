@@ -24,8 +24,7 @@ export type AiSettingDefinition = {
 
 // Model IDs use OpenRouter's "provider/model" form. Validate only their length
 // and character set so newly available models do not require a registry update.
-const MODEL_ID_PATTERN =
-  /^[a-zA-Z0-9][a-zA-Z0-9._-]*\/[a-zA-Z0-9][a-zA-Z0-9._:-]*$/;
+const MODEL_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]*\/[a-zA-Z0-9][a-zA-Z0-9._:-]*$/;
 export const MAX_MODEL_ID_LENGTH = 128;
 
 // Monthly allowance granted to an active Pro subscription, in usage units.
@@ -42,8 +41,7 @@ export const MIN_MODEL_USAGE_PERCENT = 1;
 export const MAX_MODEL_USAGE_PERCENT = 10_000;
 
 export const AI_PLAN_MONTHLY_USAGE_LIMIT_KEY = "plan.monthlyUsageLimit";
-export const AI_PROVIDER_USD_PER_USAGE_UNIT_KEY =
-  "billing.providerUsdPerUsageUnit";
+export const AI_PROVIDER_USD_PER_USAGE_UNIT_KEY = "billing.providerUsdPerUsageUnit";
 
 // The built-in monthly allowance. This is the only default for the value the
 // admin console overrides.
@@ -106,17 +104,11 @@ export const AI_DEFAULT_OPERATION_MODELS = {
     price: 40,
     provider: "vercel-gateway",
   },
-} as const satisfies Record<
-  string,
-  { model: string; price: number; provider?: string }
->;
+} as const satisfies Record<string, { model: string; price: number; provider?: string }>;
 
 export type AiOperation = keyof typeof AI_DEFAULT_OPERATION_MODELS;
 
-
-export const AI_OPERATIONS = Object.keys(
-  AI_DEFAULT_OPERATION_MODELS,
-) as AiOperation[];
+export const AI_OPERATIONS = Object.keys(AI_DEFAULT_OPERATION_MODELS) as AiOperation[];
 
 export const AI_SETTINGS: Record<string, AiSettingDefinition> = {
   [AI_PLAN_MONTHLY_USAGE_LIMIT_KEY]: {
@@ -140,9 +132,7 @@ export function isAiSettingKey(value: unknown): value is keyof typeof AI_SETTING
 // validateAiSettingValue, but they must be held to the same shape.
 export function isAiModelId(value: unknown): value is string {
   return (
-    typeof value === "string" &&
-    value.length <= MAX_MODEL_ID_LENGTH &&
-    MODEL_ID_PATTERN.test(value)
+    typeof value === "string" && value.length <= MAX_MODEL_ID_LENGTH && MODEL_ID_PATTERN.test(value)
   );
 }
 
@@ -159,10 +149,7 @@ export type AiSettingValidationResult =
 
 // Server Action arguments lose type information at runtime; always validate
 // them here before persistence.
-export function validateAiSettingValue(
-  key: string,
-  value: string,
-): AiSettingValidationResult {
+export function validateAiSettingValue(key: string, value: string): AiSettingValidationResult {
   const definition = AI_SETTINGS[key];
   if (!definition) {
     return { ok: false, error: "unknownKey" };

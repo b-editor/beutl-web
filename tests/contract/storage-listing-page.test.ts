@@ -206,8 +206,12 @@ describe("storage listing pages", () => {
     file("unrelated", { name: "unrelated.mp4" });
     const findMany = vi.spyOn(memory.prisma.file, "findMany");
 
-    expect(await availableStorageFileName({ userId: USER_ID, name: "clip.mp4" })).toBe("clip (2).mp4");
-    expect(await availableStorageFileName({ userId: USER_ID, name: "fresh.mp4" })).toBe("fresh.mp4");
+    expect(await availableStorageFileName({ userId: USER_ID, name: "clip.mp4" })).toBe(
+      "clip (2).mp4",
+    );
+    expect(await availableStorageFileName({ userId: USER_ID, name: "fresh.mp4" })).toBe(
+      "fresh.mp4",
+    );
     expect(await availableStorageFileName({ userId: USER_ID, name: "README" })).toBe("README");
 
     // Never the whole account: the page names the "name (n).ext" pattern and
@@ -235,7 +239,9 @@ describe("storage listing pages", () => {
 
     // And a free base name is handed out without reading any copies at all.
     const findMany = vi.spyOn(memory.prisma.file, "findMany");
-    expect(await availableStorageFileName({ userId: USER_ID, name: "other.mp4" })).toBe("other.mp4");
+    expect(await availableStorageFileName({ userId: USER_ID, name: "other.mp4" })).toBe(
+      "other.mp4",
+    );
     expect(findMany).not.toHaveBeenCalled();
   });
 
@@ -280,7 +286,9 @@ describe("storage listing URL", () => {
     expect(parseStorageListingParams(new URLSearchParams(search))).toEqual(params);
     expect(storageListingSearch(DEFAULT_STORAGE_LISTING)).toBe("");
     // Name sorts ascending by default, so ascending is the omitted direction.
-    expect(storageListingSearch({ ...DEFAULT_STORAGE_LISTING, sort: "name", descending: false })).toBe("?sort=name");
+    expect(
+      storageListingSearch({ ...DEFAULT_STORAGE_LISTING, sort: "name", descending: false }),
+    ).toBe("?sort=name");
   });
 
   it("falls back to the defaults for values it does not know", () => {

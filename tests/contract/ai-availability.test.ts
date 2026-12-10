@@ -1,12 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { Hono } from "hono";
 import { sign } from "hono/jwt";
-import {
-  consumeUsage,
-  setDbProvider,
-  upsertAiOperationModel,
-  upsertSubscription,
-} from "@beutl/db";
+import { consumeUsage, setDbProvider, upsertAiOperationModel, upsertSubscription } from "@beutl/db";
 import { v3 } from "@beutl/api/app";
 import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
@@ -23,8 +18,7 @@ function makeApp() {
 async function authHeaders() {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        USER_ID,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
       exp: Math.floor(Date.now() / 1_000) + 300,
     },
     JWT_SECRET,
@@ -71,17 +65,14 @@ describe("POST /api/v3/user/ai-availability", () => {
   });
 
   it("requires authentication", async () => {
-    const response = await makeApp().request(
-      "/api/v3/user/ai-availability",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          operation: "video.generate",
-          durationSeconds: 4,
-        }),
-      },
-    );
+    const response = await makeApp().request("/api/v3/user/ai-availability", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        operation: "video.generate",
+        durationSeconds: 4,
+      }),
+    });
 
     expect(response.status).toBe(401);
     expect(await response.json()).toMatchObject({
@@ -204,16 +195,20 @@ describe("POST /api/v3/user/ai-availability", () => {
     });
 
     expect(
-      await (await checkAvailability({
-        operation: "subtitle.translate",
-        characterCount: 2_000,
-      })).json(),
+      await (
+        await checkAvailability({
+          operation: "subtitle.translate",
+          characterCount: 2_000,
+        })
+      ).json(),
     ).toEqual({ available: true });
     expect(
-      await (await checkAvailability({
-        operation: "subtitle.translate",
-        characterCount: 11_000,
-      })).json(),
+      await (
+        await checkAvailability({
+          operation: "subtitle.translate",
+          characterCount: 11_000,
+        })
+      ).json(),
     ).toEqual({ available: true });
   });
 

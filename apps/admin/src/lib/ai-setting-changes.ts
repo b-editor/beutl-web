@@ -24,8 +24,7 @@ export const MAX_CHANGES_PER_SAVE = 64;
 type AiSettingChangesResult =
   // The allowance the batch leaves in force, which the caller checks against
   // the registered models before committing.
-  | { ok: true; changes: AiSettingChange[]; allowance: number }
-  | { ok: false; message: string };
+  { ok: true; changes: AiSettingChange[]; allowance: number } | { ok: false; message: string };
 
 export function validateAiSettingChanges(
   input: unknown,
@@ -77,8 +76,8 @@ export function validateAiSettingChanges(
   // A null resets the setting, which puts its built-in default in force.
   const allowance = Number(
     submitted.has(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY)
-      ? submitted.get(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY) ??
-          AI_SETTINGS[AI_PLAN_MONTHLY_USAGE_LIMIT_KEY]!.fallback
+      ? (submitted.get(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY) ??
+          AI_SETTINGS[AI_PLAN_MONTHLY_USAGE_LIMIT_KEY]!.fallback)
       : currentValueOf(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY),
   );
   if (!Number.isSafeInteger(allowance) || allowance <= 0) {

@@ -35,20 +35,13 @@ type Credentials = {
 function decryptGcmRefreshToken(token: string) {
   expect(token).toMatch(/^v2\./);
   const data = Buffer.from(token.slice(3), "base64");
-  const key = pbkdf2Sync(
-    "refresh-test-secret",
-    data.subarray(12, 28),
-    100_000,
-    32,
-    "sha256",
-  );
+  const key = pbkdf2Sync("refresh-test-secret", data.subarray(12, 28), 100_000, 32, "sha256");
   const decipher = createDecipheriv("aes-256-gcm", key, data.subarray(0, 12));
   decipher.setAAD(Buffer.from("beutl:refresh-token:v2"));
   decipher.setAuthTag(data.subarray(-16));
-  return Buffer.concat([
-    decipher.update(data.subarray(28, -16)),
-    decipher.final(),
-  ]).toString("utf8");
+  return Buffer.concat([decipher.update(data.subarray(28, -16)), decipher.final()]).toString(
+    "utf8",
+  );
 }
 
 describe("v1 refresh-token rotation", () => {
@@ -98,9 +91,7 @@ describe("v1 refresh-token rotation", () => {
     const credentials = await issueCredentials("session-owner");
 
     expect(store.all()).toHaveLength(1);
-    expect(decryptGcmRefreshToken(credentials.refresh_token)).toBe(
-      store.all()[0].token,
-    );
+    expect(decryptGcmRefreshToken(credentials.refresh_token)).toBe(store.all()[0].token);
     expect(store.allSessions()).toHaveLength(0);
     expect(store.all()[0]).toMatchObject({
       userId: "session-owner",
@@ -173,9 +164,7 @@ describe("v1 refresh-token rotation", () => {
     const credentials = await issueCredentials("session-owner");
     const data = Buffer.from(credentials.refresh_token.slice(3), "base64");
     const malformed =
-      change === "truncated"
-        ? data.subarray(0, -1)
-        : Buffer.concat([data, Buffer.from([0])]);
+      change === "truncated" ? data.subarray(0, -1) : Buffer.concat([data, Buffer.from([0])]);
     const getDb = vi.fn(async () => store.prisma as never);
     setDbProvider(getDb);
 
@@ -265,9 +254,7 @@ describe("v1 refresh-token rotation", () => {
 
     await issueCredentials("session-owner");
 
-    const absoluteExpiry = new Date(
-      NOW.getTime() + REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS,
-    );
+    const absoluteExpiry = new Date(NOW.getTime() + REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS);
     expect(store.allFamilies()[0].expiresAt).toEqual(absoluteExpiry);
     expect(store.all()[0].expiresAt).toEqual(absoluteExpiry);
   });
@@ -295,9 +282,7 @@ describe("v1 refresh-token rotation", () => {
       refreshTokenFamilyId: expect.any(String),
       refreshTokenConsumedAt: NOW,
     });
-    expect(
-      store.get(adoptedParent!.refreshTokenReplacedByToken!),
-    ).toMatchObject({
+    expect(store.get(adoptedParent!.refreshTokenReplacedByToken!)).toMatchObject({
       userId: "legacy-session-owner",
       refreshTokenFamilyId: adoptedParent!.refreshTokenFamilyId,
       refreshTokenConsumedAt: null,
@@ -350,9 +335,7 @@ describe("v1 refresh-token rotation", () => {
 
     expect(response.status).toBe(200);
     const refreshed = (await response.json()) as { token: string };
-    expect(decode(refreshed.token).payload[NAME_IDENTIFIER_CLAIM]).toBe(
-      "session-owner",
-    );
+    expect(decode(refreshed.token).payload[NAME_IDENTIFIER_CLAIM]).toBe("session-owner");
   });
 
   it("rejects an expired refresh session", async () => {
@@ -388,16 +371,11 @@ describe("v1 refresh-token rotation", () => {
       token: credentials.token,
     };
 
-    const responses = await Promise.all([
-      post("/refresh", body),
-      post("/refresh", body),
-    ]);
+    const responses = await Promise.all([post("/refresh", body), post("/refresh", body)]);
     expect(responses.map((response) => response.status)).toEqual([200, 200]);
     expect(store.all()).toHaveLength(2);
     expect(store.allSessions()).toHaveLength(0);
-    expect(
-      store.all().filter((session) => !session.refreshTokenConsumedAt),
-    ).toHaveLength(1);
+    expect(store.all().filter((session) => !session.refreshTokenConsumedAt)).toHaveLength(1);
   });
 
   it("does not adopt a plaintext Better Auth browser session", async () => {
@@ -435,33 +413,23 @@ describe("v1 refresh-token rotation", () => {
     };
 
     const first = await post("/refresh", body);
-    vi.setSystemTime(
-      new Date(NOW.getTime() + REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS),
-    );
+    vi.setSystemTime(new Date(NOW.getTime() + REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS));
     const retry = await post("/refresh", body);
 
     expect(first.status).toBe(200);
     expect(retry.status).toBe(200);
     const firstCredentials = (await first.json()) as Credentials;
     const retryCredentials = (await retry.json()) as Credentials;
-    const replacement = store.all().find(
-      (session) => !session.refreshTokenConsumedAt,
-    )!;
-    expect(decryptGcmRefreshToken(firstCredentials.refresh_token)).toBe(
-      replacement.token,
-    );
-    expect(decryptGcmRefreshToken(retryCredentials.refresh_token)).toBe(
-      replacement.token,
-    );
+    const replacement = store.all().find((session) => !session.refreshTokenConsumedAt)!;
+    expect(decryptGcmRefreshToken(firstCredentials.refresh_token)).toBe(replacement.token);
+    expect(decryptGcmRefreshToken(retryCredentials.refresh_token)).toBe(replacement.token);
     // Even when wrapping the same raw token, every response uses fresh randomness.
     const firstData = Buffer.from(firstCredentials.refresh_token.slice(3), "base64");
     const retryData = Buffer.from(retryCredentials.refresh_token.slice(3), "base64");
     expect(firstData.subarray(0, 12)).not.toEqual(retryData.subarray(0, 12));
     expect(firstData.subarray(12, 28)).not.toEqual(retryData.subarray(12, 28));
     expect(store.all()).toHaveLength(2);
-    expect(
-      store.all().filter((session) => !session.refreshTokenConsumedAt),
-    ).toHaveLength(1);
+    expect(store.all().filter((session) => !session.refreshTokenConsumedAt)).toHaveLength(1);
   });
 
   it("extends only the family record when rotating repeatedly", async () => {
@@ -474,9 +442,7 @@ describe("v1 refresh-token rotation", () => {
     });
     expect(firstResponse.status).toBe(200);
     const firstCredentials = (await firstResponse.json()) as Credentials;
-    const firstChild = store
-      .all()
-      .find((session) => !session.refreshTokenConsumedAt)!;
+    const firstChild = store.all().find((session) => !session.refreshTokenConsumedAt)!;
     const firstChildExpiresAt = firstChild.expiresAt;
 
     vi.setSystemTime(new Date(NOW.getTime() + 24 * 60 * 60 * 1000));
@@ -489,9 +455,9 @@ describe("v1 refresh-token rotation", () => {
     expect(store.allSessions()).toHaveLength(0);
     expect(store.get(original.token)?.expiresAt).toEqual(original.expiresAt);
     expect(store.get(firstChild.token)?.expiresAt).toEqual(firstChildExpiresAt);
-    expect(
-      store.getFamily(original.refreshTokenFamilyId!)?.expiresAt,
-    ).toEqual(new Date(NOW.getTime() + 31 * 24 * 60 * 60 * 1000));
+    expect(store.getFamily(original.refreshTokenFamilyId!)?.expiresAt).toEqual(
+      new Date(NOW.getTime() + 31 * 24 * 60 * 60 * 1000),
+    );
   });
 
   it("caps a refresh-token family at 90 days from creation", async () => {
@@ -500,9 +466,7 @@ describe("v1 refresh-token rotation", () => {
     const familyId = original.refreshTokenFamilyId;
     store.updateFamily(familyId, {
       createdAt: new Date(
-        NOW.getTime() -
-          REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS +
-          24 * 60 * 60 * 1000,
+        NOW.getTime() - REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS + 24 * 60 * 60 * 1000,
       ),
     });
 
@@ -515,9 +479,9 @@ describe("v1 refresh-token rotation", () => {
     const refreshed = (await response.json()) as Credentials;
     const absoluteExpiry = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
     expect(store.getFamily(familyId)?.expiresAt).toEqual(absoluteExpiry);
-    expect(
-      store.all().find((token) => !token.refreshTokenConsumedAt)?.expiresAt,
-    ).toEqual(absoluteExpiry);
+    expect(store.all().find((token) => !token.refreshTokenConsumedAt)?.expiresAt).toEqual(
+      absoluteExpiry,
+    );
 
     vi.setSystemTime(absoluteExpiry);
     const expiredResponse = await post("/refresh", {
@@ -583,16 +547,11 @@ describe("v1 refresh-token rotation", () => {
       token: credentials.token,
     };
     const attackerResponse = await post("/refresh", body);
-    const attackerCredentials =
-      (await attackerResponse.json()) as Credentials;
-    vi.setSystemTime(
-      new Date(NOW.getTime() + REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS + 1),
-    );
+    const attackerCredentials = (await attackerResponse.json()) as Credentials;
+    vi.setSystemTime(new Date(NOW.getTime() + REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS + 1));
 
     expect((await post("/refresh", body)).status).toBe(401);
-    expect(
-      store.getFamily(store.all()[0].refreshTokenFamilyId!)?.revokedAt,
-    ).toEqual(
+    expect(store.getFamily(store.all()[0].refreshTokenFamilyId!)?.revokedAt).toEqual(
       new Date(NOW.getTime() + REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS + 1),
     );
     expect(

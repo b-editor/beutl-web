@@ -35,15 +35,13 @@ export const DEFAULT_STORAGE_LISTING: StorageListingParams = {
 
 function isSortField(value: unknown): value is StorageListSortField {
   return (
-    typeof value === "string" &&
-    (STORAGE_LIST_SORT_FIELDS as readonly string[]).includes(value)
+    typeof value === "string" && (STORAGE_LIST_SORT_FIELDS as readonly string[]).includes(value)
   );
 }
 
 function isVisibility(value: unknown): value is StorageListVisibility {
   return (
-    typeof value === "string" &&
-    (STORAGE_LIST_VISIBILITIES as readonly string[]).includes(value)
+    typeof value === "string" && (STORAGE_LIST_VISIBILITIES as readonly string[]).includes(value)
   );
 }
 
@@ -78,7 +76,12 @@ export function parseStorageListingParams(input: SearchInput): StorageListingPar
     kind: isFileKind(kind) ? kind : null,
     visibility: isVisibility(visibility) ? visibility : null,
     sort: isSortField(sort) ? sort : DEFAULT_STORAGE_LISTING.sort,
-    descending: dir === "asc" ? false : dir === "desc" ? true : sortDefaultsDescending(isSortField(sort) ? sort : DEFAULT_STORAGE_LISTING.sort),
+    descending:
+      dir === "asc"
+        ? false
+        : dir === "desc"
+          ? true
+          : sortDefaultsDescending(isSortField(sort) ? sort : DEFAULT_STORAGE_LISTING.sort),
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
   };
 }

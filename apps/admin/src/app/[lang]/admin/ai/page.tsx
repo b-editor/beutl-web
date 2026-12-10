@@ -9,15 +9,8 @@ import { Separator } from "@beutl/ui/ui/separator";
 import { Suspense } from "react";
 import { AiSettingField } from "./components";
 import { AiOperationModels } from "./model-list";
-import {
-  AiConfigurationForm,
-  type AiModelRow,
-  type AiSettingRow,
-} from "./settings-form";
-import {
-  AiOfferCards,
-  AiOfferCardsFallback,
-} from "./economics";
+import { AiConfigurationForm, type AiModelRow, type AiSettingRow } from "./settings-form";
+import { AiOfferCards, AiOfferCardsFallback } from "./economics";
 import { AllowanceDigest, AllowanceDigestFallback } from "./digest";
 import { HelpPopover } from "@/components/admin/help-popover";
 import {
@@ -32,18 +25,15 @@ import type { AiOperationModelSnapshot } from "@/lib/ai-configuration-changes";
 // Show administrators the latest value immediately after a setting change.
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: { params: Promise<{ lang: string }> }) {
   await requireAdmin();
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);
-  const [settings, registeredModels, catalog] =
-    await Promise.all([
-      getAiSettings(),
-      getAiOperationModels(),
-      getAiModelCatalog(),
-    ]);
+  const [settings, registeredModels, catalog] = await Promise.all([
+    getAiSettings(),
+    getAiOperationModels(),
+    getAiModelCatalog(),
+  ]);
   const monthlyUsageLimit = settings.getMonthlyUsageLimit();
   // An operation with nothing registered still offers the built-in model, and
   // the catalog is where that fallback is resolved; the page shows what a
@@ -57,7 +47,8 @@ export default async function Page(props: {
         usagePercent: row.usagePercent,
         videoAudioRequired: row.videoAudioRequired,
         imageSizeMode: row.imageSizeMode as AiModelRow["imageSizeMode"],
-        imageOutputTokenProfile: row.imageOutputTokenProfile as AiModelRow["imageOutputTokenProfile"],
+        imageOutputTokenProfile:
+          row.imageOutputTokenProfile as AiModelRow["imageOutputTokenProfile"],
         priceUnits: row.priceUnits,
         displayName: row.displayName,
         enabled: row.enabled,
@@ -86,7 +77,8 @@ export default async function Page(props: {
           usagePercent: row.usagePercent,
           videoAudioRequired: row.videoAudioRequired,
           imageSizeMode: row.imageSizeMode as AiOperationModelSnapshot["imageSizeMode"],
-          imageOutputTokenProfile: row.imageOutputTokenProfile as AiOperationModelSnapshot["imageOutputTokenProfile"],
+          imageOutputTokenProfile:
+            row.imageOutputTokenProfile as AiOperationModelSnapshot["imageOutputTokenProfile"],
           priceUnits: row.priceUnits,
           displayName: row.displayName,
           enabled: row.enabled,
@@ -99,34 +91,38 @@ export default async function Page(props: {
   // motion-control and nothing else, so the generation question condemns them.
   const unusableVideoModels = Object.fromEntries(
     await Promise.all(
-      AI_OPERATIONS.filter((operation) => operation.startsWith("video."))
-        .map(async (operation) => [
-          operation,
-          await getUnusableVideoModels(
+      AI_OPERATIONS.filter((operation) => operation.startsWith("video.")).map(
+        async (operation) =>
+          [
             operation,
-            modelsOf(operation).map((model) => ({
-              modelId: model.modelId,
-              provider: model.provider,
-            })),
-          ),
-        ] as const),
+            await getUnusableVideoModels(
+              operation,
+              modelsOf(operation).map((model) => ({
+                modelId: model.modelId,
+                provider: model.provider,
+              })),
+            ),
+          ] as const,
+      ),
     ),
   );
   // Per operation, because an image model that cannot take a picture is fine
   // for generation and useless for every edit.
   const unusableImageModels = Object.fromEntries(
     await Promise.all(
-      AI_OPERATIONS.filter((operation) => operation.startsWith("image."))
-        .map(async (operation) => [
-          operation,
-          await getUnusableImageModels(
+      AI_OPERATIONS.filter((operation) => operation.startsWith("image.")).map(
+        async (operation) =>
+          [
             operation,
-            modelsOf(operation).map((model) => ({
-              modelId: model.modelId,
-              provider: model.provider,
-            })),
-          ),
-        ] as const),
+            await getUnusableImageModels(
+              operation,
+              modelsOf(operation).map((model) => ({
+                modelId: model.modelId,
+                provider: model.provider,
+              })),
+            ),
+          ] as const,
+      ),
     ),
   );
   const rows: AiSettingRow[] = settings.all().map((entry) => ({
@@ -163,42 +159,23 @@ export default async function Page(props: {
         <div className="flex flex-col gap-8">
           <section className="flex flex-col gap-3">
             <div className="flex items-center gap-1">
-              <h2 className="text-lg font-semibold">
-                {t("admin:ai.plan.title")}
-              </h2>
+              <h2 className="text-lg font-semibold">{t("admin:ai.plan.title")}</h2>
               <HelpPopover lang={lang} title={t("admin:ai.plan.title")}>
                 {t("admin:ai.plan.description")}
               </HelpPopover>
             </div>
             <Separator />
             <div className="grid gap-3 lg:grid-cols-2">
-              <AiSettingField
-                lang={lang}
-                settingKey={AI_PLAN_MONTHLY_USAGE_LIMIT_KEY}
-              />
-              <AiSettingField
-                lang={lang}
-                settingKey={AI_PROVIDER_USD_PER_USAGE_UNIT_KEY}
-              />
+              <AiSettingField lang={lang} settingKey={AI_PLAN_MONTHLY_USAGE_LIMIT_KEY} />
+              <AiSettingField lang={lang} settingKey={AI_PROVIDER_USD_PER_USAGE_UNIT_KEY} />
             </div>
             <Suspense
-              fallback={
-                <AllowanceDigestFallback
-                  label={t("admin:ai.plan.digestLoading")}
-                />
-              }
+              fallback={<AllowanceDigestFallback label={t("admin:ai.plan.digestLoading")} />}
             >
-              <AllowanceDigest
-                lang={lang}
-                monthlyUsageLimit={monthlyUsageLimit}
-              />
+              <AllowanceDigest lang={lang} monthlyUsageLimit={monthlyUsageLimit} />
             </Suspense>
             {/* The current subscription and top-up prices. */}
-            <Suspense
-              fallback={
-                <AiOfferCardsFallback label={t("admin:ai.economics.loading")} />
-              }
-            >
+            <Suspense fallback={<AiOfferCardsFallback label={t("admin:ai.economics.loading")} />}>
               <AiOfferCards lang={lang} />
             </Suspense>
           </section>
@@ -223,14 +200,12 @@ export default async function Page(props: {
                   title={t(`admin:ai.operation.${operation}`)}
                   warningsByModel={Object.fromEntries(
                     modelsOf(operation)
-                      .filter((model) =>
-                        unusableVideoModels[operation]?.has(model.modelId)
-                        || unusableImageModels[operation]?.has(model.modelId),
+                      .filter(
+                        (model) =>
+                          unusableVideoModels[operation]?.has(model.modelId) ||
+                          unusableImageModels[operation]?.has(model.modelId),
                       )
-                      .map((model) => [
-                        model.modelId,
-                        t("admin:ai.models.unsupportedByProvider"),
-                      ]),
+                      .map((model) => [model.modelId, t("admin:ai.models.unsupportedByProvider")]),
                   )}
                 />
               ))}

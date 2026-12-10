@@ -17,23 +17,19 @@
 import { generateImage } from "ai";
 import { AI_MAX_IMAGE_REFERENCES } from "@beutl/core";
 import { AiProviderError } from "../errors";
-import type {
-  AiImageEditRequest,
-  AiImageGenerateRequest,
-  GeneratedImage,
-} from "../types";
-import {
-  createGatewayClient,
-  gatewayRequestSignal,
-} from "./config";
+import type { AiImageEditRequest, AiImageGenerateRequest, GeneratedImage } from "../types";
+import { createGatewayClient, gatewayRequestSignal } from "./config";
 import { toGatewayProviderError } from "./errors";
 import { gatewayProviderCostUsd } from "../../provider-cost";
 import { explicit1kOutputSize } from "../../image-output-geometry";
 
-function toGeneratedImage(image: {
-  base64: string;
-  mediaType: string;
-}, providerMetadata?: unknown): GeneratedImage {
+function toGeneratedImage(
+  image: {
+    base64: string;
+    mediaType: string;
+  },
+  providerMetadata?: unknown,
+): GeneratedImage {
   if (!image.base64) {
     throw new AiProviderError("Vercel AI Gateway returned an empty image");
   }
@@ -67,10 +63,7 @@ const OUTPAINT_FILL_INSTRUCTION =
 export async function generateGatewayImage(
   request: AiImageGenerateRequest,
 ): Promise<GeneratedImage> {
-  if (
-    request.referenceImages &&
-    request.referenceImages.length > AI_MAX_IMAGE_REFERENCES
-  ) {
+  if (request.referenceImages && request.referenceImages.length > AI_MAX_IMAGE_REFERENCES) {
     throw new AiProviderError("Too many reference images");
   }
 
@@ -83,9 +76,7 @@ export async function generateGatewayImage(
       prompt:
         request.referenceImages && request.referenceImages.length > 0
           ? {
-              images: request.referenceImages.map(
-                (reference) => new Uint8Array(reference.bytes),
-              ),
+              images: request.referenceImages.map((reference) => new Uint8Array(reference.bytes)),
               text: request.prompt,
             }
           : request.prompt,
@@ -101,22 +92,18 @@ export async function generateGatewayImage(
     });
     return toGeneratedImage(result.image, result.providerMetadata);
   } catch (cause) {
-    throw toGatewayProviderError(
-      cause,
-      "Vercel AI Gateway image generation failed",
-    );
+    throw toGatewayProviderError(cause, "Vercel AI Gateway image generation failed");
   }
 }
 
-export async function editGatewayImage(
-  request: AiImageEditRequest,
-): Promise<GeneratedImage> {
+export async function editGatewayImage(request: AiImageEditRequest): Promise<GeneratedImage> {
   // The screen does not ask users for text when removing a background, but the
   // Gateway edit surface is prompt-driven. Supply the operation's instruction
   // here so the web action, v3 endpoint and retries all send the same request.
-  const prompt = request.task === "remove_background"
-    ? "Extract the foreground subject from the input image, preserve it exactly, and place it on a fully transparent background."
-    : request.prompt?.trim();
+  const prompt =
+    request.task === "remove_background"
+      ? "Extract the foreground subject from the input image, preserve it exactly, and place it on a fully transparent background."
+      : request.prompt?.trim();
   if (!prompt) {
     throw new AiProviderError(`A prompt is required for ${request.task}`);
   }
@@ -126,9 +113,7 @@ export async function editGatewayImage(
       model: createGatewayClient().imageModel(request.model),
       prompt: {
         images: [new Uint8Array(request.image)],
-        text: request.task === "outpaint"
-          ? `${prompt}\n${OUTPAINT_FILL_INSTRUCTION}`
-          : prompt,
+        text: request.task === "outpaint" ? `${prompt}\n${OUTPAINT_FILL_INSTRUCTION}` : prompt,
       },
       n: 1,
       // AI Gateway forwards options under the actual provider name. OpenAI
@@ -142,9 +127,6 @@ export async function editGatewayImage(
     });
     return toGeneratedImage(result.image, result.providerMetadata);
   } catch (cause) {
-    throw toGatewayProviderError(
-      cause,
-      "Vercel AI Gateway image editing failed",
-    );
+    throw toGatewayProviderError(cause, "Vercel AI Gateway image editing failed");
   }
 }

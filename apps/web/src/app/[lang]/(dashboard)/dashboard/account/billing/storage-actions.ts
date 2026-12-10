@@ -30,10 +30,7 @@ function tierFromForm(formData: FormData): StorageTierId | null {
 // archived or removed in Stripe since the page was rendered) is answered with
 // a notice instead of a server error. The dialog does not offer such a tier,
 // but the form field is the client's and Stripe can change underneath.
-async function unlessOfferUnavailable<T>(
-  run: () => Promise<T>,
-  notice: string,
-): Promise<T> {
+async function unlessOfferUnavailable<T>(run: () => Promise<T>, notice: string): Promise<T> {
   try {
     return await run();
   } catch (error) {

@@ -3,7 +3,10 @@ import type { ValidateUserInfoResult, ValidateUserInfoSource } from "better-auth
 import { getDb, isUniqueConstraintViolation, profileUserNameFilter } from "@beutl/db";
 import { addAuditLog, auditLogActions } from "./audit-log";
 
-export function validateOAuthUserInfo({ user, source }: {
+export function validateOAuthUserInfo({
+  user,
+  source,
+}: {
   user: { emailVerified?: boolean };
   source: ValidateUserInfoSource;
 }): ValidateUserInfoResult | undefined {

@@ -42,8 +42,7 @@ function fractionToNumber(numerator: bigint, denominator: bigint): number {
 }
 
 export function multiplyDecimalAmounts(...values: number[]): number {
-  if (values.some((value) => !Number.isFinite(value) || value < 0))
-    return Number.NaN;
+  if (values.some((value) => !Number.isFinite(value) || value < 0)) return Number.NaN;
   let numerator = BigInt(1);
   let denominator = BigInt(1);
   for (const value of values) {
@@ -55,8 +54,7 @@ export function multiplyDecimalAmounts(...values: number[]): number {
 }
 
 export function addDecimalAmounts(left: number, right: number): number {
-  if (![left, right].every((value) => Number.isFinite(value) && value >= 0))
-    return Number.NaN;
+  if (![left, right].every((value) => Number.isFinite(value) && value >= 0)) return Number.NaN;
   const a = decimalFraction(left);
   const b = decimalFraction(right);
   return fractionToNumber(

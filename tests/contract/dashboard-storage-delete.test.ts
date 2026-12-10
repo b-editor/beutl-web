@@ -7,8 +7,10 @@ vi.mock("@beutl/i18n", () => ({
   getTranslation: vi.fn(async () => ({ t: (key: string) => key })),
 }));
 vi.mock("@/lib/auth-guard", () => ({
-  authenticated: vi.fn(async (callback: (session: { user: { id: string } }) => unknown) =>
-    await callback({ user: { id: "user-1" } })),
+  authenticated: vi.fn(
+    async (callback: (session: { user: { id: string } }) => unknown) =>
+      await callback({ user: { id: "user-1" } }),
+  ),
   throwIfUnauth: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
 vi.mock("@beutl/db", () => ({
@@ -49,10 +51,9 @@ describe("dashboard storage deletion", () => {
     vi.mocked(deleteUserFilesWithStorageCleanup).mockResolvedValue({
       kind: "inUse",
     } as never);
-    await expect(deleteFile(["legacy-package-file", "ordinary-file"]))
-      .resolves.toMatchObject({
-        success: false,
-        message: "storage:cannotDeleteFileInUse",
-      });
+    await expect(deleteFile(["legacy-package-file", "ordinary-file"])).resolves.toMatchObject({
+      success: false,
+      message: "storage:cannotDeleteFileInUse",
+    });
   });
 });

@@ -9,15 +9,13 @@ import { createCallbackNonce } from "../../packages/api/src/ai/request-integrity
 // delivery, so the poll is what has to be observed.
 const getGatewayVideoJob = vi.hoisted(() => vi.fn());
 const downloadGatewayVideoContent = vi.hoisted(() => vi.fn());
-vi.mock(
-  "../../packages/api/src/ai/providers/vercel-gateway/video",
-  async (importOriginal) => {
-    const actual = await importOriginal<
+vi.mock("../../packages/api/src/ai/providers/vercel-gateway/video", async (importOriginal) => {
+  const actual =
+    await importOriginal<
       typeof import("../../packages/api/src/ai/providers/vercel-gateway/video")
     >();
-    return { ...actual, getGatewayVideoJob, downloadGatewayVideoContent };
-  },
-);
+  return { ...actual, getGatewayVideoJob, downloadGatewayVideoContent };
+});
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const JOB_ID = "22222222-2222-4222-8222-222222222222";
@@ -108,18 +106,27 @@ describe("POST /api/v3/ai/videos/:id/gateway-callback", () => {
 
   it("acknowledges a verified callback before the slow provider status request finishes", async () => {
     const provider = Promise.withResolvers<{
-      id: string; status: "pending"; error: null;
+      id: string;
+      status: "pending";
+      error: null;
     }>();
     getGatewayVideoJob.mockReturnValue(provider.promise);
     const background: Promise<unknown>[] = [];
     const response = await makeApp().fetch(
-      new Request(`https://beutl.beditor.net/api/v3/ai/videos/${JOB_ID}/gateway-callback?nonce=${nonce.nonce}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: delivery(),
-      }),
+      new Request(
+        `https://beutl.beditor.net/api/v3/ai/videos/${JOB_ID}/gateway-callback?nonce=${nonce.nonce}`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: delivery(),
+        },
+      ),
       undefined,
-      { waitUntil: (work: Promise<unknown>) => { background.push(work); } } as never,
+      {
+        waitUntil: (work: Promise<unknown>) => {
+          background.push(work);
+        },
+      } as never,
     );
 
     expect(response.status).toBe(204);
@@ -152,10 +159,7 @@ describe("POST /api/v3/ai/videos/:id/gateway-callback", () => {
   });
 
   it("refuses a delivery naming a different remote job", async () => {
-    const response = await post(
-      `?nonce=${nonce.nonce}`,
-      delivery({ jobId: "job_someone_elses" }),
-    );
+    const response = await post(`?nonce=${nonce.nonce}`, delivery({ jobId: "job_someone_elses" }));
 
     expect(response.status).toBe(409);
     expect(getGatewayVideoJob).not.toHaveBeenCalled();

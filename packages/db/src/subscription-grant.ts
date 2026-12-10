@@ -104,9 +104,7 @@ export async function getEntitlementSubscription({
   prisma?: PrismaTransaction;
 }): Promise<EntitlementSubscription | null> {
   const stored = await getSubscription({ userId, planId, prisma });
-  const subscription = stored
-    ? { ...stored, source: "stripe" as const, grant: null }
-    : null;
+  const subscription = stored ? { ...stored, source: "stripe" as const, grant: null } : null;
   if (isActiveSubscription(subscription, planId, now)) {
     return subscription;
   }
@@ -122,20 +120,13 @@ export async function getEntitlementSubscription({
 // Stripe の契約がまだ続いているか。権利を与えているかどうかは問わない: 支払いに
 // 失敗して止まっている契約も、本人が直すか Stripe が解約するまでは続いている。
 // 予定した解約日を過ぎていれば、終了の通知がまだ届いていなくても終わっている。
-function isOpenStripeSubscription(
-  subscription: StoredSubscription | null,
-  now: Date,
-): boolean {
+function isOpenStripeSubscription(subscription: StoredSubscription | null, now: Date): boolean {
   if (!subscription) return false;
-  if (
-    subscription.status === "canceled" ||
-    subscription.status === "incomplete_expired"
-  ) {
+  if (subscription.status === "canceled" || subscription.status === "incomplete_expired") {
     return false;
   }
   const end = effectiveSubscriptionEnd(subscription);
-  const cancellationScheduled =
-    subscription.cancelAtPeriodEnd || subscription.cancelAt !== null;
+  const cancellationScheduled = subscription.cancelAtPeriodEnd || subscription.cancelAt !== null;
   return !(cancellationScheduled && end !== null && end.getTime() <= now.getTime());
 }
 

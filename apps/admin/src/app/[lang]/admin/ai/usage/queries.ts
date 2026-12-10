@@ -29,13 +29,7 @@ type AiUsageReportUser = {
   reservedUnits: number;
 };
 
-export async function getAiUsageReport({
-  range,
-  now,
-}: {
-  range: AiUsageRange;
-  now: Date;
-}) {
+export async function getAiUsageReport({ range, now }: { range: AiUsageRange; now: Date }) {
   const since = aiUsageRangeStart(range, now);
   // Explicitly share the render-scoped client across the entire report.
   const prisma = await getDb();

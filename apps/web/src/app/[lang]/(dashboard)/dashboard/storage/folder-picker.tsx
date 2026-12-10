@@ -38,17 +38,11 @@ export function FolderTreePicker({
 }) {
   const { t } = useTranslation(lang);
 
-  const byId = useMemo(
-    () => new Map(folders.map((folder) => [folder.id, folder])),
-    [folders],
-  );
+  const byId = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
   const children = useMemo(() => {
     const map = new Map<string | null, PickableFolder[]>();
     for (const folder of folders) {
-      const key =
-        folder.parentId !== null && byId.has(folder.parentId)
-          ? folder.parentId
-          : null;
+      const key = folder.parentId !== null && byId.has(folder.parentId) ? folder.parentId : null;
       const list = map.get(key);
       if (list) list.push(folder);
       else map.set(key, [folder]);
@@ -97,9 +91,7 @@ export function FolderTreePicker({
             className="flex h-8 w-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground disabled:opacity-0"
             onClick={() => toggle(folder.id)}
             disabled={kids.length === 0}
-            aria-label={
-              isOpen ? t("storage:collapseFolder") : t("storage:expandFolder")
-            }
+            aria-label={isOpen ? t("storage:collapseFolder") : t("storage:expandFolder")}
             aria-expanded={kids.length > 0 ? isOpen : undefined}
           >
             {isOpen ? (
@@ -123,9 +115,7 @@ export function FolderTreePicker({
             <span className="truncate">{folder.name}</span>
           </button>
         </div>
-        {isOpen && kids.length > 0 && (
-          <ul>{kids.map((child) => renderNode(child, depth + 1))}</ul>
-        )}
+        {isOpen && kids.length > 0 && <ul>{kids.map((child) => renderNode(child, depth + 1))}</ul>}
       </li>
     );
   };
@@ -141,10 +131,7 @@ export function FolderTreePicker({
       <ul>
         <li>
           <div
-            className={cn(
-              "flex items-center rounded-md pr-1",
-              value === null && "bg-primary/10",
-            )}
+            className={cn("flex items-center rounded-md pr-1", value === null && "bg-primary/10")}
           >
             <span className="w-6 shrink-0" aria-hidden />
             <button
@@ -158,9 +145,7 @@ export function FolderTreePicker({
               <span className="truncate">{t("storage:myStorage")}</span>
             </button>
           </div>
-          {roots.length > 0 && (
-            <ul>{roots.map((folder) => renderNode(folder, 1))}</ul>
-          )}
+          {roots.length > 0 && <ul>{roots.map((folder) => renderNode(folder, 1))}</ul>}
         </li>
       </ul>
     </div>

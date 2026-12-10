@@ -72,8 +72,7 @@ describe("video audio extraction memory bounds", () => {
       ["voice.aac", "audio/aac"],
       ["voice.adts", ""],
     ]) {
-      expect(isDirectTranscriptionAudioFile(new File(["audio"], name, { type })))
-        .toBe(true);
+      expect(isDirectTranscriptionAudioFile(new File(["audio"], name, { type }))).toBe(true);
     }
     for (const [name, type] of [
       ["voice.flac", "audio/flac"],
@@ -82,20 +81,15 @@ describe("video audio extraction memory bounds", () => {
       ["voice.webm", "audio/webm"],
       ["voice.mp3", "audio/flac"],
     ]) {
-      expect(isDirectTranscriptionAudioFile(new File(["audio"], name, { type })))
-        .toBe(false);
+      expect(isDirectTranscriptionAudioFile(new File(["audio"], name, { type }))).toBe(false);
     }
   });
 
   it("derives the displayed limit from the supported post-decode budget", () => {
-    expect(maximumExtractableSeconds(25 * 1024 * 1024)).toBe(
-      maximumDecodedSeconds(),
-    );
+    expect(maximumExtractableSeconds(25 * 1024 * 1024)).toBe(maximumDecodedSeconds());
     // 16 kHz x six supported channels x Float32. This limits the normal
     // post-decode buffer, but Web Audio cannot promise a hard pre-decode peak.
-    expect(maximumDecodedSeconds()).toBe(
-      Math.floor(96 * 1024 * 1024 / (16_000 * 6 * 4)),
-    );
+    expect(maximumDecodedSeconds()).toBe(Math.floor((96 * 1024 * 1024) / (16_000 * 6 * 4)));
   });
 
   it("prevents a second decode until the first one finishes", () => {
@@ -122,16 +116,18 @@ describe("video audio extraction memory bounds", () => {
   it("uses the normative mono downmix policy and excludes LFE", () => {
     const one = [Float32Array.from([0.75])];
     expect(downmixChannels(one, 0)).toBeCloseTo(0.75);
-    expect(downmixChannels([
-      Float32Array.from([1]),
-      Float32Array.from([-1]),
-    ], 0)).toBeCloseTo(0);
-    expect(downmixChannels([
-      Float32Array.from([1]),
-      Float32Array.from([1]),
-      Float32Array.from([1]),
-      Float32Array.from([1]),
-    ], 0)).toBeCloseTo(1);
+    expect(downmixChannels([Float32Array.from([1]), Float32Array.from([-1])], 0)).toBeCloseTo(0);
+    expect(
+      downmixChannels(
+        [
+          Float32Array.from([1]),
+          Float32Array.from([1]),
+          Float32Array.from([1]),
+          Float32Array.from([1]),
+        ],
+        0,
+      ),
+    ).toBeCloseTo(1);
     const fiveOne = [
       Float32Array.from([0]),
       Float32Array.from([0]),
@@ -145,11 +141,9 @@ describe("video audio extraction memory bounds", () => {
     fiveOne[3]![0] = 1;
     expect(downmixChannels(fiveOne, 0)).toBeCloseTo(0);
     expect(() => downmixChannels([Float32Array.from([1])], 0)).not.toThrow();
-    expect(() => downmixChannels([
-      Float32Array.from([1]),
-      Float32Array.from([1]),
-      Float32Array.from([1]),
-    ], 0)).toThrow("unsupportedFormat");
+    expect(() =>
+      downmixChannels([Float32Array.from([1]), Float32Array.from([1]), Float32Array.from([1])], 0),
+    ).toThrow("unsupportedFormat");
   });
 
   it("extracts a short mono clip", async () => {

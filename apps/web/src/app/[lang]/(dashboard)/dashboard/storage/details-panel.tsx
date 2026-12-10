@@ -5,12 +5,7 @@ import { useState } from "react";
 import { Button } from "@beutl/ui/ui/button";
 import { cn, formatBytes, formatDateTime } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import {
-  contentUrl,
-  fileKind,
-  fileKindIcon,
-  hasThumbnail,
-} from "./file-kind";
+import { contentUrl, fileKind, fileKindIcon, hasThumbnail } from "./file-kind";
 import { useFileActions, type FileListHandlers } from "./file-actions";
 import { VisibilityBadge } from "./visibility-badge";
 import type { StorageFile } from "./types";
@@ -81,9 +76,7 @@ export function DetailsPanel({
       </div>
 
       {files.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("storage:detailsEmpty")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("storage:detailsEmpty")}</p>
       ) : single ? (
         <>
           <Preview file={single} />
@@ -101,18 +94,14 @@ export function DetailsPanel({
             <dt className="text-muted-foreground">{t("storage:size")}</dt>
             <dd className="tabular-nums">{formatBytes(Number(single.size))}</dd>
             <dt className="text-muted-foreground">{t("storage:createdAt")}</dt>
-            <dd className="tabular-nums">
-              {formatDateTime(single.createdAt, lang)}
-            </dd>
+            <dd className="tabular-nums">{formatDateTime(single.createdAt, lang)}</dd>
             <dt className="text-muted-foreground">{t("storage:location")}</dt>
             <dd className="break-all">{locationOf(single)}</dd>
           </dl>
         </>
       ) : (
         <>
-          <p className="font-medium">
-            {t("storage:selectedCount", { count: files.length })}
-          </p>
+          <p className="font-medium">{t("storage:selectedCount", { count: files.length })}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
             <dt className="text-muted-foreground">{t("storage:totalSize")}</dt>
             <dd className="tabular-nums">{formatBytes(totalBytes)}</dd>

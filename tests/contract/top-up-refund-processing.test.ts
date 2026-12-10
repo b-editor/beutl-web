@@ -53,9 +53,7 @@ describe("durable top-up refund processing", () => {
   });
 
   function seedAttempt(
-    overrides: Partial<
-      Parameters<typeof database.state.topUpCheckoutAttempts.set>[1]
-    > = {},
+    overrides: Partial<Parameters<typeof database.state.topUpCheckoutAttempts.set>[1]> = {},
   ) {
     const attempt = {
       id: "attempt-1",
@@ -110,18 +108,14 @@ describe("durable top-up refund processing", () => {
       }),
     ]);
 
-    expect([first.outcome, second.outcome].sort()).toEqual([
-      "claimed",
-      "not-claimed",
-    ]);
+    expect([first.outcome, second.outcome].sort()).toEqual(["claimed", "not-claimed"]);
     const leased = database.state.topUpCheckoutAttempts.get("attempt-1")!;
     expect(leased.refundAttempts).toBe(1);
     expect(["lease-1", "lease-2"]).toContain(leased.refundLeaseToken);
     await expect(
       rescheduleTopUpRefundAttempt({
         attemptId: "attempt-1",
-        refundLeaseToken:
-          leased.refundLeaseToken === "lease-1" ? "lease-2" : "lease-1",
+        refundLeaseToken: leased.refundLeaseToken === "lease-1" ? "lease-2" : "lease-1",
         refundNotBefore: new Date(now.getTime() + 10_000),
         refundLastError: "stale worker",
       }),
@@ -157,16 +151,20 @@ describe("durable top-up refund processing", () => {
       refundNotBefore: null,
     });
 
-    await expect(setTopUpCheckoutSession({
-      attemptId: "attempt-1",
-      stripeCheckoutSessionId: "cs_terminal",
-      expiresAt: new Date("2026-08-12T14:00:00.000Z"),
-    })).resolves.toBe("already-bound");
-    await expect(setTopUpCheckoutSession({
-      attemptId: "attempt-1",
-      stripeCheckoutSessionId: "cs_other",
-      expiresAt: new Date("2026-08-12T14:00:00.000Z"),
-    })).resolves.toBe("not-stored");
+    await expect(
+      setTopUpCheckoutSession({
+        attemptId: "attempt-1",
+        stripeCheckoutSessionId: "cs_terminal",
+        expiresAt: new Date("2026-08-12T14:00:00.000Z"),
+      }),
+    ).resolves.toBe("already-bound");
+    await expect(
+      setTopUpCheckoutSession({
+        attemptId: "attempt-1",
+        stripeCheckoutSessionId: "cs_other",
+        expiresAt: new Date("2026-08-12T14:00:00.000Z"),
+      }),
+    ).resolves.toBe("not-stored");
   });
 
   it.each(["refund_not_required", "expired"])(
@@ -180,11 +178,13 @@ describe("durable top-up refund processing", () => {
         refundNotBefore: null,
       });
 
-      await expect(requireTopUpRefund({
-        attemptId: "attempt-1",
-        stripePaymentIntentId: "pi_late",
-        now,
-      })).resolves.toEqual({ count: 1 });
+      await expect(
+        requireTopUpRefund({
+          attemptId: "attempt-1",
+          stripePaymentIntentId: "pi_late",
+          now,
+        }),
+      ).resolves.toEqual({ count: 1 });
       expect(database.state.topUpCheckoutAttempts.get("attempt-1")).toMatchObject({
         status: "refund_required",
         stripePaymentIntentId: "pi_late",
@@ -204,17 +204,19 @@ describe("durable top-up refund processing", () => {
       refundNotBefore: null,
     });
 
-    await expect(recordTopUpRefund({
-      attemptId: "attempt-1",
-      stripePaymentIntentId: "pi_late_pending",
-      refundId: "re_late_pending",
-      refundStatus: "pending",
-      refundTargetAmount: 1_000,
-      refundSucceededAmount: 0,
-      refundPendingAmount: 1_000,
-      refundCurrency: "usd",
-      now,
-    })).resolves.toEqual({ count: 1 });
+    await expect(
+      recordTopUpRefund({
+        attemptId: "attempt-1",
+        stripePaymentIntentId: "pi_late_pending",
+        refundId: "re_late_pending",
+        refundStatus: "pending",
+        refundTargetAmount: 1_000,
+        refundSucceededAmount: 0,
+        refundPendingAmount: 1_000,
+        refundCurrency: "usd",
+        now,
+      }),
+    ).resolves.toEqual({ count: 1 });
     expect(database.state.topUpCheckoutAttempts.get("attempt-1")).toMatchObject({
       status: "refund_pending",
       stripePaymentIntentId: "pi_late_pending",
@@ -231,17 +233,19 @@ describe("durable top-up refund processing", () => {
       refundNotBefore: null,
     });
 
-    await expect(recordTopUpRefund({
-      attemptId: "attempt-1",
-      stripePaymentIntentId: "pi_late_failed",
-      refundId: "re_late_failed",
-      refundStatus: "failed",
-      refundTargetAmount: 1_000,
-      refundSucceededAmount: 0,
-      refundPendingAmount: 0,
-      refundCurrency: "usd",
-      now,
-    })).resolves.toEqual({ count: 1 });
+    await expect(
+      recordTopUpRefund({
+        attemptId: "attempt-1",
+        stripePaymentIntentId: "pi_late_failed",
+        refundId: "re_late_failed",
+        refundStatus: "failed",
+        refundTargetAmount: 1_000,
+        refundSucceededAmount: 0,
+        refundPendingAmount: 0,
+        refundCurrency: "usd",
+        now,
+      }),
+    ).resolves.toEqual({ count: 1 });
     expect(database.state.topUpCheckoutAttempts.get("attempt-1")).toMatchObject({
       status: "refund_failed",
       stripePaymentIntentId: "pi_late_failed",
@@ -355,9 +359,13 @@ describe("durable top-up refund processing", () => {
       noRefundRequired: 1,
       errors: 0,
     });
-    expect(checkoutExpire).toHaveBeenCalledWith("cs_1", {}, {
-      idempotencyKey: "beutl:ai-top-up-expire:attempt-1",
-    });
+    expect(checkoutExpire).toHaveBeenCalledWith(
+      "cs_1",
+      {},
+      {
+        idempotencyKey: "beutl:ai-top-up-expire:attempt-1",
+      },
+    );
     expect(refundCreate).not.toHaveBeenCalled();
     expect(database.state.topUpCheckoutAttempts.get("attempt-1")).toMatchObject({
       status: "refund_not_required",
@@ -554,40 +562,32 @@ describe("durable top-up refund processing", () => {
       amount_received: 1_000,
       currency: "usd",
     });
-    refundList
-      .mockResolvedValueOnce({ data: [], has_more: false })
-      .mockResolvedValueOnce({
-        data: [
-          {
-            id: "re_1",
-            payment_intent: "pi_1",
-            amount: 1_000,
-            currency: "usd",
-            status: "succeeded",
-            metadata: { topUpAttemptId: "attempt-1" },
-          },
-        ],
-        has_more: false,
-      });
-    refundCreate.mockRejectedValueOnce(
-      new Error("connection closed after write"),
-    );
+    refundList.mockResolvedValueOnce({ data: [], has_more: false }).mockResolvedValueOnce({
+      data: [
+        {
+          id: "re_1",
+          payment_intent: "pi_1",
+          amount: 1_000,
+          currency: "usd",
+          status: "succeeded",
+          metadata: { topUpAttemptId: "attempt-1" },
+        },
+      ],
+      has_more: false,
+    });
+    refundCreate.mockRejectedValueOnce(new Error("connection closed after write"));
 
     const first = await processTopUpRefunds({ stripe, now });
     expect(first).toMatchObject({ errors: 1, pending: 1, refunded: 0 });
-    const retryAt = database.state.topUpCheckoutAttempts.get("attempt-1")!
-      .refundNotBefore!;
-    expect(retryAt).toEqual(
-      new Date(now.getTime() + TOP_UP_REFUND_BASE_RETRY_MS),
-    );
+    const retryAt = database.state.topUpCheckoutAttempts.get("attempt-1")!.refundNotBefore!;
+    expect(retryAt).toEqual(new Date(now.getTime() + TOP_UP_REFUND_BASE_RETRY_MS));
 
     const second = await processTopUpRefunds({ stripe, now: retryAt });
     expect(second).toMatchObject({ errors: 0, refunded: 1 });
     expect(refundCreate).toHaveBeenCalledTimes(1);
-    expect(refundCreate).toHaveBeenCalledWith(
-      expect.any(Object),
-      { idempotencyKey: "beutl:ai-top-up-refund:attempt-1:0:1000" },
-    );
+    expect(refundCreate).toHaveBeenCalledWith(expect.any(Object), {
+      idempotencyKey: "beutl:ai-top-up-refund:attempt-1:0:1000",
+    });
     expect(refundList).toHaveBeenCalledTimes(2);
   });
 
@@ -607,27 +607,25 @@ describe("durable top-up refund processing", () => {
       currency: "usd",
     });
     refundList.mockResolvedValue({
-      data: [{
-        id: "re_1",
-        payment_intent: "pi_1",
-        amount: 1_000,
-        currency: "usd",
-        status: "pending",
-        metadata: { topUpAttemptId: "attempt-1" },
-      }],
+      data: [
+        {
+          id: "re_1",
+          payment_intent: "pi_1",
+          amount: 1_000,
+          currency: "usd",
+          status: "pending",
+          metadata: { topUpAttemptId: "attempt-1" },
+        },
+      ],
       has_more: false,
     });
 
     await processTopUpRefunds({ stripe, now });
-    const firstRetryAt = database.state.topUpCheckoutAttempts.get("attempt-1")!
-      .refundNotBefore!;
-    expect(firstRetryAt).toEqual(
-      new Date(now.getTime() + TOP_UP_REFUND_BASE_RETRY_MS),
-    );
+    const firstRetryAt = database.state.topUpCheckoutAttempts.get("attempt-1")!.refundNotBefore!;
+    expect(firstRetryAt).toEqual(new Date(now.getTime() + TOP_UP_REFUND_BASE_RETRY_MS));
 
     await processTopUpRefunds({ stripe, now: firstRetryAt });
-    const secondRetryAt = database.state.topUpCheckoutAttempts.get("attempt-1")!
-      .refundNotBefore!;
+    const secondRetryAt = database.state.topUpCheckoutAttempts.get("attempt-1")!.refundNotBefore!;
     expect(secondRetryAt).toEqual(
       new Date(firstRetryAt.getTime() + 2 * TOP_UP_REFUND_BASE_RETRY_MS),
     );
@@ -651,14 +649,16 @@ describe("durable top-up refund processing", () => {
       currency: "usd",
     });
     refundList.mockResolvedValue({
-      data: [{
-        id: "re_1",
-        payment_intent: "pi_1",
-        amount: 1_000,
-        currency: "usd",
-        status: "failed",
-        metadata: { topUpAttemptId: "attempt-1" },
-      }],
+      data: [
+        {
+          id: "re_1",
+          payment_intent: "pi_1",
+          amount: 1_000,
+          currency: "usd",
+          status: "failed",
+          metadata: { topUpAttemptId: "attempt-1" },
+        },
+      ],
       has_more: false,
     });
 

@@ -6,17 +6,7 @@ import { magicLinkClient } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
   baseURL: typeof window !== "undefined" ? window.location.origin : "",
-  plugins: [
-    passkeyClient(),
-    magicLinkClient(),
-  ],
+  plugins: [passkeyClient(), magicLinkClient()],
 });
 
-export const {
-  signIn,
-  signUp,
-  signOut,
-  useSession,
-  passkey,
-  magicLink,
-} = authClient;
+export const { signIn, signUp, signOut, useSession, passkey, magicLink } = authClient;

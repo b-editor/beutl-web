@@ -105,12 +105,7 @@ function MoveDialogBody({
         label={title}
       />
       <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={pending}
-        >
+        <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
           {t("cancel")}
         </Button>
         <Button

@@ -20,10 +20,7 @@ import {
   InvalidAiProviderOutputError,
   isDefiniteVideoSubmissionFailure,
 } from "./providers/errors";
-import {
-  DEFAULT_AI_PROVIDER_ID,
-  videoProviderFor,
-} from "./providers/registry";
+import { DEFAULT_AI_PROVIDER_ID, videoProviderFor } from "./providers/registry";
 import type {
   AiVideoContent,
   AiVideoJobInfo,
@@ -31,14 +28,9 @@ import type {
   VideoFrameImage as ProviderVideoFrameImage,
   VideoInputReference,
 } from "./providers/types";
-import {
-  publishVideoInputMedia,
-} from "./video-input-media";
+import { publishVideoInputMedia } from "./video-input-media";
 import type { AiVideoAspectRatio, AiVideoResolution } from "@beutl/core";
-import {
-  AiOutputCommitConflictError,
-  saveAiVideo,
-} from "./storage";
+import { AiOutputCommitConflictError, saveAiVideo } from "./storage";
 import { AI_JOB_FAILURE_MESSAGES, aiJobFailureMessage } from "./job-errors";
 
 const FINALIZATION_LEASE_MILLISECONDS = 10 * 60 * 1000;
@@ -72,10 +64,9 @@ function decodeDataUrl(url: string): { bytes: ArrayBuffer; mimeType: string } {
   // older target where that flag is unavailable.
   const match = /^data:([^;,]+);base64,([\s\S]*)$/u.exec(url);
   if (!match) {
-    throw new AiVideoSubmissionError(
-      "An AI video picture could not be read",
-      { outcome: "definite_failure" },
-    );
+    throw new AiVideoSubmissionError("An AI video picture could not be read", {
+      outcome: "definite_failure",
+    });
   }
   const binary = atob(match[2]);
   const bytes = new Uint8Array(binary.length);
@@ -101,8 +92,7 @@ async function hostVideoInputMedia({
   frameImages?: ProviderVideoFrameImage[];
   inputReferences?: VideoInputReference[];
 }> {
-  const hasMedia =
-    (frameImages?.length ?? 0) > 0 || (inputReferences?.length ?? 0) > 0;
+  const hasMedia = (frameImages?.length ?? 0) > 0 || (inputReferences?.length ?? 0) > 0;
   if (!hasMedia) return {};
   if (!mediaOrigin) {
     // Sending the request without the pictures would produce a video of
@@ -227,10 +217,9 @@ export async function createAndAttachVideoJob({
   try {
     if (mode !== undefined) {
       if (!sourceVideo) {
-        throw new AiVideoSubmissionError(
-          `A ${mode} request needs a source video`,
-          { outcome: "definite_failure" },
-        );
+        throw new AiVideoSubmissionError(`A ${mode} request needs a source video`, {
+          outcome: "definite_failure",
+        });
       }
       if (!mediaOrigin) {
         throw new AiVideoSubmissionError(
@@ -276,9 +265,7 @@ export async function createAndAttachVideoJob({
     ...(seed === undefined ? {} : { seed }),
     ...(callbackUrl === undefined ? {} : { callbackUrl }),
     ...(media.frameImages ? { frameImages: media.frameImages } : {}),
-    ...(media.inputReferences
-      ? { inputReferences: media.inputReferences }
-      : {}),
+    ...(media.inputReferences ? { inputReferences: media.inputReferences } : {}),
     ...(mode === undefined ? {} : { mode }),
     ...(sourceVideoUrl === undefined ? {} : { sourceVideoUrl }),
     ...(motionOrientation === undefined ? {} : { motionOrientation }),
@@ -312,10 +299,7 @@ export async function createAndAttachVideoJob({
     } catch (verificationCause) {
       throw attachmentVerificationError(cause, verificationCause);
     }
-    if (
-      localJob?.providerJobId === providerJob.id &&
-      providerOwner?.id === jobId
-    ) {
+    if (localJob?.providerJobId === providerJob.id && providerOwner?.id === jobId) {
       return providerJob;
     }
     if (providerOwner && providerOwner.id !== jobId) {
@@ -329,10 +313,10 @@ export async function createAndAttachVideoJob({
       providerJobId: providerJob.id,
       model,
     });
-    throw new DetachedRemoteVideoJobError(
-      "AI video job attachment could not be confirmed",
-      { cause, execution: "unknown" },
-    );
+    throw new DetachedRemoteVideoJobError("AI video job attachment could not be confirmed", {
+      cause,
+      execution: "unknown",
+    });
   }
   if (attachment.outcome === "notFound" || attachment.outcome === "conflict") {
     let providerOwner: Awaited<ReturnType<typeof getAiJobByProviderJobId>>;
@@ -357,10 +341,9 @@ export async function createAndAttachVideoJob({
         model,
       });
     }
-    throw new DetachedRemoteVideoJobError(
-      "AI video job was deleted after remote submission",
-      { execution: "unknown" },
-    );
+    throw new DetachedRemoteVideoJobError("AI video job was deleted after remote submission", {
+      execution: "unknown",
+    });
   }
   return providerJob;
 }
@@ -380,9 +363,7 @@ type VideoSubmissionFailureHandling =
   | { action: "keepQueued" }
   | { action: "rethrow" };
 
-export function classifyVideoSubmissionFailure(
-  error: unknown,
-): VideoSubmissionFailureHandling {
+export function classifyVideoSubmissionFailure(error: unknown): VideoSubmissionFailureHandling {
   if (
     error instanceof DetachedRemoteVideoJobError ||
     error instanceof ProviderVideoJobOwnershipConflictError
@@ -406,7 +387,12 @@ export function classifyVideoSubmissionFailure(
 
 // Submission adapters classify failures; this service owns the corresponding
 // ledger transition. Unknown acceptance stays queued for callback/poll recovery.
-export async function settleVideoSubmissionFailure({ userId, jobId, provider, error }: {
+export async function settleVideoSubmissionFailure({
+  userId,
+  jobId,
+  provider,
+  error,
+}: {
   userId: string;
   jobId: string;
   provider: string;
@@ -415,7 +401,8 @@ export async function settleVideoSubmissionFailure({ userId, jobId, provider, er
   const handling = classifyVideoSubmissionFailure(error);
   if (handling.action === "refund") {
     await failAiJobAndRefundUsage({
-      userId, aiJobId: jobId,
+      userId,
+      aiJobId: jobId,
       error: aiJobFailureMessage(error, AI_JOB_FAILURE_MESSAGES.videoSubmission),
       ...(handling.detachProviderJob ? { expectedProviderJobId: null } : {}),
     });
@@ -470,9 +457,7 @@ export async function synchronizeAiVideoJob({
   }
 
   const provider = videoProviderFor(job.provider ?? DEFAULT_AI_PROVIDER_ID);
-  const pollLeaseExpiresAt = new Date(
-    pollNow.getTime() + provider.pollLeaseMilliseconds(),
-  );
+  const pollLeaseExpiresAt = new Date(pollNow.getTime() + provider.pollLeaseMilliseconds());
   const pollClaim = await claimAiJobForProviderPoll({
     jobId: job.id,
     now: pollNow,
@@ -528,9 +513,7 @@ export async function synchronizeAiVideoJob({
   const claim = await claimAiJobForFinalization({
     jobId: job.id,
     now: leaseNow,
-    leaseExpiresAt: new Date(
-      leaseNow.getTime() + FINALIZATION_LEASE_MILLISECONDS,
-    ),
+    leaseExpiresAt: new Date(leaseNow.getTime() + FINALIZATION_LEASE_MILLISECONDS),
   });
   if (!claim.claimed || !claim.job || !claim.finalizationToken) {
     return claim.job;
@@ -557,9 +540,7 @@ export async function synchronizeAiVideoJob({
   const renewed = await renewAiJobFinalizationLease({
     jobId: job.id,
     finalizationToken: claim.finalizationToken,
-    leaseExpiresAt: new Date(
-      renewalBase + FINALIZATION_LEASE_MILLISECONDS,
-    ),
+    leaseExpiresAt: new Date(renewalBase + FINALIZATION_LEASE_MILLISECONDS),
   });
   if (!renewed) {
     return await getAiJobById({ jobId: job.id });

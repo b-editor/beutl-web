@@ -1,9 +1,22 @@
 "use server";
 
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
-import { applyPackageType, isValidNugetVersion, type ActionResult, type PackageType } from "@beutl/core";
-import { InvalidNugetPackageError, readNugetPackage, storedPackageReader } from "@beutl/api/nuget/archive";
-import { refreshNugetPackageMetadata, ReleaseArtifactLockedError, ReleaseIdentityConflictError } from "@beutl/db";
+import {
+  applyPackageType,
+  isValidNugetVersion,
+  type ActionResult,
+  type PackageType,
+} from "@beutl/core";
+import {
+  InvalidNugetPackageError,
+  readNugetPackage,
+  storedPackageReader,
+} from "@beutl/api/nuget/archive";
+import {
+  refreshNugetPackageMetadata,
+  ReleaseArtifactLockedError,
+  ReleaseIdentityConflictError,
+} from "@beutl/db";
 import { authenticated } from "@/lib/auth-guard";
 import {
   findStorageFileByIdAndUserId,
@@ -29,24 +42,16 @@ import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
 import { revalidatePath } from "next/cache";
 import { prepareReleaseArtifact } from "./release-artifact";
-import {
-  createDedicatedFile,
-  releaseSchema,
-  sameUser,
-} from "./_shared";
+import { createDedicatedFile, releaseSchema, sameUser } from "./_shared";
 import type { ReleaseRecord } from "./_shared";
 
 class ReleaseFileRequiredError extends Error {}
 
-export async function updateRelease(
-  formData: FormData,
-): Promise<ActionResult<ReleaseRecord>> {
+export async function updateRelease(formData: FormData): Promise<ActionResult<ReleaseRecord>> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
-    const validated = releaseSchema(t).safeParse(
-      Object.fromEntries(formData.entries()),
-    );
+    const validated = releaseSchema(t).safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       return {
         errors: validated.error.flatten().fieldErrors,
@@ -65,13 +70,18 @@ export async function updateRelease(
     }
 
     return await sameUser(release.packageId, session.user.id, t, async () => {
-      const uploaded = formData.getAll("file").filter((f): f is File => typeof f !== "string" && f.size > 0);
+      const uploaded = formData
+        .getAll("file")
+        .filter((f): f is File => typeof f !== "string" && f.size > 0);
       const uploadedFileIdRaw = formData.get("uploadedFileId");
-      const uploadedFileId = typeof uploadedFileIdRaw === "string" && uploadedFileIdRaw.length > 0
-        ? uploadedFileIdRaw
-        : undefined;
-      if ((uploaded.length > 0 || uploadedFileId !== undefined) &&
-          (release.artifactLocked || release.published)) {
+      const uploadedFileId =
+        typeof uploadedFileIdRaw === "string" && uploadedFileIdRaw.length > 0
+          ? uploadedFileIdRaw
+          : undefined;
+      if (
+        (uploaded.length > 0 || uploadedFileId !== undefined) &&
+        (release.artifactLocked || release.published)
+      ) {
         return { success: false, message: t("developer:release.artifactLocked") };
       }
       if (release.package.audience === "USER" && !validated.data.targetVersion) {
@@ -96,10 +106,10 @@ export async function updateRelease(
             return { success: false, message: t("developer:nuget.nupkgRequired") };
           }
           uploadedArtifact = {
-            nuget: await readNugetPackage(
-              storedPackageReader(file.objectKey, Number(file.size)),
-              { id: packageName, version: release.version },
-            ),
+            nuget: await readNugetPackage(storedPackageReader(file.objectKey, Number(file.size)), {
+              id: packageName,
+              version: release.version,
+            }),
             packageType: release.package.audience === "USER" ? "extension" : undefined,
           };
         }
@@ -110,16 +120,19 @@ export async function updateRelease(
           id: validated.data.id,
         });
 
-        const prepared = uploaded.length > 0 ? await prepareReleaseArtifact({
-          files: uploaded,
-          audience: release.package.audience,
-          id: packageName,
-          version: release.version,
-          title: validated.data.title,
-          description: validated.data.description,
-          user: session.user,
-          t,
-        }) : undefined;
+        const prepared =
+          uploaded.length > 0
+            ? await prepareReleaseArtifact({
+                files: uploaded,
+                audience: release.package.audience,
+                id: packageName,
+                version: release.version,
+                title: validated.data.title,
+                description: validated.data.description,
+                user: session.user,
+                t,
+              })
+            : undefined;
         if (prepared && !prepared.ok) return { success: false, message: prepared.message };
         const artifact = prepared?.artifact;
 
@@ -160,10 +173,19 @@ export async function updateRelease(
           }
           // Migrated drafts were not backfilled. Validate the retained file
           // from this transaction's snapshot before reserving and locking it.
-          const nuget = uploadedArtifact?.nuget ?? artifact?.nuget ?? (validated.data.published === "on" &&
-            !current.published && !current.artifactLocked && !current.nugetMetadata && current.file
-            ? await readNugetPackage(storedPackageReader(current.file.objectKey, Number(current.file.size)),
-              { id: packageName, version: current.version }) : undefined);
+          const nuget =
+            uploadedArtifact?.nuget ??
+            artifact?.nuget ??
+            (validated.data.published === "on" &&
+            !current.published &&
+            !current.artifactLocked &&
+            !current.nugetMetadata &&
+            current.file
+              ? await readNugetPackage(
+                  storedPackageReader(current.file.objectKey, Number(current.file.size)),
+                  { id: packageName, version: current.version },
+                )
+              : undefined);
 
           const replacedFileId =
             replacementFileId &&
@@ -189,7 +211,10 @@ export async function updateRelease(
             });
           }
 
-          await refreshNugetPackageMetadata(tx, { id: release.packageId, audience: current.package.audience });
+          await refreshNugetPackageMetadata(tx, {
+            id: release.packageId,
+            audience: current.package.audience,
+          });
 
           // Merge the upload's kind into the current tags so concurrent edits survive.
           const packageType = uploadedArtifact?.packageType ?? artifact?.packageType;
@@ -264,10 +289,14 @@ export async function updateRelease(
           data,
         };
       } catch (error) {
-        if (error instanceof ReleaseFileRequiredError) return { success: false, message: t("developer:errors.fileNotFound") };
-        if (error instanceof ReleaseArtifactLockedError) return { success: false, message: t("developer:release.artifactLocked") };
-        if (error instanceof ReleaseIdentityConflictError) return { success: false, message: t("developer:release.versionReserved") };
-        if (error instanceof InvalidNugetPackageError) return { success: false, message: error.message };
+        if (error instanceof ReleaseFileRequiredError)
+          return { success: false, message: t("developer:errors.fileNotFound") };
+        if (error instanceof ReleaseArtifactLockedError)
+          return { success: false, message: t("developer:release.artifactLocked") };
+        if (error instanceof ReleaseIdentityConflictError)
+          return { success: false, message: t("developer:release.versionReserved") };
+        if (error instanceof InvalidNugetPackageError)
+          return { success: false, message: error.message };
         throw error;
       }
     });
@@ -277,10 +306,18 @@ export async function updateRelease(
 export async function discardReleaseUpload(fileId: string): Promise<void> {
   await authenticated(async (session) => {
     await startRetryableTransaction(async (tx) => {
-      const file = await findStorageFileByIdAndUserId({ id: fileId, userId: session.user.id, prisma: tx });
+      const file = await findStorageFileByIdAndUserId({
+        id: fileId,
+        userId: session.user.id,
+        prisma: tx,
+      });
       if (file) {
         // A lost save response may already have attached this file to a release.
-        await deleteUnreferencedFileWithStorageCleanup({ fileId, userId: session.user.id, prisma: tx });
+        await deleteUnreferencedFileWithStorageCleanup({
+          fileId,
+          userId: session.user.id,
+          prisma: tx,
+        });
       }
     }, DEDICATED_STORAGE_TRANSACTION);
   });
@@ -325,7 +362,10 @@ export async function createRelease({
           data: release,
         };
       } catch (error) {
-        if (error instanceof ReleaseIdentityConflictError || (typeof error === "object" && error !== null && "code" in error && error.code === "P2002")) {
+        if (
+          error instanceof ReleaseIdentityConflictError ||
+          (typeof error === "object" && error !== null && "code" in error && error.code === "P2002")
+        ) {
           return { success: false, message: t("developer:release.versionReserved") };
         }
         throw error;
@@ -334,9 +374,7 @@ export async function createRelease({
   });
 }
 
-export async function deleteRelease({
-  releaseId,
-}: { releaseId: string }): Promise<ActionResult> {
+export async function deleteRelease({ releaseId }: { releaseId: string }): Promise<ActionResult> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);

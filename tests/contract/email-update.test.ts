@@ -29,7 +29,10 @@ vi.mock("@beutl/email", () => ({
   sendEmail: vi.fn(),
   emailButton: vi.fn(() => ""),
 }));
-vi.mock("@/lib/auth-guard", () => ({ authenticated: vi.fn(), getAuthoritativeSession: mocks.getAuthoritativeSession }));
+vi.mock("@/lib/auth-guard", () => ({
+  authenticated: vi.fn(),
+  getAuthoritativeSession: mocks.getAuthoritativeSession,
+}));
 vi.mock("@beutl/i18n", () => ({ getTranslation: vi.fn() }));
 vi.mock("@beutl/next/language", () => ({ getLanguage: mocks.getLanguage }));
 vi.mock("@beutl/db", () => ({
@@ -59,9 +62,7 @@ vi.mock("@/lib/confirmation-token-flow", () => ({
 let updateEmail: (token: string, identifier: string) => Promise<void>;
 
 beforeAll(async () => {
-  const requireFromWeb = createRequire(
-    new URL("../../apps/web/package.json", import.meta.url),
-  );
+  const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock(requireFromWeb.resolve("next/navigation"), () => ({
     redirect: mocks.redirect,
     RedirectType: { replace: "replace" },
@@ -72,9 +73,8 @@ beforeAll(async () => {
   vi.doMock(requireFromWeb.resolve("next/headers"), () => ({
     headers: vi.fn(async () => new Headers()),
   }));
-  ({ updateEmail } = await import(
-    "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/email/actions"
-  ));
+  ({ updateEmail } =
+    await import("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/email/actions"));
 });
 
 describe("email update", () => {
@@ -90,7 +90,10 @@ describe("email update", () => {
       },
     };
     mocks.consumeConfirmationToken.mockResolvedValue(tokenResult);
-    mocks.getAuthoritativeSession.mockResolvedValue({ user: { id: "user-id" }, session: { id: "session-id" } });
+    mocks.getAuthoritativeSession.mockResolvedValue({
+      user: { id: "user-id" },
+      session: { id: "session-id" },
+    });
     mocks.validateConfirmationToken.mockResolvedValue(tokenResult);
     mocks.startTransaction.mockImplementation(
       async (callback: (transaction: unknown) => Promise<unknown>) =>
@@ -100,9 +103,7 @@ describe("email update", () => {
   });
 
   it("keeps the committed email update when Stripe synchronization fails", async () => {
-    mocks.updateCustomerEmailIfExist.mockRejectedValue(
-      new Error("Stripe unavailable"),
-    );
+    mocks.updateCustomerEmailIfExist.mockRejectedValue(new Error("Stripe unavailable"));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(updateEmail("token", "new@example.com")).rejects.toMatchObject({
@@ -118,9 +119,7 @@ describe("email update", () => {
       action: "emailChanged",
       details: "email: new@example.com, stripeCustomerEmailSync: failed",
     });
-    expect(mocks.revalidatePath).toHaveBeenCalledWith(
-      "/en/dashboard/account/email",
-    );
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/en/dashboard/account/email");
     log.mockRestore();
   });
 });

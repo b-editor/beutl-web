@@ -45,10 +45,7 @@ export default defineConfig({
       // 下の構造的なサブパス解決 (src/<subpath>) では一致しない。
       {
         find: /^@beutl\/ui\/use-toast$/,
-        replacement: path.resolve(
-          __dirname,
-          "packages/ui/src/hooks/use-toast.ts",
-        ),
+        replacement: path.resolve(__dirname, "packages/ui/src/hooks/use-toast.ts"),
       },
       ...workspacePackage("api"),
       ...workspacePackage("core"),
@@ -297,6 +294,26 @@ export default defineConfig({
         rules: {
           "no-restricted-imports": "off",
         },
+      },
+    ],
+  },
+  // Oxfmt's defaults (print width 100, double quotes, semicolons, trailing
+  // commas). It also skips what .gitignore lists.
+  fmt: {
+    ignorePatterns: [
+      // pnpm, Prisma and `wrangler types` write these. Formatting them would be
+      // undone the next time they are written.
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "packages/db/prisma/migrations/**",
+      "apps/*/worker-configuration.d.ts",
+    ],
+    overrides: [
+      {
+        // Readers of JSONC differ on trailing commas (wrangler accepts them,
+        // jsonc-parser's default rejects them), so leave them out.
+        files: ["**/*.jsonc"],
+        options: { trailingComma: "none" },
       },
     ],
   },

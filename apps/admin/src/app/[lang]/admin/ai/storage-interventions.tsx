@@ -30,19 +30,11 @@ function localizedActionMessage(
   return message ?? fallback;
 }
 
-export function StorageMultipartInterventions({
-  lang,
-  rows,
-}: {
-  lang: string;
-  rows: Row[];
-}) {
+export function StorageMultipartInterventions({ lang, rows }: { lang: string; rows: Row[] }) {
   const { t } = useTranslation(lang);
   if (!rows.length) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {t("admin:ai.interventions.multipart.empty")}
-      </p>
+      <p className="text-sm text-muted-foreground">{t("admin:ai.interventions.multipart.empty")}</p>
     );
   }
 
@@ -59,13 +51,7 @@ export function StorageMultipartInterventions({
   );
 }
 
-function StorageMultipartInterventionRow({
-  lang,
-  row,
-}: {
-  lang: string;
-  row: Row;
-}) {
+function StorageMultipartInterventionRow({ lang, row }: { lang: string; row: Row }) {
   const { t } = useTranslation(lang);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -85,16 +71,14 @@ function StorageMultipartInterventionRow({
         return;
       }
 
-      const result = await (terminalize
-        ? terminalizeStorageMultipartCleanup
-        : resumeStorageMultipartCleanup)(lang, {
+      const result = await (
+        terminalize ? terminalizeStorageMultipartCleanup : resumeStorageMultipartCleanup
+      )(lang, {
         objectKey: row.objectKey,
         uploadId: row.uploadId,
         expectedRevision: row.revision,
         expectedInterventionAt: row.interventionAt.toISOString(),
-        ...(terminalize
-          ? { operatorReason: reason, operatorEvidence: evidence }
-          : {}),
+        ...(terminalize ? { operatorReason: reason, operatorEvidence: evidence } : {}),
       });
       const fallback = result.success
         ? t(
@@ -145,12 +129,7 @@ function StorageMultipartInterventionRow({
         <Button size="sm" disabled={pending} onClick={() => run(false)}>
           {t("admin:ai.interventions.common.resume")}
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => run(true)}
-        >
+        <Button size="sm" variant="outline" disabled={pending} onClick={() => run(true)}>
           {t("admin:ai.interventions.multipart.terminalize")}
         </Button>
       </div>
@@ -170,19 +149,11 @@ type UploadRow = {
   completionState: string;
 };
 
-export function StorageUploadInterventions({
-  lang,
-  rows,
-}: {
-  lang: string;
-  rows: UploadRow[];
-}) {
+export function StorageUploadInterventions({ lang, rows }: { lang: string; rows: UploadRow[] }) {
   const { t } = useTranslation(lang);
   if (!rows.length) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {t("admin:ai.interventions.upload.empty")}
-      </p>
+      <p className="text-sm text-muted-foreground">{t("admin:ai.interventions.upload.empty")}</p>
     );
   }
 
@@ -195,13 +166,7 @@ export function StorageUploadInterventions({
   );
 }
 
-function StorageUploadInterventionRow({
-  lang,
-  row,
-}: {
-  lang: string;
-  row: UploadRow;
-}) {
+function StorageUploadInterventionRow({ lang, row }: { lang: string; row: UploadRow }) {
   const { t } = useTranslation(lang);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -219,9 +184,11 @@ function StorageUploadInterventionRow({
         : "admin:ai.interventions.upload.resumeConfirm";
       if (!window.confirm(t(confirmationKey))) return;
 
-      const result = await (terminalize
-        ? terminalizeStorageUploadInterventionAction
-        : resumeStorageUploadInterventionAction)(lang, {
+      const result = await (
+        terminalize
+          ? terminalizeStorageUploadInterventionAction
+          : resumeStorageUploadInterventionAction
+      )(lang, {
         id: row.id,
         userId: row.userId,
         objectKey: row.objectKey,
@@ -266,13 +233,11 @@ function StorageUploadInterventionRow({
       <p className="text-muted-foreground">
         {t("admin:ai.interventions.common.attempts", {
           count: row.completionAttempts,
-        })};{" "}
-        {row.completionLastError ?? t("admin:ai.interventions.common.unknownError")}
+        })}
+        ; {row.completionLastError ?? t("admin:ai.interventions.common.unknownError")}
       </p>
       {row.completionState === "unknown" ? (
-        <p className="mt-2 text-amber-700">
-          {t("admin:ai.interventions.upload.unknownOutcome")}
-        </p>
+        <p className="mt-2 text-amber-700">{t("admin:ai.interventions.upload.unknownOutcome")}</p>
       ) : (
         <>
           <textarea
@@ -293,12 +258,7 @@ function StorageUploadInterventionRow({
             <Button size="sm" disabled={pending} onClick={() => run(false)}>
               {t("admin:ai.interventions.common.resume")}
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={pending}
-              onClick={() => run(true)}
-            >
+            <Button size="sm" variant="outline" disabled={pending} onClick={() => run(true)}>
               {t("admin:ai.interventions.common.terminalize")}
             </Button>
           </div>

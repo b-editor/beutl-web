@@ -7,17 +7,32 @@ import { setDbProvider } from "@beutl/db";
 // and the Next.js /api/v3 route must therefore expose the same routes and
 // responses, with the same bindings.
 
-const mocks = vi.hoisted(() => ({ next: vi.fn(async () => new Response("Next page")), db: {} as any, context: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  next: vi.fn(async () => new Response("Next page")),
+  db: {} as any,
+  context: vi.fn(),
+}));
 vi.mock("../../apps/web/.open-next/worker.js", () => ({
   default: { fetch: mocks.next },
-  DOQueueHandler: class {}, DOShardedTagCache: class {}, BucketCachePurge: class {},
+  DOQueueHandler: class {},
+  DOShardedTagCache: class {},
+  BucketCachePurge: class {},
 }));
 vi.mock("@prisma/client", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@prisma/client")>(),
-  PrismaClient: class { constructor() { return mocks.db; } },
+  ...(await importOriginal<typeof import("@prisma/client")>()),
+  PrismaClient: class {
+    constructor() {
+      return mocks.db;
+    }
+  },
 }));
 import web from "../../apps/web/worker.js";
-import { basicCredential, gitAccessTokenDelegate, gitAccessTokenFixture, type GitAccessTokenRow } from "../stubs/git-access-tokens";
+import {
+  basicCredential,
+  gitAccessTokenDelegate,
+  gitAccessTokenFixture,
+  type GitAccessTokenRow,
+} from "../stubs/git-access-tokens";
 
 type Handler = (request: Request) => Response | Promise<Response>;
 let next: Record<string, Handler>;
@@ -25,30 +40,61 @@ const origin = "https://beutl.beditor.net";
 const repoId = "11111111-1111-4111-8111-111111111111";
 const oid = "a".repeat(64);
 const createdAt = new Date("2026-10-04T00:00:00Z");
-const row = { id: repoId, ownerId: "owner", name: "demo", deletedAt: null, createdAt, updatedAt: createdAt };
-const objectFetch = vi.fn(async (request: Request) => Response.json({ path: new URL(request.url).pathname,
-  scope: request.headers.get("x-beutl-git-scope"), owner: request.headers.get("x-beutl-git-owner-id") }));
+const row = {
+  id: repoId,
+  ownerId: "owner",
+  name: "demo",
+  deletedAt: null,
+  createdAt,
+  updatedAt: createdAt,
+};
+const objectFetch = vi.fn(async (request: Request) =>
+  Response.json({
+    path: new URL(request.url).pathname,
+    scope: request.headers.get("x-beutl-git-scope"),
+    owner: request.headers.get("x-beutl-git-owner-id"),
+  }),
+);
 const env = {
   BEUTL_DATABASE_HYPERDRIVE: { connectionString: "postgres://routes-test" },
-  JWT_SECRET: "hosted-git-routes-test-secret", JWT_ISSUER: "", JWT_AUDIENCE: "",
-  PUBLIC_ORIGIN: origin, BEUTL_GIT_ENABLED: "true",
-  BEUTL_S3_ENDPOINT: "https://s3.example.test", BEUTL_S3_REGION: "test",
-  BEUTL_S3_BUCKET: "git", BEUTL_S3_ACCESS_KEY_ID: "test", BEUTL_S3_SECRET_ACCESS_KEY: "test",
-  BEUTL_GIT_REPOSITORIES: { idFromName: (name: string) => name, get: () => ({ fetch: objectFetch }) },
+  JWT_SECRET: "hosted-git-routes-test-secret",
+  JWT_ISSUER: "",
+  JWT_AUDIENCE: "",
+  PUBLIC_ORIGIN: origin,
+  BEUTL_GIT_ENABLED: "true",
+  BEUTL_S3_ENDPOINT: "https://s3.example.test",
+  BEUTL_S3_REGION: "test",
+  BEUTL_S3_BUCKET: "git",
+  BEUTL_S3_ACCESS_KEY_ID: "test",
+  BEUTL_S3_SECRET_ACCESS_KEY: "test",
+  BEUTL_GIT_REPOSITORIES: {
+    idFromName: (name: string) => name,
+    get: () => ({ fetch: objectFetch }),
+  },
 };
-const context = () => ({ waitUntil: (_promise: Promise<unknown>) => undefined, passThroughOnException() {}, props: {} });
+const context = () => ({
+  waitUntil: (_promise: Promise<unknown>) => undefined,
+  passThroughOnException() {},
+  props: {},
+});
 const readTokenId = "44444444-4444-4444-8444-444444444444";
 const secrets = { read: "", write: "" };
 let tokenRows: GitAccessTokenRow[] = [];
 
 beforeAll(async () => {
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({ getCloudflareContext: mocks.context }));
-  next = await import("../../apps/web/src/app/api/v3/[[...route]]/route") as unknown as Record<string, Handler>;
+  vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+    getCloudflareContext: mocks.context,
+  }));
+  next = (await import("../../apps/web/src/app/api/v3/[[...route]]/route")) as unknown as Record<
+    string,
+    Handler
+  >;
   const read = await gitAccessTokenFixture({ repoId, scope: "read" });
   const write = await gitAccessTokenFixture({ repoId, scope: "write" });
   read.row.id = readTokenId;
-  secrets.read = read.token; secrets.write = write.token;
+  secrets.read = read.token;
+  secrets.write = write.token;
   tokenRows = [read.row, write.row];
 });
 beforeEach(() => {
@@ -59,52 +105,86 @@ beforeEach(() => {
     $transaction: async (work: (db: unknown) => unknown) => work(mocks.db),
     user: { update: vi.fn(async () => ({ id: "owner" })) },
     gitRepository: {
-      findMany: vi.fn(async () => [row]), findUnique: vi.fn(async () => null), count: vi.fn(async () => 0),
-      findFirst: vi.fn(async ({ where }) => where.id === repoId && where.ownerId === "owner" ? row : null),
+      findMany: vi.fn(async () => [row]),
+      findUnique: vi.fn(async () => null),
+      count: vi.fn(async () => 0),
+      findFirst: vi.fn(async ({ where }) =>
+        where.id === repoId && where.ownerId === "owner" ? row : null,
+      ),
       create: vi.fn(async () => row),
       update: vi.fn(async ({ data }) => ({ ...row, ...data })),
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
     gitAccessToken: {
       ...gitAccessTokenDelegate(tokenRows),
-      findMany: vi.fn(async () => tokenRows), count: vi.fn(async () => tokenRows.length),
-      create: vi.fn(async ({ data }) => ({ ...data, id: "55555555-5555-4555-8555-555555555555",
-        createdAt: createdAt, lastUsedAt: null, revokedAt: null })),
+      findMany: vi.fn(async () => tokenRows),
+      count: vi.fn(async () => tokenRows.length),
+      create: vi.fn(async ({ data }) => ({
+        ...data,
+        id: "55555555-5555-4555-8555-555555555555",
+        createdAt: createdAt,
+        lastUsedAt: null,
+        revokedAt: null,
+      })),
     },
   };
   // The Worker binds its own client per invocation; Next uses the global provider.
   setDbProvider(async () => mocks.db);
-  for (const [key, value] of Object.entries(env)) if (typeof value === "string") vi.stubEnv(key, value);
+  for (const [key, value] of Object.entries(env))
+    if (typeof value === "string") vi.stubEnv(key, value);
 });
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 async function apiToken() {
-  return `Bearer ${await sign({ "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "owner",
-    exp: Math.floor(Date.now() / 1000) + 300 }, env.JWT_SECRET, "HS256")}`;
+  return `Bearer ${await sign(
+    {
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "owner",
+      exp: Math.floor(Date.now() / 1000) + 300,
+    },
+    env.JWT_SECRET,
+    "HS256",
+  )}`;
 }
 // Git sends the token embedded in `https://USER:TOKEN@host/...` as Basic credentials.
 async function gitToken(scope: "read" | "write") {
   return basicCredential(secrets[scope]);
 }
-async function both(method: string, path: string, init: { authorization?: string; body?: unknown; headers?: Record<string, string> } = {}) {
-  const request = () => new Request(`${origin}${path}`, {
-    method, headers: { ...(init.authorization ? { authorization: init.authorization } : {}),
-      ...(init.body === undefined ? {} : { "content-type": "application/json" }), ...init.headers },
-    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
-  });
+async function both(
+  method: string,
+  path: string,
+  init: { authorization?: string; body?: unknown; headers?: Record<string, string> } = {},
+) {
+  const request = () =>
+    new Request(`${origin}${path}`, {
+      method,
+      headers: {
+        ...(init.authorization ? { authorization: init.authorization } : {}),
+        ...(init.body === undefined ? {} : { "content-type": "application/json" }),
+        ...init.headers,
+      },
+      ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    });
   const worker = await web.fetch(request(), env, context());
   const route = await next[method](request());
   return { worker, route };
 }
 async function snapshot(response: Response) {
   const text = await response.text();
-  return { status: response.status, body: text, tus: response.headers.get("tus-resumable"),
-    cache: response.headers.get("cache-control"), auth: response.headers.get("www-authenticate") };
+  return {
+    status: response.status,
+    body: text,
+    tus: response.headers.get("tus-resumable"),
+    cache: response.headers.get("cache-control"),
+    auth: response.headers.get("www-authenticate"),
+  };
 }
 
 describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
   it("exports every method Git, LFS and tus use, so Next never answers them itself", () => {
-    for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) expect(next[method]).toBeTypeOf("function");
+    for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+      expect(next[method]).toBeTypeOf("function");
   });
 
   it.each([
@@ -130,8 +210,12 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
   });
 
   it("creates equivalent access tokens through both paths and shows the secret once", async () => {
-    const { worker, route } = await both("POST", `/api/v3/repos/${repoId}/tokens`, { authorization: await apiToken(), body: { name: " laptop ", scope: "write" } });
-    expect(worker.status).toBe(201); expect(route.status).toBe(201);
+    const { worker, route } = await both("POST", `/api/v3/repos/${repoId}/tokens`, {
+      authorization: await apiToken(),
+      body: { name: " laptop ", scope: "write" },
+    });
+    expect(worker.status).toBe(201);
+    expect(route.status).toBe(201);
     const [fromWorker, fromRoute] = [await worker.json(), await route.json()];
     expect(Object.keys(fromWorker).sort()).toEqual(Object.keys(fromRoute).sort());
     expect(fromWorker).toMatchObject({ name: "laptop", scope: "write", lastUsedAt: null });
@@ -149,16 +233,29 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
     ["the user name with no password", (token: string) => `Basic ${btoa(token)}`],
     ["a Bearer credential", (token: string) => `Bearer ${token}`],
   ])("accepts an access token as %s", async (_form, credential) => {
-    const { worker, route } = await both("GET", `/api/v3/git/${repoId}.git/info/refs?service=git-upload-pack`, { authorization: credential(secrets.read) });
+    const { worker, route } = await both(
+      "GET",
+      `/api/v3/git/${repoId}.git/info/refs?service=git-upload-pack`,
+      { authorization: credential(secrets.read) },
+    );
     expect([worker.status, route.status]).toEqual([200, 200]);
   });
 
   it("refuses revoked tokens and tokens whose repository was deleted or changed owner", async () => {
-    for (const variant of [{ revokedAt: new Date() }, { repository: { ownerId: "owner", deletedAt: new Date() } },
-      { repository: { ownerId: "someone-else", deletedAt: null } }]) {
+    for (const variant of [
+      { revokedAt: new Date() },
+      { repository: { ownerId: "owner", deletedAt: new Date() } },
+      { repository: { ownerId: "someone-else", deletedAt: null } },
+    ]) {
       const fixture = await gitAccessTokenFixture({ repoId, ...variant });
-      mocks.db.gitAccessToken.findUnique.mockResolvedValueOnce(fixture.row).mockResolvedValueOnce(fixture.row);
-      const { worker, route } = await both("GET", `/api/v3/git/${repoId}.git/info/refs?service=git-upload-pack`, { authorization: basicCredential(fixture.token) });
+      mocks.db.gitAccessToken.findUnique
+        .mockResolvedValueOnce(fixture.row)
+        .mockResolvedValueOnce(fixture.row);
+      const { worker, route } = await both(
+        "GET",
+        `/api/v3/git/${repoId}.git/info/refs?service=git-upload-pack`,
+        { authorization: basicCredential(fixture.token) },
+      );
       expect([worker.status, route.status]).toEqual(variant.revokedAt ? [401, 401] : [404, 404]);
     }
     expect(objectFetch).not.toHaveBeenCalled();
@@ -170,12 +267,22 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
     ["POST", `/api/v3/git/${repoId}.git/git-upload-pack`, "read"],
     ["POST", `/api/v3/git/${repoId}.git/git-receive-pack`, "write"],
     ["POST", `/api/v3/git/${repoId}.git/info/lfs/objects/batch`, "read"],
-  ] as const)("forwards %s %s to the repository object with the verified %s scope", async (method, path, scope) => {
-    const { worker, route } = await both(method, path, { authorization: await gitToken(scope), body: method === "POST" ? {} : undefined });
-    const result = await snapshot(worker);
-    expect(result).toEqual(await snapshot(route));
-    expect(JSON.parse(result.body)).toEqual({ path: new URL(`${origin}${path}`).pathname, scope, owner: "owner" });
-  });
+  ] as const)(
+    "forwards %s %s to the repository object with the verified %s scope",
+    async (method, path, scope) => {
+      const { worker, route } = await both(method, path, {
+        authorization: await gitToken(scope),
+        body: method === "POST" ? {} : undefined,
+      });
+      const result = await snapshot(worker);
+      expect(result).toEqual(await snapshot(route));
+      expect(JSON.parse(result.body)).toEqual({
+        path: new URL(`${origin}${path}`).pathname,
+        scope,
+        owner: "owner",
+      });
+    },
+  );
 
   it.each([
     ["GET", "info/refs?service=git-receive-pack", false, 200],
@@ -188,7 +295,8 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
     ["GET", `info/lfs/objects/${oid}/download`, true, 404],
     ["POST", `info/lfs/objects/${oid}/verify`, false, 200],
   ] as const)("scopes Worker secrets on %s %s", async (method, path, usesS3, status) => {
-    const key = vi.fn(async () => "access-key"), secret = vi.fn(async () => "secret-key");
+    const key = vi.fn(async () => "access-key"),
+      secret = vi.fn(async () => "secret-key");
     const sessionToken = vi.fn(async () => "session-token");
     const unrelated = vi.fn(async () => "unrelated-secret");
     vi.stubEnv("BEUTL_S3_SESSION_TOKEN", undefined);
@@ -201,13 +309,19 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
       STRIPE_SECRET_KEY: { get: unrelated },
       OPENROUTER_API_KEY: { get: unrelated },
     };
-    const response = await web.fetch(new Request(`${origin}/api/v3/git/${repoId}.git/${path}`, {
-      method, headers: { Authorization: await gitToken("write") },
-      ...(path.endsWith("/verify") ? { body: JSON.stringify({ oid, size: 3 }) } : {}),
-    }), bindings, context());
+    const response = await web.fetch(
+      new Request(`${origin}/api/v3/git/${repoId}.git/${path}`, {
+        method,
+        headers: { Authorization: await gitToken("write") },
+        ...(path.endsWith("/verify") ? { body: JSON.stringify({ oid, size: 3 }) } : {}),
+      }),
+      bindings,
+      context(),
+    );
     expect(response.status).toBe(status);
     expect(unrelated).not.toHaveBeenCalled();
-    for (const get of [key, secret, sessionToken]) expect(get).toHaveBeenCalledTimes(usesS3 ? 1 : 0);
+    for (const get of [key, secret, sessionToken])
+      expect(get).toHaveBeenCalledTimes(usesS3 ? 1 : 0);
   });
 
   it.each([
@@ -215,7 +329,12 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
     ["POST", `/api/v3/git/${repoId}.git/git-receive-pack`, "read", 403],
     ["POST", `/api/v3/git/${repoId}.git/info/lfs/objects/${oid}/tus`, "read", 403],
     ["GET", `/api/v3/git/${repoId}.git/info/refs?service=git-upload-pack`, undefined, 401],
-    ["GET", `/api/v3/git/22222222-2222-4222-8222-222222222222.git/info/refs?service=git-upload-pack`, "read", 401],
+    [
+      "GET",
+      `/api/v3/git/22222222-2222-4222-8222-222222222222.git/info/refs?service=git-upload-pack`,
+      "read",
+      401,
+    ],
     ["GET", `/api/v3/git/${repoId}.git/config`, "read", 404],
     ["OPTIONS", `/api/v3/git/${repoId}.git/info/lfs/objects/${oid}/tus`, undefined, 401],
     ["OPTIONS", `/api/v3/git/${repoId}.git/info/lfs/objects/${oid}/tus`, "write", 204],
@@ -232,27 +351,44 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
     expect(result).toEqual(await snapshot(route));
     expect(result.status).toBe(status);
     if (path.includes("/tus")) expect(result.tus).toBe("1.0.0");
-    if (status === 401) expect(result.auth).toBe("Basic realm=\"Beutl Git\", charset=\"UTF-8\"");
+    if (status === 401) expect(result.auth).toBe('Basic realm="Beutl Git", charset="UTF-8"');
   });
 
   it("forwards a basic-transfer LFS verify with write scope identically", async () => {
     objectFetch.mockClear();
     const path = `/api/v3/git/${repoId}.git/info/lfs/objects/${oid}/verify`;
-    const { worker, route } = await both("POST", path, { authorization: await gitToken("write"), body: { oid, size: 3 } });
+    const { worker, route } = await both("POST", path, {
+      authorization: await gitToken("write"),
+      body: { oid, size: 3 },
+    });
     expect(await snapshot(worker)).toEqual(await snapshot(route));
     expect(worker.status).toBe(200);
     const forwarded = objectFetch.mock.calls.map(([request]) => request);
-    expect(forwarded.map((request) => new URL(request.url).pathname)).toEqual(Array(2).fill(`/internal/git/media/${oid}/verify`));
-    expect(forwarded.map((request) => request.headers.get("x-beutl-git-scope"))).toEqual(["write", "write"]);
+    expect(forwarded.map((request) => new URL(request.url).pathname)).toEqual(
+      Array(2).fill(`/internal/git/media/${oid}/verify`),
+    );
+    expect(forwarded.map((request) => request.headers.get("x-beutl-git-scope"))).toEqual([
+      "write",
+      "write",
+    ]);
     expect(await forwarded[0].json()).toEqual({ size: 3 });
   });
 
   it("keeps Hosted Git hidden on both paths when the environment disables it", async () => {
     const disabled = { ...env, BEUTL_GIT_ENABLED: "false" };
     mocks.context.mockImplementation(() => ({ env: disabled, ctx: context() }));
-    for (const path of ["/api/v3/repos", `/api/v3/git/${repoId}.git/info/refs?service=git-upload-pack`]) {
-      const worker = await web.fetch(new Request(`${origin}${path}`, { headers: { authorization: await apiToken() } }), disabled, context());
-      const route = await next.GET(new Request(`${origin}${path}`, { headers: { authorization: await apiToken() } }));
+    for (const path of [
+      "/api/v3/repos",
+      `/api/v3/git/${repoId}.git/info/refs?service=git-upload-pack`,
+    ]) {
+      const worker = await web.fetch(
+        new Request(`${origin}${path}`, { headers: { authorization: await apiToken() } }),
+        disabled,
+        context(),
+      );
+      const route = await next.GET(
+        new Request(`${origin}${path}`, { headers: { authorization: await apiToken() } }),
+      );
       expect([worker.status, route.status]).toEqual([404, 404]);
     }
     expect(objectFetch).not.toHaveBeenCalled();

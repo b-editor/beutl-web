@@ -21,10 +21,8 @@ export function hasStripeOwnerMetadata(
   );
 }
 
-export function getExpandableId(
-  value: string | { id: string } | null | undefined,
-): string | null {
-  return typeof value === "string" ? value : value?.id ?? null;
+export function getExpandableId(value: string | { id: string } | null | undefined): string | null {
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 export function isDeletedCustomer(
@@ -41,9 +39,7 @@ export type StripeCustomerOwnershipRecord = {
   createdAt?: Date;
 };
 
-type StripeCustomerOwnershipProof =
-  | "stripe-metadata"
-  | "mismatch";
+type StripeCustomerOwnershipProof = "stripe-metadata" | "mismatch";
 
 export function getStripeCustomerOwnershipProof({
   customerId,
@@ -56,11 +52,7 @@ export function getStripeCustomerOwnershipProof({
   ownership: StripeCustomerOwnershipRecord | null | undefined;
   userId: string;
 }): StripeCustomerOwnershipProof {
-  if (
-    !ownership ||
-    ownership.stripeId !== customerId ||
-    ownership.userId !== userId
-  ) {
+  if (!ownership || ownership.stripeId !== customerId || ownership.userId !== userId) {
     return "mismatch";
   }
   if (hasStripeOwnerMetadata(metadata, userId)) {

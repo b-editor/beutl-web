@@ -9,7 +9,9 @@ import type { AiAccess, AiBalance } from "./shared";
 // come out of one entitlements read.
 export async function getAiScreenState(
   userId: string,
-  { videoCapabilities = new Map() }: {
+  {
+    videoCapabilities = new Map(),
+  }: {
     videoCapabilities?:
       | ReadonlyMap<string, { durations: readonly number[] }>
       | PromiseLike<ReadonlyMap<string, { durations: readonly number[] }>>;
@@ -44,9 +46,7 @@ export async function getAiScreenState(
             ...(operation.startsWith("video.")
               ? { videoAudioRequired: entry.videoAudioRequired }
               : {}),
-            available:
-              entitlements.modelAvailability[operation]?.[entry.modelId] ??
-              false,
+            available: entitlements.modelAvailability[operation]?.[entry.modelId] ?? false,
           })),
         ]),
       ),

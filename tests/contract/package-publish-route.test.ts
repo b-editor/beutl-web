@@ -8,7 +8,7 @@ vi.mock("../../packages/api/src/api/error", () => ({
   apiErrorResponse: async (code: string) => ({ error_code: code }),
 }));
 vi.mock("../../packages/api/src/nuget/push", async (original) => ({
-  ...await original<typeof import("../../packages/api/src/nuget/push")>(),
+  ...(await original<typeof import("../../packages/api/src/nuget/push")>()),
   pushNugetPackage: push.pushNugetPackage,
 }));
 
@@ -19,8 +19,11 @@ import app from "../../packages/api/src/v3/packages";
 
 // The Beutl app publishes a .nupkg its user approved with its session, not a NuGet API key (b-editor/beutl-web#373).
 function publish() {
-  return app.request("/", { method: "PUT", body: new Blob([new Uint8Array([1, 2, 3])]),
-    headers: { "content-type": "application/octet-stream" } });
+  return app.request("/", {
+    method: "PUT",
+    body: new Blob([new Uint8Array([1, 2, 3])]),
+    headers: { "content-type": "application/octet-stream" },
+  });
 }
 
 beforeEach(() => {
@@ -41,8 +44,12 @@ describe("PUT /api/v3/packages", () => {
   it("pushes as the signed-in user, to an existing project only", async () => {
     const response = await publish();
     expect(response.status).toBe(201);
-    expect(push.pushNugetPackage).toHaveBeenCalledWith(expect.any(Request), "owner", expect.anything(),
-      { requireExistingPackage: true });
+    expect(push.pushNugetPackage).toHaveBeenCalledWith(
+      expect.any(Request),
+      "owner",
+      expect.anything(),
+      { requireExistingPackage: true },
+    );
   });
 
   it.each([

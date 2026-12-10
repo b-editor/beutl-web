@@ -17,16 +17,13 @@ describe("fresh Cockroach migration URL", () => {
   });
 
   it("does not mutate the runtime URL", () => {
-    const runtime =
-      "postgresql://root@127.0.0.1:26267/runtime?sslmode=disable";
+    const runtime = "postgresql://root@127.0.0.1:26267/runtime?sslmode=disable";
     expect(withFreshCockroachMigrationOption(runtime)).not.toBe(runtime);
     expect(runtime).not.toContain("create_table_with_schema_locked");
   });
 
   it("uses the Cockroach v26.3 session variable, not the experimental name", () => {
-    expect(SCHEMA_LOCK_OPTION).toBe(
-      "-c create_table_with_schema_locked=off",
-    );
+    expect(SCHEMA_LOCK_OPTION).toBe("-c create_table_with_schema_locked=off");
     expect(SCHEMA_LOCK_OPTION).not.toContain("schema_locked_default");
   });
 });

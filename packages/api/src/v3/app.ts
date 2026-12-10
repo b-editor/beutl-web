@@ -1,8 +1,5 @@
 import { apiErrorResponse } from "../api/error";
-import {
-  findAppReleaseAsset,
-  findAppReleaseAssetVersions,
-} from "@beutl/db";
+import { findAppReleaseAsset, findAppReleaseAssetVersions } from "@beutl/db";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import SemVer from "semver";
@@ -10,32 +7,34 @@ import { z } from "zod";
 
 const searchQuerySchema = z.object({
   // zip, debian, installer, app, flatpakのいずれか
-  type: z.string().refine((value) => ["zip", "debian", "installer", "app", "flatpak"].includes(value)),
+  type: z
+    .string()
+    .refine((value) => ["zip", "debian", "installer", "app", "flatpak"].includes(value)),
   // linux, osx, win
   os: z.string().refine((value) => ["linux", "osx", "win"].includes(value)),
   // x64, arm64
   arch: z.string().refine((value) => ["x64", "arm64"].includes(value)),
-  standalone: z.string().refine((value) => ["true", "false"].includes(value)).transform((value) => value === "true"),
+  standalone: z
+    .string()
+    .refine((value) => ["true", "false"].includes(value))
+    .transform((value) => value === "true"),
   prerelease: z
     .enum(["true", "false"])
     .optional()
     .transform((value) => (value === undefined ? undefined : value === "true")),
 });
 
-const app = new Hono()
-  .get("/updates/:version", zValidator("query", searchQuerySchema), async (c) => {
+const app = new Hono().get(
+  "/updates/:version",
+  zValidator("query", searchQuerySchema),
+  async (c) => {
     const version = c.req.param("version");
     const semver = SemVer.parse(version);
     if (!semver) {
       return c.json(await apiErrorResponse("invalidRequestBody"), { status: 400 });
     }
 
-    const {
-      type,
-      os,
-      arch,
-      standalone,
-    } = c.req.valid("query");
+    const { type, os, arch, standalone } = c.req.valid("query");
 
     // NOTE: 一時的に prerelease クエリを無視して、semver の prerelease があるかどうかで判定するようにする
     const includePrerelease = semver.prerelease.length > 0;
@@ -80,8 +79,11 @@ const app = new Hono()
       url: `https://github.com/b-editor/beutl/releases/tag/v${latest.version}`,
       downloadUrl: asset.url,
       isLatest: false,
-      mustLatest: asset.minVersion ? SemVer.compare(semver, new SemVer.SemVer(asset.minVersion)) < 0 : false,
+      mustLatest: asset.minVersion
+        ? SemVer.compare(semver, new SemVer.SemVer(asset.minVersion)) < 0
+        : false,
     });
-  });
+  },
+);
 
 export default app;

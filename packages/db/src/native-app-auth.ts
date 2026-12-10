@@ -14,7 +14,7 @@ export async function updateNativeAppAuthCode({
   code: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.nativeAppAuth.update({
     where: {
       id: identifier,
@@ -34,7 +34,7 @@ export async function createNativeAppAuth({
   continueUrl: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.nativeAppAuth.create({
     data: {
       continueUrl,
@@ -49,7 +49,7 @@ export async function findNativeAppAuthById({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.nativeAppAuth.findFirst({
     where: {
       id: identifier,
@@ -70,7 +70,7 @@ export async function updateNativeAppAuthForHandler({
   codeExpires: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.nativeAppAuth.update({
     where: {
       id: identifier,
@@ -94,7 +94,7 @@ export async function findNativeAppAuthBySessionId({
   sessionId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.nativeAppAuth.findFirst({
     where: {
       sessionId,

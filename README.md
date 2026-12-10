@@ -9,21 +9,21 @@ Cloudflare Workers.
 
 ## Repository layout
 
-| Path | Package | Purpose |
-| --- | --- | --- |
-| `apps/web` | `@beutl/web` | Public site, account and developer dashboards, authentication, and checkout |
-| `apps/admin` | `@beutl/admin` | Administrative console |
-| `apps/nuget-server` | `@beutl/nuget-server` | NuGet protocol and package distribution at nuget.beditor.net |
-| `apps/image-worker` | `@beutl/image-worker` | Private Cloudflare Worker for AI image editing |
-| `packages/api` | `@beutl/api` | Shared server services and desktop HTTP APIs (`@beutl/api/app`) |
-| `packages/core` | `@beutl/core` | Framework-independent domain logic |
-| `packages/db` | `@beutl/db` | Prisma client and data-access helpers |
-| `packages/email` | `@beutl/email` | Server-only email delivery |
-| `packages/i18n` | `@beutl/i18n` | Translations and locale resolution |
-| `packages/next` | `@beutl/next` | Shared Next.js server helpers |
-| `packages/ui` | `@beutl/ui` | Shared UI components |
-| `tests/contract` | — | Golden and external-contract tests |
-| `tests/integration` | — | Tests that use CockroachDB or live provider data when enabled |
+| Path                | Package               | Purpose                                                                     |
+| ------------------- | --------------------- | --------------------------------------------------------------------------- |
+| `apps/web`          | `@beutl/web`          | Public site, account and developer dashboards, authentication, and checkout |
+| `apps/admin`        | `@beutl/admin`        | Administrative console                                                      |
+| `apps/nuget-server` | `@beutl/nuget-server` | NuGet protocol and package distribution at nuget.beditor.net                |
+| `apps/image-worker` | `@beutl/image-worker` | Private Cloudflare Worker for AI image editing                              |
+| `packages/api`      | `@beutl/api`          | Shared server services and desktop HTTP APIs (`@beutl/api/app`)             |
+| `packages/core`     | `@beutl/core`         | Framework-independent domain logic                                          |
+| `packages/db`       | `@beutl/db`           | Prisma client and data-access helpers                                       |
+| `packages/email`    | `@beutl/email`        | Server-only email delivery                                                  |
+| `packages/i18n`     | `@beutl/i18n`         | Translations and locale resolution                                          |
+| `packages/next`     | `@beutl/next`         | Shared Next.js server helpers                                               |
+| `packages/ui`       | `@beutl/ui`           | Shared UI components                                                        |
+| `tests/contract`    | —                     | Golden and external-contract tests                                          |
+| `tests/integration` | —                     | Tests that use CockroachDB or live provider data when enabled               |
 
 HTTP routes are composed through `@beutl/api/app`; shared services use
 `@beutl/api` or a focused subpath such as `@beutl/api/ai/job-input`.
@@ -68,22 +68,28 @@ commands run from this package and load its `.env`; `migrate:fresh-cockroach` an
 
 ## Common commands
 
-| Command | Purpose |
-| --- | --- |
-| `vp run dev` | Start the public Web app |
-| `vp run dev:admin` | Start the admin console |
-| `vp run build` | Build both Next.js apps, image and NuGet Workers, and type-check the shared API |
-| `vp lint` | Lint the whole workspace |
-| `vp run typecheck` | Type-check every workspace that defines a type-check script |
-| `vp test` | Run the Vitest contract and integration suites |
-| `vp test watch` | Run Vitest in watch mode |
-| `vp run preview` | Build and preview the public Cloudflare Worker locally |
+| Command            | Purpose                                                                         |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `vp run dev`       | Start the public Web app                                                        |
+| `vp run dev:admin` | Start the admin console                                                         |
+| `vp run build`     | Build both Next.js apps, image and NuGet Workers, and type-check the shared API |
+| `vp lint`          | Lint the whole workspace                                                        |
+| `vp fmt`           | Format the whole workspace (`vp fmt --check` only reports)                      |
+| `vp run typecheck` | Type-check every workspace that defines a type-check script                     |
+| `vp test`          | Run the Vitest contract and integration suites                                  |
+| `vp test watch`    | Run Vitest in watch mode                                                        |
+| `vp run preview`   | Build and preview the public Cloudflare Worker locally                          |
 
-`vp run <script>` runs a `package.json` script, and `vp lint` and `vp test` read
-their settings from [`vite.config.ts`](vite.config.ts). `vp run` passes every
+`vp run <script>` runs a `package.json` script, and `vp lint`, `vp fmt` and `vp test`
+read their settings from [`vite.config.ts`](vite.config.ts). `vp run` passes every
 argument after the script name to the script, including a `--` separator, so
 leave the separator out. To start the Web app on another port, set `PORT`, as
 in `PORT=3100 vp run dev`.
+
+Commits that only reformat code are listed in
+[`.git-blame-ignore-revs`](.git-blame-ignore-revs). GitHub's blame view skips them;
+run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once to skip them in a
+local `git blame` as well.
 
 CockroachDB integration tests require `TEST_DATABASE_URL` pointing to a disposable
 local database initialized through the fresh CockroachDB migration command. The
@@ -158,9 +164,10 @@ controls would cover it.
 
 ## Continuous integration and deployment
 
-[GitHub Actions](.github/workflows/ci.yml) lints and type-checks the workspaces, runs the
-Vitest suite (including module boundary checks), and runs the CockroachDB integration
-suite against a disposable database on pull requests and pushes to `main`.
+[GitHub Actions](.github/workflows/ci.yml) lints the workspaces, checks their formatting,
+type-checks them, runs the Vitest suite (including module boundary checks), and runs the
+CockroachDB integration suite against a disposable database on pull requests and pushes
+to `main`.
 Pull requests also build both Web and Admin with OpenNext and render pages
 through the generated Workers in local workerd, without production credentials.
 Run `vp run --filter @beutl/web check:runtime` or
@@ -219,12 +226,12 @@ The public Web app and desktop APIs deploy together as `beutl-web`.
 `packages/api` is shared application code, not a separate API Worker. The Web
 entrypoint dispatches `/api/v{1,2,3}/*` before OpenNext so uploads remain streamed.
 
-| Worker | Routes | Command |
-| --- | --- | --- |
-| `beutl-web` | `beutl.beditor.net/*`, including desktop APIs | `vp run deploy:web` |
-| `beutl-nuget-server` | `nuget.beditor.net/*` (API only) | `vp run deploy:nuget-server` |
-| `beutl-admin` | `admin.beutl.beditor.net/*` | `vp run deploy:admin` |
-| `beutl-ai-images` | Service binding only; no public route | `vp run deploy:image-worker` |
+| Worker               | Routes                                        | Command                      |
+| -------------------- | --------------------------------------------- | ---------------------------- |
+| `beutl-web`          | `beutl.beditor.net/*`, including desktop APIs | `vp run deploy:web`          |
+| `beutl-nuget-server` | `nuget.beditor.net/*` (API only)              | `vp run deploy:nuget-server` |
+| `beutl-admin`        | `admin.beutl.beditor.net/*`                   | `vp run deploy:admin`        |
+| `beutl-ai-images`    | Service binding only; no public route         | `vp run deploy:image-worker` |
 
 The `vp` commands use the [Vite+ CLI](https://viteplus.dev/guide/). Without a
 global installation, run the same scripts through pnpm, such as

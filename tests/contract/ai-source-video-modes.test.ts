@@ -11,9 +11,7 @@ import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 // is reserved. Spying on the submission is how that is checked.
 const createAndAttachVideoJob = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/video-jobs", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/video-jobs")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/video-jobs")>();
   return { ...actual, createAndAttachVideoJob };
 });
 
@@ -36,8 +34,7 @@ function makeApp() {
 async function authHeaders() {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        USER_ID,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
       exp: Math.floor(Date.now() / 1000) + 300,
     },
     JWT_SECRET,
@@ -270,7 +267,11 @@ describe("uploaded video sources and rejection of removed job references", () =>
     form.set("prompt", "make it night");
     form.set("sourceVideo", new File(["clip"], "clip.mp4", { type: "video/mp4" }));
     const { "content-type": _contentType, ...headers } = await authHeaders();
-    const response = await makeApp().request("/api/v3/ai/videos/edit", { method: "POST", headers, body: form });
+    const response = await makeApp().request("/api/v3/ai/videos/edit", {
+      method: "POST",
+      headers,
+      body: form,
+    });
 
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -281,9 +282,7 @@ describe("uploaded video sources and rejection of removed job references", () =>
     });
     // Nothing was given back: the job is still the user's, and refunding it
     // here would pay for a result that may still arrive.
-    expect(
-      state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
     expect(createAndAttachVideoJob).toHaveBeenCalledOnce();
   });
 
@@ -303,10 +302,7 @@ describe("uploaded video sources and rejection of removed job references", () =>
     form.set("prompt", "dance");
     form.set("sourceVideo", new File(["clip"], "clip.mp4", { type: "video/mp4" }));
     form.set("durationSeconds", "5");
-    form.set(
-      "characterImage",
-      new File([PNG_BYTES], "character.png", { type: "image/png" }),
-    );
+    form.set("characterImage", new File([PNG_BYTES], "character.png", { type: "image/png" }));
     const { "content-type": _contentType, ...headers } = await authHeaders();
     const response = await makeApp().request("/api/v3/ai/videos/motion", {
       method: "POST",
@@ -318,9 +314,7 @@ describe("uploaded video sources and rejection of removed job references", () =>
     const body = await response.json();
     expect(body).toMatchObject({ jobId: expect.any(String), status: "running" });
     expect(state.aiJobs.get(body.jobId)).toMatchObject({ status: "queued" });
-    expect(
-      state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
   });
 
   it("starts an extension while another video job is active", async () => {

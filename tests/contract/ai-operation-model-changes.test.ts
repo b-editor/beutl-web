@@ -85,9 +85,7 @@ describe("registering a model for an operation", () => {
   });
 
   it("refuses an operation that does not exist", () => {
-    expect(
-      validateAiOperationModelInput(input({ operation: "image.retired" })).ok,
-    ).toBe(false);
+    expect(validateAiOperationModelInput(input({ operation: "image.retired" })).ok).toBe(false);
   });
 
   it("refuses a model id that is not provider/model", () => {
@@ -98,24 +96,18 @@ describe("registering a model for an operation", () => {
 
   it("refuses a price that is not a whole number in range", () => {
     for (const priceUnits of [0, -1, 1.5, MAX_PRICE_UNITS + 1, "20"]) {
-      expect(validateAiOperationModelInput(input({ priceUnits })).ok).toBe(
-        false,
-      );
+      expect(validateAiOperationModelInput(input({ priceUnits })).ok).toBe(false);
     }
   });
 
   it("refuses an invalid provider-cost percentage", () => {
     for (const usagePercent of [0, -1, 1.5, 10_001, "150"]) {
-      expect(validateAiOperationModelInput(input({ usagePercent })).ok).toBe(
-        false,
-      );
+      expect(validateAiOperationModelInput(input({ usagePercent })).ok).toBe(false);
     }
   });
 
   it("refuses values whose types were lost in transit", () => {
-    expect(validateAiOperationModelInput(input({ enabled: "true" })).ok).toBe(
-      false,
-    );
+    expect(validateAiOperationModelInput(input({ enabled: "true" })).ok).toBe(false);
     expect(validateAiOperationModelInput(null).ok).toBe(false);
   });
 
@@ -130,10 +122,8 @@ describe("registering a model for an operation", () => {
 });
 
 describe("keeping an operation startable", () => {
-  const minimumChargeOf = (
-    _model: { modelId: string; provider: string },
-    priceUnits: number,
-  ) => priceUnits * 4;
+  const minimumChargeOf = (_model: { modelId: string; provider: string }, priceUnits: number) =>
+    priceUnits * 4;
 
   it("allows a model nobody can afford beside one they can", () => {
     // An expensive option is an offer, not a misconfiguration.

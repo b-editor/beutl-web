@@ -24,9 +24,7 @@ export async function issueNativeAuthCodeAction(
 
   try {
     const result = await issueNativeAuthCodeForSession({ identifier, userId: session.user.id });
-    return result.ok
-      ? { status: "ok", callbackUrl: result.callbackUrl }
-      : { status: "failed" };
+    return result.ok ? { status: "ok", callbackUrl: result.callbackUrl } : { status: "failed" };
   } catch (error) {
     console.error("Failed to issue native sign-in code", error);
     return { status: "failed" };

@@ -1,9 +1,5 @@
 import { auth } from "@/lib/better-auth";
-import {
-  fromThisSite,
-  readJsonWithLimit,
-  unauthorizedResponse,
-} from "@/lib/internal-request";
+import { fromThisSite, readJsonWithLimit, unauthorizedResponse } from "@/lib/internal-request";
 import { startUpload } from "@/lib/storage-upload-server";
 import { STORAGE_MAX_FILE_BYTES, STORAGE_FILE_NAME_MAX_LENGTH } from "@beutl/core";
 
@@ -14,8 +10,7 @@ const MAX_NAME_LENGTH = STORAGE_FILE_NAME_MAX_LENGTH;
 const MAX_CONTROL_BODY_BYTES = 4 * 1024;
 // 開始要求の名前。ブラウザが作った UUID で、応答が失われたときの問い合わせ直しに
 // 使う。形を絞るのは、他人の行を引き当てる推測をさせないため。
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request): Promise<Response> {
   if (!fromThisSite(request)) return unauthorizedResponse();
@@ -64,14 +59,14 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json(
       { error_code: outcome.reason },
       {
-        status: outcome.conflict === true
-          ? 409
-          : outcome.reason === "insufficientStorageSpace" ||
-            outcome.reason === "tooManyFiles"
-          ? 409
-          : outcome.reason === "tooManyUploads"
-            ? 429
-            : 400,
+        status:
+          outcome.conflict === true
+            ? 409
+            : outcome.reason === "insufficientStorageSpace" || outcome.reason === "tooManyFiles"
+              ? 409
+              : outcome.reason === "tooManyUploads"
+                ? 429
+                : 400,
       },
     );
   }

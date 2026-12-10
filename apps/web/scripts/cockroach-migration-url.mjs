@@ -8,10 +8,7 @@ const SCHEMA_LOCK_OPTION = "-c create_table_with_schema_locked=off";
 export function withFreshCockroachMigrationOption(connectionString) {
   const url = new URL(connectionString);
   const existing = url.searchParams.get("options")?.trim();
-  url.searchParams.set(
-    "options",
-    [existing, SCHEMA_LOCK_OPTION].filter(Boolean).join(" "),
-  );
+  url.searchParams.set("options", [existing, SCHEMA_LOCK_OPTION].filter(Boolean).join(" "));
   return url.toString();
 }
 

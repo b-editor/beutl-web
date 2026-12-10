@@ -28,11 +28,17 @@ export function isValidNugetLicenseExpression(value: string): boolean {
   const operands: (string | true)[] = [];
   const validOperand = (operand: string | true) => operand === true || license(operand);
   const reduce = () => {
-    const operator = operators.pop(), right = operands.pop(), left = operands.pop();
+    const operator = operators.pop(),
+      right = operands.pop(),
+      left = operands.pop();
     if (right === undefined || left === undefined) return false;
-    const valid = operator === "WITH"
-      ? typeof left === "string" && typeof right === "string" && license(left) && exceptionIds.has(right)
-      : validOperand(left) && validOperand(right);
+    const valid =
+      operator === "WITH"
+        ? typeof left === "string" &&
+          typeof right === "string" &&
+          license(left) &&
+          exceptionIds.has(right)
+        : validOperand(left) && validOperand(right);
     if (valid) operands.push(true);
     return valid;
   };
@@ -47,7 +53,8 @@ export function isValidNugetLicenseExpression(value: string): boolean {
       if (operators.pop() !== "(") return false;
     } else if (Object.hasOwn(precedence, token)) {
       if (expectOperand) return false;
-      while (operators.length && precedence[operators.at(-1)!] >= precedence[token]) if (!reduce()) return false;
+      while (operators.length && precedence[operators.at(-1)!] >= precedence[token])
+        if (!reduce()) return false;
       operators.push(token);
       expectOperand = true;
     } else {

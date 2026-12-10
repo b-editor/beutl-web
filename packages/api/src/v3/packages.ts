@@ -11,7 +11,12 @@ import { getLanguage } from "../lang-utils";
 import { InvalidNugetIdentityError } from "@beutl/core";
 import { ReleaseArtifactLockedError, ReleaseIdentityConflictError } from "@beutl/db";
 import { InvalidNugetPackageError } from "../nuget/archive";
-import { NugetOwnershipError, NugetPushTooLargeError, NugetUnknownPackageError, pushNugetPackage } from "../nuget/push";
+import {
+  NugetOwnershipError,
+  NugetPushTooLargeError,
+  NugetUnknownPackageError,
+  pushNugetPackage,
+} from "../nuget/push";
 
 const app = new Hono()
   .use("*", async (c, next) => {
@@ -30,27 +35,38 @@ const app = new Hono()
       return c.json(await apiErrorResponse("authenticationIsRequired"), 401);
     }
     try {
-      const result = await pushNugetPackage(c.req.raw, userId, {
-        waitUntil: (task) => {
-          // Workers have an execution context; local Hono tests do not.
-          try {
-            c.executionCtx.waitUntil(task);
-          } catch {
-            /* Durable cleanup still owns uncertain writes. */
-          }
+      const result = await pushNugetPackage(
+        c.req.raw,
+        userId,
+        {
+          waitUntil: (task) => {
+            // Workers have an execution context; local Hono tests do not.
+            try {
+              c.executionCtx.waitUntil(task);
+            } catch {
+              /* Durable cleanup still owns uncertain writes. */
+            }
+          },
         },
-      }, { requireExistingPackage: true });
+        { requireExistingPackage: true },
+      );
       return result.kind === "created"
         ? c.body(null, 201)
         : c.json(await apiErrorResponse("storageQuotaExceeded"), 413);
     } catch (error) {
-      if (error instanceof NugetUnknownPackageError) return c.json(await apiErrorResponse("packageNotFound"), 404);
-      if (error instanceof NugetOwnershipError) return c.json(await apiErrorResponse("doNotHavePermissions"), 403);
-      if (error instanceof ReleaseIdentityConflictError || error instanceof ReleaseArtifactLockedError ||
-          (error instanceof Error && "code" in error && error.code === "P2002")) {
+      if (error instanceof NugetUnknownPackageError)
+        return c.json(await apiErrorResponse("packageNotFound"), 404);
+      if (error instanceof NugetOwnershipError)
+        return c.json(await apiErrorResponse("doNotHavePermissions"), 403);
+      if (
+        error instanceof ReleaseIdentityConflictError ||
+        error instanceof ReleaseArtifactLockedError ||
+        (error instanceof Error && "code" in error && error.code === "P2002")
+      ) {
         return c.json(await apiErrorResponse("releaseVersionAlreadyExists"), 409);
       }
-      if (error instanceof NugetPushTooLargeError) return c.json(await apiErrorResponse("fileIsTooLarge"), 413);
+      if (error instanceof NugetPushTooLargeError)
+        return c.json(await apiErrorResponse("fileIsTooLarge"), 413);
       if (error instanceof InvalidNugetPackageError || error instanceof InvalidNugetIdentityError) {
         return c.json(await apiErrorResponse("invalidPackageFile"), 400);
       }
@@ -61,7 +77,7 @@ const app = new Hono()
     const name = c.req.param("name");
     const userId = await getUserId(c);
     const currency = await guessCurrency(c.req.raw);
-    const lang = c.req.query("lang") ?? await getLanguage(c.req.raw);
+    const lang = c.req.query("lang") ?? (await getLanguage(c.req.raw));
     const pkg = await getPackage({
       query: {
         name: name,
@@ -92,7 +108,7 @@ const app = new Hono()
   .get("/:name/releases", async (c) => {
     const name = c.req.param("name");
     const userId = await getUserId(c);
-    const lang = c.req.query("lang") ?? await getLanguage(c.req.raw);
+    const lang = c.req.query("lang") ?? (await getLanguage(c.req.raw));
     const pkg = await findPackageBasicByName({ name });
     if (!pkg) {
       return c.json(await apiErrorResponse("packageNotFound"), { status: 404 });
@@ -113,23 +129,25 @@ const app = new Hono()
       return compareNugetVersions(b.version, a.version);
     });
 
-    return c.json(await Promise.all(
-      releases.map(async (r) => ({
-        id: r.id,
-        version: r.version,
-        title: r.title,
-        description: localizedReleaseDescription(r, lang),
-        targetVersion: r.targetVersion,
-        fileId: r.fileId,
-        fileUrl: r.fileId ? await nugetFileUrl(r.fileId, userId) : null,
-      })),
-    ));
+    return c.json(
+      await Promise.all(
+        releases.map(async (r) => ({
+          id: r.id,
+          version: r.version,
+          title: r.title,
+          description: localizedReleaseDescription(r, lang),
+          targetVersion: r.targetVersion,
+          fileId: r.fileId,
+          fileUrl: r.fileId ? await nugetFileUrl(r.fileId, userId) : null,
+        })),
+      ),
+    );
   })
   .get("/:name/releases/:version", async (c) => {
     const name = c.req.param("name");
     const version = c.req.param("version");
     const userId = await getUserId(c);
-    const lang = c.req.query("lang") ?? await getLanguage(c.req.raw);
+    const lang = c.req.query("lang") ?? (await getLanguage(c.req.raw));
 
     const pkg = await findPackageBasicByName({ name });
     if (!pkg) {

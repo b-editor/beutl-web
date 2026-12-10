@@ -1,10 +1,15 @@
-import { MAX_AI_VIDEO_FRAME_UPLOAD_BYTES, MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES, MAX_AI_VIDEO_INPUT_AUDIO_BYTES } from "@beutl/core";
+import {
+  MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
+  MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES,
+  MAX_AI_VIDEO_INPUT_AUDIO_BYTES,
+} from "@beutl/core";
 
 /** The hash must cover every byte the reference upload can send. */
 export function videoReferenceFingerprintLimit(file: File): number {
   const type = file.type.split(";", 1)[0]!.trim().toLowerCase();
   if (type === "video/mp4" || type === "video/webm") return MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES;
-  if (["audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3"].includes(type)) return MAX_AI_VIDEO_INPUT_AUDIO_BYTES;
+  if (["audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3"].includes(type))
+    return MAX_AI_VIDEO_INPUT_AUDIO_BYTES;
   return MAX_AI_VIDEO_FRAME_UPLOAD_BYTES;
 }
 
@@ -75,9 +80,7 @@ export function buildAiVideoSubmission({
 }): AiVideoSubmission {
   const trimmedSeed = seedText.trim();
   const normalizedSeed = seedEnabled ? seedValue(seedText) : null;
-  const suppliedSeed = seedEnabled && trimmedSeed !== ""
-    ? normalizedSeed ?? seedText
-    : null;
+  const suppliedSeed = seedEnabled && trimmedSeed !== "" ? (normalizedSeed ?? seedText) : null;
 
   if (firstFrame || references.length > 0) {
     const body = new FormData();
@@ -116,7 +119,11 @@ export function buildAiVideoSubmission({
 
 /** Upload a source clip. Edits follow its length; extensions name the added length. */
 export function buildAiSourceVideoSubmission({
-  mode, prompt, source, durationSeconds, model,
+  mode,
+  prompt,
+  source,
+  durationSeconds,
+  model,
 }: {
   mode: "edit" | "extend";
   prompt: string;
@@ -127,14 +134,21 @@ export function buildAiSourceVideoSubmission({
   const body = new FormData();
   body.set("prompt", prompt);
   body.set("sourceVideo", source);
-  if (mode === "extend" && durationSeconds !== null) body.set("durationSeconds", String(durationSeconds));
+  if (mode === "extend" && durationSeconds !== null)
+    body.set("durationSeconds", String(durationSeconds));
   if (model) body.set("model", model);
   return { operation: mode === "edit" ? "videos/edit" : "videos/extend", body };
 }
 
 /** Upload the motion source together with the character image. */
 export function buildAiMotionVideoSubmission({
-  prompt, source, characterImage, durationSeconds, orientation, quality, model,
+  prompt,
+  source,
+  characterImage,
+  durationSeconds,
+  orientation,
+  quality,
+  model,
 }: {
   prompt: string;
   source: File;

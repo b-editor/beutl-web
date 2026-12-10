@@ -1,11 +1,7 @@
 import { authOrSignIn } from "@/lib/auth-guard";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { getTranslation } from "@beutl/i18n";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@beutl/ui/ui/sidebar";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@beutl/ui/ui/sidebar";
 import { cookies } from "next/headers";
 
 // ダッシュボードはサイト共通の NavBar を出さず、サイドバーだけをシェルにする。
@@ -37,9 +33,7 @@ export default async function Layout(props: {
         <header className="flex h-12 shrink-0 items-center border-b px-4">
           <SidebarTrigger aria-label={t("dashboard:toggleSidebar")} />
         </header>
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">
-          {props.children}
-        </div>
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">{props.children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

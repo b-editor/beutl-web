@@ -17,10 +17,7 @@ const RANGE_MS: Record<AiUsageRange, number> = {
 };
 
 function isAiUsageRange(value: unknown): value is AiUsageRange {
-  return (
-    typeof value === "string" &&
-    (AI_USAGE_RANGES as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (AI_USAGE_RANGES as readonly string[]).includes(value);
 }
 
 export function parseAiUsageRange(value: unknown): AiUsageRange {

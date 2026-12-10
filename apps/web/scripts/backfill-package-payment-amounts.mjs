@@ -30,26 +30,20 @@ export function selectPackagePaymentAmount(paymentIntent) {
 
 export function isStripeResourceMissing(error) {
   return Boolean(
-    error &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "resource_missing",
+    error && typeof error === "object" && "code" in error && error.code === "resource_missing",
   );
 }
 
 async function mapWithConcurrency(items, limit, task) {
   const results = new Array(items.length);
   let next = 0;
-  const workers = Array.from(
-    { length: Math.min(limit, items.length) },
-    async () => {
-      for (;;) {
-        const index = next++;
-        if (index >= items.length) return;
-        results[index] = await task(items[index]);
-      }
-    },
-  );
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const index = next++;
+      if (index >= items.length) return;
+      results[index] = await task(items[index]);
+    }
+  });
   await Promise.all(workers);
   return results;
 }
@@ -90,26 +84,20 @@ async function main() {
       cursor = histories[histories.length - 1].paymentId;
       inspected += histories.length;
 
-      const resolved = await mapWithConcurrency(
-        histories,
-        CONCURRENCY,
-        async ({ paymentId }) => {
-          // One unreadable PaymentIntent must not abort the whole backfill.
-          try {
-            const paymentIntent = await stripe.paymentIntents.retrieve(
-              paymentId,
-            );
-            return { paymentId, billing: selectPackagePaymentAmount(paymentIntent) };
-          } catch (error) {
-            if (isStripeResourceMissing(error)) {
-              console.warn(`SKIP ${paymentId}: no such PaymentIntent`);
-              return { paymentId, billing: null, missing: true };
-            }
-            console.error(`FAIL ${paymentId}:`, error);
-            return { paymentId, billing: null, failed: true };
+      const resolved = await mapWithConcurrency(histories, CONCURRENCY, async ({ paymentId }) => {
+        // One unreadable PaymentIntent must not abort the whole backfill.
+        try {
+          const paymentIntent = await stripe.paymentIntents.retrieve(paymentId);
+          return { paymentId, billing: selectPackagePaymentAmount(paymentIntent) };
+        } catch (error) {
+          if (isStripeResourceMissing(error)) {
+            console.warn(`SKIP ${paymentId}: no such PaymentIntent`);
+            return { paymentId, billing: null, missing: true };
           }
-        },
-      );
+          console.error(`FAIL ${paymentId}:`, error);
+          return { paymentId, billing: null, failed: true };
+        }
+      });
 
       for (const entry of resolved) {
         if (entry.missing) missing++;
@@ -135,14 +123,10 @@ async function main() {
     await prisma.$disconnect();
   }
 
-  console.log(
-    JSON.stringify({ apply, inspected, filled, missing, failed }, null, 2),
-  );
+  console.log(JSON.stringify({ apply, inspected, filled, missing, failed }, null, 2));
 }
 
-const entryPoint = process.argv[1]
-  ? pathToFileURL(process.argv[1]).href
-  : null;
+const entryPoint = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 if (entryPoint === import.meta.url) {
   await main();
 }

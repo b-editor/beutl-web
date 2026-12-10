@@ -17,8 +17,11 @@ let deleteStorageFile: typeof import("../../apps/web/src/lib/storage").deleteSto
 
 beforeAll(async () => {
   const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(requireFromWeb.resolve("@opennextjs/cloudflare"), () => ({ getCloudflareContext: getContext }));
-  ({ createStorageFile, createDedicatedStorageFile, deleteStorageFile } = await import("../../apps/web/src/lib/storage"));
+  vi.doMock(requireFromWeb.resolve("@opennextjs/cloudflare"), () => ({
+    getCloudflareContext: getContext,
+  }));
+  ({ createStorageFile, createDedicatedStorageFile, deleteStorageFile } =
+    await import("../../apps/web/src/lib/storage"));
 });
 
 import {
@@ -43,7 +46,11 @@ import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 describe("legacy storage cleanup contracts", () => {
   let memory: ReturnType<typeof createInMemoryPrisma>;
-  let bucket: { put: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn>; head: ReturnType<typeof vi.fn> };
+  let bucket: {
+    put: ReturnType<typeof vi.fn>;
+    delete: ReturnType<typeof vi.fn>;
+    head: ReturnType<typeof vi.fn>;
+  };
   let background: Promise<unknown>[];
 
   beforeEach(() => {
@@ -53,7 +60,7 @@ describe("legacy storage cleanup contracts", () => {
     bucket = {
       put: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),
-      head: vi.fn(async (key: string) => memory.state.files.size ? { size: 1 } : null),
+      head: vi.fn(async (key: string) => (memory.state.files.size ? { size: 1 } : null)),
     };
     setDbProvider(async () => memory.prisma as never);
     setR2BucketProvider(() => bucket as never);
@@ -76,10 +83,17 @@ describe("legacy storage cleanup contracts", () => {
     );
     expect(helper).not.toContain("prisma");
     const order: string[] = [];
-    bucket.put.mockImplementation(async () => { order.push("put"); });
+    bucket.put.mockImplementation(async () => {
+      order.push("put");
+    });
     const originalCreate = memory.prisma.aiStorageCleanup.create;
-    memory.prisma.aiStorageCleanup.create = async (args: never) => { order.push("outbox"); return originalCreate(args); };
-    const file = new File([new Uint8Array([1, 2])], "clip.bin", { type: "application/octet-stream" });
+    memory.prisma.aiStorageCleanup.create = async (args: never) => {
+      order.push("outbox");
+      return originalCreate(args);
+    };
+    const file = new File([new Uint8Array([1, 2])], "clip.bin", {
+      type: "application/octet-stream",
+    });
     const record = await createStorageFile({ file, userId: "u", visibility: "PRIVATE" });
     expect(order.slice(0, 2)).toEqual(["outbox", "put"]);
     expect(memory.state.files.has(record.id)).toBe(true);
@@ -87,9 +101,15 @@ describe("legacy storage cleanup contracts", () => {
   });
 
   it("leaves the writing outbox when File insertion fails", async () => {
-    memory.prisma.file.create = vi.fn(async () => { throw new Error("db unavailable"); }) as never;
-    const file = new File([new Uint8Array([1])], "broken.bin", { type: "application/octet-stream" });
-    await expect(createStorageFile({ file, userId: "u", visibility: "PRIVATE" })).rejects.toThrow("db unavailable");
+    memory.prisma.file.create = vi.fn(async () => {
+      throw new Error("db unavailable");
+    }) as never;
+    const file = new File([new Uint8Array([1])], "broken.bin", {
+      type: "application/octet-stream",
+    });
+    await expect(createStorageFile({ file, userId: "u", visibility: "PRIVATE" })).rejects.toThrow(
+      "db unavailable",
+    );
     expect(memory.state.aiStorageCleanups.size).toBe(1);
     expect([...memory.state.aiStorageCleanups.values()][0].state).toBe("cleanup");
   });
@@ -102,11 +122,13 @@ describe("legacy storage cleanup contracts", () => {
       type: "application/octet-stream",
     });
 
-    await expect(createStorageFile({
-      file,
-      userId: "u",
-      visibility: "PRIVATE",
-    })).rejects.toThrow("outbox unavailable");
+    await expect(
+      createStorageFile({
+        file,
+        userId: "u",
+        visibility: "PRIVATE",
+      }),
+    ).rejects.toThrow("outbox unavailable");
     expect(bucket.put).not.toHaveBeenCalled();
   });
 
@@ -116,16 +138,25 @@ describe("legacy storage cleanup contracts", () => {
     });
     const read = vi.spyOn(file, "arrayBuffer");
     memory.state.files.set("existing", {
-      id: "existing", userId: "u", objectKey: "objects/existing", name: "existing.bin",
-      size: 1, mimeType: "application/octet-stream", visibility: "DEDICATED",
-      sha256: null, createdAt: new Date(), updatedAt: new Date(),
+      id: "existing",
+      userId: "u",
+      objectKey: "objects/existing",
+      name: "existing.bin",
+      size: 1,
+      mimeType: "application/octet-stream",
+      visibility: "DEDICATED",
+      sha256: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
 
-    await expect(createDedicatedStorageFile({
-      file,
-      userId: "u",
-      quota: { quotaBytes: BigInt(1), fileCountLimit: 10 },
-    })).resolves.toMatchObject({ kind: "overQuota" });
+    await expect(
+      createDedicatedStorageFile({
+        file,
+        userId: "u",
+        quota: { quotaBytes: BigInt(1), fileCountLimit: 10 },
+      }),
+    ).resolves.toMatchObject({ kind: "overQuota" });
     expect(read).not.toHaveBeenCalled();
     expect(bucket.put).not.toHaveBeenCalled();
     expect(memory.state.storageUploads.size).toBe(0);
@@ -138,7 +169,9 @@ describe("legacy storage cleanup contracts", () => {
       order.push("reservation");
       return originalReservation(args);
     }) as never;
-    bucket.put.mockImplementation(async () => { order.push("put"); });
+    bucket.put.mockImplementation(async () => {
+      order.push("put");
+    });
     const file = new File([new Uint8Array([1, 2])], "artifact.bin", {
       type: "application/octet-stream",
     });
@@ -165,14 +198,18 @@ describe("legacy storage cleanup contracts", () => {
     setDbProvider(createClient);
     const bytes = new Uint8Array(1024 * 1024).fill(37);
     let stored: Uint8Array | undefined;
-    bucket.put.mockImplementation(async (_key: string, body: ArrayBuffer | ReadableStream<Uint8Array>) => {
-      stored = new Uint8Array(await new Response(body).arrayBuffer());
-    });
-    const result = await runWithSharedDb(() => createDedicatedStorageFile({
-      file: new File([bytes], "screenshot.png", { type: "image/png" }),
-      userId: "u",
-      quota: { quotaBytes: BigInt(2 * bytes.length), fileCountLimit: 10 },
-    }));
+    bucket.put.mockImplementation(
+      async (_key: string, body: ArrayBuffer | ReadableStream<Uint8Array>) => {
+        stored = new Uint8Array(await new Response(body).arrayBuffer());
+      },
+    );
+    const result = await runWithSharedDb(() =>
+      createDedicatedStorageFile({
+        file: new File([bytes], "screenshot.png", { type: "image/png" }),
+        userId: "u",
+        quota: { quotaBytes: BigInt(2 * bytes.length), fileCountLimit: 10 },
+      }),
+    );
 
     expect(result.kind).toBe("created");
     expect(createClient).toHaveBeenCalledTimes(1);
@@ -278,25 +315,44 @@ describe("legacy storage cleanup contracts", () => {
     expect(result.kind).toBe("created");
     expect(published).toEqual([result.record.id]);
 
-    await expect(createDedicatedStorageFile({
-      file: new File([new Uint8Array([3])], "rollback.bin"),
-      userId: "u",
-      quota: { quotaBytes: BigInt(20), fileCountLimit: 10 },
-      publish: async () => { throw new Error("relation transaction failed"); },
-    })).rejects.toThrow("relation transaction failed");
-    expect([...memory.state.files.values()].some((file) => file.name === "rollback.bin")).toBe(false);
+    await expect(
+      createDedicatedStorageFile({
+        file: new File([new Uint8Array([3])], "rollback.bin"),
+        userId: "u",
+        quota: { quotaBytes: BigInt(20), fileCountLimit: 10 },
+        publish: async () => {
+          throw new Error("relation transaction failed");
+        },
+      }),
+    ).rejects.toThrow("relation transaction failed");
+    expect([...memory.state.files.values()].some((file) => file.name === "rollback.bin")).toBe(
+      false,
+    );
     expect([...memory.state.aiStorageCleanups.values()].some((row) => row.objectKey)).toBe(true);
   });
 
   it("keeps icon replacement and screenshot deletion pointer-first and durable", async () => {
-    const source = await readFile(new URL("../../packages/db/src/package.ts", import.meta.url), "utf8");
-    const icon = source.slice(source.indexOf("export async function replaceDevPackageIconFile"), source.indexOf("export async function retrieveDevPackageScreenshots"));
-    expect(icon.indexOf("tx.package.update")).toBeLessThan(icon.indexOf("deleteUnreferencedFileWithStorageCleanup"));
+    const source = await readFile(
+      new URL("../../packages/db/src/package.ts", import.meta.url),
+      "utf8",
+    );
+    const icon = source.slice(
+      source.indexOf("export async function replaceDevPackageIconFile"),
+      source.indexOf("export async function retrieveDevPackageScreenshots"),
+    );
+    expect(icon.indexOf("tx.package.update")).toBeLessThan(
+      icon.indexOf("deleteUnreferencedFileWithStorageCleanup"),
+    );
     expect(icon).toContain("deleteUnreferencedFileWithStorageCleanup");
-    const screenshot = source.slice(source.indexOf("export async function deleteDevPackageScreenshotAndFile"), source.indexOf("export async function deleteDevPackage({"));
+    const screenshot = source.slice(
+      source.indexOf("export async function deleteDevPackageScreenshotAndFile"),
+      source.indexOf("export async function deleteDevPackage({"),
+    );
     expect(screenshot).toContain("packageScreenshot.deleteMany");
     expect(screenshot).toContain("deleteUnreferencedFileWithStorageCleanup");
-    expect(screenshot.indexOf("packageScreenshot.deleteMany")).toBeLessThan(screenshot.indexOf("deleteUnreferencedFileWithStorageCleanup"));
+    expect(screenshot.indexOf("packageScreenshot.deleteMany")).toBeLessThan(
+      screenshot.indexOf("deleteUnreferencedFileWithStorageCleanup"),
+    );
   });
 
   it("rejects mismatched screenshot relation before touching the File", async () => {
@@ -304,28 +360,49 @@ describe("legacy storage cleanup contracts", () => {
     const tx = {
       packageScreenshot: {
         findUnique: async () => null,
-        deleteMany: async () => { calls.push("relation-delete"); return { count: 1 }; },
+        deleteMany: async () => {
+          calls.push("relation-delete");
+          return { count: 1 };
+        },
       },
       file: {
-        findFirst: async () => { calls.push("file-read"); return null; },
-        deleteMany: async () => { calls.push("file-delete"); return { count: 1 }; },
+        findFirst: async () => {
+          calls.push("file-read");
+          return null;
+        },
+        deleteMany: async () => {
+          calls.push("file-delete");
+          return { count: 1 };
+        },
       },
       aiStorageCleanup: {
-        create: async () => { calls.push("outbox"); },
+        create: async () => {
+          calls.push("outbox");
+        },
         updateMany: async () => ({ count: 1 }),
       },
     } as never;
-    await expect(deleteDevPackageScreenshotAndFile({ packageId: "pkg", fileId: "file", prisma: tx })).rejects.toThrow("not found");
+    await expect(
+      deleteDevPackageScreenshotAndFile({ packageId: "pkg", fileId: "file", prisma: tx }),
+    ).rejects.toThrow("not found");
     expect(calls).toEqual([]);
 
     const crossUser = {
       ...tx,
       packageScreenshot: {
-        findUnique: async () => ({ package: { userId: "package-owner" }, file: { userId: "other-owner" } }),
-        deleteMany: async () => { calls.push("relation-delete"); return { count: 1 }; },
+        findUnique: async () => ({
+          package: { userId: "package-owner" },
+          file: { userId: "other-owner" },
+        }),
+        deleteMany: async () => {
+          calls.push("relation-delete");
+          return { count: 1 };
+        },
       },
     } as never;
-    await expect(deleteDevPackageScreenshotAndFile({ packageId: "pkg", fileId: "file", prisma: crossUser })).rejects.toThrow("not found");
+    await expect(
+      deleteDevPackageScreenshotAndFile({ packageId: "pkg", fileId: "file", prisma: crossUser }),
+    ).rejects.toThrow("not found");
     expect(calls).toEqual([]);
   });
 
@@ -334,15 +411,26 @@ describe("legacy storage cleanup contracts", () => {
     const tx = {
       packageScreenshot: {
         findUnique: async () => ({ package: { userId: "u" }, file: { userId: "u" } }),
-        deleteMany: async () => { calls.push("relation-delete"); return { count: 1 }; },
+        deleteMany: async () => {
+          calls.push("relation-delete");
+          return { count: 1 };
+        },
       },
       file: {
         findFirst: async () => ({ id: "file", objectKey: "obj", userId: "u", aiJobResult: null }),
-        deleteMany: async () => { calls.push("file-delete"); return { count: 1 }; },
+        deleteMany: async () => {
+          calls.push("file-delete");
+          return { count: 1 };
+        },
       },
       aiStorageCleanup: {
-        create: async () => { calls.push("outbox-create"); },
-        updateMany: async () => { calls.push("outbox-promote"); return { count: 1 }; },
+        create: async () => {
+          calls.push("outbox-create");
+        },
+        updateMany: async () => {
+          calls.push("outbox-promote");
+          return { count: 1 };
+        },
       },
     } as never;
     await deleteDevPackageScreenshotAndFile({ packageId: "pkg", fileId: "file", prisma: tx });
@@ -356,7 +444,8 @@ describe("legacy storage cleanup contracts", () => {
       file: {
         findFirst: async () => {
           findCount++;
-          if (findCount === 1) return { id: "file", objectKey: "obj", userId: "u", aiJobResult: null };
+          if (findCount === 1)
+            return { id: "file", objectKey: "obj", userId: "u", aiJobResult: null };
           return {
             Package: [{ id: "other-package" }],
             PackageScreenshot: [],
@@ -366,11 +455,19 @@ describe("legacy storage cleanup contracts", () => {
             storageUploadReceipt: null,
           };
         },
-        deleteMany: async () => { calls.push("file-delete"); return { count: 1 }; },
+        deleteMany: async () => {
+          calls.push("file-delete");
+          return { count: 1 };
+        },
       },
       aiStorageCleanup: {
-        create: async () => { calls.push("outbox-create"); },
-        updateMany: async () => { calls.push("outbox-promote"); return { count: 1 }; },
+        create: async () => {
+          calls.push("outbox-create");
+        },
+        updateMany: async () => {
+          calls.push("outbox-promote");
+          return { count: 1 };
+        },
       },
     } as never;
     await deleteUnreferencedFileWithStorageCleanup({
@@ -388,7 +485,13 @@ describe("legacy storage cleanup contracts", () => {
     let outboxNotBefore: Date[] = [];
     let promotedKeys: string[] = [];
     let promotedNotBefore: Date | undefined;
-    const unreferenced = { Package: [], PackageScreenshot: [], Profile: [], Release: [], aiJobResult: null };
+    const unreferenced = {
+      Package: [],
+      PackageScreenshot: [],
+      Profile: [],
+      Release: [],
+      aiJobResult: null,
+    };
     const tx = {
       file: {
         // Rows come back in an order unrelated to the request.
@@ -396,7 +499,12 @@ describe("legacy storage cleanup contracts", () => {
           calls.push("file-find");
           return [
             { id: "b", objectKey: "obj/b", ...unreferenced },
-            { id: "shared", objectKey: "obj/shared", ...unreferenced, Package: [{ id: "other-package" }] },
+            {
+              id: "shared",
+              objectKey: "obj/shared",
+              ...unreferenced,
+              Package: [{ id: "other-package" }],
+            },
             { id: "a", objectKey: "obj/a", ...unreferenced },
           ];
         },
@@ -407,14 +515,24 @@ describe("legacy storage cleanup contracts", () => {
         },
       },
       aiStorageCleanup: {
-        createMany: async ({ data }: { data: Array<{ objectKey: string; state: string; notBefore: Date }> }) => {
+        createMany: async ({
+          data,
+        }: {
+          data: Array<{ objectKey: string; state: string; notBefore: Date }>;
+        }) => {
           calls.push("outbox-create");
           outboxKeys = data.map((row) => row.objectKey);
           outboxNotBefore = data.map((row) => row.notBefore);
           expect(data.every((row) => row.state === "writing")).toBe(true);
           return { count: data.length };
         },
-        updateMany: async ({ where, data }: { where: { objectKey: { in: string[] } }; data: { notBefore: Date } }) => {
+        updateMany: async ({
+          where,
+          data,
+        }: {
+          where: { objectKey: { in: string[] } };
+          data: { notBefore: Date };
+        }) => {
           calls.push("outbox-promote");
           promotedKeys = where.objectKey.in;
           promotedNotBefore = data.notBefore;
@@ -442,29 +560,52 @@ describe("legacy storage cleanup contracts", () => {
       file: {
         findMany: async () => {
           calls.push("file-find");
-          return [{ id: "a", objectKey: "obj/a", Package: [], PackageScreenshot: [], Profile: [], Release: [], aiJobResult: null }];
+          return [
+            {
+              id: "a",
+              objectKey: "obj/a",
+              Package: [],
+              PackageScreenshot: [],
+              Profile: [],
+              Release: [],
+              aiJobResult: null,
+            },
+          ];
         },
-        deleteMany: async () => { calls.push("file-delete"); return { count: 1 }; },
+        deleteMany: async () => {
+          calls.push("file-delete");
+          return { count: 1 };
+        },
       },
       aiStorageCleanup: {
-        createMany: async () => { calls.push("outbox-create"); return { count: 1 }; },
-        updateMany: async () => { calls.push("outbox-promote"); return { count: 1 }; },
+        createMany: async () => {
+          calls.push("outbox-create");
+          return { count: 1 };
+        },
+        updateMany: async () => {
+          calls.push("outbox-promote");
+          return { count: 1 };
+        },
       },
     } as never;
 
-    await expect(deleteUnreferencedFilesWithStorageCleanup({
-      fileIds: ["a", "gone"],
-      userId: "u",
-      prisma: tx,
-    })).rejects.toThrow("gone was not found");
+    await expect(
+      deleteUnreferencedFilesWithStorageCleanup({
+        fileIds: ["a", "gone"],
+        userId: "u",
+        prisma: tx,
+      }),
+    ).rejects.toThrow("gone was not found");
     expect(calls).toEqual(["file-find"]);
 
     calls.length = 0;
-    await expect(deleteUnreferencedFilesWithStorageCleanup({
-      fileIds: [],
-      userId: "u",
-      prisma: tx,
-    })).resolves.toEqual({ deleted: [], retained: [] });
+    await expect(
+      deleteUnreferencedFilesWithStorageCleanup({
+        fileIds: [],
+        userId: "u",
+        prisma: tx,
+      }),
+    ).resolves.toEqual({ deleted: [], retained: [] });
     expect(calls).toEqual([]);
   });
 
@@ -477,7 +618,13 @@ describe("legacy storage cleanup contracts", () => {
         id: `release-${index}`,
         userId: "u",
       }));
-      const unreferenced = { Package: [], PackageScreenshot: [], Profile: [], Release: [], aiJobResult: null };
+      const unreferenced = {
+        Package: [],
+        PackageScreenshot: [],
+        Profile: [],
+        Release: [],
+        aiJobResult: null,
+      };
       const handlers: Record<string, Record<string, (args: never) => Promise<unknown>>> = {
         package: {
           findUniqueOrThrow: async () => ({
@@ -496,31 +643,45 @@ describe("legacy storage cleanup contracts", () => {
           findMany: async () => [
             { id: "icon", objectKey: "obj/icon", ...unreferenced },
             { id: "shot", objectKey: "obj/shot", ...unreferenced },
-            ...releaseFiles.map((file) => ({ id: file.id, objectKey: `obj/${file.id}`, ...unreferenced })),
+            ...releaseFiles.map((file) => ({
+              id: file.id,
+              objectKey: `obj/${file.id}`,
+              ...unreferenced,
+            })),
           ],
-          deleteMany: async ({ where }: { where: { id: { in: string[] } } }) => ({ count: where.id.in.length }),
+          deleteMany: async ({ where }: { where: { id: { in: string[] } } }) => ({
+            count: where.id.in.length,
+          }),
         },
         aiStorageCleanup: {
           createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
-          updateMany: async ({ where }: { where: { objectKey: { in: string[] } } }) => ({ count: where.objectKey.in.length }),
+          updateMany: async ({ where }: { where: { objectKey: { in: string[] } } }) => ({
+            count: where.objectKey.in.length,
+          }),
         },
       };
-      const tx = new Proxy({}, {
-        get: (_target, model) => {
-          if (typeof model !== "string") return undefined;
-          return new Proxy({}, {
-            get: (_inner, method) => {
-              if (typeof method !== "string") return undefined;
-              return async (args: never) => {
-                queries++;
-                const handler = handlers[model]?.[method];
-                if (!handler) throw new Error(`unexpected query ${model}.${method}`);
-                return handler(args);
-              };
-            },
-          });
+      const tx = new Proxy(
+        {},
+        {
+          get: (_target, model) => {
+            if (typeof model !== "string") return undefined;
+            return new Proxy(
+              {},
+              {
+                get: (_inner, method) => {
+                  if (typeof method !== "string") return undefined;
+                  return async (args: never) => {
+                    queries++;
+                    const handler = handlers[model]?.[method];
+                    if (!handler) throw new Error(`unexpected query ${model}.${method}`);
+                    return handler(args);
+                  };
+                },
+              },
+            );
+          },
         },
-      });
+      );
       await deleteDevPackage({ packageId: "pkg", prisma: tx as never });
       return queries;
     };
@@ -684,12 +845,7 @@ describe("legacy storage cleanup contracts", () => {
       userId: "u",
       prisma: tx,
     });
-    expect(calls).toEqual([
-      "release-delete",
-      "outbox-create",
-      "file-delete",
-      "outbox-promote",
-    ]);
+    expect(calls).toEqual(["release-delete", "outbox-create", "file-delete", "outbox-promote"]);
   });
 
   it("keeps a release artifact while another reference remains", async () => {
@@ -777,10 +933,28 @@ describe("legacy storage cleanup contracts", () => {
   });
 
   it("enforces a unique screenshot order per package", async () => {
-    const schema = await readFile(new URL("../../packages/db/prisma/schema.prisma", import.meta.url), "utf8");
-    const migration = await readFile(new URL("../../packages/db/prisma/migrations/20260831010000_unique_package_screenshot_order/migration.sql", import.meta.url), "utf8");
-    const action = await readFile(new URL("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/actions/screenshot.ts", import.meta.url), "utf8");
-    const packageDb = await readFile(new URL("../../packages/db/src/package.ts", import.meta.url), "utf8");
+    const schema = await readFile(
+      new URL("../../packages/db/prisma/schema.prisma", import.meta.url),
+      "utf8",
+    );
+    const migration = await readFile(
+      new URL(
+        "../../packages/db/prisma/migrations/20260831010000_unique_package_screenshot_order/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const action = await readFile(
+      new URL(
+        "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/actions/screenshot.ts",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const packageDb = await readFile(
+      new URL("../../packages/db/src/package.ts", import.meta.url),
+      "utf8",
+    );
     const reorder = packageDb.slice(
       packageDb.indexOf("export async function reorderDevPackageScreenshots"),
       packageDb.indexOf("export async function updateDevPackageTags"),
@@ -810,7 +984,10 @@ describe("legacy storage cleanup contracts", () => {
     });
     expect(reservation.kind).toBe("reserved");
     const future = new Date(Date.now() + 16 * 60_000);
-    await expect(reconcileAiStorageCleanups(future)).resolves.toMatchObject({ deleted: 0, errors: 0 });
+    await expect(reconcileAiStorageCleanups(future)).resolves.toMatchObject({
+      deleted: 0,
+      errors: 0,
+    });
     expect(bucket.delete).not.toHaveBeenCalled();
 
     await releaseDedicatedStorageReservation({
@@ -819,15 +996,20 @@ describe("legacy storage cleanup contracts", () => {
       objectKey: "objects/slow",
       now: new Date(),
     });
-    await expect(reconcileAiStorageCleanups(new Date(Date.now() + 16 * 60_000))).resolves.toMatchObject({ deleted: 1, errors: 0 });
+    await expect(
+      reconcileAiStorageCleanups(new Date(Date.now() + 16 * 60_000)),
+    ).resolves.toMatchObject({ deleted: 1, errors: 0 });
     expect(bucket.delete).toHaveBeenCalledWith("objects/slow");
   });
 
   it("blocks account deletion while a dedicated put owns its durable lease", async () => {
     let resolvePut!: () => void;
-    bucket.put.mockImplementation(() => new Promise<void>((resolve) => {
-      resolvePut = resolve;
-    }));
+    bucket.put.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvePut = resolve;
+        }),
+    );
     const operation = createDedicatedStorageFile({
       file: new File([new Uint8Array([1, 2])], "slow.bin"),
       userId: "u",
@@ -835,12 +1017,14 @@ describe("legacy storage cleanup contracts", () => {
     });
     await vi.waitFor(() => expect(bucket.put).toHaveBeenCalledTimes(1));
     const row = [...memory.state.storageUploads.values()][0];
-    await expect(freezeStorageUploadForAccountDeletion({
-      id: row.id,
-      userId: row.userId,
-      now: new Date(),
-      expected: { ...row, abandonedAt: null } as never,
-    })).resolves.toBe(false);
+    await expect(
+      freezeStorageUploadForAccountDeletion({
+        id: row.id,
+        userId: row.userId,
+        now: new Date(),
+        expected: { ...row, abandonedAt: null } as never,
+      }),
+    ).resolves.toBe(false);
     expect(memory.state.storageUploads.get(row.id)?.abandonedAt).toBeNull();
 
     resolvePut();
@@ -851,9 +1035,12 @@ describe("legacy storage cleanup contracts", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-29T00:00:00.000Z"));
     let resolvePut!: () => void;
-    bucket.put.mockImplementation(() => new Promise<void>((resolve) => {
-      resolvePut = resolve;
-    }));
+    bucket.put.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvePut = resolve;
+        }),
+    );
     const operation = createDedicatedStorageFile({
       file: new File([new Uint8Array([1])], "late.bin"),
       userId: "u",
@@ -874,17 +1061,20 @@ describe("legacy storage cleanup contracts", () => {
     expect(unknown.completionState).toBe("unknown");
 
     vi.setSystemTime(new Date(unknown.creationLeaseUntil!.getTime() + 1));
-    await expect(freezeStorageUploadForAccountDeletion({
-      id: unknown.id,
-      userId: unknown.userId,
-      now: new Date(),
-      expected: { ...unknown, abandonedAt: null } as never,
-    })).resolves.toBe(true);
+    await expect(
+      freezeStorageUploadForAccountDeletion({
+        id: unknown.id,
+        userId: unknown.userId,
+        now: new Date(),
+        expected: { ...unknown, abandonedAt: null } as never,
+      }),
+    ).resolves.toBe(true);
     memory.state.storageUploads.delete(unknown.id);
     resolvePut();
     await Promise.all(background);
-    expect(memory.state.aiStorageCleanups.get(unknown.objectKey)?.notBefore.getTime())
-      .toBeLessThanOrEqual(Date.now());
+    expect(
+      memory.state.aiStorageCleanups.get(unknown.objectKey)?.notBefore.getTime(),
+    ).toBeLessThanOrEqual(Date.now());
     await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
     expect(bucket.delete).toHaveBeenCalledWith(unknown.objectKey);
   });
@@ -894,14 +1084,14 @@ describe("legacy storage cleanup contracts", () => {
     vi.setSystemTime(new Date("2026-08-29T00:00:00.000Z"));
     bucket.put.mockImplementation(() => new Promise<void>(() => undefined));
     const originalUpdateMany = memory.prisma.storageUpload.updateMany;
-    memory.prisma.storageUpload.updateMany = vi.fn(async (args: {
-      data?: { completionState?: string };
-    }) => {
-      if (args.data?.completionState === "unknown") {
-        return await new Promise<never>(() => undefined);
-      }
-      return originalUpdateMany(args as never);
-    }) as never;
+    memory.prisma.storageUpload.updateMany = vi.fn(
+      async (args: { data?: { completionState?: string } }) => {
+        if (args.data?.completionState === "unknown") {
+          return await new Promise<never>(() => undefined);
+        }
+        return originalUpdateMany(args as never);
+      },
+    ) as never;
     const operation = createDedicatedStorageFile({
       file: new File([new Uint8Array([1])], "db-hang.bin"),
       userId: "u",
@@ -948,9 +1138,13 @@ describe("legacy storage cleanup contracts", () => {
     }) as never;
     const operation = createDedicatedStorageFile({
       file: new File([new Uint8Array([1])], "late-renewal.bin"),
-      userId: "u", quota: { quotaBytes: BigInt(10), fileCountLimit: 10 },
+      userId: "u",
+      quota: { quotaBytes: BigInt(10), fileCountLimit: 10 },
     });
-    const rejection = operation.then(() => null, (error: unknown) => error);
+    const rejection = operation.then(
+      () => null,
+      (error: unknown) => error,
+    );
     await vi.waitFor(() => expect(bucket.put).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(30_000);
     resolveRenewal();
@@ -977,9 +1171,13 @@ describe("legacy storage cleanup contracts", () => {
     }) as never;
     const operation = createDedicatedStorageFile({
       file: new File([new Uint8Array([1])], "hung-renewal.bin"),
-      userId: "u", quota: { quotaBytes: BigInt(10), fileCountLimit: 10 },
+      userId: "u",
+      quota: { quotaBytes: BigInt(10), fileCountLimit: 10 },
     });
-    const rejection = operation.then(() => null, (error: unknown) => error);
+    const rejection = operation.then(
+      () => null,
+      (error: unknown) => error,
+    );
     await vi.waitFor(() => expect(bucket.put).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(30_000);
     await vi.advanceTimersByTimeAsync(2_000);
@@ -1004,21 +1202,25 @@ describe("legacy storage cleanup contracts", () => {
     });
     expect(reserved.kind).toBe("reserved");
     const active = memory.state.storageUploads.get("host-loss")!;
-    await expect(freezeStorageUploadForAccountDeletion({
-      id: active.id,
-      userId: active.userId,
-      now: new Date(),
-      expected: { ...active, abandonedAt: null } as never,
-    })).resolves.toBe(false);
+    await expect(
+      freezeStorageUploadForAccountDeletion({
+        id: active.id,
+        userId: active.userId,
+        now: new Date(),
+        expected: { ...active, abandonedAt: null } as never,
+      }),
+    ).resolves.toBe(false);
 
     vi.setSystemTime(new Date(active.creationLeaseUntil!.getTime() + 1));
     const expired = memory.state.storageUploads.get("host-loss")!;
-    await expect(freezeStorageUploadForAccountDeletion({
-      id: expired.id,
-      userId: expired.userId,
-      now: new Date(),
-      expected: { ...expired, abandonedAt: null } as never,
-    })).resolves.toBe(true);
+    await expect(
+      freezeStorageUploadForAccountDeletion({
+        id: expired.id,
+        userId: expired.userId,
+        now: new Date(),
+        expected: { ...expired, abandonedAt: null } as never,
+      }),
+    ).resolves.toBe(true);
     const cleanup = memory.state.aiStorageCleanups.get("objects/host-loss")!;
     expect(cleanup.notBefore.getTime()).toBeGreaterThanOrEqual(
       Date.now() + DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS,
@@ -1071,17 +1273,20 @@ describe("legacy storage cleanup contracts", () => {
       type: "application/octet-stream",
     });
 
-    await expect(createStorageFile({
-      file,
-      userId: "u",
-      visibility: "PRIVATE",
-    })).rejects.toThrow("commit response lost");
+    await expect(
+      createStorageFile({
+        file,
+        userId: "u",
+        visibility: "PRIVATE",
+      }),
+    ).rejects.toThrow("commit response lost");
     expect(memory.state.files.size).toBe(1);
     expect(memory.state.aiStorageCleanups.size).toBe(1);
 
     memory.prisma.$transaction = transaction;
-    await expect(reconcileAiStorageCleanups(new Date(Date.now() + 16 * 60_000)))
-      .resolves.toMatchObject({ deleted: 0, errors: 0 });
+    await expect(
+      reconcileAiStorageCleanups(new Date(Date.now() + 16 * 60_000)),
+    ).resolves.toMatchObject({ deleted: 0, errors: 0 });
     expect(bucket.delete).not.toHaveBeenCalled();
     expect(memory.state.aiStorageCleanups.size).toBe(0);
     expect(memory.state.files.size).toBe(1);
@@ -1089,7 +1294,18 @@ describe("legacy storage cleanup contracts", () => {
 
   it("deletes File and cleanup row together, then acknowledges remote delete by CAS", async () => {
     const id = "file-1";
-    memory.state.files.set(id, { id, userId: "u", objectKey: "objects/file-1", name: "x", size: 1, mimeType: "x", visibility: "PRIVATE", sha256: null, createdAt: new Date(), updatedAt: new Date() });
+    memory.state.files.set(id, {
+      id,
+      userId: "u",
+      objectKey: "objects/file-1",
+      name: "x",
+      size: 1,
+      mimeType: "x",
+      visibility: "PRIVATE",
+      sha256: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     const result = await deleteStorageFile({ fileId: id });
     expect(result.id).toBe(id);
     expect(memory.state.files.has(id)).toBe(false);
@@ -1099,12 +1315,25 @@ describe("legacy storage cleanup contracts", () => {
 
   it("does not touch R2 from an ambient transaction that later rolls back", async () => {
     const id = "file-ambient";
-    memory.state.files.set(id, { id, userId: "u", objectKey: "objects/ambient", name: "x", size: 1, mimeType: "x", visibility: "PRIVATE", sha256: null, createdAt: new Date(), updatedAt: new Date() });
+    memory.state.files.set(id, {
+      id,
+      userId: "u",
+      objectKey: "objects/ambient",
+      name: "x",
+      size: 1,
+      mimeType: "x",
+      visibility: "PRIVATE",
+      sha256: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     const transaction = memory.prisma.$transaction;
-    await expect(memory.prisma.$transaction(async (tx: never) => {
-      await deleteStorageFile({ fileId: id, prisma: tx });
-      throw new Error("caller rollback");
-    })).rejects.toThrow("caller rollback");
+    await expect(
+      memory.prisma.$transaction(async (tx: never) => {
+        await deleteStorageFile({ fileId: id, prisma: tx });
+        throw new Error("caller rollback");
+      }),
+    ).rejects.toThrow("caller rollback");
     expect(bucket.delete).not.toHaveBeenCalled();
     expect(memory.state.files.has(id)).toBe(true);
     memory.prisma.$transaction = transaction;
@@ -1112,14 +1341,28 @@ describe("legacy storage cleanup contracts", () => {
 
   it("returns a committed logical deletion when remote delete fails and leaves outbox for scheduler", async () => {
     const id = "file-2";
-    memory.state.files.set(id, { id, userId: "u", objectKey: "objects/file-2", name: "x", size: 1, mimeType: "x", visibility: "PRIVATE", sha256: null, createdAt: new Date(), updatedAt: new Date() });
+    memory.state.files.set(id, {
+      id,
+      userId: "u",
+      objectKey: "objects/file-2",
+      name: "x",
+      size: 1,
+      mimeType: "x",
+      visibility: "PRIVATE",
+      sha256: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     bucket.delete.mockRejectedValueOnce(new Error("R2 unavailable"));
     await expect(deleteStorageFile({ fileId: id })).resolves.toMatchObject({ id });
     expect(memory.state.files.has(id)).toBe(false);
     expect(memory.state.aiStorageCleanups.has("objects/file-2")).toBe(true);
 
     bucket.delete.mockResolvedValue(undefined);
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1, errors: 0 });
+    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({
+      deleted: 1,
+      errors: 0,
+    });
     expect(memory.state.aiStorageCleanups.has("objects/file-2")).toBe(false);
   });
 
@@ -1142,8 +1385,9 @@ describe("legacy storage cleanup contracts", () => {
       await transaction(callback);
       throw new Error("delete commit response lost");
     }) as never;
-    await expect(deleteStorageFile({ fileId: id, userId: "u" }))
-      .rejects.toThrow("delete commit response lost");
+    await expect(deleteStorageFile({ fileId: id, userId: "u" })).rejects.toThrow(
+      "delete commit response lost",
+    );
     expect(memory.state.files.has(id)).toBe(false);
     expect(memory.state.aiStorageCleanups.has("objects/delete-response-loss")).toBe(true);
     expect(bucket.delete).not.toHaveBeenCalled();
@@ -1155,19 +1399,51 @@ describe("legacy storage cleanup contracts", () => {
 
   it("does not let a live File be deleted by a cleanup claim", async () => {
     const key = "objects/live";
-    memory.state.files.set("live", { id: "live", userId: "u", objectKey: key, name: "x", size: 1, mimeType: "x", visibility: "PRIVATE", sha256: null, createdAt: new Date(), updatedAt: new Date() });
-    await memory.prisma.aiStorageCleanup.create({ data: { objectKey: key, aiJobId: null, state: "cleanup", notBefore: new Date() } } as never);
+    memory.state.files.set("live", {
+      id: "live",
+      userId: "u",
+      objectKey: key,
+      name: "x",
+      size: 1,
+      mimeType: "x",
+      visibility: "PRIVATE",
+      sha256: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await memory.prisma.aiStorageCleanup.create({
+      data: { objectKey: key, aiJobId: null, state: "cleanup", notBefore: new Date() },
+    } as never);
     const row = await memory.prisma.aiStorageCleanup.findFirst({ where: { objectKey: key } });
-    const claim = await claimAiStorageCleanupForDeletion({ objectKey: key, state: row!.state, notBefore: row!.notBefore, now: new Date(), leaseToken: row!.leaseToken });
+    const claim = await claimAiStorageCleanupForDeletion({
+      objectKey: key,
+      state: row!.state,
+      notBefore: row!.notBefore,
+      now: new Date(),
+      leaseToken: row!.leaseToken,
+    });
     expect(claim).toMatchObject({ claimed: true, shouldDeleteObject: false });
     expect(memory.state.aiStorageCleanups.has(key)).toBe(false);
     expect(bucket.delete).not.toHaveBeenCalled();
   });
 
   it("does not mutate remote storage when cleanup registration or DB transaction fails", async () => {
-    memory.prisma.$transaction = vi.fn(async () => { throw new Error("serialization failure"); }) as never;
+    memory.prisma.$transaction = vi.fn(async () => {
+      throw new Error("serialization failure");
+    }) as never;
     const id = "file-3";
-    memory.state.files.set(id, { id, userId: "u", objectKey: "objects/file-3", name: "x", size: 1, mimeType: "x", visibility: "PRIVATE", sha256: null, createdAt: new Date(), updatedAt: new Date() });
+    memory.state.files.set(id, {
+      id,
+      userId: "u",
+      objectKey: "objects/file-3",
+      name: "x",
+      size: 1,
+      mimeType: "x",
+      visibility: "PRIVATE",
+      sha256: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     await expect(deleteStorageFile({ fileId: id })).rejects.toThrow("serialization failure");
     expect(bucket.delete).not.toHaveBeenCalled();
     expect(memory.state.files.has(id)).toBe(true);
@@ -1175,9 +1451,14 @@ describe("legacy storage cleanup contracts", () => {
 
   it("keeps an acknowledged cleanup CAS-safe when a stale acknowledgement races a new writer", async () => {
     const key = "objects/cas";
-    await memory.prisma.aiStorageCleanup.create({ data: { objectKey: key, aiJobId: null, state: "cleanup", notBefore: new Date() } } as never);
+    await memory.prisma.aiStorageCleanup.create({
+      data: { objectKey: key, aiJobId: null, state: "cleanup", notBefore: new Date() },
+    } as never);
     const snapshot = await memory.prisma.aiStorageCleanup.findFirst({ where: { objectKey: key } });
-    await memory.prisma.aiStorageCleanup.updateMany({ where: { objectKey: key, leaseToken: null }, data: { leaseToken: "new-owner" } } as never);
+    await memory.prisma.aiStorageCleanup.updateMany({
+      where: { objectKey: key, leaseToken: null },
+      data: { leaseToken: "new-owner" },
+    } as never);
     await expect(deleteAiStorageCleanup({ objectKey: key })).rejects.toThrow();
     expect(memory.state.aiStorageCleanups.get(key)?.leaseToken).toBe("new-owner");
     expect(snapshot).toBeTruthy();

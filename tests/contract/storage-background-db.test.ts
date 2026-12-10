@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@prisma/client", async (original) => ({
-  ...await original<typeof import("@prisma/client")>(),
+  ...(await original<typeof import("@prisma/client")>()),
   PrismaClient: class {
     ended = false;
     constructor() {
@@ -30,7 +30,9 @@ vi.mock("@prisma/client", async (original) => ({
         },
       });
     }
-    async $disconnect() { this.ended = true; }
+    async $disconnect() {
+      this.ended = true;
+    }
   },
 }));
 
@@ -39,7 +41,9 @@ let createDedicatedStorageFile: typeof import("@/lib/storage").createDedicatedSt
 beforeAll(async () => {
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock(fromWeb.resolve("next/server"), () => ({
-    after: (callback: () => unknown) => { state.afterCallbacks.push(callback); },
+    after: (callback: () => unknown) => {
+      state.afterCallbacks.push(callback);
+    },
   }));
   vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
     getCloudflareContext: state.getContext,
@@ -78,46 +82,54 @@ describe("storage cleanup after the Web response closes", () => {
     vi.restoreAllMocks();
   });
 
-  it.each([true, false])("persists late cleanup on its own client after a put settles (success: %s)", async (success) => {
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    let settlePut!: () => void;
-    bucket.put.mockImplementation(() => new Promise<void>((resolve, reject) => {
-      settlePut = () => success ? resolve() : reject(new Error("late provider failure"));
-    }));
-    const operation = runWithSharedDb(() => createDedicatedStorageFile({
-      file: new File([new Uint8Array([1])], "late.png", { type: "image/png" }),
-      userId: "owner",
-      quota: { quotaBytes: 10n, fileCountLimit: 10 },
-    }));
-    const rejection = operation.catch((error: unknown) => error);
-    await vi.waitFor(() => expect(bucket.put).toHaveBeenCalledTimes(1), { timeout: 5_000 });
-    await vi.advanceTimersByTimeAsync(30_000);
-    await expect(rejection).resolves.toMatchObject({
-      message: expect.stringContaining("exceeded its local deadline"),
-    });
-    const upload = [...memory.state.storageUploads.values()][0];
-    expect(upload.completionState).toBe("unknown");
-    expect(state.clients).toHaveLength(1);
+  it.each([true, false])(
+    "persists late cleanup on its own client after a put settles (success: %s)",
+    async (success) => {
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      let settlePut!: () => void;
+      bucket.put.mockImplementation(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            settlePut = () => (success ? resolve() : reject(new Error("late provider failure")));
+          }),
+      );
+      const operation = runWithSharedDb(() =>
+        createDedicatedStorageFile({
+          file: new File([new Uint8Array([1])], "late.png", { type: "image/png" }),
+          userId: "owner",
+          quota: { quotaBytes: 10n, fileCountLimit: 10 },
+        }),
+      );
+      const rejection = operation.catch((error: unknown) => error);
+      await vi.waitFor(() => expect(bucket.put).toHaveBeenCalledTimes(1), { timeout: 5_000 });
+      await vi.advanceTimersByTimeAsync(30_000);
+      await expect(rejection).resolves.toMatchObject({
+        message: expect.stringContaining("exceeded its local deadline"),
+      });
+      const upload = [...memory.state.storageUploads.values()][0];
+      expect(upload.completionState).toBe("unknown");
+      expect(state.clients).toHaveLength(1);
 
-    // Finish the response before the R2 put settles, the ordering missed by
-    // the original action-scope test. The request's pool is now unusable.
-    await Promise.all(state.afterCallbacks.splice(0).map((callback) => callback()));
-    expect(state.clients[0].ended).toBe(true);
-    settlePut();
-    await Promise.all(background);
+      // Finish the response before the R2 put settles, the ordering missed by
+      // the original action-scope test. The request's pool is now unusable.
+      await Promise.all(state.afterCallbacks.splice(0).map((callback) => callback()));
+      expect(state.clients[0].ended).toBe(true);
+      settlePut();
+      await Promise.all(background);
 
-    expect(memory.state.storageUploads.get(upload.id)).toMatchObject({
-      abandonedAt: expect.any(Date),
-      creationLeaseToken: null,
-      creationLeaseUntil: null,
-    });
-    expect(memory.state.aiStorageCleanups.get(upload.objectKey)).toMatchObject({
-      state: "cleanup",
-      notBefore: new Date(),
-    });
-    expect(state.clients).toHaveLength(2);
-    expect(state.clients[1].ended).toBe(true);
-    expect(state.afterCallbacks).toHaveLength(0);
-    expect(errors).not.toHaveBeenCalled();
-  });
+      expect(memory.state.storageUploads.get(upload.id)).toMatchObject({
+        abandonedAt: expect.any(Date),
+        creationLeaseToken: null,
+        creationLeaseUntil: null,
+      });
+      expect(memory.state.aiStorageCleanups.get(upload.objectKey)).toMatchObject({
+        state: "cleanup",
+        notBefore: new Date(),
+      });
+      expect(state.clients).toHaveLength(2);
+      expect(state.clients[1].ended).toBe(true);
+      expect(state.afterCallbacks).toHaveLength(0);
+      expect(errors).not.toHaveBeenCalled();
+    },
+  );
 });

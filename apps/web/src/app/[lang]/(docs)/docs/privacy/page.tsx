@@ -19,10 +19,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       };
 }
 
-const sectionClass =
-  "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
-const subSectionClass =
-  "mt-6 scroll-m-20 text-xl font-semibold tracking-tight";
+const sectionClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
+const subSectionClass = "mt-6 scroll-m-20 text-xl font-semibold tracking-tight";
 const listClass = "my-6 ml-6 list-disc [&>li]:mt-2";
 const orderedListClass = "my-6 ml-6 list-decimal [&>li]:mt-2";
 const linkClass = "underline underline-offset-4 hover:text-primary";
@@ -60,7 +58,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
       <ul className={listClass}>
         <li>氏名又は表示名、メールアドレス、プロフィール画像、利用者ID</li>
         <li>プロフィールの自己紹介、公開用ユーザー名及び登録したソーシャルリンク</li>
-        <li>Google又はGitHub等の連携先、外部アカウント識別子、認証トークン及び許可された権限の範囲</li>
+        <li>
+          Google又はGitHub等の連携先、外部アカウント識別子、認証トークン及び許可された権限の範囲
+        </li>
         <li>パスキーの公開鍵、認証器の種別、バックアップ状態、作成日時及び最終利用日時</li>
         <li>セッション、デスクトップアプリの認証及び本人確認に必要なトークンと有効期限</li>
       </ul>
@@ -70,8 +70,12 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
 
       <h3 className={subSectionClass}>1.2 プロフィール、ストレージ及び公開コンテンツ</h3>
       <ul className={listClass}>
-        <li>保存又は公開したファイルの内容、ファイル名、種類、容量、ハッシュ値、公開範囲及び作成・更新日時</li>
-        <li>パッケージの名称、説明、Webサイト、タグ、価格、通貨、画像、リリース、対応バージョン及び公開状態</li>
+        <li>
+          保存又は公開したファイルの内容、ファイル名、種類、容量、ハッシュ値、公開範囲及び作成・更新日時
+        </li>
+        <li>
+          パッケージの名称、説明、Webサイト、タグ、価格、通貨、画像、リリース、対応バージョン及び公開状態
+        </li>
         <li>ストアで取得したパッケージ、ライブラリへの追加・削除及びダウンロードに必要な情報</li>
         <li>アップロードの進行状況、再開又は安全な削除に必要な識別子及び処理記録</li>
       </ul>
@@ -81,7 +85,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
         <li>プロンプト、編集指示、用語集、字幕、言語、スタイル及びその他の設定</li>
         <li>参照画像、編集対象画像、動画の先頭・末尾画像及び文字起こし対象の音声</li>
         <li>生成画像・動画、文字起こし・翻訳結果その他のAI出力</li>
-        <li>選択したモデル、処理種別、処理状態、エラー、日時、消費した利用枠、再試行及び重複課金防止に必要な識別情報</li>
+        <li>
+          選択したモデル、処理種別、処理状態、エラー、日時、消費した利用枠、再試行及び重複課金防止に必要な識別情報
+        </li>
       </ul>
       <p className="leading-7 not-first:mt-6">
         画像、音声、字幕等には、利用者又は第三者の顔、声、氏名その他の個人情報が含まれる場合があります。利用者は、必要な権利及び本人同意を得た情報だけを送信してください。
@@ -89,7 +95,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
 
       <h3 className={subSectionClass}>1.4 購入、請求及び利用枠に関する情報</h3>
       <ul className={listClass}>
-        <li>Stripeの顧客、チェックアウト、支払い、請求書、サブスクリプション、返金及び異議申立てに関する識別子と状態</li>
+        <li>
+          Stripeの顧客、チェックアウト、支払い、請求書、サブスクリプション、返金及び異議申立てに関する識別子と状態
+        </li>
         <li>購入商品、金額、通貨、課金期間、購入日時、利用権及び支払い履歴</li>
         <li>AIの月間利用量、追加クレジット、返金等に伴う調整及び取引履歴</li>
       </ul>
@@ -104,7 +112,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
 
       <h3 className={subSectionClass}>1.6 技術情報及び利用記録</h3>
       <ul className={listClass}>
-        <li>IPアドレス、接続元ポート、User-Agent、ブラウザー、OS、端末種別及びおおまかな国・地域</li>
+        <li>
+          IPアドレス、接続元ポート、User-Agent、ブラウザー、OS、端末種別及びおおまかな国・地域
+        </li>
         <li>アクセス日時、要求先、操作内容、参照元、応答状態、障害情報及びセキュリティ監査ログ</li>
         <li>Cookie、セッション識別子及びブラウザーに保存される設定・復旧情報</li>
       </ul>
@@ -115,9 +125,7 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
       </p>
 
       <h2 className={sectionClass}>2. 利用目的</h2>
-      <p className="leading-7 not-first:mt-6">
-        運営者は、取得した情報を次の目的で利用します。
-      </p>
+      <p className="leading-7 not-first:mt-6">運営者は、取得した情報を次の目的で利用します。</p>
       <ul className={listClass}>
         <li>本人確認、認証、アカウント及びプロフィールの管理</li>
         <li>ファイルの保存、取得、公開、配信、容量管理及び安全な削除</li>
@@ -139,7 +147,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
       <h2 className={sectionClass}>4. AI機能における情報の取扱い</h2>
       <ol className={orderedListClass}>
         <li>
-          AI機能への入力は、処理のため、選択されたモデルの経路を担うOpenRouter, Inc.又はVercel Inc.（AI Gateway）へ送信され、さらにそのモデルを実行するAI事業者へ送信されます。モデルの提供者と実際の処理基盤が異なる場合があります。
+          AI機能への入力は、処理のため、選択されたモデルの経路を担うOpenRouter, Inc.又はVercel
+          Inc.（AI
+          Gateway）へ送信され、さらにそのモデルを実行するAI事業者へ送信されます。モデルの提供者と実際の処理基盤が異なる場合があります。
         </li>
         <li>
           経路を担う事業者及び各AI事業者における入力・出力の保存、学習利用及び安全確認の条件は、選択されたモデル、処理経路及び各社の方針により異なります。本サービスは、すべてのAI処理についてゼロデータ保持又は学習不使用を保証するものではありません。
@@ -223,8 +233,12 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                   Cloudflare, Inc.
                 </a>
               </td>
-              <td className="border px-3 py-2">配信、サーバー実行、キャッシュ、ファイル保存、セキュリティ及び運用監視</td>
-              <td className="border px-3 py-2">IPアドレス、HTTP通信、技術ログ、ファイル及び本サービス上のデータ</td>
+              <td className="border px-3 py-2">
+                配信、サーバー実行、キャッシュ、ファイル保存、セキュリティ及び運用監視
+              </td>
+              <td className="border px-3 py-2">
+                IPアドレス、HTTP通信、技術ログ、ファイル及び本サービス上のデータ
+              </td>
             </tr>
             <tr>
               <td className="border px-3 py-2">
@@ -254,7 +268,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                 </a>
               </td>
               <td className="border px-3 py-2">決済、定期購入、請求書、返金及び不正利用防止</td>
-              <td className="border px-3 py-2">メールアドレス、顧客・取引識別子、購入内容、金額、カード情報及び請求情報</td>
+              <td className="border px-3 py-2">
+                メールアドレス、顧客・取引識別子、購入内容、金額、カード情報及び請求情報
+              </td>
             </tr>
             <tr>
               <td className="border px-3 py-2">
@@ -277,7 +293,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                 </a>
               </td>
               <td className="border px-3 py-2">外部アカウントによる認証、連携情報の表示</td>
-              <td className="border px-3 py-2">外部アカウント識別子、氏名、メールアドレス、プロフィール画像、認証トークン及び許可範囲</td>
+              <td className="border px-3 py-2">
+                外部アカウント識別子、氏名、メールアドレス、プロフィール画像、認証トークン及び許可範囲
+              </td>
             </tr>
             <tr>
               <td className="border px-3 py-2">
@@ -290,7 +308,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                   Plus Five Five, Inc.（Resend）
                 </a>
               </td>
-              <td className="border px-3 py-2">サインインリンク、本人確認及びサービス通知のメール送信</td>
+              <td className="border px-3 py-2">
+                サインインリンク、本人確認及びサービス通知のメール送信
+              </td>
               <td className="border px-3 py-2">メールアドレス、メール本文及び配信情報</td>
             </tr>
             <tr>
@@ -305,8 +325,12 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                 </a>
                 及び選択モデルのAI事業者
               </td>
-              <td className="border px-3 py-2">AI処理、モデルへの経路選択、結果返却及び利用量管理</td>
-              <td className="border px-3 py-2">AIへの入力・出力、モデル、処理識別子及び技術的な利用情報</td>
+              <td className="border px-3 py-2">
+                AI処理、モデルへの経路選択、結果返却及び利用量管理
+              </td>
+              <td className="border px-3 py-2">
+                AIへの入力・出力、モデル、処理識別子及び技術的な利用情報
+              </td>
             </tr>
             <tr>
               <td className="border px-3 py-2">
@@ -320,8 +344,12 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                 </a>
                 （AI Gateway）及び選択モデルのAI事業者
               </td>
-              <td className="border px-3 py-2">AI処理、モデルへの経路選択、結果返却及び利用量管理</td>
-              <td className="border px-3 py-2">AIへの入力・出力、モデル、処理識別子及び技術的な利用情報</td>
+              <td className="border px-3 py-2">
+                AI処理、モデルへの経路選択、結果返却及び利用量管理
+              </td>
+              <td className="border px-3 py-2">
+                AIへの入力・出力、モデル、処理識別子及び技術的な利用情報
+              </td>
             </tr>
             <tr>
               <td className="border px-3 py-2">
@@ -334,7 +362,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                   IPinfo, Inc.
                 </a>
               </td>
-              <td className="border px-3 py-2">国に応じた通貨の推測（配信基盤から国情報を得られない場合）</td>
+              <td className="border px-3 py-2">
+                国に応じた通貨の推測（配信基盤から国情報を得られない場合）
+              </td>
               <td className="border px-3 py-2">IPアドレス</td>
             </tr>
             <tr>
@@ -349,7 +379,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
                 </a>
               </td>
               <td className="border px-3 py-2">任意のデスクトップアプリ・テレメトリー</td>
-              <td className="border px-3 py-2">エラーログ、性能、利用状況その他のテレメトリー情報（詳細はテレメトリーポリシーに記載）</td>
+              <td className="border px-3 py-2">
+                エラーログ、性能、利用状況その他のテレメトリー情報（詳細はテレメトリーポリシーに記載）
+              </td>
             </tr>
           </tbody>
         </table>
@@ -363,7 +395,9 @@ function JapanesePrivacyPage({ lang }: { lang: string }) {
 
       <h2 className={sectionClass}>7. 外国における取扱い</h2>
       <p className="leading-7 not-first:mt-6">
-        本サービスのデータベースに記録される情報は、CockroachDBのシンガポールリージョンに保存します。Cockroach Labs, Inc.は米国に所在し、サービスの運用又はサポート等のため、同社又は再委託先がシンガポール国外から情報を取り扱う場合があります。
+        本サービスのデータベースに記録される情報は、CockroachDBのシンガポールリージョンに保存します。Cockroach
+        Labs,
+        Inc.は米国に所在し、サービスの運用又はサポート等のため、同社又は再委託先がシンガポール国外から情報を取り扱う場合があります。
       </p>
       <p className="leading-7 not-first:mt-6">
         その他の委託先の多くも米国に所在し、そのサーバー又は再委託先は日本、シンガポール、米国、欧州その他の国・地域に所在する場合があります。AI処理の国は、利用者が選択したモデル、経路を担う事業者の処理経路、稼働状況及びモデル提供者の再委託先により変わるため、あらかじめ一つの国へ特定できません。候補となる事業者及び所在国は、

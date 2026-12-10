@@ -35,10 +35,7 @@ export type StorageQuota = {
 };
 
 export function isStorageTierId(value: unknown): value is StorageTierId {
-  return (
-    typeof value === "string" &&
-    (STORAGE_TIER_IDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (STORAGE_TIER_IDS as readonly string[]).includes(value);
 }
 
 export function storageTierOf(id: StorageTierId): StorageTier {

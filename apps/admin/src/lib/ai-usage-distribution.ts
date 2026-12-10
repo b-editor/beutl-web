@@ -75,10 +75,7 @@ function nearestRank(sorted: number[], quantile: number): number {
   return sorted[Math.min(rank, sorted.length) - 1];
 }
 
-function bucketOf(
-  used: number,
-  monthlyUsageLimit: number,
-): AiUsageHistogramBucket {
+function bucketOf(used: number, monthlyUsageLimit: number): AiUsageHistogramBucket {
   if (used <= 0) return "zero";
   if (used >= monthlyUsageLimit) return "exhausted";
   const ratio = used / monthlyUsageLimit;
@@ -142,9 +139,7 @@ export function summarizeAiUsageDistribution({
 
   // Holding purchased credits says nothing about a billing period, so this one
   // is counted over everything scanned rather than over the measured subset.
-  const purchasedCreditHolders = scanned.filter(
-    (row) => row.purchasedCredits > 0,
-  ).length;
+  const purchasedCreditHolders = scanned.filter((row) => row.purchasedCredits > 0).length;
 
   for (const row of measured) {
     if (row.monthlyUsageUsed <= 0) zeroCount += 1;

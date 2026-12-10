@@ -33,11 +33,7 @@ import { listGatewayVideoModels } from "./models";
 import { transcribeGatewayAudio } from "./transcription";
 import { translateGatewaySegments } from "./translation";
 import { gatewayExecutionOf } from "./errors";
-import {
-  downloadGatewayVideoContent,
-  getGatewayVideoJob,
-  startGatewayVideoJob,
-} from "./video";
+import { downloadGatewayVideoContent, getGatewayVideoJob, startGatewayVideoJob } from "./video";
 
 // A poll must not release its lease while the request it is waiting on can
 // still answer, so the lease outlives the provider's own timeout.

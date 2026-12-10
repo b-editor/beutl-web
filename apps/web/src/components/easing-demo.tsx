@@ -35,14 +35,12 @@ function bounceOut(t: number) {
 
 const EASING_FUNCTIONS = {
   easeIn: (t: number) => t * t * t,
-  easeInOut: (t: number) =>
-    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  easeInOut: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
   easeOut: (t: number) => 1 - Math.pow(1 - t, 3),
   easeElastic: (t: number) =>
     t === 0 || t === 1
       ? t
-      : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * ((2 * Math.PI) / 3)) +
-        1,
+      : Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1,
   easeBack: (t: number) => {
     const c1 = 1.70158;
     const c3 = c1 + 1;
@@ -130,7 +128,7 @@ export default function EasingDemo({
         }
         start = now;
       }
-      setProgress(Math.min(1, ((now - start) / 1000) / PLAY_SECONDS));
+      setProgress(Math.min(1, (now - start) / 1000 / PLAY_SECONDS));
       frameRef.current = requestAnimationFrame(tick);
     };
     frameRef.current = requestAnimationFrame(tick);
@@ -197,9 +195,7 @@ export default function EasingDemo({
           </>
         )}
       </svg>
-      <span className="text-[10.5px] font-bold tracking-[0.04em] text-lp-muted">
-        {label}
-      </span>
+      <span className="text-[10.5px] font-bold tracking-[0.04em] text-lp-muted">{label}</span>
     </div>
   );
 }

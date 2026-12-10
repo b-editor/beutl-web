@@ -10,12 +10,16 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@prisma/client", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@prisma/client")>(),
+  ...(await importOriginal<typeof import("@prisma/client")>()),
   // Like pg's Pool after end(): the client refuses every later query.
   PrismaClient: class {
     ended = false;
-    constructor() { state.clients.push(this); }
-    async $disconnect() { this.ended = true; }
+    constructor() {
+      state.clients.push(this);
+    }
+    async $disconnect() {
+      this.ended = true;
+    }
     async query(label: string) {
       if (this.ended) throw new Error("Cannot use a pool after calling end on the pool");
       return label;
@@ -43,8 +47,10 @@ beforeAll(async () => {
   // prisma.ts resolves these from apps/web, so mock them at that path.
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock(fromWeb.resolve("next/server"), async (importOriginal) => ({
-    ...await importOriginal<typeof import("next/server")>(),
-    after: (callback: () => unknown) => { state.afterCallbacks.push(callback); },
+    ...(await importOriginal<typeof import("next/server")>()),
+    after: (callback: () => unknown) => {
+      state.afterCallbacks.push(callback);
+    },
   }));
   vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
     getCloudflareContext: async () => ({
@@ -86,19 +92,21 @@ describe("work that outlives the response", () => {
 
   it("retains the action's client for storage work already started in its scope", async () => {
     let resume!: () => void;
-    const pending = new Promise<void>((resolve) => { resume = resolve; });
+    const pending = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
     let deferred!: Promise<FakeClient>;
     const actionClient = await runWithSharedDb(async () => {
-      const client = await getDb() as unknown as FakeClient;
+      const client = (await getDb()) as unknown as FakeClient;
       deferred = (async () => {
         await pending;
-        return await getDb() as unknown as FakeClient;
+        return (await getDb()) as unknown as FakeClient;
       })();
       return client;
     });
 
     // The subsequent render leaves the action scope and owns a separate client.
-    const renderClient = await getDb() as unknown as FakeClient;
+    const renderClient = (await getDb()) as unknown as FakeClient;
     expect(renderClient).not.toBe(actionClient);
     resume();
     expect(await deferred).toBe(actionClient);
@@ -110,12 +118,14 @@ describe("work that outlives the response", () => {
   });
 
   it("finishes a background recompute after the request's client closes", async () => {
-    const request = await getDb() as unknown as FakeClient;
+    const request = (await getDb()) as unknown as FakeClient;
     let pageAnswered!: () => void;
     const recompute = withOwnPrismaClient(async (prisma) => {
       const own = prisma as unknown as FakeClient;
       await own.query("packages");
-      await new Promise<void>((resolve) => { pageAnswered = resolve; });
+      await new Promise<void>((resolve) => {
+        pageAnswered = resolve;
+      });
       return own.query("publishers");
     });
     await vi.waitFor(() => expect(pageAnswered).toBeTypeOf("function"));
@@ -136,27 +146,36 @@ describe("work that outlives the response", () => {
   });
 
   it("releases its client when the work fails", async () => {
-    await expect(withOwnPrismaClient(async () => {
-      throw new Error("query failed");
-    })).rejects.toThrow("query failed");
+    await expect(
+      withOwnPrismaClient(async () => {
+        throw new Error("query failed");
+      }),
+    ).rejects.toThrow("query failed");
     expect(state.clients[0].ended).toBe(true);
   });
 
-  it.each(["GET", "HEAD"] as const)("keeps content %s queries alive across an early disconnect, then releases the pool", async (method) => {
-    const visitor = new AbortController();
-    const result = contentRoute[method](new Request("https://beutl.example/api/contents/missing", {
-      method, signal: visitor.signal,
-    }) as Parameters<typeof contentRoute.GET>[0], { params: Promise.resolve({ fileId: "missing" }) });
-    await state.readStarted.promise;
-    visitor.abort();
-    // Next's onClose invokes after() even while the route is still awaiting I/O.
-    await closeResponse();
-    state.resumeRead.resolve();
-    expect((await result).status).toBe(404);
-    expect(state.clients).toHaveLength(1);
-    expect(state.clients[0].ended).toBe(true);
-    expect(state.afterCallbacks).toHaveLength(0);
-  });
+  it.each(["GET", "HEAD"] as const)(
+    "keeps content %s queries alive across an early disconnect, then releases the pool",
+    async (method) => {
+      const visitor = new AbortController();
+      const result = contentRoute[method](
+        new Request("https://beutl.example/api/contents/missing", {
+          method,
+          signal: visitor.signal,
+        }) as Parameters<typeof contentRoute.GET>[0],
+        { params: Promise.resolve({ fileId: "missing" }) },
+      );
+      await state.readStarted.promise;
+      visitor.abort();
+      // Next's onClose invokes after() even while the route is still awaiting I/O.
+      await closeResponse();
+      state.resumeRead.resolve();
+      expect((await result).status).toBe(404);
+      expect(state.clients).toHaveLength(1);
+      expect(state.clients[0].ended).toBe(true);
+      expect(state.afterCallbacks).toHaveLength(0);
+    },
+  );
 
   it("recomputes the landing packages on a client of their own", () => {
     const storeUtils = readFileSync(

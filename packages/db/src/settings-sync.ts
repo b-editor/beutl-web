@@ -87,65 +87,63 @@ export async function putSettingsSyncDocumentWithRevision({
   clientVersion: string | null;
 }): Promise<SettingsSyncWriteResult> {
   try {
-    return await startRetryableTransaction<SettingsSyncWriteResult>(async (tx) => {
-      const updatedAt = new Date();
-      if (baseRevision !== null) {
-        const updated = await tx.settingsSyncDocument.updateMany({
-          where: { userId, name, revision: baseRevision },
+    return await startRetryableTransaction<SettingsSyncWriteResult>(
+      async (tx) => {
+        const updatedAt = new Date();
+        if (baseRevision !== null) {
+          const updated = await tx.settingsSyncDocument.updateMany({
+            where: { userId, name, revision: baseRevision },
+            data: {
+              content,
+              size,
+              deviceName,
+              clientVersion,
+              updatedAt,
+              revision: { increment: 1 },
+            },
+          });
+          return updated.count === 1
+            ? { status: "written", revision: baseRevision + 1, updatedAt }
+            : { status: "conflict" };
+        }
+        // An existing name is a conflict even when the account is at its limit.
+        const existing = await tx.settingsSyncDocument.findUnique({
+          where: { userId_name: { userId, name } },
+          select: { revision: true },
+        });
+        if (existing) return { status: "conflict" };
+        // Template documents and the other documents each have a limit of their
+        // own. Serializable isolation makes concurrent creations retry instead
+        // of both passing this count.
+        const templates = { name: { startsWith: SETTINGS_SYNC_TEMPLATE_DOCUMENT_PREFIX } };
+        const template = isSettingsSyncTemplateDocumentName(name);
+        const count = await tx.settingsSyncDocument.count({
+          where: { userId, ...(template ? templates : { NOT: templates }) },
+        });
+        const limit = template
+          ? SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT
+          : SETTINGS_SYNC_DOCUMENT_LIMIT;
+        if (count >= limit) return { status: "limitReached" };
+        const created = await tx.settingsSyncDocument.create({
           data: {
+            userId,
+            name,
+            revision: initialRevision(),
             content,
             size,
             deviceName,
             clientVersion,
             updatedAt,
-            revision: { increment: 1 },
           },
+          select: { revision: true, updatedAt: true },
         });
-        return updated.count === 1
-          ? { status: "written", revision: baseRevision + 1, updatedAt }
-          : { status: "conflict" };
-      }
-      // An existing name is a conflict even when the account is at its limit.
-      const existing = await tx.settingsSyncDocument.findUnique({
-        where: { userId_name: { userId, name } },
-        select: { revision: true },
-      });
-      if (existing) return { status: "conflict" };
-      // Template documents and the other documents each have a limit of their
-      // own. Serializable isolation makes concurrent creations retry instead
-      // of both passing this count.
-      const templates = { name: { startsWith: SETTINGS_SYNC_TEMPLATE_DOCUMENT_PREFIX } };
-      const template = isSettingsSyncTemplateDocumentName(name);
-      const count = await tx.settingsSyncDocument.count({
-        where: { userId, ...(template ? templates : { NOT: templates }) },
-      });
-      const limit = template
-        ? SETTINGS_SYNC_TEMPLATE_DOCUMENT_LIMIT
-        : SETTINGS_SYNC_DOCUMENT_LIMIT;
-      if (count >= limit) return { status: "limitReached" };
-      const created = await tx.settingsSyncDocument.create({
-        data: {
-          userId,
-          name,
-          revision: initialRevision(),
-          content,
-          size,
-          deviceName,
-          clientVersion,
-          updatedAt,
-        },
-        select: { revision: true, updatedAt: true },
-      });
-      return { status: "written", ...created };
-    }, { isolationLevel: "Serializable" });
+        return { status: "written", ...created };
+      },
+      { isolationLevel: "Serializable" },
+    );
   } catch (error) {
     // A concurrent first write of the same name committed before this one.
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "P2002"
-    ) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return { status: "conflict" };
     }
     throw error;
@@ -156,10 +154,7 @@ export async function putSettingsSyncDocumentWithRevision({
  * Deletes one document whatever its revision. Returns false when the user has
  * no document of that name.
  */
-export async function deleteSettingsSyncDocument(
-  userId: string,
-  name: string,
-): Promise<boolean> {
+export async function deleteSettingsSyncDocument(userId: string, name: string): Promise<boolean> {
   const db = await getDb();
   const { count } = await db.settingsSyncDocument.deleteMany({
     where: { userId, name },
@@ -167,9 +162,7 @@ export async function deleteSettingsSyncDocument(
   return count > 0;
 }
 
-export async function deleteAllSettingsSyncDocuments(
-  userId: string,
-): Promise<number> {
+export async function deleteAllSettingsSyncDocuments(userId: string): Promise<number> {
   const db = await getDb();
   const { count } = await db.settingsSyncDocument.deleteMany({
     where: { userId },

@@ -63,15 +63,40 @@ export function AdminSidebar({ lang }: { lang: string }) {
   }, [section]);
 
   const items = [
-    { section: undefined, href: `/${lang}/admin`, label: t("admin:nav.dashboard"), icon: LayoutDashboard },
+    {
+      section: undefined,
+      href: `/${lang}/admin`,
+      label: t("admin:nav.dashboard"),
+      icon: LayoutDashboard,
+    },
     { section: "users", href: `/${lang}/admin/users`, label: t("admin:nav.users"), icon: Users },
-    { section: "feedback", href: `/${lang}/admin/feedback`, label: t("admin:nav.feedback"), icon: MessageSquare },
-    { section: "usage", href: `/${lang}/admin/usage`, label: t("admin:nav.desktopUsage"), icon: ChartNoAxesCombined },
-    { section: "packages", href: `/${lang}/admin/packages`, label: t("admin:nav.packages"), icon: Package },
+    {
+      section: "feedback",
+      href: `/${lang}/admin/feedback`,
+      label: t("admin:nav.feedback"),
+      icon: MessageSquare,
+    },
+    {
+      section: "usage",
+      href: `/${lang}/admin/usage`,
+      label: t("admin:nav.desktopUsage"),
+      icon: ChartNoAxesCombined,
+    },
+    {
+      section: "packages",
+      href: `/${lang}/admin/packages`,
+      label: t("admin:nav.packages"),
+      icon: Package,
+    },
     { section: "ai", label: t("admin:nav.ai"), icon: Sparkles },
     { section: "storage", label: t("admin:nav.storage"), icon: HardDrive },
     { section: "payments", label: t("admin:nav.payments"), icon: CreditCard },
-    { section: "audit-log", href: `/${lang}/admin/audit-log`, label: t("admin:nav.auditLog"), icon: ScrollText },
+    {
+      section: "audit-log",
+      href: `/${lang}/admin/audit-log`,
+      label: t("admin:nav.auditLog"),
+      icon: ScrollText,
+    },
   ] as const;
   const children = {
     ai: [

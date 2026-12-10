@@ -120,11 +120,7 @@ const supportedEditImageTypes = new Set<AiInputImageMimeType>([
 // malformed key means the request cannot be made safely repeatable, so it is
 // refused rather than charged — the v3 endpoints answer a missing
 // Idempotency-Key header the same way.
-async function requestIdentityOf(
-  formData: FormData,
-  operation: string,
-  input: unknown,
-) {
+async function requestIdentityOf(formData: FormData, operation: string, input: unknown) {
   return await toAiRequestIdentity({
     idempotencyKey: formData.get("idempotencyKey"),
     operation,
@@ -166,10 +162,7 @@ async function replayOf(userId: string, identity: AiRequestIdentity) {
 
 type ReplayOutcome = Awaited<ReturnType<typeof replayOf>>;
 
-function settledReplay(
-  replay: ReplayOutcome,
-  t: (key: string) => string,
-): AiActionResult | null {
+function settledReplay(replay: ReplayOutcome, t: (key: string) => string): AiActionResult | null {
   if (replay?.outcome === "idempotencyConflict") {
     // この名前は、いま送られてきたものとは別の依頼のもの。名前を捨てると、その
     // 依頼が支払い済みだったときに戻る道が閉じる——画面の中身を元に戻せば、
@@ -191,10 +184,7 @@ function settledReplay(
 // must be restored and retried under the existing key; rotating it would turn a
 // paid request into an unrelated second charge. Keeping this mapping in one
 // place prevents the seven reservation call sites from drifting apart.
-function reservationFailure(
-  errorCode: string,
-  t: (key: string) => string,
-): AiActionResult {
+function reservationFailure(errorCode: string, t: (key: string) => string): AiActionResult {
   return aiFailureResult(errorCode, t);
 }
 
@@ -223,19 +213,16 @@ async function answerFromExistingTranscriptionJob(
   }
   return stillRunning(job.status)
     ? {
-      success: false,
-      message: t("api-errors:aiRequestInProgress"),
-      keepIdempotencyKey: true,
-    }
+        success: false,
+        message: t("api-errors:aiRequestInProgress"),
+        keepIdempotencyKey: true,
+      }
     : { success: false, message: t(`api-errors:${publicAiJobError(job.error)}`) };
 }
 
 async function answerFromExistingTranslationJob(
   job: { id: string; status: string; resultFileId: string | null; error?: string | null },
-  {
-    userId,
-    segments,
-  }: { userId: string; segments: { id: string; text: string }[] },
+  { userId, segments }: { userId: string; segments: { id: string; text: string }[] },
   t: (key: string) => string,
 ): Promise<AiActionResult> {
   if (job.status === "succeeded" && job.resultFileId) {
@@ -249,10 +236,10 @@ async function answerFromExistingTranslationJob(
   }
   return stillRunning(job.status)
     ? {
-      success: false,
-      message: t("api-errors:aiRequestInProgress"),
-      keepIdempotencyKey: true,
-    }
+        success: false,
+        message: t("api-errors:aiRequestInProgress"),
+        keepIdempotencyKey: true,
+      }
     : { success: false, message: t(`api-errors:${publicAiJobError(job.error)}`) };
 }
 
@@ -272,16 +259,16 @@ async function answerFromExistingFileJob(
       success: true,
       jobId: job.id,
       url: await getContentUrl(job.resultFileId),
-      fileName: "resultFile" in job ? job.resultFile?.name ?? null : null,
-      contentType: "resultFile" in job ? job.resultFile?.mimeType ?? null : null,
+      fileName: "resultFile" in job ? (job.resultFile?.name ?? null) : null,
+      contentType: "resultFile" in job ? (job.resultFile?.mimeType ?? null) : null,
     };
   }
   return stillRunning(job.status)
     ? {
-      success: false,
-      message: t("api-errors:aiRequestInProgress"),
-      keepIdempotencyKey: true,
-    }
+        success: false,
+        message: t("api-errors:aiRequestInProgress"),
+        keepIdempotencyKey: true,
+      }
     : { success: false, message: t(`api-errors:${publicAiJobError(job.error)}`) };
 }
 
@@ -369,11 +356,7 @@ async function recoverTranslation({
 // recorded; an uploaded image is not — neither the source of an edit nor the
 // frames a video was conditioned on — so those would rerun as something else at
 // full price.
-function canRetryJob(job: {
-  kind: string;
-  status: string;
-  inputParams: unknown;
-}): boolean {
+function canRetryJob(job: { kind: string; status: string; inputParams: unknown }): boolean {
   if (job.status !== "failed" && job.status !== "succeeded") return false;
   if (job.kind !== "image" && job.kind !== "video") return false;
   return parseReplayableAiJobInput(job.kind, job.inputParams).success;
@@ -416,9 +399,7 @@ function readTranslationContexts(
 
 function readTranslationStyle(formData: FormData): TranslationStyle | undefined {
   const glossary = parseGlossary(String(formData.get("glossary") ?? ""));
-  const maxCharactersPerLine = Number(
-    String(formData.get("maxCharactersPerLine") ?? "").trim(),
-  );
+  const maxCharactersPerLine = Number(String(formData.get("maxCharactersPerLine") ?? "").trim());
   const maxLines = Number(String(formData.get("maxLines") ?? "").trim());
   const style: TranslationStyle = {
     ...(Object.keys(glossary).length > 0 ? { glossary } : {}),
@@ -427,9 +408,7 @@ function readTranslationStyle(formData: FormData): TranslationStyle | undefined 
     maxCharactersPerLine <= 200
       ? { maxCharactersPerLine }
       : {}),
-    ...(Number.isSafeInteger(maxLines) && maxLines >= 1 && maxLines <= 10
-      ? { maxLines }
-      : {}),
+    ...(Number.isSafeInteger(maxLines) && maxLines >= 1 && maxLines <= 10 ? { maxLines } : {}),
   };
   return Object.keys(style).length > 0 ? style : undefined;
 }
@@ -487,10 +466,7 @@ async function resolveVideoCallbackUrl(
   const origin = await resolveOrigin();
   let callbackUrl: URL;
   try {
-    callbackUrl = new URL(
-      `/api/v3/ai/videos/${encodeURIComponent(jobId)}/${path}`,
-      origin,
-    );
+    callbackUrl = new URL(`/api/v3/ai/videos/${encodeURIComponent(jobId)}/${path}`, origin);
   } catch {
     // The job id is encoded and the path is fixed, so only a missing or
     // malformed deployment origin fails here; such a deployment cannot be
@@ -515,12 +491,8 @@ export async function generateImageAction(
     composition: String(formData.get("composition") ?? "").trim() || undefined,
     exclusions: String(formData.get("exclusions") ?? "").trim() || undefined,
   });
-  const aspectRatio = String(
-    formData.get("aspectRatio") ?? "1:1",
-  ) as AiImageAspectRatio;
-  const background = String(
-    formData.get("background") ?? "auto",
-  ) as AiImageBackground;
+  const aspectRatio = String(formData.get("aspectRatio") ?? "1:1") as AiImageAspectRatio;
+  const background = String(formData.get("background") ?? "auto") as AiImageBackground;
   const seedField = String(formData.get("seed") ?? "").trim();
   const seed = seedField === "" ? undefined : Number(seedField);
   if (!prompt || prompt.length > MAX_AI_PROMPT_LENGTH) {
@@ -557,13 +529,10 @@ export async function generateImageAction(
     return { success: false, message: t("api-errors:fileIsTooLarge") };
   }
   const validated = await Promise.all(
-    referenceFiles.map((file) =>
-      validateAiInputImage(file, supportedEditImageTypes),
-    ),
+    referenceFiles.map((file) => validateAiInputImage(file, supportedEditImageTypes)),
   );
   const references = validated.filter(
-    (reference): reference is NonNullable<typeof reference> =>
-      reference !== null,
+    (reference): reference is NonNullable<typeof reference> => reference !== null,
   );
   if (references.length !== referenceFiles.length) {
     return { success: false, message: t("api-errors:invalidRequestBody") };
@@ -610,7 +579,8 @@ export async function generateImageAction(
       ...(background !== "auto" ? { background } : {}),
       seed,
       references: references.map((reference, index) => ({
-        ...reference, filename: referenceFiles[index]!.name,
+        ...reference,
+        filename: referenceFiles[index]!.name,
       })),
     },
   });
@@ -705,7 +675,10 @@ export async function editImageAction(
     model: await resolveModelOf(formData, `image.edit.${task}`),
     identity,
     input: {
-      task, image: validated.bytes, mimeType: validated.mimeType, filename: file.name,
+      task,
+      image: validated.bytes,
+      mimeType: validated.mimeType,
+      filename: file.name,
       ...(editPrompt ? { prompt: editPrompt } : {}),
       ...(task === "outpaint" ? { outpaintExpansion } : {}),
     },
@@ -746,7 +719,9 @@ export async function transcribeAction(
   const { t } = await getTranslation(lang);
   const file = formData.get("file");
   const language =
-    String(formData.get("language") ?? "").trim().toLowerCase() || undefined;
+    String(formData.get("language") ?? "")
+      .trim()
+      .toLowerCase() || undefined;
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_AI_TRANSCRIPTION_UPLOAD_BYTES) {
     return { success: false, message: t("api-errors:invalidRequestBody") };
   }
@@ -794,8 +769,10 @@ export async function transcribeAction(
     model: await resolveModelOf(formData, "audio.transcribe"),
     identity,
     input: {
-      audio: parsedAudio.bytes, durationSeconds: parsedAudio.durationSeconds,
-      filename: file.name, mimeType: file.type || "audio/mpeg",
+      audio: parsedAudio.bytes,
+      durationSeconds: parsedAudio.durationSeconds,
+      filename: file.name,
+      mimeType: file.type || "audio/mpeg",
       ...(language ? { language } : {}),
     },
   });
@@ -825,8 +802,13 @@ export async function translateAction(
   const session = await throwIfUnauth();
   const lang = await getLanguage();
   const { t } = await getTranslation(lang);
-  const targetLanguage = String(formData.get("targetLanguage") ?? "").trim().toLowerCase();
-  const sourceLanguage = String(formData.get("sourceLanguage") ?? "").trim().toLowerCase() || undefined;
+  const targetLanguage = String(formData.get("targetLanguage") ?? "")
+    .trim()
+    .toLowerCase();
+  const sourceLanguage =
+    String(formData.get("sourceLanguage") ?? "")
+      .trim()
+      .toLowerCase() || undefined;
   const segmentsText = String(formData.get("segments") ?? "").trim();
   if (!segmentsText || !isIso6391LanguageCode(targetLanguage)) {
     return { success: false, message: t("api-errors:invalidRequestBody") };
@@ -837,11 +819,7 @@ export async function translateAction(
   let segments: { id: string; text: string }[];
   try {
     const parsed = JSON.parse(segmentsText) as unknown;
-    if (
-      !Array.isArray(parsed) ||
-      parsed.length === 0 ||
-      parsed.length > MAX_TRANSLATION_SEGMENTS
-    ) {
+    if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > MAX_TRANSLATION_SEGMENTS) {
       return { success: false, message: t("api-errors:invalidRequestBody") };
     }
     // A repeated ID cannot be answered: the provider returns one translation
@@ -911,7 +889,10 @@ export async function translateAction(
     identity,
     input: {
       ...(sourceLanguage ? { sourceLanguage } : {}),
-      targetLanguage, segments, contexts, ...(style ? { style } : {}),
+      targetLanguage,
+      segments,
+      contexts,
+      ...(style ? { style } : {}),
     },
   });
   if (!reservation.ok) {
@@ -919,11 +900,7 @@ export async function translateAction(
   }
   const { job } = reservation;
   if (reservation.outcome === "existing") {
-    return await answerFromExistingTranslationJob(
-      job,
-      { userId: session.user.id, segments },
-      t,
-    );
+    return await answerFromExistingTranslationJob(job, { userId: session.user.id, segments }, t);
   }
 
   const outcome = await reservation.execute();
@@ -1143,8 +1120,7 @@ export async function saveResultToStorageAction(
       jobId,
       userId: session.user.id,
       // Anything but a folder id (empty string, wrong type) means the root.
-      folderId:
-        typeof folderId === "string" && folderId.length > 0 ? folderId : null,
+      folderId: typeof folderId === "string" && folderId.length > 0 ? folderId : null,
       saveKey,
     });
   } catch (error) {

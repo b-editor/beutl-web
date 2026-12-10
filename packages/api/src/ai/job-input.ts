@@ -25,22 +25,19 @@ const imageRetryInputSchema = z
     // closes retry for a reference-guided generation. "reference" is what jobs
     // recorded while only one was allowed.
     reference: z.object({ filename: z.string().min(1) }).optional(),
-    references: z
-      .array(z.object({ filename: z.string().min(1) }))
-      .optional(),
+    references: z.array(z.object({ filename: z.string().min(1) })).optional(),
   })
-  .refine(
-    (value) =>
-      (value.size !== undefined) !== (value.aspectRatio !== undefined),
-  );
+  .refine((value) => (value.size !== undefined) !== (value.aspectRatio !== undefined));
 
 // A frame-conditioned video records which images it started from. The bytes are
 // not kept, so such a job cannot be rerun — but the history has to say the
 // frames were there, or it reads as a plain text-to-video job.
-const videoFrameHistorySchema = z.object({
-  filename: z.string().min(1),
-  mimeType: z.string().min(1),
-}).strict();
+const videoFrameHistorySchema = z
+  .object({
+    filename: z.string().min(1),
+    mimeType: z.string().min(1),
+  })
+  .strict();
 
 const videoHistoryInputSchema = z.object({
   prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
@@ -70,16 +67,36 @@ const translationHistoryInputSchema = z.object({
   characterCount: z.number().int().positive(),
 });
 
-const VIDEO_REPLAY_KEYS = ["prompt", "durationSeconds", "resolution", "aspectRatio", "generateAudio", "seed"] as const;
+const VIDEO_REPLAY_KEYS = [
+  "prompt",
+  "durationSeconds",
+  "resolution",
+  "aspectRatio",
+  "generateAudio",
+  "seed",
+] as const;
 
-function canonicalVideoReplayInput(input: unknown, includeFrames = false): { success: true; data: Record<string, unknown> } | { success: false } {
+function canonicalVideoReplayInput(
+  input: unknown,
+  includeFrames = false,
+): { success: true; data: Record<string, unknown> } | { success: false } {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { success: false };
   const source = input as Record<string, unknown>;
-  if (typeof source.prompt !== "string" || source.prompt.length === 0 || source.prompt.length > MAX_AI_PROMPT_LENGTH || source.prompt !== source.prompt.trim()) return { success: false };
+  if (
+    typeof source.prompt !== "string" ||
+    source.prompt.length === 0 ||
+    source.prompt.length > MAX_AI_PROMPT_LENGTH ||
+    source.prompt !== source.prompt.trim()
+  )
+    return { success: false };
   const parsed = videoHistoryInputSchema.safeParse(input);
   const keys = Object.keys(source);
   const allowed = new Set([...VIDEO_REPLAY_KEYS, "firstFrame", "lastFrame"]);
-  if (!parsed.success || keys.some((key) => !allowed.has(key)) || (!includeFrames && (keys.includes("firstFrame") || keys.includes("lastFrame")))) {
+  if (
+    !parsed.success ||
+    keys.some((key) => !allowed.has(key)) ||
+    (!includeFrames && (keys.includes("firstFrame") || keys.includes("lastFrame")))
+  ) {
     return { success: false };
   }
   const data: Record<string, unknown> = {};
@@ -105,9 +122,20 @@ export function parseReplayableAiJobInput(
 ): { success: true; data: { prompt: string; [key: string]: unknown } } | { success: false } {
   if (kind === "image") {
     const parsed = imageRetryInputSchema.safeParse(input);
-    const source = input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : null;
+    const source =
+      input && typeof input === "object" && !Array.isArray(input)
+        ? (input as Record<string, unknown>)
+        : null;
     const keys = source ? Object.keys(source) : [];
-    const allowed = new Set(["prompt", "size", "aspectRatio", "background", "seed", "reference", "references"]);
+    const allowed = new Set([
+      "prompt",
+      "size",
+      "aspectRatio",
+      "background",
+      "seed",
+      "reference",
+      "references",
+    ]);
     if (
       !parsed.success ||
       typeof source?.prompt !== "string" ||
@@ -122,13 +150,18 @@ export function parseReplayableAiJobInput(
   }
   if (kind === "video") {
     const canonical = canonicalVideoReplayInput(input);
-    return canonical.success ? { success: true, data: canonical.data as { prompt: string; [key: string]: unknown } } : canonical;
+    return canonical.success
+      ? { success: true, data: canonical.data as { prompt: string; [key: string]: unknown } }
+      : canonical;
   }
   return { success: false };
 }
 
 /** Return the same allow-listed, canonical history payload used by the API. */
-export function sanitizeAiJobInputParams(kind: string, input: unknown): Record<string, unknown> | null {
+export function sanitizeAiJobInputParams(
+  kind: string,
+  input: unknown,
+): Record<string, unknown> | null {
   if (kind === "image" && input && typeof input === "object" && !Array.isArray(input)) {
     const source = input as Record<string, unknown>;
     const parsed = imageRetryInputSchema.safeParse(input);
@@ -136,7 +169,8 @@ export function sanitizeAiJobInputParams(kind: string, input: unknown): Record<s
       !parsed.success ||
       typeof source.prompt !== "string" ||
       source.prompt !== source.prompt.trim()
-    ) return null;
+    )
+      return null;
     const result: Record<string, unknown> = { prompt: source.prompt };
     for (const key of ["size", "aspectRatio", "background", "seed"] as const) {
       if (source[key] !== undefined) result[key] = source[key];
@@ -152,14 +186,18 @@ export function sanitizeAiJobInputParams(kind: string, input: unknown): Record<s
         if (!result.success) return result;
         return result;
       }
-      case "image_edit": return imageEditHistoryInputSchema.safeParse(input);
+      case "image_edit":
+        return imageEditHistoryInputSchema.safeParse(input);
       case "video": {
         const canonical = canonicalVideoReplayInput(input, true);
         return canonical.success ? canonical : null;
       }
-      case "stt": return transcriptionHistoryInputSchema.safeParse(input);
-      case "translation": return translationHistoryInputSchema.safeParse(input);
-      default: return null;
+      case "stt":
+        return transcriptionHistoryInputSchema.safeParse(input);
+      case "translation":
+        return translationHistoryInputSchema.safeParse(input);
+      default:
+        return null;
     }
   })();
   return parsed?.success ? parsed.data : null;

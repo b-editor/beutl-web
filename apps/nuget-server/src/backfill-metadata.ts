@@ -15,13 +15,25 @@ export async function backfillMetadata(checkOnly = false) {
       // This Node command runs outside Worker request limits. R2 can be read
       // through its S3 endpoint using the existing BEUTL_S3_* configuration.
       const bucket = resolveStorageBucket({});
-      await runWithDbProvider(async () => db, () => runWithR2BucketProvider(() => bucket,
-        () => classifyNugetReleases(where, true)));
+      await runWithDbProvider(
+        async () => db,
+        () =>
+          runWithR2BucketProvider(
+            () => bucket,
+            () => classifyNugetReleases(where, true),
+          ),
+      );
     }
-    const pending = await db.release.count({ where: { ...where,
-      nugetMetadataInvalid: false, nugetMetadata: { equals: Prisma.AnyNull } } });
+    const pending = await db.release.count({
+      where: { ...where, nugetMetadataInvalid: false, nugetMetadata: { equals: Prisma.AnyNull } },
+    });
     const invalid = await db.release.count({ where: { ...where, nugetMetadataInvalid: true } });
     console.log(`NuGet metadata: ${pending} pending, ${invalid} invalid archives excluded`);
-    if (pending) throw new Error("NuGet metadata backfill is incomplete; fix storage/cache errors and rerun before cutover");
-  } finally { await db.$disconnect(); }
+    if (pending)
+      throw new Error(
+        "NuGet metadata backfill is incomplete; fix storage/cache errors and rerun before cutover",
+      );
+  } finally {
+    await db.$disconnect();
+  }
 }

@@ -123,14 +123,7 @@ const OPENROUTER_VIDEO_MODELS = {
       created: 1774277148,
       supported_resolutions: ["720p", "1080p", "4K"],
       supported_aspect_ratios: ["16:9", "9:16"],
-      supported_sizes: [
-        "1280x720",
-        "1080x1920",
-        "1920x1080",
-        "720x1280",
-        "3840x2160",
-        "2160x3840",
-      ],
+      supported_sizes: ["1280x720", "1080x1920", "1920x1080", "720x1280", "3840x2160", "2160x3840"],
       supported_durations: [4, 6, 8],
       supported_frame_images: ["first_frame", "last_frame"],
       upscale_factor: null,
@@ -291,20 +284,18 @@ export function useFixedAiRateCards({
   beforeEach(() => {
     clearAiModelPricingCache();
     clearAiImageModelCapabilitiesCache();
-    vi.stubGlobal(
-      "fetch",
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request = input instanceof Request ? input : null;
-        const url = request ? request.url : String(input);
-        const method = (request?.method ?? init?.method ?? "GET").toUpperCase();
-        const card = method === "GET" && URL.canParse(url)
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null;
+      const url = request ? request.url : String(input);
+      const method = (request?.method ?? init?.method ?? "GET").toUpperCase();
+      const card =
+        method === "GET" && URL.canParse(url)
           ? rateCardFor(new URL(url), tokenPrices, unknown)
           : undefined;
-        if (card) return card;
-        unfaked.push(`${method} ${url}`);
-        throw new Error(`No rate card is faked for ${method} ${url}`);
-      },
-    );
+      if (card) return card;
+      unfaked.push(`${method} ${url}`);
+      throw new Error(`No rate card is faked for ${method} ${url}`);
+    });
   });
 
   afterEach(() => {

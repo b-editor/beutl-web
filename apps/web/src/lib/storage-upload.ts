@@ -24,8 +24,7 @@ export type PendingStorageUploadCompletion = Readonly<{
   ownerId: string;
 }>;
 
-const PENDING_STORAGE_UPLOADS_KEY =
-  "beutl.storage-upload-completions.v1";
+const PENDING_STORAGE_UPLOADS_KEY = "beutl.storage-upload-completions.v1";
 
 type StorageUploadLock = { current: boolean };
 
@@ -87,11 +86,14 @@ function completionKey(uploadId: string, ownerId: string): string {
 }
 
 function validPending(value: unknown): value is PendingStorageUploadCompletion {
-  return !!value && typeof value === "object" &&
+  return (
+    !!value &&
+    typeof value === "object" &&
     typeof (value as { uploadId?: unknown }).uploadId === "string" &&
     typeof (value as { body?: unknown }).body === "string" &&
     typeof (value as { ownerId?: unknown }).ownerId === "string" &&
-    (value as { ownerId: string }).ownerId.length > 0;
+    (value as { ownerId: string }).ownerId.length > 0
+  );
 }
 
 function isCompletedStorageFile(
@@ -99,15 +101,18 @@ function isCompletedStorageFile(
 ): value is { id: string; name: string; size: number } {
   if (typeof value !== "object" || value === null) return false;
   const result = value as Record<string, unknown>;
-  return typeof result.id === "string" && result.id.length > 0 &&
-    typeof result.name === "string" && result.name.length > 0 &&
-    typeof result.size === "number" && Number.isSafeInteger(result.size) &&
-    result.size >= 0;
+  return (
+    typeof result.id === "string" &&
+    result.id.length > 0 &&
+    typeof result.name === "string" &&
+    result.name.length > 0 &&
+    typeof result.size === "number" &&
+    Number.isSafeInteger(result.size) &&
+    result.size >= 0
+  );
 }
 
-function loadFromStorage(
-  storage: StorageLike | null,
-): PendingStorageUploadCompletion[] {
+function loadFromStorage(storage: StorageLike | null): PendingStorageUploadCompletion[] {
   if (!storage) return [];
   try {
     const byId = new Map<string, PendingStorageUploadCompletion>();
@@ -159,9 +164,7 @@ export function persistPendingStorageUploadCompletion(
   pending: PendingStorageUploadCompletion,
   storage?: StorageLike | null,
 ): boolean {
-  const stores = storage === undefined
-    ? [browserStore("localStorage"), sessionStore()]
-    : [storage];
+  const stores = storage === undefined ? [browserStore("localStorage"), sessionStore()] : [storage];
   const seen = new Set<StorageLike>();
   const key = completionKey(pending.uploadId, pending.ownerId);
   for (const [index, current] of stores.entries()) {
@@ -170,10 +173,7 @@ export function persistPendingStorageUploadCompletion(
     // One key per receipt makes concurrent tabs independent: no read-modify-
     // write of a shared queue can erase another tab's handle.
     try {
-      current.setItem(
-        key,
-        JSON.stringify(pending),
-      );
+      current.setItem(key, JSON.stringify(pending));
       // Once localStorage recovers, remove the stale session copy so future
       // fallback reads cannot retain an older body indefinitely.
       if (storage === undefined && index === 0) {
@@ -199,9 +199,7 @@ export function discardPendingStorageUploadCompletion(
   ownerId: string,
   storage?: StorageLike | null,
 ): void {
-  const stores = storage === undefined
-    ? [persistentStore(), sessionStore()]
-    : [storage];
+  const stores = storage === undefined ? [persistentStore(), sessionStore()] : [storage];
   for (const current of stores) {
     if (!current) continue;
     try {
@@ -235,9 +233,7 @@ const CANCEL_RETRY_MILLISECONDS = 400;
 async function cancelUpload(id: string): Promise<void> {
   for (let attempt = 0; attempt < CANCEL_ATTEMPTS; attempt++) {
     if (attempt > 0) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, CANCEL_RETRY_MILLISECONDS * attempt),
-      );
+      await new Promise((resolve) => setTimeout(resolve, CANCEL_RETRY_MILLISECONDS * attempt));
     }
 
     try {
@@ -287,9 +283,7 @@ export async function uploadStorageFile(
         await cancelUpload(id);
         return { ok: false, errorCode: "uploadFailed" };
       }
-      await new Promise((resolve) =>
-        setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt),
-      );
+      await new Promise((resolve) => setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt));
       continue;
     }
     if (started.status >= 500) {
@@ -297,9 +291,7 @@ export async function uploadStorageFile(
         await cancelUpload(id);
         return { ok: false, errorCode: "uploadFailed" };
       }
-      await new Promise((resolve) =>
-        setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt),
-      );
+      await new Promise((resolve) => setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt));
       continue;
     }
     if (!started.ok) {
@@ -314,9 +306,7 @@ export async function uploadStorageFile(
         await cancelUpload(id);
         return { ok: false, errorCode: "uploadFailed" };
       }
-      await new Promise((resolve) =>
-        setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt),
-      );
+      await new Promise((resolve) => setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt));
     }
   }
   if (!upload) {
@@ -330,23 +320,20 @@ export async function uploadStorageFile(
     const numbers = Array.from({ length: upload.partCount }, (_, i) => i + 1);
     // Each worker takes the next part number, so a slow part holds up nothing
     // but itself.
-    const workers = Array.from(
-      { length: Math.min(PARTS_IN_FLIGHT, numbers.length) },
-      async () => {
-        for (;;) {
-          const partNumber = numbers.shift();
-          if (partNumber === undefined) return;
-          const start = (partNumber - 1) * upload.partSize;
-          const slice = file.slice(start, start + upload.partSize);
-          const etag = upload.directUpload
-            ? await sendDirectPart(upload.id, partNumber, slice)
-            : await sendPart(upload.id, partNumber, slice);
-          parts.push({ partNumber, etag });
-          sent += slice.size;
-          onProgress?.(sent);
-        }
-      },
-    );
+    const workers = Array.from({ length: Math.min(PARTS_IN_FLIGHT, numbers.length) }, async () => {
+      for (;;) {
+        const partNumber = numbers.shift();
+        if (partNumber === undefined) return;
+        const start = (partNumber - 1) * upload.partSize;
+        const slice = file.slice(start, start + upload.partSize);
+        const etag = upload.directUpload
+          ? await sendDirectPart(upload.id, partNumber, slice)
+          : await sendPart(upload.id, partNumber, slice);
+        parts.push({ partNumber, etag });
+        sent += slice.size;
+        onProgress?.(sent);
+      }
+    });
     await Promise.all(workers);
   } catch (error) {
     // The parts already in the bucket are of no use without the rest, and they
@@ -392,9 +379,7 @@ export async function resumeStorageUploadCompletion(
           pendingCompletion: pending,
         };
       }
-      await new Promise((resolve) =>
-        setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt),
-      );
+      await new Promise((resolve) => setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt));
       continue;
     }
     if (finished.status >= 500) {
@@ -405,9 +390,7 @@ export async function resumeStorageUploadCompletion(
           pendingCompletion: pending,
         };
       }
-      await new Promise((resolve) =>
-        setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt),
-      );
+      await new Promise((resolve) => setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt));
       continue;
     }
     if (!finished.ok) {
@@ -432,9 +415,7 @@ export async function resumeStorageUploadCompletion(
           pendingCompletion: pending,
         };
       }
-      await new Promise((resolve) =>
-        setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt),
-      );
+      await new Promise((resolve) => setTimeout(resolve, COMPLETION_RETRY_MILLISECONDS * attempt));
     }
   }
   return {
@@ -466,11 +447,7 @@ class UploadPartError extends Error {
   }
 }
 
-async function sendPart(
-  uploadId: string,
-  partNumber: number,
-  body: Blob,
-): Promise<string> {
+async function sendPart(uploadId: string, partNumber: number, body: Blob): Promise<string> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= ATTEMPTS_PER_PART; attempt++) {
     try {
@@ -522,11 +499,7 @@ async function presignPart(uploadId: string, partNumber: number): Promise<string
   throw lastError ?? new UploadPartError("uploadFailed");
 }
 
-async function sendDirectPart(
-  uploadId: string,
-  partNumber: number,
-  body: Blob,
-): Promise<string> {
+async function sendDirectPart(uploadId: string, partNumber: number, body: Blob): Promise<string> {
   const url = await presignPart(uploadId, partNumber);
   let lastError: unknown;
   for (let attempt = 1; attempt <= ATTEMPTS_PER_PART; attempt++) {
@@ -558,4 +531,3 @@ async function errorCodeOf(response: Response): Promise<string> {
     return "uploadFailed";
   }
 }
-

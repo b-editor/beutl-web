@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       body: {
         provider: provider.toLowerCase(),
         callbackURL: continueUrl.toString(),
-      }
+      },
     });
     if (response.url) {
       return NextResponse.redirect(response.url);

@@ -28,11 +28,7 @@ import { useMemo, useState, useTransition } from "react";
 import { addToLibrary, removeFromLibrary } from "./actions";
 import { useMatchMedia } from "@/hooks/use-match-media";
 import type { Package } from "@/lib/store-utils";
-import {
-  formatAmount,
-  getPackageType,
-  visiblePackageTags,
-} from "@beutl/core";
+import { formatAmount, getPackageType, visiblePackageTags } from "@beutl/core";
 import type { PackageType } from "@beutl/core";
 import {
   AlertDialog,
@@ -80,11 +76,14 @@ function GetButton({ pkgId, owned, price, paied, lang }: GetButtonProps) {
   const [pending, startTransition] = useTransition();
   const { t } = useTranslation(lang);
   return (
-    <Button disabled={owned || pending} onClick={() => {
-      startTransition(async () => {
-        await addToLibrary(pkgId);
-      });
-    }}>
+    <Button
+      disabled={owned || pending}
+      onClick={() => {
+        startTransition(async () => {
+          await addToLibrary(pkgId);
+        });
+      }}
+    >
       {pending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
       {owned
         ? t("store:owned")
@@ -117,9 +116,7 @@ function RemoveFromLibraryDialog({
     <AlertDialog open={open} onOpenChange={onClose}>
       <AlertDialogContent className="sm:max-w-[425px]">
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t("store:confirmRemoveFromLibrary")}
-          </AlertDialogTitle>
+          <AlertDialogTitle>{t("store:confirmRemoveFromLibrary")}</AlertDialogTitle>
         </AlertDialogHeader>
         <div>
           <p>{t("store:removeWarning")}</p>
@@ -133,9 +130,7 @@ function RemoveFromLibraryDialog({
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={async () => await removeFromLibrary(pkgId)}
-          >
+          <AlertDialogAction onClick={async () => await removeFromLibrary(pkgId)}>
             {t("remove")}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -144,14 +139,7 @@ function RemoveFromLibraryDialog({
   );
 }
 
-export function ClientPage({
-  pkg,
-  owned,
-  message,
-  price,
-  paied,
-  lang,
-}: PageProps) {
+export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProps) {
   const { t } = useTranslation(lang);
   const defaultVersion = useMemo(
     () => (pkg.Release.length > 0 ? pkg.Release[0].version : undefined),
@@ -187,14 +175,10 @@ export function ClientPage({
                 decoding="async"
               />
             )}
-            {!pkg.iconFileUrl && (
-              <div className="w-16 h-16 rounded-md bg-secondary" />
-            )}
+            {!pkg.iconFileUrl && <div className="w-16 h-16 rounded-md bg-secondary" />}
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-bold text-2xl">
-                  {pkg.displayName || pkg.name}
-                </h2>
+                <h2 className="font-bold text-2xl">{pkg.displayName || pkg.name}</h2>
                 <Badge variant="secondary">
                   {t(PACKAGE_TYPE_LABEL_KEYS[getPackageType(pkg.tags)])}
                 </Badge>
@@ -216,13 +200,7 @@ export function ClientPage({
                 lang={lang}
               />
             ) : (
-              <GetButton
-                pkgId={pkg.id}
-                owned={owned}
-                price={price}
-                paied={paied}
-                lang={lang}
-              />
+              <GetButton pkgId={pkg.id} owned={owned} price={price} paied={paied} lang={lang} />
             )}
             {message && !owned && <p>{t("store:openDesktopAppToInstall")}</p>}
           </div>
@@ -283,16 +261,11 @@ export function ClientPage({
 
       {pkg.PackageScreenshot && pkg.PackageScreenshot.length > 0 && (
         <>
-          <h3 className="font-bold text-xl mt-6 border-b pb-2">
-            {t("store:screenshots")}
-          </h3>
+          <h3 className="font-bold text-xl mt-6 border-b pb-2">{t("store:screenshots")}</h3>
           <Carousel className="mt-4" opts={{ active: maxLg }}>
             <CarouselContent className="max-lg:overflow-x-scroll max-lg:hidden-scrollbar">
               {pkg.PackageScreenshot.map((item, index) => (
-                <CarouselItem
-                  className="max-w-max min-w-max"
-                  key={item.file.id}
-                >
+                <CarouselItem className="max-w-max min-w-max" key={item.file.id}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     className="rounded h-80 aspect-auto"
@@ -312,12 +285,8 @@ export function ClientPage({
 
       <div className="flex max-lg:flex-col mt-6">
         <div className="min-w-0 lg:basis-2/3 lg:pr-6">
-          <h3 className="font-bold text-xl mt-6 border-b pb-2">
-            {t("store:description")}
-          </h3>
-          <Markdown className="mt-4">
-            {pkg.description}
-          </Markdown>
+          <h3 className="font-bold text-xl mt-6 border-b pb-2">{t("store:description")}</h3>
+          <Markdown className="mt-4">{pkg.description}</Markdown>
           {selectedRelease && (
             <>
               <h3 className="font-bold text-xl mt-6 border-b pb-2">
@@ -325,17 +294,13 @@ export function ClientPage({
                   ? t("store:latestRelease")
                   : t("store:selectedRelease")}
               </h3>
-              <p className="mt-4 mb-3 font-semibold break-words">
-                {selectedRelease.title}
-              </p>
+              <p className="mt-4 mb-3 font-semibold break-words">{selectedRelease.title}</p>
               <Markdown>{selectedRelease.description}</Markdown>
             </>
           )}
         </div>
         <div className="lg:basis-1/3">
-          <h4 className="font-bold text-lg mt-6 border-b pb-2">
-            {t("store:details")}
-          </h4>
+          <h4 className="font-bold text-lg mt-6 border-b pb-2">{t("store:details")}</h4>
           <div className="flex gap-2 flex-col my-4">
             <h4>{t("store:tags")}</h4>
             <div className="flex gap-1 flex-wrap">

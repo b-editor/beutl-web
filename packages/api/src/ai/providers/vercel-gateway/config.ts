@@ -51,9 +51,7 @@ export function getGatewayRequestTimeoutMilliseconds(
  * for as long as the platform allows. Every Gateway call goes through here so
  * none of them is the one without a deadline.
  */
-export function gatewayRequestSignal(
-  signal: AbortSignal | undefined,
-): AbortSignal {
+export function gatewayRequestSignal(signal: AbortSignal | undefined): AbortSignal {
   const timeout = AbortSignal.timeout(getGatewayRequestTimeoutMilliseconds());
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }

@@ -22,24 +22,16 @@ const formSchema = (t: Translator) =>
     audience: z.enum(["USER", "DEVELOPMENT"]).default("USER"),
     packageId: z
       .string()
-      .regex(
-        /^\w+(?:[._-]\w+)*$/,
-        t("developer:validation.packageIdCharacters"),
-      )
+      .regex(/^\w+(?:[._-]\w+)*$/, t("developer:validation.packageIdCharacters"))
       .and(z.string().max(50, t("developer:validation.packageIdMax")))
       .and(z.string().min(3, t("developer:validation.packageIdMin"))),
   });
 
-export async function createNewProject(
-  state: State,
-  formData: FormData,
-): Promise<State> {
+export async function createNewProject(state: State, formData: FormData): Promise<State> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
-    const validated = formSchema(t).safeParse(
-      Object.fromEntries(formData.entries()),
-    );
+    const validated = formSchema(t).safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       return {
         errors: validated.error.flatten().fieldErrors,

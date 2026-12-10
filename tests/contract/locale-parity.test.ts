@@ -51,9 +51,7 @@ describe("translations", () => {
   it.each(namespaces)("leaves no empty translation behind: %s", async (namespace) => {
     for (const locale of LOCALES) {
       const empty = flattenEntries(await readNamespace(locale, namespace))
-        .filter(
-          ([, value]) => typeof value !== "string" || value.trim().length === 0,
-        )
+        .filter(([, value]) => typeof value !== "string" || value.trim().length === 0)
         .map(([key]) => key);
       expect(empty, `${locale}/${namespace} has empty translations`).toEqual([]);
     }

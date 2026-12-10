@@ -23,11 +23,7 @@ const emailSchema = z.object({
   cancel: z.literal("true").optional().or(emptyStringToUndefined),
 });
 
-async function sendEmail(
-  email: string,
-  token: string,
-  lang: AvailableLanguage,
-) {
+async function sendEmail(email: string, token: string, lang: AvailableLanguage) {
   const { t } = await getTranslation(lang);
   const urlstr = (await headers()).get("x-url");
   if (!urlstr) {
@@ -53,9 +49,7 @@ export async function submit(state: State, formData: FormData): Promise<State> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
-    const validated = emailSchema.safeParse(
-      Object.fromEntries(formData.entries()),
-    );
+    const validated = emailSchema.safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       console.error(validated.error);
       return {

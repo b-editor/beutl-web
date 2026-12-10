@@ -43,9 +43,7 @@ describe("subtitle export", () => {
   // A cue whose end was dragged before its start would otherwise emit a
   // backwards range, which players reject outright.
   it("never emits an end before the start", () => {
-    expect(toSrt([{ start: 5, end: 1, text: "x" }])).toContain(
-      "00:00:05,000 --> 00:00:05,000",
-    );
+    expect(toSrt([{ start: 5, end: 1, text: "x" }])).toContain("00:00:05,000 --> 00:00:05,000");
   });
 
   it("clamps negative and non-finite times to zero", () => {
@@ -98,9 +96,7 @@ describe("subtitle source parsing", () => {
     const result = parseSubtitleSource(
       "1\n00:00:00,000 --> 00:00:02,000\nfirst line\nsecond line\n",
     );
-    expect(result.ok && result.segments).toEqual([
-      { id: "1", text: "first line\nsecond line" },
-    ]);
+    expect(result.ok && result.segments).toEqual([{ id: "1", text: "first line\nsecond line" }]);
   });
 
   it("reads WebVTT and ignores its header", () => {
@@ -127,10 +123,7 @@ describe("subtitle source parsing", () => {
       "1\n00:00:00,000 --> 00:00:02,000\n42\n\n2\n00:00:02,000 --> 00:00:04,000\nnext\n",
     );
 
-    expect(result.ok && result.segments.map((segment) => segment.text)).toEqual([
-      "42",
-      "next",
-    ]);
+    expect(result.ok && result.segments.map((segment) => segment.text)).toEqual(["42", "next"]);
   });
 
   it("skips WebVTT NOTE blocks", () => {
@@ -167,9 +160,7 @@ describe("subtitle source parsing", () => {
 
   it("keeps the ids a JSON source already carries", () => {
     const result = parseSubtitleSource('[{"id":"cue_a","text":"Hello"}]');
-    expect(result.ok && result.segments).toEqual([
-      { id: "cue_a", text: "Hello" },
-    ]);
+    expect(result.ok && result.segments).toEqual([{ id: "cue_a", text: "Hello" }]);
   });
 
   // The transcription result is JSON with timings, so pasting it back must keep
@@ -197,9 +188,7 @@ describe("subtitle source parsing", () => {
   });
 
   it("reports no timings when only some JSON entries are timed", () => {
-    const result = parseSubtitleSource(
-      '[{"start":0,"end":1,"text":"Hello"},{"text":"World"}]',
-    );
+    const result = parseSubtitleSource('[{"start":0,"end":1,"text":"Hello"},{"text":"World"}]');
     expect(result.ok && result.cues).toBeNull();
   });
 
@@ -213,20 +202,14 @@ describe("subtitle source parsing", () => {
   // The provider answers one translation per ID, so a repeat can never be
   // matched back. Caught after the request, it has already been charged for.
   it("rejects a repeated id the endpoint would refuse", () => {
-    expect(
-      parseSubtitleSource(
-        '[{"id":"1","text":"Hello"},{"id":"1","text":"World"}]',
-      ),
-    ).toEqual({
+    expect(parseSubtitleSource('[{"id":"1","text":"Hello"},{"id":"1","text":"World"}]')).toEqual({
       ok: false,
       reason: "invalidSegment",
     });
   });
 
   it("numbers an id-less entry around the ids the document already claims", () => {
-    const result = parseSubtitleSource(
-      '[{"id":"2","text":"Hello"},{"text":"World"}]',
-    );
+    const result = parseSubtitleSource('[{"id":"2","text":"Hello"},{"text":"World"}]');
     expect(result).toMatchObject({
       ok: true,
       segments: [
@@ -274,9 +257,7 @@ describe("subtitle source parsing", () => {
 
 describe("glossary", () => {
   it("reads one term per line and ignores the rest", () => {
-    expect(
-      parseGlossary("Beutl = Beutl\nタイムライン=timeline\n\nnot a pair\n= empty"),
-    ).toEqual({
+    expect(parseGlossary("Beutl = Beutl\nタイムライン=timeline\n\nnot a pair\n= empty")).toEqual({
       Beutl: "Beutl",
       タイムライン: "timeline",
     });
@@ -288,9 +269,7 @@ describe("glossary", () => {
       (_unused, index) => `term${index} = value${index}`,
     ).join("\n");
 
-    expect(Object.keys(parseGlossary(lines))).toHaveLength(
-      MAX_GLOSSARY_ENTRIES,
-    );
+    expect(Object.keys(parseGlossary(lines))).toHaveLength(MAX_GLOSSARY_ENTRIES);
   });
 });
 
@@ -333,10 +312,7 @@ describe("splitting a cue", () => {
   });
 
   it("splits text that has no spaces at all", () => {
-    const [head, tail] = splitCueAtWord(
-      { start: 0, end: 2, text: "こんにちはさようなら" },
-      [],
-    );
+    const [head, tail] = splitCueAtWord({ start: 0, end: 2, text: "こんにちはさようなら" }, []);
 
     expect(head.text).toBe("こんにちは");
     expect(tail.text).toBe("さようなら");
@@ -365,9 +341,7 @@ describe("re-timing a translation", () => {
   // timings of the segments they actually came from, not of their neighbours.
   it("re-times by segment id after a line is deleted", () => {
     expect(
-      applyTranslationToCues(CUES, SOURCE_SEGMENTS, [
-        { id: "2", text: "Nice to meet you" },
-      ]),
+      applyTranslationToCues(CUES, SOURCE_SEGMENTS, [{ id: "2", text: "Nice to meet you" }]),
     ).toEqual([{ start: 1.5, end: 3.25, text: "Nice to meet you" }]);
   });
 
@@ -392,5 +366,4 @@ describe("re-timing a translation", () => {
     expect(source).toContain("sourceCueById.get(segment.id)");
     expect(source).not.toContain("sourceCues[index].text");
   });
-
 });

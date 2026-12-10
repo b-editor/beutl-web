@@ -29,21 +29,14 @@ function tagFor(type: Exclude<PackageType, "extension" | "both">): ReservedPacka
 }
 
 export function isPackageType(value: unknown): value is PackageType {
-  return (
-    typeof value === "string" && (PACKAGE_TYPES as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (PACKAGE_TYPES as readonly string[]).includes(value);
 }
 
 export function isPackageTypeFilter(value: unknown): value is PackageTypeFilter {
-  return (
-    typeof value === "string" &&
-    (PACKAGE_TYPE_FILTERS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (PACKAGE_TYPE_FILTERS as readonly string[]).includes(value);
 }
 
-export function getPackageType(
-  tags: readonly string[] | null | undefined,
-): PackageType {
+export function getPackageType(tags: readonly string[] | null | undefined): PackageType {
   if (!tags) return "extension";
   const material = tags.includes(MATERIAL_TAG);
   const template = tags.includes(TEMPLATE_TAG);
@@ -54,9 +47,7 @@ export function getPackageType(
 }
 
 /** The tags a package author actually chose, with the kind markers taken out. */
-export function visiblePackageTags(
-  tags: readonly string[] | null | undefined,
-): string[] {
+export function visiblePackageTags(tags: readonly string[] | null | undefined): string[] {
   return (tags ?? []).filter((tag) => !isReservedPackageTag(tag));
 }
 

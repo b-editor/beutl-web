@@ -8,7 +8,9 @@ let copyAiResultToStorage: typeof import("../../apps/web/src/lib/storage").copyA
 
 beforeAll(async () => {
   const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(requireFromWeb.resolve("@opennextjs/cloudflare"), () => ({ getCloudflareContext: getContext }));
+  vi.doMock(requireFromWeb.resolve("@opennextjs/cloudflare"), () => ({
+    getCloudflareContext: getContext,
+  }));
   ({ copyAiResultToStorage } = await import("../../apps/web/src/lib/storage"));
 });
 
@@ -83,7 +85,12 @@ describe("keeping an AI result in storage", () => {
     objects = new Map();
     bucket = {
       put: vi.fn(async (key: string, value: ArrayBuffer | ReadableStream<Uint8Array>) => {
-        objects.set(key, new Uint8Array(value instanceof ReadableStream ? await new Response(value).arrayBuffer() : value));
+        objects.set(
+          key,
+          new Uint8Array(
+            value instanceof ReadableStream ? await new Response(value).arrayBuffer() : value,
+          ),
+        );
       }),
       get: vi.fn(async (key: string) => {
         const bytes = objects.get(key);
@@ -194,11 +201,18 @@ describe("keeping an AI result in storage", () => {
   it("lands in the chosen folder when it is the user's", async () => {
     seedResult();
     memory.state.storageFolders.set("folder-1", {
-      id: "folder-1", name: "Renders", userId: "u", parentId: null, createdAt: new Date(),
+      id: "folder-1",
+      name: "Renders",
+      userId: "u",
+      parentId: null,
+      createdAt: new Date(),
     });
 
     const outcome = await copyAiResultToStorage({
-      jobId: "job-1", userId: "u", folderId: "folder-1", saveKey: KEY,
+      jobId: "job-1",
+      userId: "u",
+      folderId: "folder-1",
+      saveKey: KEY,
     });
 
     expect(outcome.kind).toBe("created");
@@ -210,7 +224,11 @@ describe("keeping an AI result in storage", () => {
   it("refuses another user's folder before reserving or writing anything", async () => {
     seedResult();
     memory.state.storageFolders.set("theirs", {
-      id: "theirs", name: "Theirs", userId: "someone-else", parentId: null, createdAt: new Date(),
+      id: "theirs",
+      name: "Theirs",
+      userId: "someone-else",
+      parentId: null,
+      createdAt: new Date(),
     });
 
     for (const folderId of ["theirs", "missing"]) {
@@ -226,7 +244,11 @@ describe("keeping an AI result in storage", () => {
   it("falls back to the root when the folder vanished before the commit", async () => {
     seedResult();
     memory.state.storageFolders.set("folder-1", {
-      id: "folder-1", name: "Renders", userId: "u", parentId: null, createdAt: new Date(),
+      id: "folder-1",
+      name: "Renders",
+      userId: "u",
+      parentId: null,
+      createdAt: new Date(),
     });
     // Deleted between the ownership check and the File commit: the folder
     // going away moves what it held to the root, and this copy goes there too.
@@ -236,7 +258,10 @@ describe("keeping an AI result in storage", () => {
     });
 
     const outcome = await copyAiResultToStorage({
-      jobId: "job-1", userId: "u", folderId: "folder-1", saveKey: KEY,
+      jobId: "job-1",
+      userId: "u",
+      folderId: "folder-1",
+      saveKey: KEY,
     });
 
     expect(outcome.kind).toBe("created");
@@ -256,7 +281,9 @@ describe("keeping an AI result in storage", () => {
     expect(memory.state.files.size).toBe(2);
     // A different key is a different save, and makes its own copy.
     const other = await copyAiResultToStorage({
-      jobId: "job-1", userId: "u", saveKey: "0e1d2c3b-4a59-4687-9584-73625140f0e1",
+      jobId: "job-1",
+      userId: "u",
+      saveKey: "0e1d2c3b-4a59-4687-9584-73625140f0e1",
     });
     expect(other.kind).toBe("created");
     expect(bucket.put).toHaveBeenCalledTimes(2);
@@ -267,7 +294,10 @@ describe("keeping an AI result in storage", () => {
     seedResult();
     let releasePut: () => void = () => undefined;
     bucket.put.mockImplementationOnce(
-      () => new Promise<void>((resolve) => { releasePut = resolve; }),
+      () =>
+        new Promise<void>((resolve) => {
+          releasePut = resolve;
+        }),
     );
 
     const first = copyAiResultToStorage({ jobId: "job-1", userId: "u", saveKey: KEY });
@@ -367,9 +397,9 @@ describe("keeping an AI result in storage", () => {
     });
 
     for (const jobId of ["other", "gone", "transcript", "missing"]) {
-      await expect(
-        copyAiResultToStorage({ jobId, userId: "u", saveKey: KEY }),
-      ).resolves.toEqual({ kind: "unavailable" });
+      await expect(copyAiResultToStorage({ jobId, userId: "u", saveKey: KEY })).resolves.toEqual({
+        kind: "unavailable",
+      });
     }
     expect(bucket.put).not.toHaveBeenCalled();
     expect(memory.state.storageUploads.size).toBe(0);

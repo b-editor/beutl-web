@@ -4,17 +4,14 @@ const createVideoJob = vi.hoisted(() => vi.fn());
 const getVideoJob = vi.hoisted(() => vi.fn());
 const listVideoModels = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return { ...actual, createVideoJob, getVideoJob, listVideoModels };
 });
 
 const downloadVideoContent = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>();
   return { ...actual, downloadVideoContent };
 });
 
@@ -38,9 +35,7 @@ describe("resolving a provider", () => {
   it("answers for the provider every existing row carries", () => {
     expect(DEFAULT_AI_PROVIDER_ID).toBe("openrouter");
     expect(providerFor(DEFAULT_AI_PROVIDER_ID).id).toBe("openrouter");
-    expect(listAiProviders().map((provider) => provider.id)).toContain(
-      "openrouter",
-    );
+    expect(listAiProviders().map((provider) => provider.id)).toContain("openrouter");
   });
 
   it("refuses an id it does not implement", () => {
@@ -49,9 +44,7 @@ describe("resolving a provider", () => {
     // is reached first.
     expect(findAiProvider("nonesuch")).toBeNull();
     expect(() => providerFor("nonesuch")).toThrow(AiProviderError);
-    expect(() => providerFor("nonesuch")).toThrow(
-      "Unsupported AI provider: nonesuch",
-    );
+    expect(() => providerFor("nonesuch")).toThrow("Unsupported AI provider: nonesuch");
   });
 
   it("serves Vercel AI Gateway for the operations it can run", () => {
@@ -73,10 +66,8 @@ describe("resolving a provider", () => {
   it("refuses the edit Vercel AI Gateway has no surface for", () => {
     // Upscaling asks for a specific output resolution. Unlike the prompt-driven
     // edits above, the Gateway adapter cannot express that operation yet.
-    expect(providerSupportsOperation("vercel-gateway", "image.edit.upscale"))
-      .toBe(false);
-    expect(providerSupportsOperation("openrouter", "image.edit.upscale"))
-      .toBe(true);
+    expect(providerSupportsOperation("vercel-gateway", "image.edit.upscale")).toBe(false);
+    expect(providerSupportsOperation("openrouter", "image.edit.upscale")).toBe(true);
   });
 
   it("says which operations a provider can actually run", () => {
@@ -88,9 +79,7 @@ describe("resolving a provider", () => {
       );
     }
     expect(providerSupportsOperation("openrouter", "video.extend")).toBe(false);
-    expect(providerSupportsOperation("vercel-gateway", "video.extend")).toBe(
-      true,
-    );
+    expect(providerSupportsOperation("vercel-gateway", "video.extend")).toBe(true);
     expect(providerSupportsOperation("nonesuch", "video.generate")).toBe(false);
   });
 });

@@ -49,33 +49,28 @@ describe("storage upload receipt recovery", () => {
     vi.stubGlobal("sessionStorage", storage);
     let completionCalls = 0;
     let persistedBeforeCompletion = false;
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(
-      async (input, init) => {
-        const url = String(input);
-        if (url.endsWith("/storage/uploads") && init?.method === "POST") {
-          return new Response(
-            JSON.stringify({ id: "upload-1", partSize: 5, partCount: 1 }),
-            { status: 200 },
-          );
-        }
-        if (url.endsWith("/parts/1")) {
-          return new Response(JSON.stringify({ etag: "etag-1" }), { status: 200 });
-        }
-        completionCalls++;
-        persistedBeforeCompletion =
-          loadPendingStorageUploadCompletions("account-a", storage).some(
-            (entry) => entry.uploadId === "upload-1",
-          );
-        if (completionCalls <= 4) {
-          // The server committed, but the body was lost on every retry.
-          return new Response("committed-but-unreadable", { status: 200 });
-        }
-        return new Response(
-          JSON.stringify({ id: "file-1", name: "clip.mp4", size: 5 }),
-          { status: 200 },
-        );
-      },
-    );
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/storage/uploads") && init?.method === "POST") {
+        return new Response(JSON.stringify({ id: "upload-1", partSize: 5, partCount: 1 }), {
+          status: 200,
+        });
+      }
+      if (url.endsWith("/parts/1")) {
+        return new Response(JSON.stringify({ etag: "etag-1" }), { status: 200 });
+      }
+      completionCalls++;
+      persistedBeforeCompletion = loadPendingStorageUploadCompletions("account-a", storage).some(
+        (entry) => entry.uploadId === "upload-1",
+      );
+      if (completionCalls <= 4) {
+        // The server committed, but the body was lost on every retry.
+        return new Response("committed-but-unreadable", { status: 200 });
+      }
+      return new Response(JSON.stringify({ id: "file-1", name: "clip.mp4", size: 5 }), {
+        status: 200,
+      });
+    });
 
     const firstAttempt = uploadStorageFile(file!, { ownerId: "account-a" });
     await vi.runAllTimersAsync();
@@ -98,8 +93,8 @@ describe("storage upload receipt recovery", () => {
     expect(completionCalls).toBe(5);
     expect(persistedBeforeCompletion).toBe(true);
     expect(
-      fetchMock.mock.calls.filter(([input, init]) =>
-        String(input).endsWith("/storage/uploads") && init?.method === "POST",
+      fetchMock.mock.calls.filter(
+        ([input, init]) => String(input).endsWith("/storage/uploads") && init?.method === "POST",
       ),
     ).toHaveLength(1);
   });
@@ -123,7 +118,9 @@ describe("storage upload receipt recovery", () => {
   it("does not complete when both browser stores reject the receipt", async () => {
     const broken = {
       getItem: () => null,
-      setItem: () => { throw new Error("storage unavailable"); },
+      setItem: () => {
+        throw new Error("storage unavailable");
+      },
       removeItem: () => undefined,
       length: 0,
       key: () => null,
@@ -163,7 +160,10 @@ describe("storage upload receipt recovery", () => {
     const secondOwned = { ...second, ownerId: "account-a" };
     persistPendingStorageUploadCompletion(firstOwned, storage);
     persistPendingStorageUploadCompletion(secondOwned, storage);
-    expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([firstOwned, secondOwned]);
+    expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([
+      firstOwned,
+      secondOwned,
+    ]);
     discardPendingStorageUploadCompletion(first.uploadId, "account-a", storage);
     expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([secondOwned]);
   });
@@ -196,7 +196,9 @@ describe("storage upload receipt recovery", () => {
     const session = durableStorageStub();
     const brokenLocal = {
       getItem: () => null,
-      setItem: () => { throw new Error("local storage unavailable"); },
+      setItem: () => {
+        throw new Error("local storage unavailable");
+      },
       removeItem: () => undefined,
       length: 0,
       key: () => null,
@@ -218,7 +220,9 @@ describe("storage upload receipt recovery", () => {
     const session = durableStorageStub();
     const brokenLocal = {
       getItem: () => null,
-      setItem: () => { throw new Error("local storage unavailable"); },
+      setItem: () => {
+        throw new Error("local storage unavailable");
+      },
       removeItem: () => undefined,
       length: 0,
       key: () => null,
@@ -238,9 +242,9 @@ describe("storage upload receipt recovery", () => {
     persistPendingStorageUploadCompletion(updated);
 
     expect(loadPendingStorageUploadCompletions("account-a")).toEqual([updated]);
-    expect(session.getItem(
-      "beutl.storage-upload-completions.v1:account-a:upload-recovered-local",
-    )).toBeNull();
+    expect(
+      session.getItem("beutl.storage-upload-completions.v1:account-a:upload-recovered-local"),
+    ).toBeNull();
   });
 
   it("ignores one corrupt receipt without hiding its valid sibling", () => {
@@ -256,9 +260,7 @@ describe("storage upload receipt recovery", () => {
       "{not-json",
     );
 
-    expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([
-      pending,
-    ]);
+    expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([pending]);
   });
 
   it("keeps a malformed 200 completion receipt for retry", async () => {
@@ -282,9 +284,7 @@ describe("storage upload receipt recovery", () => {
       errorCode: "uploadFailed",
       pendingCompletion: pending,
     });
-    expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([
-      pending,
-    ]);
+    expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([pending]);
   });
 
   it("isolates receipts between accounts sharing localStorage", () => {
@@ -297,11 +297,7 @@ describe("storage upload receipt recovery", () => {
     expect(loadPendingStorageUploadCompletions("account-b", storage)).toEqual([
       { ...second, ownerId: "account-b" },
     ]);
-    discardPendingStorageUploadCompletion(
-      first.uploadId,
-      "account-b",
-      storage,
-    );
+    discardPendingStorageUploadCompletion(first.uploadId, "account-b", storage);
     expect(loadPendingStorageUploadCompletions("account-a", storage)).toEqual([
       { ...first, ownerId: "account-a" },
     ]);
@@ -347,21 +343,16 @@ describe("storage upload receipt recovery", () => {
       multiple: false,
       files: null,
       onchange: null as Listener | null,
-      addEventListener: (type: string, listener: Listener) =>
-        listeners.set(type, listener),
+      addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
       removeEventListener: (type: string) => listeners.delete(type),
       click: () => listeners.get("cancel")?.(),
     };
     vi.stubGlobal("document", { createElement: () => input });
     const lock = { current: false };
 
-    await expect(
-      withStorageUploadLock(lock, () => showOpenFileDialog()),
-    ).resolves.toBeNull();
+    await expect(withStorageUploadLock(lock, () => showOpenFileDialog())).resolves.toBeNull();
     expect(lock.current).toBe(false);
-    await expect(
-      withStorageUploadLock(lock, async () => "next-click"),
-    ).resolves.toBe("next-click");
+    await expect(withStorageUploadLock(lock, async () => "next-click")).resolves.toBe("next-click");
   });
 
   it("releases the upload lock when the picker path throws", async () => {
@@ -380,9 +371,9 @@ describe("storage upload receipt recovery", () => {
       }),
     });
     const lock = { current: false };
-    await expect(
-      withStorageUploadLock(lock, () => showOpenFileDialog()),
-    ).rejects.toThrow("dialog failed");
+    await expect(withStorageUploadLock(lock, () => showOpenFileDialog())).rejects.toThrow(
+      "dialog failed",
+    );
     expect(lock.current).toBe(false);
   });
 

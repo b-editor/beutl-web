@@ -12,21 +12,49 @@ describe("exact provider-reported costs", () => {
     expect(providerCostUsd(cost)).toBe(cost);
   });
 
-  it.each(["0", "-0.000", "0.0400", "0.0034567800000000000001", "3.4567800000000000001E-3", "+.5", "1e-400"])(
-    "preserves every digit of decimal string %s",
-    (cost) => expect(providerCostUsd(` ${cost} `)).toBe(cost),
+  it.each([
+    "0",
+    "-0.000",
+    "0.0400",
+    "0.0034567800000000000001",
+    "3.4567800000000000001E-3",
+    "+.5",
+    "1e-400",
+  ])("preserves every digit of decimal string %s", (cost) =>
+    expect(providerCostUsd(` ${cost} `)).toBe(cost),
   );
 
   const invalidCosts = [
-    undefined, null, true, {}, [], NaN, Infinity, -0.01,
-    "", " ", "NaN", "Infinity", "-0.01", "-1e-400", "0x10", "0b10", "1/2", "1.2.3",
-    "1e1000000000", "1e-1000000000", "0." + "0".repeat(1024) + "1",
+    undefined,
+    null,
+    true,
+    {},
+    [],
+    NaN,
+    Infinity,
+    -0.01,
+    "",
+    " ",
+    "NaN",
+    "Infinity",
+    "-0.01",
+    "-1e-400",
+    "0x10",
+    "0b10",
+    "1/2",
+    "1.2.3",
+    "1e1000000000",
+    "1e-1000000000",
+    "0." + "0".repeat(1024) + "1",
   ];
-  it.each(invalidCosts.map((cost) => ({ cost })))("rejects malformed or excessive input %#", ({ cost }) => {
-    expect(providerCostUsd(cost)).toBeUndefined();
-    expect(usageUnitsForProviderCost(cost as never, 0.01, 150)).toBeNull();
-    expect(providerCostUsdToMicros(cost as never)).toBeNull();
-  });
+  it.each(invalidCosts.map((cost) => ({ cost })))(
+    "rejects malformed or excessive input %#",
+    ({ cost }) => {
+      expect(providerCostUsd(cost)).toBeUndefined();
+      expect(usageUnitsForProviderCost(cost as never, 0.01, 150)).toBeNull();
+      expect(providerCostUsdToMicros(cost as never)).toBeNull();
+    },
+  );
 
   it.each([
     ["0.00345678", 0.518517],

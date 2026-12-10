@@ -7,18 +7,11 @@
 // Pure functions with no I/O, so the admin console can compute them during
 // server rendering and, later, preview an unsaved value in the browser.
 import { AI_PRICING_CATALOG, type AiBillingUnit } from "./ai-pricing-catalog";
-import {
-  decimalFraction,
-  parseNonNegativeDecimalFraction,
-} from "./decimal-arithmetic";
+import { decimalFraction, parseNonNegativeDecimalFraction } from "./decimal-arithmetic";
 
 // The quantity an administrator thinks in, which is not always the billing
 // unit: a thousand characters is billed as one unit but read as 1,000.
-export type AiAllowanceQuantityKind =
-  | "request"
-  | "second"
-  | "minute"
-  | "character";
+export type AiAllowanceQuantityKind = "request" | "second" | "minute" | "character";
 
 const QUANTITY_PER_BILLING_UNIT: Record<
   AiBillingUnit,
@@ -74,9 +67,8 @@ export function ceilUsageUnits(value: number): number | null {
     return null;
   }
   const { numerator, denominator } = decimalFraction(value);
-  const scaled = (
-    numerator * BigInt(USAGE_UNIT_MICROS_PER_UNIT) + denominator - BigInt(1)
-  ) / denominator;
+  const scaled =
+    (numerator * BigInt(USAGE_UNIT_MICROS_PER_UNIT) + denominator - BigInt(1)) / denominator;
   return Number(scaled) / USAGE_UNIT_MICROS_PER_UNIT;
 }
 
@@ -100,16 +92,10 @@ export function usageUnitsForProviderCost(
   // Round once, after conversion and the model percentage. All intermediate
   // arithmetic stays exact, including scientific notation and repeating ratios.
   const numerator =
-    cost.numerator *
-    rate.denominator *
-    BigInt(usagePercent) *
-    BigInt(USAGE_UNIT_MICROS_PER_UNIT);
+    cost.numerator * rate.denominator * BigInt(usagePercent) * BigInt(USAGE_UNIT_MICROS_PER_UNIT);
   const denominator = cost.denominator * rate.numerator * BigInt(100);
   const usageMicros = (numerator + denominator - BigInt(1)) / denominator;
-  if (
-    usageMicros >
-      BigInt(MAX_USAGE_UNITS) * BigInt(USAGE_UNIT_MICROS_PER_UNIT)
-  ) {
+  if (usageMicros > BigInt(MAX_USAGE_UNITS) * BigInt(USAGE_UNIT_MICROS_PER_UNIT)) {
     return null;
   }
   return Number(usageMicros) / USAGE_UNIT_MICROS_PER_UNIT;
@@ -127,8 +113,7 @@ export function describeAllowanceEquivalent({
   if (!Object.hasOwn(AI_PRICING_CATALOG, operation)) {
     return null;
   }
-  const unit =
-    AI_PRICING_CATALOG[operation as keyof typeof AI_PRICING_CATALOG].unit;
+  const unit = AI_PRICING_CATALOG[operation as keyof typeof AI_PRICING_CATALOG].unit;
   const quantity = QUANTITY_PER_BILLING_UNIT[unit];
 
   // A missing or nonsensical price must not turn into Infinity downstream.
@@ -145,8 +130,7 @@ export function describeAllowanceEquivalent({
 
   const billingUnits = Math.floor(allowanceUnits / price);
   const minimumQuantity =
-    AI_PRICING_CATALOG[operation as keyof typeof AI_PRICING_CATALOG]
-      .minimumQuantity;
+    AI_PRICING_CATALOG[operation as keyof typeof AI_PRICING_CATALOG].minimumQuantity;
   return {
     operation,
     unit,
@@ -169,13 +153,12 @@ export function describeAllowanceEquivalents({
   allowanceUnits: number;
   priceOf: (operation: string) => number;
 }): AiAllowanceEquivalent[] {
-  return Object.keys(AI_PRICING_CATALOG).map(
-    (operation) =>
-      describeAllowanceEquivalent({
-        operation,
-        allowanceUnits,
-        price: priceOf(operation),
-      })!,
+  return Object.keys(AI_PRICING_CATALOG).map((operation) =>
+    describeAllowanceEquivalent({
+      operation,
+      allowanceUnits,
+      price: priceOf(operation),
+    })!,
   );
 }
 

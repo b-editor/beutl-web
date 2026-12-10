@@ -74,14 +74,20 @@ describe("S3 compatible bucket adapter", () => {
 
   it("puts an object with a SigV4 signature over an unsigned payload", async () => {
     respond(new Response(null, { status: 200, headers: { etag: '"abc"' } }));
-    const result = await bucket().put("ai/image/job-1/object 1.png", new Uint8Array([1, 2, 3]).buffer, {
-      httpMetadata: { contentType: "image/png" },
-    });
+    const result = await bucket().put(
+      "ai/image/job-1/object 1.png",
+      new Uint8Array([1, 2, 3]).buffer,
+      {
+        httpMetadata: { contentType: "image/png" },
+      },
+    );
 
     expect(result).toEqual({ key: "ai/image/job-1/object 1.png", etag: "abc" });
     const [request] = recorded;
     expect(request.method).toBe("PUT");
-    expect(request.url.toString()).toBe("https://s3.example.test/beutl/ai/image/job-1/object%201.png");
+    expect(request.url.toString()).toBe(
+      "https://s3.example.test/beutl/ai/image/job-1/object%201.png",
+    );
     expect(request.headers.get("content-type")).toBe("image/png");
     expect(request.headers.get("x-amz-content-sha256")).toBe("UNSIGNED-PAYLOAD");
     expect(request.headers.get("authorization")).toMatch(
@@ -117,13 +123,18 @@ describe("S3 compatible bucket adapter", () => {
 
   it("asks for a byte range and refuses a whole object served in its place", async () => {
     respond(
-      new Response(new Uint8Array([8, 7]), { status: 206, headers: { "content-length": "2", "content-range": "bytes 1-2/3" } }),
+      new Response(new Uint8Array([8, 7]), {
+        status: 206,
+        headers: { "content-length": "2", "content-range": "bytes 1-2/3" },
+      }),
       new Response(new Uint8Array([9, 8, 7]), { status: 200, headers: { "content-length": "3" } }),
     );
     const s3 = bucket();
     const part = await s3.get!("clip", { range: { offset: 1, length: 2 } });
     expect(recorded[0].headers.get("range")).toBe("bytes=1-2");
-    expect(new Uint8Array(await new Response(part!.body).arrayBuffer())).toEqual(new Uint8Array([8, 7]));
+    expect(new Uint8Array(await new Response(part!.body).arrayBuffer())).toEqual(
+      new Uint8Array([8, 7]),
+    );
 
     await expect(s3.get!("clip", { range: { offset: 1, length: 2 } })).rejects.toMatchObject({
       name: "S3StorageError",
@@ -133,7 +144,11 @@ describe("S3 compatible bucket adapter", () => {
   });
 
   it("surfaces the service error code on a failed read", async () => {
-    respond(xml("<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>", { status: 403 }));
+    respond(
+      xml("<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>", {
+        status: 403,
+      }),
+    );
     await expect(bucket().get!("secret")).rejects.toMatchObject({
       name: "S3StorageError",
       code: "AccessDenied",
@@ -165,26 +180,33 @@ describe("S3 compatible bucket adapter", () => {
     await expect(s3.delete!("a")).resolves.toBeUndefined();
     await expect(s3.delete!("b")).resolves.toBeUndefined();
     await expect(s3.delete!("c")).rejects.toBeInstanceOf(S3StorageError);
-    expect(recorded.map((request) => request.method)).toEqual(["DELETE", "DELETE", "DELETE", "DELETE", "DELETE"]);
+    expect(recorded.map((request) => request.method)).toEqual([
+      "DELETE",
+      "DELETE",
+      "DELETE",
+      "DELETE",
+      "DELETE",
+    ]);
   });
 
   it("retries a buffered request on a transient failure", async () => {
-    respond(
-      new Response(null, { status: 503 }),
-      new Response(null, { status: 200 }),
-    );
+    respond(new Response(null, { status: 503 }), new Response(null, { status: 200 }));
     await bucket().put("key", new Uint8Array([1]).buffer);
     expect(recorded).toHaveLength(2);
   });
 
   it("starts a multipart upload and decodes the upload id", async () => {
-    respond(xml(
-      '<?xml version="1.0" encoding="UTF-8"?>' +
-        '<InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">' +
-        "<Bucket>beutl</Bucket><Key>k</Key><UploadId>abc&amp;def.1</UploadId>" +
-        "</InitiateMultipartUploadResult>",
-    ));
-    const created = await bucket().createMultipartUpload!("k", { httpMetadata: { contentType: "video/mp4" } });
+    respond(
+      xml(
+        '<?xml version="1.0" encoding="UTF-8"?>' +
+          '<InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">' +
+          "<Bucket>beutl</Bucket><Key>k</Key><UploadId>abc&amp;def.1</UploadId>" +
+          "</InitiateMultipartUploadResult>",
+      ),
+    );
+    const created = await bucket().createMultipartUpload!("k", {
+      httpMetadata: { contentType: "video/mp4" },
+    });
     expect(created).toEqual({ uploadId: "abc&def.1" });
     expect(recorded[0].method).toBe("POST");
     expect(recorded[0].url.search).toBe("?uploads");
@@ -201,9 +223,7 @@ describe("S3 compatible bucket adapter", () => {
     expect(parsed.searchParams.get("X-Amz-Algorithm")).toBe("AWS4-HMAC-SHA256");
     expect(parsed.searchParams.get("X-Amz-Signature")).toMatch(/^[0-9a-f]{64}$/u);
 
-    const sized = new URL(
-      await bucket().presignUploadPart!("clip.mp4", "upload", 3, 900, 1234),
-    );
+    const sized = new URL(await bucket().presignUploadPart!("clip.mp4", "upload", 3, 900, 1234));
     expect(sized.searchParams.get("X-Amz-SignedHeaders")).toBe("content-length;host");
   });
 
@@ -227,8 +247,13 @@ describe("S3 compatible bucket adapter", () => {
       new Response(null, { status: 200 }),
     );
     const s3 = bucket();
-    await s3.resumeMultipartUpload!("k", "up").uploadPart(1, stream(new Uint8Array(4)), { contentLength: 4 });
-    await s3.put("k", stream(new Uint8Array(2)), { contentLength: 2, httpMetadata: { contentType: "text/plain" } });
+    await s3.resumeMultipartUpload!("k", "up").uploadPart(1, stream(new Uint8Array(4)), {
+      contentLength: 4,
+    });
+    await s3.put("k", stream(new Uint8Array(2)), {
+      contentLength: 2,
+      httpMetadata: { contentType: "text/plain" },
+    });
     await s3.put("k", new Uint8Array(8).buffer, { contentLength: 8 });
     expect(recorded[0].headers.get("content-length")).toBe("4");
     expect(recorded[1].headers.get("content-length")).toBe("2");
@@ -238,7 +263,9 @@ describe("S3 compatible bucket adapter", () => {
     // send it chunked, and S3 refuses that with 411.
     expect(recorded[2].headers.get("content-length")).toBe("8");
     await expect(
-      s3.resumeMultipartUpload!("k", "up").uploadPart(1, stream(new Uint8Array(1)), { contentLength: -1 }),
+      s3.resumeMultipartUpload!("k", "up").uploadPart(1, stream(new Uint8Array(1)), {
+        contentLength: -1,
+      }),
     ).rejects.toBeInstanceOf(RangeError);
   });
 
@@ -271,13 +298,17 @@ describe("S3 compatible bucket adapter", () => {
   it("does not retry a streamed part", async () => {
     respond(new Response(null, { status: 503 }));
     const handle = bucket().resumeMultipartUpload!("k", "up");
-    await expect(handle.uploadPart(1, stream(new Uint8Array([1])))).rejects.toMatchObject({ status: 503 });
+    await expect(handle.uploadPart(1, stream(new Uint8Array([1])))).rejects.toMatchObject({
+      status: 503,
+    });
     expect(recorded).toHaveLength(1);
   });
 
   it("completes with the ordered part list and measures the joined object", async () => {
     respond(
-      xml('<CompleteMultipartUploadResult><Location>x</Location><ETag>"final"</ETag></CompleteMultipartUploadResult>'),
+      xml(
+        '<CompleteMultipartUploadResult><Location>x</Location><ETag>"final"</ETag></CompleteMultipartUploadResult>',
+      ),
       new Response(null, { status: 200, headers: { "content-length": "1234" } }),
     );
     const handle = bucket().resumeMultipartUpload!("k", "up");
@@ -301,7 +332,11 @@ describe("S3 compatible bucket adapter", () => {
   });
 
   it("treats an error document behind a 200 completion as a failure", async () => {
-    respond(xml("  <Error><Code>EntityTooSmall</Code><Message>Your proposed upload is smaller than the minimum allowed size</Message></Error>"));
+    respond(
+      xml(
+        "  <Error><Code>EntityTooSmall</Code><Message>Your proposed upload is smaller than the minimum allowed size</Message></Error>",
+      ),
+    );
     const handle = bucket().resumeMultipartUpload!("k", "up");
     await expect(handle.complete([{ partNumber: 1, etag: "e1" }])).rejects.toMatchObject({
       name: "S3StorageError",
@@ -314,7 +349,10 @@ describe("S3 compatible bucket adapter", () => {
   it("aborts, and reports a forgotten upload the way the reconcilers expect", async () => {
     respond(
       new Response(null, { status: 204 }),
-      xml("<Error><Code>NoSuchUpload</Code><Message>The specified upload does not exist.</Message></Error>", { status: 404 }),
+      xml(
+        "<Error><Code>NoSuchUpload</Code><Message>The specified upload does not exist.</Message></Error>",
+        { status: 404 },
+      ),
     );
     const handle = bucket().resumeMultipartUpload!("k", "up");
     await expect(handle.abort()).resolves.toBeUndefined();
@@ -373,8 +411,10 @@ describe("S3 compatible bucket adapter", () => {
 
   it("retries a completion whose 200 body carries a transient error", async () => {
     respond(
-      xml("<Error><Code>InternalError</Code><Message>We encountered an internal error.</Message></Error>"),
-      xml("<CompleteMultipartUploadResult><ETag>\"final\"</ETag></CompleteMultipartUploadResult>"),
+      xml(
+        "<Error><Code>InternalError</Code><Message>We encountered an internal error.</Message></Error>",
+      ),
+      xml('<CompleteMultipartUploadResult><ETag>"final"</ETag></CompleteMultipartUploadResult>'),
       new Response(null, { status: 200, headers: { "content-length": "3" } }),
     );
     const handle = bucket().resumeMultipartUpload!("k", "up");
@@ -382,7 +422,6 @@ describe("S3 compatible bucket adapter", () => {
     expect(recorded.filter((request) => request.method === "POST")).toHaveLength(2);
   });
 });
-
 
 describe("S3 public origin", () => {
   const base = {
@@ -396,16 +435,20 @@ describe("S3 public origin", () => {
   });
 
   it("uses the virtual-host bucket origin when path style is off", () => {
-    expect(s3PublicOriginFromEnv({
-      ...base,
-      BEUTL_S3_FORCE_PATH_STYLE: "false",
-    })).toBe("https://beutl.s3.example.test");
+    expect(
+      s3PublicOriginFromEnv({
+        ...base,
+        BEUTL_S3_FORCE_PATH_STYLE: "false",
+      }),
+    ).toBe("https://beutl.s3.example.test");
   });
 
   it("has no S3 origin when the primary store is R2", () => {
-    expect(s3PublicOriginFromEnv({
-      ...base,
-      BEUTL_STORAGE_PROVIDER: "r2",
-    })).toBeUndefined();
+    expect(
+      s3PublicOriginFromEnv({
+        ...base,
+        BEUTL_STORAGE_PROVIDER: "r2",
+      }),
+    ).toBeUndefined();
   });
 });

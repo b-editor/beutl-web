@@ -44,8 +44,9 @@ export function aiJobFailureMessage(cause: unknown, fallback: string): string {
     : fallback;
 }
 
-export function publicAiJobError(error: string | null | undefined):
-  "aiProviderError" | "aiProviderBillingUnavailable" {
+export function publicAiJobError(
+  error: string | null | undefined,
+): "aiProviderError" | "aiProviderBillingUnavailable" {
   return error === AI_JOB_FAILURE_MESSAGES.providerBilling
     ? "aiProviderBillingUnavailable"
     : PUBLIC_AI_JOB_ERROR;

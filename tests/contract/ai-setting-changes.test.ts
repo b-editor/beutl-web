@@ -17,9 +17,7 @@ function validate(input: unknown, stored = storedDefaultOf) {
 
 describe("AI setting change batches", () => {
   it("normalizes what it accepts and reports the allowance in force", () => {
-    const result = validate([
-      { key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: " 900 " },
-    ]);
+    const result = validate([{ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: " 900 " }]);
 
     expect(result).toEqual({
       ok: true,
@@ -31,9 +29,7 @@ describe("AI setting change batches", () => {
   });
 
   it("reports the built-in allowance when the batch resets it", () => {
-    const result = validate([
-      { key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: null },
-    ]);
+    const result = validate([{ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: null }]);
 
     expect(result).toEqual({
       ok: true,
@@ -43,18 +39,13 @@ describe("AI setting change batches", () => {
   });
 
   it("reports the stored allowance when the batch does not touch it", () => {
-    const result = validate(
-      [{ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: "700" }],
-      () => "1200",
-    );
+    const result = validate([{ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: "700" }], () => "1200");
 
     expect(result.ok && result.allowance).toBe(700);
   });
 
   it("rejects a value that is not a whole allowance", () => {
-    const result = validate([
-      { key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: "0" },
-    ]);
+    const result = validate([{ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: "0" }]);
 
     expect(result).toEqual({
       ok: false,

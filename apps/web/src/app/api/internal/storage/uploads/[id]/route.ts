@@ -1,9 +1,5 @@
 import { auth } from "@/lib/better-auth";
-import {
-  fromThisSite,
-  readJsonWithLimit,
-  unauthorizedResponse,
-} from "@/lib/internal-request";
+import { fromThisSite, readJsonWithLimit, unauthorizedResponse } from "@/lib/internal-request";
 import { cancelUpload, finishUpload } from "@/lib/storage-upload-server";
 import {
   MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES,
@@ -69,11 +65,12 @@ export async function POST(
     return Response.json(
       { error_code: outcome.reason },
       {
-        status: outcome.reason === "uploadNotFound"
-          ? 404
-          : outcome.reason === "insufficientStorageSpace"
-            ? 409
-            : 400,
+        status:
+          outcome.reason === "uploadNotFound"
+            ? 404
+            : outcome.reason === "insufficientStorageSpace"
+              ? 409
+              : 400,
       },
     );
   }

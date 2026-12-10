@@ -29,7 +29,11 @@ export default function Form({
   returnUrl,
   lang,
   legalLinks,
-}: { returnUrl?: string; lang: string; legalLinks: React.ReactNode }) {
+}: {
+  returnUrl?: string;
+  lang: string;
+  legalLinks: React.ReactNode;
+}) {
   const [state, dispatch] = useActionState(signInWithEmailAction, {});
   const { t } = useTranslation(lang);
   const { oauthLoading, handleOAuthSignIn } = useOAuthSignIn({ returnUrl, lang });
@@ -45,8 +49,7 @@ export default function Form({
         throw new Error(result.error.message);
       }
       router.push(
-        resolveSafeRedirectPath(returnUrl, window.location.origin) ??
-          `/${lang}/dashboard`,
+        resolveSafeRedirectPath(returnUrl, window.location.origin) ?? `/${lang}/dashboard`,
       );
     } catch (error) {
       console.error("Passkey sign-in failed", error);
@@ -75,14 +78,10 @@ export default function Form({
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="email">{t("auth:email")}</Label>
                   <Input name="email" id="email" placeholder="me@example.com" />
-                  {state.errors?.email && (
-                    <ErrorDisplay errors={state.errors.email} />
-                  )}
+                  {state.errors?.email && <ErrorDisplay errors={state.errors.email} />}
                 </div>
                 {state?.message && (
-                  <p className="text-sm font-medium text-destructive">
-                    {state?.message}
-                  </p>
+                  <p className="text-sm font-medium text-destructive">{state?.message}</p>
                 )}
               </div>
               <input type="hidden" name="returnUrl" value={returnUrl ?? ""} />

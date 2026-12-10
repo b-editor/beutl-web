@@ -14,7 +14,16 @@ export type ReleaseArtifact = {
 };
 
 /** Prepare either upload format before entering the shared publication transaction. */
-export async function prepareReleaseArtifact({ files, audience, id, version, title, description, user, t }: {
+export async function prepareReleaseArtifact({
+  files,
+  audience,
+  id,
+  version,
+  title,
+  description,
+  user,
+  t,
+}: {
   files: File[];
   audience: PackageAudience;
   id: string;
@@ -38,7 +47,11 @@ export async function prepareReleaseArtifact({ files, audience, id, version, tit
 
   const profile = await getProfileByUserId(user.id);
   const built = await buildDataPackageNupkgFile({
-    files, id, version, title, description,
+    files,
+    id,
+    version,
+    title,
+    description,
     username: profile?.userName || user.name || user.id,
     t,
   });

@@ -1,17 +1,6 @@
-import {
-  findCustomerOwnersByStripeId,
-  getDb,
-  type PackagePaymentReference,
-} from "@beutl/db";
-import {
-  isStripeChargeAlreadyRefundedError,
-  isStripeResourceMissingError,
-} from "./errors";
-import {
-  getExpandableId,
-  hasStripeOwnerMetadata,
-  isDeletedCustomer,
-} from "./ownership";
+import { findCustomerOwnersByStripeId, getDb, type PackagePaymentReference } from "@beutl/db";
+import { isStripeChargeAlreadyRefundedError, isStripeResourceMissingError } from "./errors";
+import { getExpandableId, hasStripeOwnerMetadata, isDeletedCustomer } from "./ownership";
 import { PACKAGE_PURCHASE_METADATA_VALUE } from "./store-checkout";
 import type Stripe from "stripe";
 
@@ -54,10 +43,7 @@ export async function resolvePackagePaymentOwner({
 }): Promise<PackagePaymentOwnerResolution> {
   const packageId = paymentIntent.metadata.packageId?.trim();
   const purchaseKind = paymentIntent.metadata.beutlPurchaseKind;
-  if (
-    purchaseKind !== undefined &&
-    purchaseKind !== PACKAGE_PURCHASE_METADATA_VALUE
-  ) {
+  if (purchaseKind !== undefined && purchaseKind !== PACKAGE_PURCHASE_METADATA_VALUE) {
     return { status: "unrecognized" };
   }
   if (!packageId) {
@@ -101,9 +87,7 @@ export async function resolvePackagePaymentOwner({
   };
 }
 
-type PackagePriceValidation =
-  | { valid: true }
-  | { valid: false; reason: string };
+type PackagePriceValidation = { valid: true } | { valid: false; reason: string };
 
 async function validateCurrentPackagePrice(
   paymentIntent: Stripe.PaymentIntent,
@@ -158,10 +142,7 @@ export async function resolvePackagePayment({
   if (owner.status === "invalid") {
     return { status: "refund", reason: owner.reason };
   }
-  const price = await validateCurrentPackagePrice(
-    paymentIntent,
-    owner.reference.packageId,
-  );
+  const price = await validateCurrentPackagePrice(paymentIntent, owner.reference.packageId);
   if (!price.valid) {
     return {
       status: "refund",

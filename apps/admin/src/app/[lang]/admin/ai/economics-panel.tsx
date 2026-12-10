@@ -40,26 +40,14 @@ function usableNumber(value: string): number | null {
 
 type Translator = ReturnType<typeof useTranslation>["t"];
 
-function PriceSourceBadge({
-  state,
-  t,
-}: {
-  state: PriceSourceState;
-  t: Translator;
-}) {
+function PriceSourceBadge({ state, t }: { state: PriceSourceState; t: Translator }) {
   if (state.source === "stripe") {
-    return (
-      <Badge variant="default">{t("admin:ai.economics.source.stripe")}</Badge>
-    );
+    return <Badge variant="default">{t("admin:ai.economics.source.stripe")}</Badge>;
   }
   if (state.source === "database") {
-    return (
-      <Badge variant="outline">{t("admin:ai.economics.source.database")}</Badge>
-    );
+    return <Badge variant="outline">{t("admin:ai.economics.source.database")}</Badge>;
   }
-  return (
-    <Badge variant="outline">{t("admin:ai.economics.source.missing")}</Badge>
-  );
+  return <Badge variant="outline">{t("admin:ai.economics.source.missing")}</Badge>;
 }
 
 function OfferCard({
@@ -90,7 +78,9 @@ function OfferCard({
           {(detail || state.stripePriceId) && (
             <HelpPopover lang={lang} title={t(titleKey)}>
               {detail && <p>{detail}</p>}
-              {state.stripePriceId && <code className="break-all text-xs">{state.stripePriceId}</code>}
+              {state.stripePriceId && (
+                <code className="break-all text-xs">{state.stripePriceId}</code>
+              )}
             </HelpPopover>
           )}
         </div>
@@ -103,25 +93,17 @@ function OfferCard({
           {unitValue && (
             <div className="text-sm">
               {t(rateKey, {
-                rate: formatFractionalAmount(
-                  unitValue.minorUnitsPerUnit,
-                  unitValue.currency,
-                  lang,
-                ),
+                rate: formatFractionalAmount(unitValue.minorUnitsPerUnit, unitValue.currency, lang),
               })}
             </div>
           )}
           {state.mismatch && (
-            <p className="text-xs text-destructive">
-              {t("admin:ai.economics.source.mismatch")}
-            </p>
+            <p className="text-xs text-destructive">{t("admin:ai.economics.source.mismatch")}</p>
           )}
         </>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {t(
-            `admin:ai.economics.source.error.${state.stripeError ?? "unavailable"}`,
-          )}
+          {t(`admin:ai.economics.source.error.${state.stripeError ?? "unavailable"}`)}
         </p>
       )}
     </div>
@@ -149,8 +131,7 @@ export function AiOfferCardsPanel({
 
   // Only the plan rate moves with the allowance; a top-up grants a fixed number
   // of units regardless.
-  const planUnitValue =
-    allowance !== null ? derivePlanUnitValue(proOffer, allowance) : null;
+  const planUnitValue = allowance !== null ? derivePlanUnitValue(proOffer, allowance) : null;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">

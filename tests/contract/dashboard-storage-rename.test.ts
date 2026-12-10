@@ -7,8 +7,10 @@ vi.mock("@beutl/i18n", () => ({
   getTranslation: vi.fn(async () => ({ t: (key: string) => key })),
 }));
 vi.mock("@/lib/auth-guard", () => ({
-  authenticated: vi.fn(async (callback: (session: { user: { id: string } }) => unknown) =>
-    await callback({ user: { id: "user-1" } })),
+  authenticated: vi.fn(
+    async (callback: (session: { user: { id: string } }) => unknown) =>
+      await callback({ user: { id: "user-1" } }),
+  ),
   throwIfUnauth: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
 vi.mock("@beutl/db", () => ({
@@ -33,7 +35,9 @@ describe("dashboard storage rename", () => {
     await expect(renameFile("file-1", "  clip.mp4 ")).resolves.toMatchObject({
       success: true,
     });
-    expect(updateOwnedStorageFiles).toHaveBeenCalledWith("user-1", ["file-1"], { name: "clip.mp4" });
+    expect(updateOwnedStorageFiles).toHaveBeenCalledWith("user-1", ["file-1"], {
+      name: "clip.mp4",
+    });
   });
 
   it("rejects an empty, overlong or control-character name before touching the database", async () => {

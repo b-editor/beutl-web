@@ -32,8 +32,7 @@ export async function StorageUsage({
   const tightest = Math.max(ratio, fileRatio);
   // over は失効後に無料枠を超えている状態。full と同じ色だが文言が違う。
   const level =
-    (usedBytes > quota.quotaBytes || fileCount > quota.fileCountLimit) &&
-    quota.tier === null
+    (usedBytes > quota.quotaBytes || fileCount > quota.fileCountLimit) && quota.tier === null
       ? "over"
       : tightest >= 1
         ? "full"
@@ -46,11 +45,7 @@ export async function StorageUsage({
   });
   const billingHref = `/${lang}/dashboard/account/billing`;
   const upgradeLink = (
-    <Link
-      href={billingHref}
-      prefetch={false}
-      className="font-medium text-primary hover:underline"
-    >
+    <Link href={billingHref} prefetch={false} className="font-medium text-primary hover:underline">
       {t(quota.tier === null ? "storage:upgrade" : "storage:changePlan")}
     </Link>
   );
@@ -68,11 +63,7 @@ export async function StorageUsage({
       />
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
         <Badge variant="secondary" className="font-normal">
-          {t(
-            quota.tier === null
-              ? "storage:plan.free"
-              : `storage:plan.tier.${quota.tier}`,
-          )}
+          {t(quota.tier === null ? "storage:plan.free" : `storage:plan.tier.${quota.tier}`)}
         </Badge>
         <span>{usage}</span>
         <span aria-hidden>·</span>
@@ -80,9 +71,7 @@ export async function StorageUsage({
           className={cn(
             level !== "ok" &&
               limitedBy === "files" &&
-              (level === "warning"
-                ? "text-amber-700 dark:text-amber-400"
-                : "text-destructive"),
+              (level === "warning" ? "text-amber-700 dark:text-amber-400" : "text-destructive"),
           )}
         >
           {t("storage:fileCountOfLimit", {
@@ -101,9 +90,7 @@ export async function StorageUsage({
         <p
           className={cn(
             "text-xs",
-            level === "warning"
-              ? "text-amber-700 dark:text-amber-400"
-              : "text-destructive",
+            level === "warning" ? "text-amber-700 dark:text-amber-400" : "text-destructive",
           )}
         >
           {limitedBy === "files"

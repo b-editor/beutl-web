@@ -4,7 +4,9 @@ import type { AiImageAspectRatio } from "@beutl/core";
 // Keep generation and the token-cost estimate on the same output geometry.
 // Both edges must be multiples of 16; the short edge is approximately 1K.
 // https://developers.openai.com/api/docs/guides/image-generation#earlier-gpt-image-models
-export const EXPLICIT_1K_IMAGE_GEOMETRY: Readonly<Record<AiImageAspectRatio, readonly [number, number]>> = {
+export const EXPLICIT_1K_IMAGE_GEOMETRY: Readonly<
+  Record<AiImageAspectRatio, readonly [number, number]>
+> = {
   "1:1": [1024, 1024],
   "3:2": [1536, 1024],
   "2:3": [1024, 1536],

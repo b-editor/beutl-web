@@ -6,12 +6,7 @@ import { compareNugetVersions } from "@beutl/core";
 import { auth } from "@/lib/better-auth";
 import { guessCurrency } from "@/lib/currency";
 import { selectPricing } from "@beutl/core";
-import {
-  packageOwned,
-  packagePaied,
-  retrievePackage,
-  retrievePrices,
-} from "@/lib/store-utils";
+import { packageOwned, packagePaied, retrievePackage, retrievePrices } from "@/lib/store-utils";
 import { headers } from "next/headers";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
@@ -48,16 +43,11 @@ export async function generateMetadata(props: {
 export default async function Page(props: Props) {
   const searchParams = await props.searchParams;
 
-  const {
-    message
-  } = searchParams;
+  const { message } = searchParams;
 
   const params = await props.params;
 
-  const {
-    lang,
-    name
-  } = params;
+  const { lang, name } = params;
 
   const pkg = await getPackage(name, lang);
   if (!pkg) {
@@ -81,13 +71,6 @@ export default async function Page(props: Props) {
   }
 
   return (
-    <ClientPage
-      pkg={pkg}
-      owned={owned}
-      message={message}
-      lang={lang}
-      price={price}
-      paied={paied}
-    />
+    <ClientPage pkg={pkg} owned={owned} message={message} lang={lang} price={price} paied={paied} />
   );
 }

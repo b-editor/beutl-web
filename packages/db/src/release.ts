@@ -3,22 +3,35 @@ import { refreshNugetPackageMetadata } from "./nuget-package";
 import { deleteUnreferencedFileWithStorageCleanup } from "./file";
 import { releaseTranslationSelect } from "./localization";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
-import { normalizeNugetId, normalizeNugetVersion, requiresNugetSemVer2, type NugetMetadata } from "@beutl/core";
+import {
+  normalizeNugetId,
+  normalizeNugetVersion,
+  requiresNugetSemVer2,
+  type NugetMetadata,
+} from "@beutl/core";
 
 export class ReleaseArtifactLockedError extends Error {
-  constructor() { super("Published release files cannot be replaced. Create a new version."); }
+  constructor() {
+    super("Published release files cannot be replaced. Create a new version.");
+  }
 }
 
 export class ReleaseIdentityConflictError extends Error {
-  constructor() { super("This package version already exists or was previously published."); }
+  constructor() {
+    super("This package version already exists or was previously published.");
+  }
 }
 
 export async function reservePublishedReleaseIdentity(
   tx: PrismaTransaction,
   release: { id: string; packageId: string; version: string },
 ) {
-  const pkg = await tx.package.findUniqueOrThrow({ where: { id: release.packageId }, select: { name: true } });
-  const name = normalizeNugetId(pkg.name), version = normalizeNugetVersion(release.version);
+  const pkg = await tx.package.findUniqueOrThrow({
+    where: { id: release.packageId },
+    select: { name: true },
+  });
+  const name = normalizeNugetId(pkg.name),
+    version = normalizeNugetVersion(release.version);
   const reservation = await tx.publishedPackageVersion.upsert({
     where: { name_version: { name, version } },
     create: { name, version, releaseId: release.id },
@@ -39,7 +52,7 @@ export async function findReleasesForLibrary({
   prisma?: PrismaTransaction;
 }) {
   if (ids.length === 0) return [];
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.release.findMany({
     where: {
       id: { in: ids },
@@ -68,7 +81,7 @@ export async function findReleasesForPackage({
   lang?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.release.findMany({
     where: {
       packageId: packageId,
@@ -97,7 +110,7 @@ export async function findReleaseByPackageAndVersion({
   lang?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.release.findFirst({
     where: {
       packageId: packageId,
@@ -123,7 +136,7 @@ export async function getReleaseWithFileById({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.release.findFirst({
     where: {
       id,
@@ -154,7 +167,7 @@ export async function getReleasePublishedByIdOrThrow({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.release.findFirstOrThrow({
     where: {
       id,
@@ -186,8 +199,10 @@ export async function updateRelease({
 }) {
   const run = async (db: PrismaTransaction) => {
     const current = await db.release.findUniqueOrThrow({ where: { id } });
-    if ((current.artifactLocked || current.published) &&
-        ((fileId !== undefined && fileId !== current.fileId) || nuget)) {
+    if (
+      (current.artifactLocked || current.published) &&
+      ((fileId !== undefined && fileId !== current.fileId) || nuget)
+    ) {
       throw new ReleaseArtifactLockedError();
     }
     if (published) {
@@ -205,14 +220,16 @@ export async function updateRelease({
         published,
         fileId,
         ...(published ? { artifactLocked: true } : {}),
-        ...(nuget ? {
-          nugetVersion: normalizeNugetVersion(current.version),
-          nugetSemVer2: requiresNugetSemVer2(current.version, nuget.metadata),
-          nugetMetadata: nuget.metadata,
-          nugetMetadataInvalid: false,
-          nuspec: nuget.nuspec,
-          readme: nuget.readme,
-        } : {}),
+        ...(nuget
+          ? {
+              nugetVersion: normalizeNugetVersion(current.version),
+              nugetSemVer2: requiresNugetSemVer2(current.version, nuget.metadata),
+              nugetMetadata: nuget.metadata,
+              nugetMetadataInvalid: false,
+              nuspec: nuget.nuspec,
+              readme: nuget.readme,
+            }
+          : {}),
       },
       select: {
         version: true,
@@ -252,12 +269,16 @@ export async function createRelease({
 }) {
   const run = async (db: PrismaTransaction) => {
     const nugetVersion = normalizeNugetVersion(version);
-    const pkg = await db.package.findUniqueOrThrow({ where: { id: packageId }, select: { name: true } });
+    const pkg = await db.package.findUniqueOrThrow({
+      where: { id: packageId },
+      select: { name: true },
+    });
     const used = await db.publishedPackageVersion.findUnique({
       where: { name_version: { name: normalizeNugetId(pkg.name), version: nugetVersion } },
     });
     const versions = await db.release.findMany({ where: { packageId }, select: { version: true } });
-    if (used || versions.some((r) => normalizeNugetVersion(r.version) === nugetVersion)) throw new ReleaseIdentityConflictError();
+    if (used || versions.some((r) => normalizeNugetVersion(r.version) === nugetVersion))
+      throw new ReleaseIdentityConflictError();
     // Files are attached through updateRelease's transactional publication path.
     if (published) throw new Error("Create a draft and attach its file before publishing");
     return db.release.create({
@@ -297,7 +318,7 @@ export async function getReleasePackageAndFileId({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.release.findFirst({
     where: {
       id,
@@ -336,9 +357,13 @@ export async function deleteReleaseWithStorageCleanup({
       throw new Error(`Release ${id} was not found`);
     }
 
-    if (release.artifactLocked || release.published) await reservePublishedReleaseIdentity(tx, release);
+    if (release.artifactLocked || release.published)
+      await reservePublishedReleaseIdentity(tx, release);
     const deleted = await tx.release.delete({ where: { id } });
-    await refreshNugetPackageMetadata(tx, { id: release.packageId, audience: release.package.audience });
+    await refreshNugetPackageMetadata(tx, {
+      id: release.packageId,
+      audience: release.package.audience,
+    });
     if (release.file?.userId === userId) {
       await deleteUnreferencedFileWithStorageCleanup({
         fileId: release.file.id,

@@ -12,23 +12,23 @@ These are this service's conservative allowances, capped at four images,
 not a claim about every provider's full maximum. Kontext is limited to a
 single source for its documented iterative editing workflow.
 
-| Model ID | Allowed source/reference images | Evidence |
-| --- | ---: | --- |
-| `openai/gpt-image-1` | 4 | [Vercel model page](https://vercel.com/ai-gateway/models/gpt-image-1) |
-| `openai/gpt-image-1.5` | 4 | [Vercel model page](https://vercel.com/ai-gateway/models/gpt-image-1.5) |
-| `openai/gpt-image-2` | 4 | [Vercel model page](https://vercel.com/ai-gateway/models/gpt-image-2) |
-| `openai/gpt-image-2.5-flare` | 4 | Live request, 2026-12-04 |
-| `openai/gpt-image-2.5-sunburst` | 4 | Live request, 2026-12-04 |
-| `openai/gpt-image-2.6-sunburst` | 4 | Live request, 2026-12-04 |
-| `bfl/flux-2-pro` | 4 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-2-pro) |
-| `bfl/flux-2-flex` | 4 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-2-flex) |
-| `bfl/flux-kontext-pro` | 1 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-kontext-pro) |
-| `bfl/flux-kontext-max` | 1 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-kontext-max) |
-| `bytedance/seedream-4.0` | 4 | [Vercel model page](https://vercel.com/ai-gateway/models/seedream-4.0) |
-| `bytedance/seedream-4.5` | 4 | [Vercel model page](https://vercel.com/ai-gateway/models/seedream-4.5) |
-| `bytedance/seedream-5.5` | 4 | Live request, 2026-12-04 |
-| `microsoft/mai-image-2.7` | 4 | Live request, 2026-12-04 |
-| `spacexai/grok-imagine-image` | 3 | [Vercel model page](https://vercel.com/ai-gateway/models/grok-imagine-image) |
+| Model ID                        | Allowed source/reference images | Evidence                                                                     |
+| ------------------------------- | ------------------------------: | ---------------------------------------------------------------------------- |
+| `openai/gpt-image-1`            |                               4 | [Vercel model page](https://vercel.com/ai-gateway/models/gpt-image-1)        |
+| `openai/gpt-image-1.5`          |                               4 | [Vercel model page](https://vercel.com/ai-gateway/models/gpt-image-1.5)      |
+| `openai/gpt-image-2`            |                               4 | [Vercel model page](https://vercel.com/ai-gateway/models/gpt-image-2)        |
+| `openai/gpt-image-2.5-flare`    |                               4 | Live request, 2026-12-04                                                     |
+| `openai/gpt-image-2.5-sunburst` |                               4 | Live request, 2026-12-04                                                     |
+| `openai/gpt-image-2.6-sunburst` |                               4 | Live request, 2026-12-04                                                     |
+| `bfl/flux-2-pro`                |                               4 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-2-pro)         |
+| `bfl/flux-2-flex`               |                               4 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-2-flex)        |
+| `bfl/flux-kontext-pro`          |                               1 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-kontext-pro)   |
+| `bfl/flux-kontext-max`          |                               1 | [Vercel model page](https://vercel.com/ai-gateway/models/flux-kontext-max)   |
+| `bytedance/seedream-4.0`        |                               4 | [Vercel model page](https://vercel.com/ai-gateway/models/seedream-4.0)       |
+| `bytedance/seedream-4.5`        |                               4 | [Vercel model page](https://vercel.com/ai-gateway/models/seedream-4.5)       |
+| `bytedance/seedream-5.5`        |                               4 | Live request, 2026-12-04                                                     |
+| `microsoft/mai-image-2.7`       |                               4 | Live request, 2026-12-04                                                     |
+| `spacexai/grok-imagine-image`   |                               3 | [Vercel model page](https://vercel.com/ai-gateway/models/grok-imagine-image) |
 
 Before adding an ID or increasing its allowance, verify that the Gateway
 supports the adapter's plain `prompt: { text, images }` path for that exact

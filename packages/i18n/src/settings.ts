@@ -1,6 +1,6 @@
 export const defaultLanguage = "ja";
 export const availableLanguages = [defaultLanguage, "en"];
-export type AvailableLanguage = typeof availableLanguages[number];
+export type AvailableLanguage = (typeof availableLanguages)[number];
 
 // /[lang] は任意の文字列に一致するため、パス先頭のセグメントが言語である保証は
 // ルート側で確かめるしかない。未対応の値をそのまま描画すると、i18next は既定

@@ -27,18 +27,14 @@ export function getSubscriptionPresentation(
   entitlements: SubscriptionPresentationInput,
   now = new Date(),
 ): SubscriptionPresentation {
-  const periodEnd = entitlements.currentPeriodEnd
-    ? new Date(entitlements.currentPeriodEnd)
-    : null;
+  const periodEnd = entitlements.currentPeriodEnd ? new Date(entitlements.currentPeriodEnd) : null;
   const cancellationHasElapsed =
     entitlements.cancelAtPeriodEnd &&
     periodEnd !== null &&
     !Number.isNaN(periodEnd.getTime()) &&
     periodEnd.getTime() <= now.getTime();
   const cancellationIsScheduled =
-    entitlements.entitled &&
-    entitlements.cancelAtPeriodEnd &&
-    !cancellationHasElapsed;
+    entitlements.entitled && entitlements.cancelAtPeriodEnd && !cancellationHasElapsed;
   const canManageSubscription =
     entitlements.subscriptionStatus !== null &&
     entitlements.subscriptionStatus !== "canceled" &&
@@ -50,10 +46,7 @@ export function getSubscriptionPresentation(
     status = "cancelScheduled";
   } else if (entitlements.entitled) {
     status = "active";
-  } else if (
-    cancellationHasElapsed ||
-    entitlements.subscriptionStatus === "canceled"
-  ) {
+  } else if (cancellationHasElapsed || entitlements.subscriptionStatus === "canceled") {
     status = "canceled";
   } else if (canManageSubscription) {
     status = "needsAttention";
@@ -64,8 +57,7 @@ export function getSubscriptionPresentation(
   return {
     status,
     canManageSubscription,
-    showCurrentPeriodEnd:
-      entitlements.currentPeriodEnd !== null && !cancellationHasElapsed,
+    showCurrentPeriodEnd: entitlements.currentPeriodEnd !== null && !cancellationHasElapsed,
     showCancellationNotice: cancellationIsScheduled,
   };
 }

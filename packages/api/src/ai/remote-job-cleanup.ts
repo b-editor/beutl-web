@@ -12,12 +12,7 @@ import type { AiVideoJobInfo } from "./providers/types";
 const REMOTE_JOB_LEASE_MS = 30_000;
 const REMOTE_JOB_POLL_DELAY_MS = 5 * 60 * 1_000;
 const MAX_REMOTE_JOB_ERROR_DELAY_MS = 60 * 60 * 1_000;
-const TERMINAL_VIDEO_STATUSES = new Set([
-  "completed",
-  "failed",
-  "cancelled",
-  "expired",
-]);
+const TERMINAL_VIDEO_STATUSES = new Set(["completed", "failed", "cancelled", "expired"]);
 
 function isMissingRemoteJob(error: unknown): boolean {
   return error instanceof AiProviderError && error.httpStatus === 404;
@@ -64,10 +59,7 @@ export async function reconcileDeletedAccountRemoteJobs(now = new Date()) {
         if (!isMissingRemoteJob(error)) throw error;
         remoteJob = null;
       }
-      if (
-        remoteJob === null ||
-        TERMINAL_VIDEO_STATUSES.has(remoteJob.status)
-      ) {
+      if (remoteJob === null || TERMINAL_VIDEO_STATUSES.has(remoteJob.status)) {
         await completeAiRemoteJobCleanup({
           provider: cleanup.provider,
           providerJobId: cleanup.providerJobId,

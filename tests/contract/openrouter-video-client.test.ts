@@ -11,8 +11,7 @@ import type { AiVideoSubmissionError } from "../../packages/api/src/ai/openroute
 // request the provider receives, that a submission is never retried, and which
 // failures may be refunded.
 
-const CALLBACK_URL =
-  "https://beutl.example/api/v3/ai/videos/local-1/openrouter-callback";
+const CALLBACK_URL = "https://beutl.example/api/v3/ai/videos/local-1/openrouter-callback";
 
 const SUBMISSION = {
   prompt: "ocean waves",
@@ -62,9 +61,7 @@ describe("OpenRouter video client contract", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(
-      createVideoJob({ ...SUBMISSION, resolution: "1080p" }),
-    ).resolves.toEqual({
+    await expect(createVideoJob({ ...SUBMISSION, resolution: "1080p" })).resolves.toEqual({
       id: "video-1",
       status: "pending",
       unsignedUrls: undefined,
@@ -83,9 +80,9 @@ describe("OpenRouter video client contract", () => {
   });
 
   it("asks for a vertical silent clip when the request says so", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      accepted({ id: "vid-shape", polling_url: "/x", status: "pending" }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(accepted({ id: "vid-shape", polling_url: "/x", status: "pending" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await createVideoJob({
@@ -103,9 +100,9 @@ describe("OpenRouter video client contract", () => {
   });
 
   it("omits the shape fields a request does not set", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      accepted({ id: "vid-plain", polling_url: "/x", status: "pending" }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(accepted({ id: "vid-plain", polling_url: "/x", status: "pending" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await createVideoJob(SUBMISSION);
@@ -117,9 +114,9 @@ describe("OpenRouter video client contract", () => {
   });
 
   it("sends first and last frame images with the documented frame types", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      accepted({ id: "video-frames-1", polling_url: "/x", status: "pending" }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(accepted({ id: "video-frames-1", polling_url: "/x", status: "pending" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await createVideoJob({
@@ -156,9 +153,9 @@ describe("OpenRouter video client contract", () => {
   });
 
   it("submits without a callback when the deployment has no HTTPS origin", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      accepted({ id: "vid-nocb", polling_url: "/x", status: "pending" }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(accepted({ id: "vid-nocb", polling_url: "/x", status: "pending" }));
     vi.stubGlobal("fetch", fetchMock);
 
     // A local server cannot be called back on, and refusing the submission for
@@ -171,9 +168,7 @@ describe("OpenRouter video client contract", () => {
       model: "google/veo-3.1",
     });
 
-    expect((await sentRequest(fetchMock)).body).not.toHaveProperty(
-      "callback_url",
-    );
+    expect((await sentRequest(fetchMock)).body).not.toHaveProperty("callback_url");
   });
 
   it("rejects a callback URL the provider would not call before submitting", async () => {
@@ -181,9 +176,7 @@ describe("OpenRouter video client contract", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     for (const callbackUrl of ["http://beutl.example/callback", "not a url"]) {
-      await expect(
-        createVideoJob({ ...SUBMISSION, callbackUrl }),
-      ).rejects.toMatchObject({
+      await expect(createVideoJob({ ...SUBMISSION, callbackUrl })).rejects.toMatchObject({
         name: "AiVideoSubmissionError",
         outcome: "definite_failure",
       } satisfies Partial<AiVideoSubmissionError>);
@@ -209,18 +202,15 @@ describe("OpenRouter video client contract", () => {
   it.each([
     [400, "definite_failure"],
     [500, "unknown"],
-  ] as const)(
-    "classifies a video submission HTTP %s response as %s",
-    async (status, outcome) => {
-      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(errorResponse(status)));
+  ] as const)("classifies a video submission HTTP %s response as %s", async (status, outcome) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(errorResponse(status)));
 
-      await expect(createVideoJob(SUBMISSION)).rejects.toMatchObject({
-        name: "AiVideoSubmissionError",
-        outcome,
-        httpStatus: status,
-      });
-    },
-  );
+    await expect(createVideoJob(SUBMISSION)).rejects.toMatchObject({
+      name: "AiVideoSubmissionError",
+      outcome,
+      httpStatus: status,
+    });
+  });
 
   it("never resubmits a video the provider may already be working on", async () => {
     // The SDK retries 5XX and connection errors by default. A submission is
@@ -242,9 +232,7 @@ describe("OpenRouter video client contract", () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(accepted({ status: "pending", polling_url: "/x" }))
-      .mockResolvedValueOnce(
-        accepted({ id: "v", polling_url: "/x", status: "who-knows" }),
-      );
+      .mockResolvedValueOnce(accepted({ id: "v", polling_url: "/x", status: "who-knows" }));
     vi.stubGlobal("fetch", fetchMock);
 
     // Either the provider took the request or it did not, and neither reply
@@ -264,11 +252,9 @@ describe("OpenRouter video client contract", () => {
       vi.fn().mockImplementation(
         (request: Request) =>
           new Promise<Response>((_resolve, reject) => {
-            request.signal.addEventListener(
-              "abort",
-              () => reject(request.signal.reason),
-              { once: true },
-            );
+            request.signal.addEventListener("abort", () => reject(request.signal.reason), {
+              once: true,
+            });
           }),
       ),
     );
@@ -305,9 +291,7 @@ describe("OpenRouter video client contract", () => {
             id: "video-1",
             polling_url: "https://openrouter.ai/api/v1/videos/video-1",
             status: "completed",
-            unsigned_urls: [
-              "https://openrouter.ai/api/v1/videos/video-1/content?index=0",
-            ],
+            unsigned_urls: ["https://openrouter.ai/api/v1/videos/video-1/content?index=0"],
             usage: { cost: 0.42 },
           },
           200,
@@ -318,9 +302,7 @@ describe("OpenRouter video client contract", () => {
     await expect(getVideoJob("video-1")).resolves.toEqual({
       id: "video-1",
       status: "completed",
-      unsignedUrls: [
-        "https://openrouter.ai/api/v1/videos/video-1/content?index=0",
-      ],
+      unsignedUrls: ["https://openrouter.ai/api/v1/videos/video-1/content?index=0"],
       error: null,
       providerCostUsd: 0.42,
     });

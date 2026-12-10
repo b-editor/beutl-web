@@ -14,10 +14,7 @@
 // as it is written rather than when the job ends — a job that never finishes
 // must not leave it behind.
 
-import {
-  getAiJobById,
-  registerAiStorageCleanup,
-} from "@beutl/db";
+import { getAiJobById, registerAiStorageCleanup } from "@beutl/db";
 import { getR2Bucket } from "./r2-provider";
 import { callbackNonceMatches } from "./request-integrity";
 
@@ -33,8 +30,7 @@ export function videoInputObjectKey(jobId: string, mediaId: string): string {
 }
 
 /** Both halves are UUIDs; anything else cannot name an object this route serves. */
-const MEDIA_ID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+const MEDIA_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
 export function isVideoInputMediaId(value: string): boolean {
   return MEDIA_ID_PATTERN.test(value);
@@ -78,10 +74,7 @@ export async function publishVideoInputMedia({
     httpMetadata: { contentType: mimeType },
   });
 
-  const url = new URL(
-    `/api/v3/ai/videos/media/${encodeURIComponent(jobId)}/${mediaId}`,
-    origin,
-  );
+  const url = new URL(`/api/v3/ai/videos/media/${encodeURIComponent(jobId)}/${mediaId}`, origin);
   url.searchParams.set("nonce", nonce);
   return { url: url.toString(), objectKey };
 }
@@ -100,9 +93,12 @@ export async function readVideoInputMedia({
   if (!nonce || !/^[0-9a-f]{64}$/u.test(nonce)) return null;
   const job = await getAiJobById({ jobId });
   if (
-    !job || job.kind !== "video" || job.deletedAt ||
+    !job ||
+    job.kind !== "video" ||
+    job.deletedAt ||
     !(await callbackNonceMatches(nonce, job.callbackNonceHash))
-  ) return null;
+  )
+    return null;
   const bucket = getR2Bucket();
   if (!bucket.get) return null;
   const object = await bucket.get(videoInputObjectKey(jobId, mediaId));

@@ -22,10 +22,7 @@ import {
   USD_MICROS_PER_DOLLAR,
   usageUnitsForProviderCost,
 } from "@beutl/core";
-import {
-  billableRequestOf,
-  quoteAiUsageReservation,
-} from "./usage-cost";
+import { billableRequestOf, quoteAiUsageReservation } from "./usage-cost";
 import { loadAiModelCatalog } from "./model-catalog";
 import { startAiJobTransaction } from "./transaction";
 
@@ -44,8 +41,7 @@ function requestFingerprintMatches(
   canonical: string,
   compatible: readonly string[] = [],
 ): boolean {
-  return actual !== null &&
-    (actual === canonical || compatible.includes(actual));
+  return actual !== null && (actual === canonical || compatible.includes(actual));
 }
 
 // その名前で既に作られた job を、今のモデル設定を見る前に引き当てる。
@@ -95,11 +91,7 @@ export async function findReplayableAiJob({
 //  - settled: 失敗・取り消しで決着済み。回収できるものは無いので、契約切れを
 //    理由に断ってよい——大きな本文を何度も読ませる口実にはさせない。
 //  - none: そんな名前の job は無い。
-type AiIdempotencyKeyState =
-  | "none"
-  | "collectable"
-  | "settled"
-  | "deleted";
+type AiIdempotencyKeyState = "none" | "collectable" | "settled" | "deleted";
 
 // 済んだ job の名前が、本文を読ませる口を開けておく期間。
 //
@@ -111,8 +103,7 @@ type AiIdempotencyKeyState =
 // 期限ではない: 画像や動画の結果はもっと長く残り、期間を過ぎても履歴からは取り
 // 出せる。ここで閉じるのは「本文を送り直して回収する」道だけで、そちらには期限
 // が無い。
-const COLLECTABLE_AFTER_SUCCESS_MILLISECONDS =
-  AI_TEXT_RESULT_RETENTION_MILLISECONDS;
+const COLLECTABLE_AFTER_SUCCESS_MILLISECONDS = AI_TEXT_RESULT_RETENTION_MILLISECONDS;
 
 export async function aiJobStateForIdempotencyKey({
   userId,
@@ -140,7 +131,7 @@ export async function aiJobStateForIdempotencyKey({
   // so it cannot measure how long a successful output has been recoverable.
   // A missing output offers nothing to recover and must not reopen parsing.
   return existing.resultFile.createdAt.getTime() >
-      now.getTime() - COLLECTABLE_AFTER_SUCCESS_MILLISECONDS
+    now.getTime() - COLLECTABLE_AFTER_SUCCESS_MILLISECONDS
     ? "collectable"
     : "settled";
 }
@@ -181,25 +172,17 @@ export async function createReservedAiJob({
   compatibleRequestFingerprints?: readonly string[];
   callbackNonceHash?: string;
 }) {
-  if (
-    !Number.isSafeInteger(usagePercent) ||
-    usagePercent < 1 ||
-    usagePercent > 10_000
-  ) {
+  if (!Number.isSafeInteger(usagePercent) || usagePercent < 1 || usagePercent > 10_000) {
     throw new RangeError("AI usage percentage must be between 1 and 10000");
   }
-  const explicitUsageUnits = usageUnits === undefined
-    ? undefined
-    : normalizeUsageUnits(usageUnits);
+  const explicitUsageUnits = usageUnits === undefined ? undefined : normalizeUsageUnits(usageUnits);
   if (usageUnits !== undefined) {
     if (
       explicitUsageUnits == null ||
       explicitUsageUnits !== usageUnits ||
       explicitUsageUnits <= 0
     ) {
-      throw new RangeError(
-        "AI usage units must be positive with at most six decimal places",
-      );
+      throw new RangeError("AI usage units must be positive with at most six decimal places");
     }
   }
   if ((idempotencyKeyHash === undefined) !== (requestFingerprint === undefined)) {
@@ -207,39 +190,28 @@ export async function createReservedAiJob({
       "AI idempotency key hash and request fingerprint must be provided together",
     );
   }
-  if (
-    compatibleRequestFingerprints.length > 0 &&
-    (!idempotencyKeyHash || !requestFingerprint)
-  ) {
-    throw new TypeError(
-      "AI compatible request fingerprints require an idempotency identity",
-    );
+  if (compatibleRequestFingerprints.length > 0 && (!idempotencyKeyHash || !requestFingerprint)) {
+    throw new TypeError("AI compatible request fingerprints require an idempotency identity");
   }
-  const quote = usageUnits === undefined && model
-    ? await quoteAiUsageReservation({
-        kind,
-        inputParams,
-        modelId: model,
-        provider,
-        imageOutputTokenProfile,
-      })
-    : null;
+  const quote =
+    usageUnits === undefined && model
+      ? await quoteAiUsageReservation({
+          kind,
+          inputParams,
+          modelId: model,
+          provider,
+          imageOutputTokenProfile,
+        })
+      : null;
   let legacyReservationUnits: number | null = null;
   if (usageUnits === undefined && !quote && model) {
     const billable = billableRequestOf({ kind, inputParams });
     if (billable) {
-      const entry = (await loadAiModelCatalog()).resolve(
-        billable.operation,
-        model,
-      );
+      const entry = (await loadAiModelCatalog()).resolve(billable.operation, model);
       const fallback = entry?.priceUnits
-        ? ceilUsageUnits(
-            (entry.priceUnits * billable.quantity * usagePercent) / 100,
-          )
+        ? ceilUsageUnits((entry.priceUnits * billable.quantity * usagePercent) / 100)
         : 0;
-      legacyReservationUnits = fallback !== null && fallback > 0
-        ? fallback
-        : null;
+      legacyReservationUnits = fallback !== null && fallback > 0 ? fallback : null;
     }
   }
   try {
@@ -276,7 +248,11 @@ export async function createReservedAiJob({
       if (await findAccountDeletionIntentByUserId({ userId, prisma })) {
         return { outcome: "accountDeletionAuthorized" as const };
       }
-      const subscription = await getEntitlementSubscription({ userId, planId: PRO_PLAN.id, prisma });
+      const subscription = await getEntitlementSubscription({
+        userId,
+        planId: PRO_PLAN.id,
+        prisma,
+      });
       if (!subscription || !isActiveProSubscription(subscription)) {
         return { outcome: "planRequired" as const };
       }
@@ -297,21 +273,15 @@ export async function createReservedAiJob({
       // a new balance limit.
       const settings = await loadAiSettings({ prisma });
       const usdPerUsageUnit = settings.getProviderUsdPerUsageUnit();
-      const resolvedUsageUnits = explicitUsageUnits ??
+      const resolvedUsageUnits =
+        explicitUsageUnits ??
         (quote
-          ? usageUnitsForProviderCost(
-              quote.providerCostUsd,
-              usdPerUsageUnit,
-              usagePercent,
-            )
+          ? usageUnitsForProviderCost(quote.providerCostUsd, usdPerUsageUnit, usagePercent)
           : legacyReservationUnits);
-      const estimatedUsageUnits = explicitUsageUnits ??
+      const estimatedUsageUnits =
+        explicitUsageUnits ??
         (quote
-          ? usageUnitsForProviderCost(
-              quote.estimatedProviderCostUsd,
-              usdPerUsageUnit,
-              usagePercent,
-            )
+          ? usageUnitsForProviderCost(quote.estimatedProviderCostUsd, usdPerUsageUnit, usagePercent)
           : legacyReservationUnits);
       if (
         resolvedUsageUnits === null ||
@@ -331,9 +301,10 @@ export async function createReservedAiJob({
         usageUnits: resolvedUsageUnits,
         reservedUsageUnits: resolvedUsageUnits,
         estimatedUsageUnits,
-        usageUnitUsdMicros: usageUnits === undefined
-          ? Math.round(usdPerUsageUnit * USD_MICROS_PER_DOLLAR)
-          : undefined,
+        usageUnitUsdMicros:
+          usageUnits === undefined
+            ? Math.round(usdPerUsageUnit * USD_MICROS_PER_DOLLAR)
+            : undefined,
         usagePercent,
         model,
         idempotencyKeyHash,
@@ -489,9 +460,7 @@ export async function failAiJobAndRefundUsage({
 }) {
   await startAiJobTransaction(async (prisma) => {
     const subscription = await getEntitlementSubscription({ userId, planId: PRO_PLAN.id, prisma });
-    const usagePeriod = subscription
-      ? toUsagePeriod(subscription)
-      : { start: null, end: null };
+    const usagePeriod = subscription ? toUsagePeriod(subscription) : { start: null, end: null };
     const job = await getAiJobById({ jobId: aiJobId, prisma });
     // Account deletion can cascade the reservation while provider or storage
     // work is still unwinding. With no user-owned job or ledger left, refunding
@@ -561,9 +530,7 @@ export async function failFinalizingAiJobAndRefundUsage({
 }) {
   await startAiJobTransaction(async (prisma) => {
     const subscription = await getEntitlementSubscription({ userId, planId: PRO_PLAN.id, prisma });
-    const usagePeriod = subscription
-      ? toUsagePeriod(subscription)
-      : { start: null, end: null };
+    const usagePeriod = subscription ? toUsagePeriod(subscription) : { start: null, end: null };
     const changed = await failAiJobOwnedByFinalizer({
       jobId: aiJobId,
       finalizationToken,
@@ -591,9 +558,7 @@ export async function failPolledAiJobAndRefundUsage({
 }) {
   await startAiJobTransaction(async (prisma) => {
     const subscription = await getEntitlementSubscription({ userId, planId: PRO_PLAN.id, prisma });
-    const usagePeriod = subscription
-      ? toUsagePeriod(subscription)
-      : { start: null, end: null };
+    const usagePeriod = subscription ? toUsagePeriod(subscription) : { start: null, end: null };
     const changed = await failAiJobOwnedByProviderPoll({
       jobId: aiJobId,
       providerPollLeaseExpiresAt,

@@ -78,23 +78,16 @@ const CONFIGS: Record<SubscriptionPlanId, SubscriptionPlanConfig> = {
       return envName ? readEnv(envName) : undefined;
     },
     historicalOffers: () =>
-      parseHistoricalOffers(
-        SUBSCRIPTION_PLANS.storage,
-        "STRIPE_STORAGE_HISTORICAL_OFFERS",
-      ),
+      parseHistoricalOffers(SUBSCRIPTION_PLANS.storage, "STRIPE_STORAGE_HISTORICAL_OFFERS"),
   },
 };
 
-export function subscriptionPlanConfig(
-  planId: SubscriptionPlanId,
-): SubscriptionPlanConfig {
+export function subscriptionPlanConfig(planId: SubscriptionPlanId): SubscriptionPlanConfig {
   return CONFIGS[planId];
 }
 
 // Stripe の契約がどのプランのものか。metadata.planId が既知でなければ null。
-export function subscriptionPlanConfigOf(
-  planId: unknown,
-): SubscriptionPlanConfig | null {
+export function subscriptionPlanConfigOf(planId: unknown): SubscriptionPlanConfig | null {
   const plan = subscriptionPlanOf(planId);
   return plan ? CONFIGS[plan.id] : null;
 }

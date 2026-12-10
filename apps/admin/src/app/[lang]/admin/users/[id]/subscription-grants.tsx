@@ -1,8 +1,4 @@
-import {
-  getDb,
-  listSubscriptionGrantsByUserId,
-  listUserLabels,
-} from "@beutl/db";
+import { getDb, listSubscriptionGrantsByUserId, listUserLabels } from "@beutl/db";
 import {
   SUBSCRIPTION_PLAN_IDS,
   SUBSCRIPTION_PLANS,
@@ -11,14 +7,7 @@ import {
 } from "@beutl/core";
 import { getTranslation, type Translator } from "@beutl/i18n";
 import { Badge } from "@beutl/ui/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@beutl/ui/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
 import { formatTimestamp } from "@/lib/format";
 import {
   RevokeSubscriptionGrantButton,
@@ -49,13 +38,7 @@ const STATUS_VARIANT: Record<SubscriptionGrantStatus, "default" | "secondary" | 
 
 // Stripe を通さずにプランを与える操作と、その履歴。付与が効いている間の権利は
 // AI・ストレージの各節にも「付与」として出る。
-export async function SubscriptionGrantSection({
-  lang,
-  userId,
-}: {
-  lang: string;
-  userId: string;
-}) {
+export async function SubscriptionGrantSection({ lang, userId }: { lang: string; userId: string }) {
   const { t } = await getTranslation(lang);
   const prisma = await getDb();
   const grants = await listSubscriptionGrantsByUserId({ userId, prisma });
@@ -63,32 +46,26 @@ export async function SubscriptionGrantSection({
     userIds: [...new Set(grants.map((grant) => grant.grantedByUserId))],
     prisma,
   });
-  const granterLabels = new Map(
-    granters.map((user) => [user.id, user.name || user.email]),
-  );
+  const granterLabels = new Map(granters.map((user) => [user.id, user.name || user.email]));
   const now = new Date();
 
   // 付与できるのはプランとティアの組。ティアの無いプランは 1 つだけ。
-  const planOptions = SUBSCRIPTION_PLAN_IDS.flatMap(
-    (planId): SubscriptionGrantPlanOption[] => {
-      const tiers = SUBSCRIPTION_PLANS[planId].tierIds;
-      return tiers.length === 0
-        ? [{ value: planId, label: grantPlanLabel(t, planId, null), planId, tier: null }]
-        : tiers.map((tier) => ({
-            value: `${planId}:${tier}`,
-            label: grantPlanLabel(t, planId, tier),
-            planId,
-            tier,
-          }));
-    },
-  );
+  const planOptions = SUBSCRIPTION_PLAN_IDS.flatMap((planId): SubscriptionGrantPlanOption[] => {
+    const tiers = SUBSCRIPTION_PLANS[planId].tierIds;
+    return tiers.length === 0
+      ? [{ value: planId, label: grantPlanLabel(t, planId, null), planId, tier: null }]
+      : tiers.map((tier) => ({
+          value: `${planId}:${tier}`,
+          label: grantPlanLabel(t, planId, tier),
+          planId,
+          tier,
+        }));
+  });
 
   return (
     <section className="rounded-lg border bg-card p-6">
       <h2 className="mb-1 text-lg font-semibold">{t("admin:users.grants.title")}</h2>
-      <p className="mb-4 text-sm text-muted-foreground">
-        {t("admin:users.grants.description")}
-      </p>
+      <p className="mb-4 text-sm text-muted-foreground">{t("admin:users.grants.description")}</p>
 
       <SubscriptionGrantForm lang={lang} userId={userId} planOptions={planOptions} />
 

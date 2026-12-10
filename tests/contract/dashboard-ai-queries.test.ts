@@ -58,9 +58,7 @@ describe("AI screen state", () => {
   });
 
   it("shares the caller's request-scoped video capability read", async () => {
-    const videoCapabilities = Promise.resolve(new Map([
-      ["video/model", { durations: [4, 6] }],
-    ]));
+    const videoCapabilities = Promise.resolve(new Map([["video/model", { durations: [4, 6] }]]));
 
     await getAiScreenState("user-1", { videoCapabilities });
 

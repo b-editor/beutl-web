@@ -29,13 +29,7 @@ export default async function Footer({ lang }: { lang: string }) {
         </div>
         <div className="mt-8 flex gap-3 flex-wrap">
           {(
-            [
-              "terms",
-              "privacy",
-              "commercialTransactions",
-              "telemetry",
-              "docs",
-            ] as NavLinkKey[]
+            ["terms", "privacy", "commercialTransactions", "telemetry", "docs"] as NavLinkKey[]
           ).map((key) => (
             <Link key={key} href={navHref(key, lang)}>
               {t(key)}
@@ -48,9 +42,7 @@ export default async function Footer({ lang }: { lang: string }) {
             <span>|</span>
             <Link href={`/en${langUrl}`}>English</Link>
           </div>
-          <p className="text-end">
-            © 2020-{new Date().getFullYear()} b-editor
-          </p>
+          <p className="text-end">© 2020-{new Date().getFullYear()} b-editor</p>
         </div>
       </div>
     </footer>

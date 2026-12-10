@@ -69,14 +69,14 @@ export async function getPackage({
       },
       UserPackage: userId
         ? {
-          where: {
-            userId: userId,
-          },
-          select: {
-            packageId: true,
-          },
-          take: 1,
-        }
+            where: {
+              userId: userId,
+            },
+            select: {
+              packageId: true,
+            },
+            take: 1,
+          }
         : undefined,
       ...(lang ? packageTranslationSelect(lang) : {}),
     },
@@ -154,14 +154,14 @@ export async function getPackages({
       },
       UserPackage: userId
         ? {
-          where: {
-            userId: userId,
-          },
-          select: {
-            packageId: true,
-          },
-          take: 1,
-        }
+            where: {
+              userId: userId,
+            },
+            select: {
+              packageId: true,
+            },
+            take: 1,
+          }
         : undefined,
       ...(lang ? packageTranslationSelect(lang) : {}),
     },
@@ -201,7 +201,9 @@ export async function mapPackage({
     shortDescription: texts.shortDescription,
     website: pkg.webSite,
     tags: pkg.tags,
-    screenshots: await Promise.all(pkg.PackageScreenshot.map(async (i) => await getContentUrl(i.fileId, request))),
+    screenshots: await Promise.all(
+      pkg.PackageScreenshot.map(async (i) => await getContentUrl(i.fileId, request)),
+    ),
     logoId: pkg.iconFileId,
     logoUrl: await getContentUrl(pkg.iconFileId, request),
     currency: price?.currency || null,

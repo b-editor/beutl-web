@@ -32,14 +32,18 @@ const JWT_SECRET = "source-video-capabilities-test";
 const PERIOD_START = new Date(Date.now() - 86_400_000);
 const PERIOD_END = new Date(Date.now() + 30 * 86_400_000);
 const MODES = ["edit", "extend", "motion"] as const;
-const PNG_BYTES = Uint8Array.from(Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  "base64",
-));
-const JPEG_BYTES = Uint8Array.from(Buffer.from(
-  "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAADAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgj/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABykX//Z",
-  "base64",
-));
+const PNG_BYTES = Uint8Array.from(
+  Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+);
+const JPEG_BYTES = Uint8Array.from(
+  Buffer.from(
+    "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAADAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgj/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABykX//Z",
+    "base64",
+  ),
+);
 
 function capabilities(): AiVideoModelCapabilities {
   return {
@@ -84,9 +88,9 @@ describe("source-video model admission", () => {
     state = memory.state;
     setDbProvider(async () => memory.prisma as never);
     selected = capabilities();
-    loadCapabilities.mockResolvedValue(new Map([
-      [aiCapabilityKey("vercel-gateway", MODEL_ID), selected],
-    ]));
+    loadCapabilities.mockResolvedValue(
+      new Map([[aiCapabilityKey("vercel-gateway", MODEL_ID), selected]]),
+    );
     inspectVideo.mockReturnValue({ mimeType: "video/mp4", durationSeconds: 2 });
     await upsertSubscription({
       userId: USER_ID,
@@ -115,21 +119,28 @@ describe("source-video model admission", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   async function post(path: string, body: FormData, key: string | null = crypto.randomUUID()) {
-    const token = await sign({
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
-      exp: Math.floor(Date.now() / 1000) + 300,
-    }, JWT_SECRET, "HS256");
-    return new Hono().basePath("/api/v3").route("/", v3).request(
-      `/api/v3/ai/videos/${path}`,
+    const token = await sign(
       {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, ...(key === null ? {} : { "Idempotency-Key": key }) },
-        body,
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
+        exp: Math.floor(Date.now() / 1000) + 300,
       },
+      JWT_SECRET,
+      "HS256",
     );
+    return new Hono()
+      .basePath("/api/v3")
+      .route("/", v3)
+      .request(`/api/v3/ai/videos/${path}`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(key === null ? {} : { "Idempotency-Key": key }),
+        },
+        body,
+      });
   }
 
-  async function submit(mode: typeof MODES[number], key?: string | null) {
+  async function submit(mode: (typeof MODES)[number], key?: string | null) {
     const body = new FormData();
     body.set("prompt", "make it night");
     body.set("model", MODEL_ID);
@@ -155,36 +166,39 @@ describe("source-video model admission", () => {
   }
 
   describe.each(MODES)("%s upload preflight", (mode) => {
-    it.each(["no-plan", "no-credit", "missing-key"])("rejects %s before reading uploads", async (reason) => {
-      if (reason === "no-plan") await endPlan();
-      if (reason === "no-credit") {
-        await consumeUsage({
-          userId: USER_ID,
-          amount: 500,
-          monthlyUsageLimit: 500,
-          usagePeriod: { start: PERIOD_START, end: PERIOD_END },
-          aiJobId: "exhaust-before-upload",
-        });
-      }
-      const formRead = vi.spyOn(Request.prototype, "formData");
-      const fileRead = vi.spyOn(File.prototype, "arrayBuffer");
-      try {
-        const response = await submit(mode, reason === "missing-key" ? null : undefined);
+    it.each(["no-plan", "no-credit", "missing-key"])(
+      "rejects %s before reading uploads",
+      async (reason) => {
+        if (reason === "no-plan") await endPlan();
+        if (reason === "no-credit") {
+          await consumeUsage({
+            userId: USER_ID,
+            amount: 500,
+            monthlyUsageLimit: 500,
+            usagePeriod: { start: PERIOD_START, end: PERIOD_END },
+            aiJobId: "exhaust-before-upload",
+          });
+        }
+        const formRead = vi.spyOn(Request.prototype, "formData");
+        const fileRead = vi.spyOn(File.prototype, "arrayBuffer");
+        try {
+          const response = await submit(mode, reason === "missing-key" ? null : undefined);
 
-        expect(response.status).toBe(reason === "missing-key" ? 400 : 409);
-        expect(await response.json()).toMatchObject({
-          error_code: reason === "missing-key" ? "invalidRequestBody" : "aiRequestInProgress",
-        });
-        expect(formRead).not.toHaveBeenCalled();
-        expect(fileRead).not.toHaveBeenCalled();
-        expect(inspectVideo).not.toHaveBeenCalled();
-        expect(submitVideo).not.toHaveBeenCalled();
-        expect(state.aiJobs.size).toBe(0);
-      } finally {
-        formRead.mockRestore();
-        fileRead.mockRestore();
-      }
-    });
+          expect(response.status).toBe(reason === "missing-key" ? 400 : 409);
+          expect(await response.json()).toMatchObject({
+            error_code: reason === "missing-key" ? "invalidRequestBody" : "aiRequestInProgress",
+          });
+          expect(formRead).not.toHaveBeenCalled();
+          expect(fileRead).not.toHaveBeenCalled();
+          expect(inspectVideo).not.toHaveBeenCalled();
+          expect(submitVideo).not.toHaveBeenCalled();
+          expect(state.aiJobs.size).toBe(0);
+        } finally {
+          formRead.mockRestore();
+          fileRead.mockRestore();
+        }
+      },
+    );
 
     it("recovers a paid job after the plan ends without reserving again", async () => {
       const key = `recover-${mode}`;
@@ -235,31 +249,40 @@ describe("source-video model admission", () => {
     body.set("durationSeconds", "5");
     for (const [index, durationSeconds] of durations.entries()) {
       inspectVideo.mockReturnValueOnce({ mimeType: "video/mp4", durationSeconds });
-      body.append("reference[]", new File([`clip ${index}`], `${index}.mp4`, { type: "video/mp4" }));
+      body.append(
+        "reference[]",
+        new File([`clip ${index}`], `${index}.mp4`, { type: "video/mp4" }),
+      );
     }
     return post("frames", body);
   }
 
-  it.each(["first", "last"])("rejects an oversized %s frame before reservation", async (largerFrame) => {
-    selected.lastFrame = true;
-    selected.maxReferenceBytes = PNG_BYTES.byteLength;
-    const body = new FormData();
-    body.set("prompt", "move");
-    body.set("model", MODEL_ID);
-    body.set("durationSeconds", "5");
-    for (const frame of ["first", "last"]) {
-      const jpeg = frame === largerFrame;
-      body.set(`${frame}Frame`, new File([jpeg ? JPEG_BYTES : PNG_BYTES], `${frame}.${jpeg ? "jpg" : "png"}`, {
-        type: jpeg ? "image/jpeg" : "image/png",
-      }));
-    }
-    const response = await post("frames", body);
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ error_code: "aiModelDoesNotSupportRequest" });
-    expect(state.aiJobs.size).toBe(0);
-    expect(state.creditTransactions).toHaveLength(0);
-    expect(submitVideo).not.toHaveBeenCalled();
-  });
+  it.each(["first", "last"])(
+    "rejects an oversized %s frame before reservation",
+    async (largerFrame) => {
+      selected.lastFrame = true;
+      selected.maxReferenceBytes = PNG_BYTES.byteLength;
+      const body = new FormData();
+      body.set("prompt", "move");
+      body.set("model", MODEL_ID);
+      body.set("durationSeconds", "5");
+      for (const frame of ["first", "last"]) {
+        const jpeg = frame === largerFrame;
+        body.set(
+          `${frame}Frame`,
+          new File([jpeg ? JPEG_BYTES : PNG_BYTES], `${frame}.${jpeg ? "jpg" : "png"}`, {
+            type: jpeg ? "image/jpeg" : "image/png",
+          }),
+        );
+      }
+      const response = await post("frames", body);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ error_code: "aiModelDoesNotSupportRequest" });
+      expect(state.aiJobs.size).toBe(0);
+      expect(state.creditTransactions).toHaveLength(0);
+      expect(submitVideo).not.toHaveBeenCalled();
+    },
+  );
 
   it("accepts first and last frames at the model's exact byte limit", async () => {
     selected.lastFrame = true;
@@ -295,13 +318,13 @@ describe("source-video model admission", () => {
       const response = await submitReferences([2, 2.1, 2.2]);
 
       expect(response.status).toBe(200);
-      expect(submitVideo).toHaveBeenCalledWith(expect.objectContaining({
-        durationSeconds: 5,
-        inputReferences: expect.any(Array),
-      }));
-      expect([...state.aiJobs.values()]).toEqual([
-        expect.objectContaining({ usageUnits: 200 }),
-      ]);
+      expect(submitVideo).toHaveBeenCalledWith(
+        expect.objectContaining({
+          durationSeconds: 5,
+          inputReferences: expect.any(Array),
+        }),
+      );
+      expect([...state.aiJobs.values()]).toEqual([expect.objectContaining({ usageUnits: 200 })]);
     });
 
     it("allows reference durations when the model publishes no bounds", async () => {
@@ -335,13 +358,16 @@ describe("source-video model admission", () => {
   });
 
   describe.each(MODES)("%s audio generation", (mode) => {
-    it.each([false, true])("uses the model's generateAudio=%s capability", async (generateAudio) => {
-      selected.generateAudio = generateAudio;
-      const response = await submit(mode);
+    it.each([false, true])(
+      "uses the model's generateAudio=%s capability",
+      async (generateAudio) => {
+        selected.generateAudio = generateAudio;
+        const response = await submit(mode);
 
-      expect(response.status).toBe(200);
-      expect(submitVideo).toHaveBeenCalledWith(expect.objectContaining({ generateAudio }));
-    });
+        expect(response.status).toBe(200);
+        expect(submitVideo).toHaveBeenCalledWith(expect.objectContaining({ generateAudio }));
+      },
+    );
 
     it("preserves the default when the model publishes no capabilities", async () => {
       loadCapabilities.mockResolvedValue(new Map());
@@ -353,27 +379,35 @@ describe("source-video model admission", () => {
   });
 
   describe.each(MODES)("%s source duration", (mode) => {
-    it.each([1.5, 2.3])("rejects an out-of-range %s-second source before reservation", async (durationSeconds) => {
-      inspectVideo.mockReturnValue({ mimeType: "video/mp4", durationSeconds });
-      const response = await submit(mode);
+    it.each([1.5, 2.3])(
+      "rejects an out-of-range %s-second source before reservation",
+      async (durationSeconds) => {
+        inspectVideo.mockReturnValue({ mimeType: "video/mp4", durationSeconds });
+        const response = await submit(mode);
 
-      expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({ error_code: "aiModelDoesNotSupportRequest" });
-      expect(state.aiJobs.size).toBe(0);
-      expect(state.creditTransactions).toHaveLength(0);
-      expect(submitVideo).not.toHaveBeenCalled();
-    });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({ error_code: "aiModelDoesNotSupportRequest" });
+        expect(state.aiJobs.size).toBe(0);
+        expect(state.creditTransactions).toHaveLength(0);
+        expect(submitVideo).not.toHaveBeenCalled();
+      },
+    );
 
-    it.each([2, 2.1, 2.2])("accepts an in-range %s-second source and bills whole seconds", async (durationSeconds) => {
-      inspectVideo.mockReturnValue({ mimeType: "video/mp4", durationSeconds });
-      const response = await submit(mode);
+    it.each([2, 2.1, 2.2])(
+      "accepts an in-range %s-second source and bills whole seconds",
+      async (durationSeconds) => {
+        inspectVideo.mockReturnValue({ mimeType: "video/mp4", durationSeconds });
+        const response = await submit(mode);
 
-      expect(response.status).toBe(200);
-      const billedSeconds = mode === "edit" ? Math.ceil(durationSeconds) : 5;
-      expect(submitVideo).toHaveBeenCalledWith(expect.objectContaining({ durationSeconds: billedSeconds }));
-      expect([...state.aiJobs.values()]).toEqual([
-        expect.objectContaining({ usageUnits: billedSeconds * 40 }),
-      ]);
-    });
+        expect(response.status).toBe(200);
+        const billedSeconds = mode === "edit" ? Math.ceil(durationSeconds) : 5;
+        expect(submitVideo).toHaveBeenCalledWith(
+          expect.objectContaining({ durationSeconds: billedSeconds }),
+        );
+        expect([...state.aiJobs.values()]).toEqual([
+          expect.objectContaining({ usageUnits: billedSeconds * 40 }),
+        ]);
+      },
+    );
   });
 });

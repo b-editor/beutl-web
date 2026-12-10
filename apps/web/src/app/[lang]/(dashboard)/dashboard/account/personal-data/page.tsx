@@ -9,9 +9,7 @@ import { findManyConfirmationTokens } from "@beutl/db";
 export default async function Page(props: { params: Promise<{ lang: string }> }) {
   const params = await props.params;
 
-  const {
-    lang
-  } = params;
+  const { lang } = params;
 
   const session = await authOrSignIn();
 
@@ -30,9 +28,7 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
       <h1 className="text-2xl font-bold">{t("account:data.title")}</h1>
 
       <div className="mt-4 rounded-lg border text-card-foreground">
-        <h2 className="font-bold text-md m-6 mb-4">
-          {t("account:data.deleteAccount")}
-        </h2>
+        <h2 className="font-bold text-md m-6 mb-4">{t("account:data.deleteAccount")}</h2>
         <Separator />
         <Form
           lang={lang}

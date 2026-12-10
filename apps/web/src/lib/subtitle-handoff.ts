@@ -21,10 +21,7 @@ type SubtitleHandoff = {
   sourceName: string | null;
 };
 
-export function saveSubtitleHandoff(
-  userId: string,
-  handoff: SubtitleHandoff,
-): boolean {
+export function saveSubtitleHandoff(userId: string, handoff: SubtitleHandoff): boolean {
   if (typeof window === "undefined") return false;
   try {
     window.sessionStorage.setItem(handoffKey(userId), JSON.stringify(handoff));
@@ -55,8 +52,7 @@ export function loadSubtitleHandoff(userId: string): SubtitleHandoff | null {
     if (cues.length === 0) return null;
     return {
       cues,
-      sourceName:
-        typeof record.sourceName === "string" ? record.sourceName : null,
+      sourceName: typeof record.sourceName === "string" ? record.sourceName : null,
     };
   } catch {
     // An unavailable store or corrupt record reads as no handoff.

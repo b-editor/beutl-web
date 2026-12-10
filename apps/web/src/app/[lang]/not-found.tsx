@@ -16,7 +16,9 @@ export default async function NotFound() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-muted-foreground">{t("pageNotFoundDescription")}</p>
-          <Button className="w-full" render={<Link href={`/${lang}`} />}>{t("backToHome")}</Button>
+          <Button className="w-full" render={<Link href={`/${lang}`} />}>
+            {t("backToHome")}
+          </Button>
         </CardContent>
       </Card>
     </div>

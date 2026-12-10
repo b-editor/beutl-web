@@ -35,9 +35,7 @@ export default function AnimatedSection({
       viewport={{ once: true, margin: "-100px" }}
       variants={sectionVariants}
       transition={
-        mounted && prefersReducedMotion
-          ? { duration: 0 }
-          : { duration: 0.6, ease: "easeOut" }
+        mounted && prefersReducedMotion ? { duration: 0 } : { duration: 0.6, ease: "easeOut" }
       }
       className={className}
     >

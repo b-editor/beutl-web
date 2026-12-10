@@ -60,7 +60,9 @@ describe("AI desktop workspace endpoints", () => {
   });
 
   it("does not expose generated videos as editing sources", async () => {
-    expect((await app().request("/api/v3/ai/source-videos", { headers: await headers() })).status).toBe(404);
+    expect(
+      (await app().request("/api/v3/ai/source-videos", { headers: await headers() })).status,
+    ).toBe(404);
     expect(calls.jobs).not.toHaveBeenCalled();
   });
 

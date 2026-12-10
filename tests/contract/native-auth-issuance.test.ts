@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
-import {
-  createSessionPrisma,
-  type NativeAppAuthRecord,
-} from "../stubs/session-prisma";
+import { createSessionPrisma, type NativeAppAuthRecord } from "../stubs/session-prisma";
 import {
   issueNativeAuthCodeForSession,
   nativeAuthDestinationHost,
@@ -72,9 +69,11 @@ describe("issueNativeAuthCodeForSession", () => {
 
     expect(result).toEqual({ ok: false, reason: "unsafeContinueUrl" });
     expect(store.allNativeAppAuth()).toHaveLength(1);
-    expect(store.allNativeAppAuth()[0]).toMatchObject(
-      { userId: null, code: null, codeExpires: null },
-    );
+    expect(store.allNativeAppAuth()[0]).toMatchObject({
+      userId: null,
+      code: null,
+      codeExpires: null,
+    });
   });
 
   it("reports a missing row for an unknown or consumed identifier", async () => {
@@ -100,7 +99,9 @@ describe("issueNativeAuthCodeForSession", () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.callbackUrl.startsWith("https://beutl.beditor.net/app/callback?code=")).toBe(true);
+      expect(result.callbackUrl.startsWith("https://beutl.beditor.net/app/callback?code=")).toBe(
+        true,
+      );
     }
   });
 });
@@ -148,38 +149,59 @@ describe("native-auth consent action", () => {
     const result = await issueNativeAuthCodeAction({ status: "idle" }, consent());
     expect(result).toMatchObject({ status: "ok" });
     expect(session.getSession).toHaveBeenCalledWith({
-      headers: expect.any(Headers), query: { disableCookieCache: true },
+      headers: expect.any(Headers),
+      query: { disableCookieCache: true },
     });
-    expect(store.allNativeAppAuth()[0]).toMatchObject({ userId: "consenter", code: expect.any(String) });
+    expect(store.allNativeAppAuth()[0]).toMatchObject({
+      userId: "consenter",
+      code: expect.any(String),
+    });
   });
 
   it.each([null, { user: { id: "different-account" } }])(
     "does not issue after the displayed session is revoked or switched: %s",
     async (current) => {
       session.getSession.mockResolvedValue(current);
-      expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toEqual({ status: "failed" });
-      expect(store.allNativeAppAuth()[0]).toMatchObject({ userId: null, code: null, codeExpires: null });
+      expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toEqual({
+        status: "failed",
+      });
+      expect(store.allNativeAppAuth()[0]).toMatchObject({
+        userId: null,
+        code: null,
+        codeExpires: null,
+      });
     },
   );
 
-  it.each(["identifier", "userId"])("rejects a missing %s before looking up the session", async (field) => {
-    const form = consent();
-    form.delete(field);
-    expect(await issueNativeAuthCodeAction({ status: "idle" }, form)).toEqual({ status: "failed" });
-    expect(session.getSession).not.toHaveBeenCalled();
-    expect(store.allNativeAppAuth()[0].code).toBeNull();
-  });
+  it.each(["identifier", "userId"])(
+    "rejects a missing %s before looking up the session",
+    async (field) => {
+      const form = consent();
+      form.delete(field);
+      expect(await issueNativeAuthCodeAction({ status: "idle" }, form)).toEqual({
+        status: "failed",
+      });
+      expect(session.getSession).not.toHaveBeenCalled();
+      expect(store.allNativeAppAuth()[0].code).toBeNull();
+    },
+  );
 
   it("rejects an unsafe destination even when submitting the action directly", async () => {
     store.putNativeAppAuth({ ...validRow(), continueUrl: "https://attacker.example/callback" });
-    expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toEqual({ status: "failed" });
+    expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toEqual({
+      status: "failed",
+    });
     expect(store.allNativeAppAuth()[0]).toMatchObject({ userId: null, code: null });
   });
 
   it("reports a consumed request without issuing another code", async () => {
-    vi.spyOn(store.prisma.nativeAppAuth, "update").mockRejectedValueOnce(new Error("Record disappeared"));
+    vi.spyOn(store.prisma.nativeAppAuth, "update").mockRejectedValueOnce(
+      new Error("Record disappeared"),
+    );
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toEqual({ status: "failed" });
+    expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toEqual({
+      status: "failed",
+    });
     expect(store.allNativeAppAuth()[0].code).toBeNull();
   });
 });

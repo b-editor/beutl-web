@@ -19,11 +19,7 @@ const MAX_AUDIO_DECODED_PCM_BYTES = 96 * 1024 * 1024;
 const BYTES_PER_DECODED_SAMPLE = 4;
 let decodeQueue = Promise.resolve();
 
-export type AudioExtractionFailure =
-  | "unsupportedFormat"
-  | "tooLong"
-  | "tooLarge"
-  | "noAudioTrack";
+export type AudioExtractionFailure = "unsupportedFormat" | "tooLong" | "tooLarge" | "noAudioTrack";
 
 // 取り込む元の大きさ。長さの上限は、取り出したあとの音声にしかかからない
 // ——短くても極端に高いビットレートの動画はいくらでも大きく、そのままだと
@@ -84,8 +80,9 @@ export function createAudioExtractionGate(): AudioExtractionGate {
   };
 }
 
-export function createAudioExtractionSelectionController<T>():
-  AudioExtractionSelectionController<T> {
+export function createAudioExtractionSelectionController<
+  T,
+>(): AudioExtractionSelectionController<T> {
   const gate = createAudioExtractionGate();
   let generation = 0;
   let pending: { generation: number; value: T } | null = null;
@@ -125,13 +122,7 @@ const DIRECT_TRANSCRIPTION_AUDIO_TYPES = new Set([
   "audio/vnd.wave",
   "audio/aac",
 ]);
-const DIRECT_TRANSCRIPTION_AUDIO_EXTENSIONS = new Set([
-  ".mp3",
-  ".wav",
-  ".wave",
-  ".aac",
-  ".adts",
-]);
+const DIRECT_TRANSCRIPTION_AUDIO_EXTENSIONS = new Set([".mp3", ".wav", ".wave", ".aac", ".adts"]);
 
 export function isDirectTranscriptionAudioFile(file: File): boolean {
   const mediaType = file.type.trim().toLowerCase();
@@ -153,10 +144,7 @@ export function maximumExtractableSeconds(maximumBytes: number): number {
 
 export function maximumDecodedSeconds(): number {
   return Math.floor(
-    MAX_AUDIO_DECODED_PCM_BYTES /
-      (SAMPLE_RATE *
-        MAX_SUPPORTED_CHANNELS *
-        BYTES_PER_DECODED_SAMPLE),
+    MAX_AUDIO_DECODED_PCM_BYTES / (SAMPLE_RATE * MAX_SUPPORTED_CHANNELS * BYTES_PER_DECODED_SAMPLE),
   );
 }
 
@@ -164,10 +152,7 @@ export function extractionAudioContextOptions(): AudioContextOptions {
   return { sampleRate: SAMPLE_RATE };
 }
 
-export function downmixChannels(
-  channels: readonly Float32Array[],
-  index: number,
-): number {
+export function downmixChannels(channels: readonly Float32Array[], index: number): number {
   const value = (channel: number) => channels[channel]?.[index] ?? 0;
   switch (channels.length) {
     case 1:
@@ -179,8 +164,7 @@ export function downmixChannels(
     case 6:
       // WAVEFORMATEXTENSIBLE order is L, R, C, LFE, SL, SR. LFE is
       // intentionally excluded from a speech mono mix.
-      return Math.SQRT1_2 * (value(0) + value(1)) + value(2) +
-        0.5 * (value(4) + value(5));
+      return Math.SQRT1_2 * (value(0) + value(1)) + value(2) + 0.5 * (value(4) + value(5));
     default:
       throw new AudioExtractionError("unsupportedFormat");
   }
@@ -266,10 +250,7 @@ function encodeDecodedWav(decoded: AudioBuffer): ArrayBuffer {
  * Throws AudioExtractionError when the browser cannot decode the file, when it
  * carries no audio, or when the result would not fit within maximumBytes.
  */
-export async function extractAudioAsWav(
-  file: File,
-  maximumBytes: number,
-): Promise<File> {
+export async function extractAudioAsWav(file: File, maximumBytes: number): Promise<File> {
   if (file.size > MAX_AUDIO_SOURCE_BYTES) {
     throw new AudioExtractionError("tooLarge");
   }

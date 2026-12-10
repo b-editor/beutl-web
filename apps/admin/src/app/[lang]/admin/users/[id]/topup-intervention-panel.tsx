@@ -17,10 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@beutl/ui/ui/alert-dialog";
 import type { ActionResult } from "@beutl/core";
-import {
-  resumeTopUpCheckoutRecovery,
-  terminalizeTopUpCheckoutRecovery,
-} from "./actions";
+import { resumeTopUpCheckoutRecovery, terminalizeTopUpCheckoutRecovery } from "./actions";
 
 type Intervention = {
   attempt: {
@@ -61,8 +58,7 @@ export function TopUpInterventionPanel({
     stripeCustomerId: intervention.attempt.stripeCustomerId,
     billingOfferId: intervention.attempt.billingOfferId,
     expectedRevision: intervention.resolution.revision,
-    expectedInterventionAt:
-      intervention.attempt.recoveryInterventionAt.toISOString(),
+    expectedInterventionAt: intervention.attempt.recoveryInterventionAt.toISOString(),
   };
 
   const run = (action: () => Promise<ActionResult>) => {
@@ -91,9 +87,7 @@ export function TopUpInterventionPanel({
     <div className="rounded-md border border-amber-500/50 bg-amber-50/50 p-4 dark:bg-amber-950/20">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold">
-            {t("admin:users.aiTopUpInterventionTitle")}
-          </h3>
+          <h3 className="text-sm font-semibold">{t("admin:users.aiTopUpInterventionTitle")}</h3>
           <p className="text-xs text-muted-foreground">
             {t("admin:users.aiTopUpInterventionHint")}
           </p>
@@ -120,17 +114,31 @@ export function TopUpInterventionPanel({
                 <AlertDialogDescription>
                   {t("admin:users.aiTopUpInterventionTerminalizeDescription")}
                 </AlertDialogDescription>
-                <textarea className="min-h-20 w-full rounded border p-2 text-sm" placeholder="Operator reason" value={operatorReason} onChange={(event) => setOperatorReason(event.target.value)} />
-                <textarea className="min-h-20 w-full rounded border p-2 text-sm" placeholder="Evidence (Stripe lookup IDs, logs, or ticket)" value={operatorEvidence} onChange={(event) => setOperatorEvidence(event.target.value)} />
+                <textarea
+                  className="min-h-20 w-full rounded border p-2 text-sm"
+                  placeholder="Operator reason"
+                  value={operatorReason}
+                  onChange={(event) => setOperatorReason(event.target.value)}
+                />
+                <textarea
+                  className="min-h-20 w-full rounded border p-2 text-sm"
+                  placeholder="Evidence (Stripe lookup IDs, logs, or ticket)"
+                  value={operatorEvidence}
+                  onChange={(event) => setOperatorEvidence(event.target.value)}
+                />
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>
-                  {t("admin:common.cancel")}
-                </AlertDialogCancel>
+                <AlertDialogCancel>{t("admin:common.cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
                     setTerminalizeOpen(false);
-                    run(() => terminalizeTopUpCheckoutRecovery({ ...input, operatorReason, operatorEvidence }));
+                    run(() =>
+                      terminalizeTopUpCheckoutRecovery({
+                        ...input,
+                        operatorReason,
+                        operatorEvidence,
+                      }),
+                    );
                   }}
                 >
                   {t("admin:users.aiTopUpInterventionTerminalizeConfirm")}
@@ -146,31 +154,22 @@ export function TopUpInterventionPanel({
           <dd className="break-all font-mono">{intervention.attempt.id}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiTopUpInterventionRevision")}
-          </dt>
+          <dt className="text-muted-foreground">{t("admin:users.aiTopUpInterventionRevision")}</dt>
           <dd className="font-mono">{intervention.resolution.revision}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiTopUpInterventionStatus")}
-          </dt>
+          <dt className="text-muted-foreground">{t("admin:users.aiTopUpInterventionStatus")}</dt>
           <dd className="font-mono">{intervention.attempt.status}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:users.aiTopUpInterventionEvidence")}
-          </dt>
+          <dt className="text-muted-foreground">{t("admin:users.aiTopUpInterventionEvidence")}</dt>
           <dd className="break-all font-mono">
             {intervention.resolution.expectedPaymentIntentIds || "-"}
           </dd>
         </div>
-        {(intervention.attempt.recoveryLastError ||
-          intervention.resolution.lastError) && (
+        {(intervention.attempt.recoveryLastError || intervention.resolution.lastError) && (
           <div className="sm:col-span-2">
-            <dt className="text-muted-foreground">
-              {t("admin:users.aiTopUpInterventionError")}
-            </dt>
+            <dt className="text-muted-foreground">{t("admin:users.aiTopUpInterventionError")}</dt>
             <dd>{intervention.attempt.recoveryLastError || intervention.resolution.lastError}</dd>
           </div>
         )}

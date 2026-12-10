@@ -14,10 +14,7 @@ function Avatar({
 }: StyledPartProps<React.ComponentProps<typeof AvatarPrimitive>>) {
   return (
     <AvatarPrimitive
-      className={cn(
-        "relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full",
-        className,
-      )}
+      className={cn("relative flex h-10 w-10 shrink-0 overflow-hidden rounded-full", className)}
       {...props}
     />
   );
@@ -28,10 +25,7 @@ function AvatarImage({
   ...props
 }: StyledPartProps<React.ComponentProps<typeof AvatarImagePrimitive>>) {
   return (
-    <AvatarImagePrimitive
-      className={cn("aspect-square h-full w-full", className)}
-      {...props}
-    />
+    <AvatarImagePrimitive className={cn("aspect-square h-full w-full", className)} {...props} />
   );
 }
 

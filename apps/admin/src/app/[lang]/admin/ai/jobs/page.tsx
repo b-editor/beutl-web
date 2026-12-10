@@ -1,4 +1,8 @@
-import { listAdminAiJobs, ADMIN_AI_JOB_BILLING_FILTERS, AI_USAGE_ESTIMATE_PENDING_KIND } from "@beutl/db";
+import {
+  listAdminAiJobs,
+  ADMIN_AI_JOB_BILLING_FILTERS,
+  AI_USAGE_ESTIMATE_PENDING_KIND,
+} from "@beutl/db";
 import { getTranslation } from "@beutl/i18n";
 import { Button } from "@beutl/ui/ui/button";
 import { Input } from "@beutl/ui/ui/input";
@@ -71,37 +75,76 @@ export default async function Page(props: {
       <div>
         <h1 className="text-2xl font-bold">{t("admin:ai.jobs.title")}</h1>
       </div>
-      <form method="get" className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-6">
+      <form
+        method="get"
+        className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-6"
+      >
         <label className="flex flex-col gap-1 text-xs font-medium">
           {t("admin:ai.jobs.kind")}
-          <select name="kind" defaultValue={kind ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm">
+          <select
+            name="kind"
+            defaultValue={kind ?? ""}
+            className="h-9 rounded-md border bg-background px-3 text-sm"
+          >
             <option value="">{t("admin:ai.jobs.all")}</option>
-            {KINDS.map((value) => <option key={value} value={value}>{t(`admin:ai.usage.jobKind.${value}`)}</option>)}
+            {KINDS.map((value) => (
+              <option key={value} value={value}>
+                {t(`admin:ai.usage.jobKind.${value}`)}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
           {t("admin:ai.jobs.status")}
-          <select name="status" defaultValue={status ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm">
+          <select
+            name="status"
+            defaultValue={status ?? ""}
+            className="h-9 rounded-md border bg-background px-3 text-sm"
+          >
             <option value="">{t("admin:ai.jobs.all")}</option>
-            {STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
+            {STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
           {t("admin:ai.jobs.billing")}
-          <select name="billing" defaultValue={billing} className="h-9 rounded-md border bg-background px-3 text-sm">
-            {ADMIN_AI_JOB_BILLING_FILTERS.map((value) => <option key={value} value={value}>{t(`admin:ai.jobs.billingState.${value}`)}</option>)}
+          <select
+            name="billing"
+            defaultValue={billing}
+            className="h-9 rounded-md border bg-background px-3 text-sm"
+          >
+            {ADMIN_AI_JOB_BILLING_FILTERS.map((value) => (
+              <option key={value} value={value}>
+                {t(`admin:ai.jobs.billingState.${value}`)}
+              </option>
+            ))}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
           {t("admin:ai.jobs.provider")}
-          <Input name="provider" defaultValue={provider} maxLength={80} placeholder={t("admin:ai.jobs.all")} />
+          <Input
+            name="provider"
+            defaultValue={provider}
+            maxLength={80}
+            placeholder={t("admin:ai.jobs.all")}
+          />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
           {t("admin:ai.jobs.user")}
-          <Input name="userId" defaultValue={userId} maxLength={100} placeholder={t("admin:ai.jobs.userId")} />
+          <Input
+            name="userId"
+            defaultValue={userId}
+            maxLength={100}
+            placeholder={t("admin:ai.jobs.userId")}
+          />
         </label>
         <div className="flex items-end">
-          <Button type="submit" className="w-full">{t("admin:ai.jobs.apply")}</Button>
+          <Button type="submit" className="w-full">
+            {t("admin:ai.jobs.apply")}
+          </Button>
         </div>
       </form>
 
@@ -110,37 +153,73 @@ export default async function Page(props: {
       ) : (
         <div className="overflow-x-auto rounded-lg border">
           <Table className="min-w-[1700px]">
-            <TableHeader className="[&_th]:whitespace-nowrap"><TableRow>
-              <TableHead>{t("admin:ai.jobs.createdAt")}</TableHead>
-              <TableHead>{t("admin:ai.jobs.kind")}</TableHead>
-              <TableHead>{t("admin:ai.jobs.provider")}</TableHead>
-              <TableHead>{t("admin:ai.jobs.model")}</TableHead>
-              <TableHead>{t("admin:ai.jobs.status")}</TableHead>
-              <TableHead>{t("admin:ai.jobs.billing")}</TableHead>
-              <TableHead className="text-right">{t("admin:ai.jobs.reservedUnits")}</TableHead>
-              <TableHead className="text-right">{t("admin:ai.jobs.chargedUnits")}</TableHead>
-              <TableHead className="text-right">{t("admin:ai.jobs.actualCost")}</TableHead>
-              <TableHead>{t("admin:ai.jobs.jobId")}</TableHead>
-              <TableHead>{t("admin:ai.jobs.user")}</TableHead>
-            </TableRow></TableHeader>
+            <TableHeader className="[&_th]:whitespace-nowrap">
+              <TableRow>
+                <TableHead>{t("admin:ai.jobs.createdAt")}</TableHead>
+                <TableHead>{t("admin:ai.jobs.kind")}</TableHead>
+                <TableHead>{t("admin:ai.jobs.provider")}</TableHead>
+                <TableHead>{t("admin:ai.jobs.model")}</TableHead>
+                <TableHead>{t("admin:ai.jobs.status")}</TableHead>
+                <TableHead>{t("admin:ai.jobs.billing")}</TableHead>
+                <TableHead className="text-right">{t("admin:ai.jobs.reservedUnits")}</TableHead>
+                <TableHead className="text-right">{t("admin:ai.jobs.chargedUnits")}</TableHead>
+                <TableHead className="text-right">{t("admin:ai.jobs.actualCost")}</TableHead>
+                <TableHead>{t("admin:ai.jobs.jobId")}</TableHead>
+                <TableHead>{t("admin:ai.jobs.user")}</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {jobs.map((job) => (
                 <TableRow key={job.id}>
-                  <TableCell className="whitespace-nowrap text-xs">{formatTimestamp(job.createdAt, lang)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{choice(job.kind, KINDS) ? t(`admin:ai.usage.jobKind.${job.kind}`) : job.kind}</TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
+                    {formatTimestamp(job.createdAt, lang)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs">
+                    {choice(job.kind, KINDS) ? t(`admin:ai.usage.jobKind.${job.kind}`) : job.kind}
+                  </TableCell>
                   <TableCell className="text-xs">{job.provider}</TableCell>
-                  <TableCell className="max-w-48 truncate font-mono text-xs" title={job.model ?? undefined}>{job.model ?? "—"}</TableCell>
-                  <TableCell className="text-xs">{job.status}{job.deletedAt ? ` (${t("admin:ai.jobs.deleted")})` : ""}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs" title={job.billingState === "unknown" ? t("admin:ai.jobs.unknownHint") : undefined}>
-                    {job.billingState === "estimated" && job.transactions.some((row) => row.kind === AI_USAGE_ESTIMATE_PENDING_KIND)
+                  <TableCell
+                    className="max-w-48 truncate font-mono text-xs"
+                    title={job.model ?? undefined}
+                  >
+                    {job.model ?? "—"}
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    {job.status}
+                    {job.deletedAt ? ` (${t("admin:ai.jobs.deleted")})` : ""}
+                  </TableCell>
+                  <TableCell
+                    className="whitespace-nowrap text-xs"
+                    title={
+                      job.billingState === "unknown" ? t("admin:ai.jobs.unknownHint") : undefined
+                    }
+                  >
+                    {job.billingState === "estimated" &&
+                    job.transactions.some((row) => row.kind === AI_USAGE_ESTIMATE_PENDING_KIND)
                       ? t("admin:ai.jobs.estimateAwaitingActual")
                       : t(`admin:ai.jobs.billingState.${job.billingState}`)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{job.reservedUsageUnits === null ? "—" : formatNumber(job.reservedUsageUnits, lang)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{job.status === "succeeded" && job.usageSettledAt ? formatNumber(job.usageUnits, lang) : "—"}</TableCell>
-                  <TableCell className="text-right tabular-nums">{job.providerCostUsdMicros === null ? "—" : `$${(job.providerCostUsdMicros / 1_000_000).toFixed(6)}`}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {job.reservedUsageUnits === null
+                      ? "—"
+                      : formatNumber(job.reservedUsageUnits, lang)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {job.status === "succeeded" && job.usageSettledAt
+                      ? formatNumber(job.usageUnits, lang)
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {job.providerCostUsdMicros === null
+                      ? "—"
+                      : `$${(job.providerCostUsdMicros / 1_000_000).toFixed(6)}`}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap font-mono text-xs">{job.id}</TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/${lang}/admin/users/${job.userId}`} className="hover:underline">{job.userId}</Link></TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">
+                    <Link href={`/${lang}/admin/users/${job.userId}`} className="hover:underline">
+                      {job.userId}
+                    </Link>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -149,7 +228,9 @@ export default async function Page(props: {
       )}
       {nextCursor && (
         <div className="flex justify-end">
-          <Button variant="outline" render={<Link href={`/${lang}/admin/ai/jobs?${next}`} />}>{t("admin:common.nextPage")}</Button>
+          <Button variant="outline" render={<Link href={`/${lang}/admin/ai/jobs?${next}`} />}>
+            {t("admin:common.nextPage")}
+          </Button>
         </div>
       )}
     </div>

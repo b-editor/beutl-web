@@ -95,7 +95,9 @@ describe("package Markdown interactions", () => {
 
   async function input(value: string) {
     // A Select keeps its form value in a hidden textarea of its own.
-    const textarea = container.querySelector<HTMLTextAreaElement>('textarea:not([aria-hidden="true"])')!;
+    const textarea = container.querySelector<HTMLTextAreaElement>(
+      'textarea:not([aria-hidden="true"])',
+    )!;
     await act(() => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
         textarea,

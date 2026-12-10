@@ -37,7 +37,8 @@ export function contentCacheHeaders(
   canUsePublicCache: boolean,
   imageVisibility?: ContentAccessFile["visibility"],
 ): Record<string, string> {
-  const edgeCacheControl = canUsePublicCache && imageVisibility ? IMAGE_EDGE_CACHE_CONTROL[imageVisibility] : undefined;
+  const edgeCacheControl =
+    canUsePublicCache && imageVisibility ? IMAGE_EDGE_CACHE_CONTROL[imageVisibility] : undefined;
   return {
     "Cache-Control": canUsePublicCache ? PUBLIC_CONTENT_CACHE_CONTROL : "no-store",
     ...(edgeCacheControl ? { "Cloudflare-CDN-Cache-Control": edgeCacheControl } : {}),
@@ -47,10 +48,7 @@ export function contentCacheHeaders(
 }
 
 /** Every stored replacement gets a new object key, including legacy files without a hash. */
-export function contentEntityTag(file: {
-  objectKey: string;
-  sha256?: string | null;
-}): string {
+export function contentEntityTag(file: { objectKey: string; sha256?: string | null }): string {
   return file.sha256 && /^[a-f\d]{64}$/iu.test(file.sha256)
     ? `"sha256-${file.sha256.toLowerCase()}"`
     : `W/"object-${encodeURIComponent(file.objectKey)}"`;
@@ -58,10 +56,12 @@ export function contentEntityTag(file: {
 
 export function matchesContentEntityTag(header: string | null, etag: string): boolean {
   const value = etag.replace(/^W\//u, "");
-  return header?.split(",").some((part) => {
-    const candidate = part.trim();
-    return candidate === "*" || candidate.replace(/^W\//u, "") === value;
-  }) ?? false;
+  return (
+    header?.split(",").some((part) => {
+      const candidate = part.trim();
+      return candidate === "*" || candidate.replace(/^W\//u, "") === value;
+    }) ?? false
+  );
 }
 
 /** Whether the content routes serve this type inline, so an element can render it. */
@@ -84,8 +84,6 @@ export function contentDeliveryHeaders(
 
 /** An RFC 6266 disposition naming the file, with an ASCII fallback for old clients. */
 export function contentDisposition(disposition: string, fileName: string): string {
-  const fallback = fileName
-    .replace(/[^\x20-\x7e]/gu, "_")
-    .replace(/["\\]/gu, "_");
+  const fallback = fileName.replace(/[^\x20-\x7e]/gu, "_").replace(/["\\]/gu, "_");
   return `${disposition}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }

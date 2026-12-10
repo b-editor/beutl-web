@@ -9,7 +9,7 @@ export async function findUserPackageIdsByUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.userPackage.findMany({
     where: {
       userId: userId,
@@ -29,7 +29,7 @@ export async function deleteUserPackagesByUserAndPackageName({
   name: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.userPackage.deleteMany({
     where: {
       userId: userId,
@@ -50,7 +50,7 @@ export async function existsUserPackage(
   },
   prisma?: PrismaTransaction,
 ) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.userPackage.findFirst({
     where: { userId, packageId },
   });
@@ -102,7 +102,7 @@ export async function deleteUserPackage(
   },
   prisma?: PrismaTransaction,
 ) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.userPackage.delete({
     where: {
       userId_packageId: {
@@ -134,7 +134,7 @@ export async function retrieveLibraryPackagesByUserId({
   lang?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.userPackage.findMany({
     // take で切り取る先頭を確定させるため、順序を明示する。
     orderBy: [{ createdAt: "desc" }, { packageId: "desc" }],
@@ -170,21 +170,23 @@ export async function retrieveLibraryPackagesByUserId({
             },
           },
           packagePricing: {
-            where: currency ? {
-              OR: [
-                {
-                  currency: {
-                    equals: currency,
-                    mode: "insensitive",
-                  },
-                },
-                {
+            where: currency
+              ? {
+                  OR: [
+                    {
+                      currency: {
+                        equals: currency,
+                        mode: "insensitive",
+                      },
+                    },
+                    {
+                      fallback: true,
+                    },
+                  ],
+                }
+              : {
                   fallback: true,
                 },
-              ],
-            } : {
-              fallback: true,
-            },
             select: {
               price: true,
               currency: true,
@@ -196,4 +198,3 @@ export async function retrieveLibraryPackagesByUserId({
     },
   });
 }
-

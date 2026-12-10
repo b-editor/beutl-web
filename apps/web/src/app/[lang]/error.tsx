@@ -27,9 +27,7 @@ export default function Error({
           <CardTitle>{t("somethingWentWrong")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <p className="text-muted-foreground">
-            {t("somethingWentWrongDescription")}
-          </p>
+          <p className="text-muted-foreground">{t("somethingWentWrongDescription")}</p>
           <Button onClick={() => reset()} className="w-full">
             {t("tryAgain")}
           </Button>

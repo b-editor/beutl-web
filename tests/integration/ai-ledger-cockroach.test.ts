@@ -1,12 +1,4 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import {
@@ -38,10 +30,7 @@ describeWithCockroach("AI ledger on CockroachDB", () => {
   });
 
   beforeEach(async () => {
-    await prisma.$executeRawUnsafe(
-      'DELETE FROM "User" WHERE "id" = $1',
-      USER_ID,
-    );
+    await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE "id" = $1', USER_ID);
     await prisma.$executeRawUnsafe(
       'INSERT INTO "User" ("id", "email", "updatedAt") VALUES ($1, $2, CURRENT_TIMESTAMP)',
       USER_ID,
@@ -78,10 +67,7 @@ describeWithCockroach("AI ledger on CockroachDB", () => {
   });
 
   afterAll(async () => {
-    await prisma.$executeRawUnsafe(
-      'DELETE FROM "User" WHERE "id" = $1',
-      USER_ID,
-    );
+    await prisma.$executeRawUnsafe('DELETE FROM "User" WHERE "id" = $1', USER_ID);
     await prisma.$disconnect();
   });
 
@@ -91,20 +77,33 @@ describeWithCockroach("AI ledger on CockroachDB", () => {
       end: new Date("2099-09-01T00:00:00.000Z"),
     };
     const job = await createAiJob({
-      userId: USER_ID, kind: "video", provider: "vercel-gateway",
+      userId: USER_ID,
+      kind: "video",
+      provider: "vercel-gateway",
       providerJobId: `job-late-cost-${crypto.randomUUID()}`,
-      status: "running", usageUnits: 50.4, reservedUsageUnits: 50.4,
-      estimatedUsageUnits: 42, usageUnitUsdMicros: 10_000,
-      usagePercent: 100, model: "spacexai/grok-imagine-video",
+      status: "running",
+      usageUnits: 50.4,
+      reservedUsageUnits: 50.4,
+      estimatedUsageUnits: 42,
+      usageUnitUsdMicros: 10_000,
+      usagePercent: 100,
+      model: "spacexai/grok-imagine-video",
     });
     await consumeUsage({
-      userId: USER_ID, amount: 50.4, monthlyUsageLimit: 100,
-      usagePeriod: period, aiJobId: job.id,
+      userId: USER_ID,
+      amount: 50.4,
+      monthlyUsageLimit: 100,
+      usagePeriod: period,
+      aiJobId: job.id,
     });
     await markAiJobSucceeded({ jobId: job.id });
     await settleUsage({
-      userId: USER_ID, aiJobId: job.id, actualAmount: 42,
-      providerCostUsdMicros: null, estimatedProviderCost: true, monthlyUsageLimit: 100,
+      userId: USER_ID,
+      aiJobId: job.id,
+      actualAmount: 42,
+      providerCostUsdMicros: null,
+      estimatedProviderCost: true,
+      monthlyUsageLimit: 100,
       currentUsagePeriod: period,
     });
 
@@ -112,23 +111,38 @@ describeWithCockroach("AI ledger on CockroachDB", () => {
       updatedBefore: new Date(Date.now() + 1_000),
       prisma,
     };
-    expect((await listEstimatedGatewayVideoJobsForReconciliation(selection))
-      .map((candidate) => candidate.id)).toContain(job.id);
+    expect(
+      (await listEstimatedGatewayVideoJobsForReconciliation(selection)).map(
+        (candidate) => candidate.id,
+      ),
+    ).toContain(job.id);
     const deferredAt = new Date(Date.now() + 5_000);
     await deferEstimatedGatewayVideoCostLookup({ jobId: job.id, updatedAt: deferredAt, prisma });
-    expect((await listEstimatedGatewayVideoJobsForReconciliation({
-      ...selection,
-      updatedBefore: new Date(deferredAt.getTime() - 1),
-    })).map((candidate) => candidate.id)).not.toContain(job.id);
-    expect((await listEstimatedGatewayVideoJobsForReconciliation({
-      ...selection,
-      updatedBefore: new Date(deferredAt.getTime() + 1),
-    })).map((candidate) => candidate.id)).toContain(job.id);
+    expect(
+      (
+        await listEstimatedGatewayVideoJobsForReconciliation({
+          ...selection,
+          updatedBefore: new Date(deferredAt.getTime() - 1),
+        })
+      ).map((candidate) => candidate.id),
+    ).not.toContain(job.id);
+    expect(
+      (
+        await listEstimatedGatewayVideoJobsForReconciliation({
+          ...selection,
+          updatedBefore: new Date(deferredAt.getTime() + 1),
+        })
+      ).map((candidate) => candidate.id),
+    ).toContain(job.id);
 
     const correction = {
-      userId: USER_ID, aiJobId: job.id, actualAmount: 40.042,
-      providerCostUsdMicros: 400_420, monthlyUsageLimit: 100,
-      currentUsagePeriod: period, allowActualCorrection: true,
+      userId: USER_ID,
+      aiJobId: job.id,
+      actualAmount: 40.042,
+      providerCostUsdMicros: 400_420,
+      monthlyUsageLimit: 100,
+      currentUsagePeriod: period,
+      allowActualCorrection: true,
     };
     await Promise.all([settleUsage(correction), settleUsage(correction)]);
 
@@ -136,18 +150,23 @@ describeWithCockroach("AI ledger on CockroachDB", () => {
     const stored = await prisma.aiJob.findUnique({ where: { id: job.id } });
     expect(Number(stored?.usageUnits)).toBe(40.042);
     expect(stored?.providerCostUsdMicros).toBe(400_420);
-    expect(await prisma.creditTransaction.count({
-      where: { aiJobId: job.id, kind: "usage_actual_correction" },
-    })).toBe(1);
+    expect(
+      await prisma.creditTransaction.count({
+        where: { aiJobId: job.id, kind: "usage_actual_correction" },
+      }),
+    ).toBe(1);
     const ledger = await prisma.creditTransaction.findMany({
       where: { aiJobId: job.id },
       select: { usageAmount: true, creditAmount: true },
     });
-    expect(ledger.reduce((total, row) =>
-      total + Number(row.usageAmount) - Number(row.creditAmount), 0
-    )).toBe(40.042);
-    expect((await listEstimatedGatewayVideoJobsForReconciliation(selection))
-      .map((candidate) => candidate.id)).not.toContain(job.id);
+    expect(
+      ledger.reduce((total, row) => total + Number(row.usageAmount) - Number(row.creditAmount), 0),
+    ).toBe(40.042);
+    expect(
+      (await listEstimatedGatewayVideoJobsForReconciliation(selection)).map(
+        (candidate) => candidate.id,
+      ),
+    ).not.toContain(job.id);
   });
 
   it("does not overdraw the monthly allowance under concurrent reservations", async () => {
@@ -164,9 +183,7 @@ describeWithCockroach("AI ledger on CockroachDB", () => {
 
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     expect(
-      results.filter(
-        (result) => !result.ok && result.errorCode === "aiUsageLimitExceeded",
-      ),
+      results.filter((result) => !result.ok && result.errorCode === "aiUsageLimitExceeded"),
     ).toHaveLength(1);
     const account = await prisma.creditAccount.findUniqueOrThrow({
       where: { userId: USER_ID },

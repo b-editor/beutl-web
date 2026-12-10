@@ -37,8 +37,7 @@ vi.mock("@/lib/auth-guard", () => ({
   throwIfUnauth: mocks.throwIfUnauth,
 }));
 vi.mock("@/lib/stripe/customer", () => ({
-  createOrRetrieveOwnedCustomerId:
-    mocks.createOrRetrieveOwnedCustomerId,
+  createOrRetrieveOwnedCustomerId: mocks.createOrRetrieveOwnedCustomerId,
 }));
 vi.mock("@/lib/stripe/config", () => ({
   createStripe: () => ({
@@ -90,9 +89,7 @@ import {
   createProCheckout,
 } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/billing/actions";
 
-function topUpCheckoutSession(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+function topUpCheckoutSession(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: "cs_topup",
     mode: "payment",
@@ -173,12 +170,10 @@ describe("AI checkout actions", () => {
     mocks.findBillingOfferById.mockImplementation(async ({ id }) => ({
       id,
       kind: id === "offer_top_up" ? "top_up" : "pro",
-      stripePriceId: id === "offer_pro"
-        ? "price_pro"
-        : id === "offer_top_up" ? "price_credits" : "price_old",
-      stripeProductId: id === "offer_pro"
-        ? "prod_pro"
-        : id === "offer_top_up" ? "prod_top_up" : "prod_old",
+      stripePriceId:
+        id === "offer_pro" ? "price_pro" : id === "offer_top_up" ? "price_credits" : "price_old",
+      stripeProductId:
+        id === "offer_pro" ? "prod_pro" : id === "offer_top_up" ? "prod_top_up" : "prod_old",
       unitAmount: id === "offer_top_up" ? 1_000 : 2_000,
       currency: "usd",
       creditAmount: id === "offer_top_up" ? 500 : null,
@@ -215,7 +210,8 @@ describe("AI checkout actions", () => {
         },
       },
       invoice_creation: { enabled: true },
-      success_url: "https://beutl.example/dashboard/account/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}",
+      success_url:
+        "https://beutl.example/dashboard/account/billing?checkout=success&session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://beutl.example/dashboard/account/billing",
     };
     const topUpAttempt = {
@@ -232,9 +228,7 @@ describe("AI checkout actions", () => {
       expiresAt: new Date(Date.now() + 86_400_000),
     };
     mocks.topUpAttempt = topUpAttempt;
-    mocks.getOrCreateTopUpCheckoutAttempt.mockImplementation(
-      async () => mocks.topUpAttempt,
-    );
+    mocks.getOrCreateTopUpCheckoutAttempt.mockImplementation(async () => mocks.topUpAttempt);
     mocks.claimTopUpCheckoutCreation.mockImplementation(async () => ({
       status: "claimed",
       attempt: mocks.topUpAttempt,
@@ -273,8 +267,7 @@ describe("AI checkout actions", () => {
     mocks.scheduleBillingRefundAttempt.mockResolvedValue({ id: "bra_1" });
     mocks.recordBillingRefundCancellation.mockResolvedValue(true);
     mocks.startRetryableTransaction.mockImplementation(
-      async (callback: (tx: unknown) => Promise<unknown>) =>
-        await callback({ transaction: true }),
+      async (callback: (tx: unknown) => Promise<unknown>) => await callback({ transaction: true }),
     );
   });
 
@@ -342,9 +335,7 @@ describe("AI checkout actions", () => {
           Object.entries(legacyParams.subscription_data.metadata).reverse(),
         ),
       },
-      metadata: Object.fromEntries(
-        Object.entries(legacyParams.metadata).reverse(),
-      ),
+      metadata: Object.fromEntries(Object.entries(legacyParams.metadata).reverse()),
       line_items: legacyParams.line_items,
       mode: legacyParams.mode,
       customer: legacyParams.customer,
@@ -369,11 +360,9 @@ describe("AI checkout actions", () => {
 
     await expect(createProCheckout()).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(mocks.checkoutCreate).toHaveBeenNthCalledWith(
-      1,
-      reorderedLegacyParams,
-      { idempotencyKey: "ai-pro-checkout:attempt-legacy" },
-    );
+    expect(mocks.checkoutCreate).toHaveBeenNthCalledWith(1, reorderedLegacyParams, {
+      idempotencyKey: "ai-pro-checkout:attempt-legacy",
+    });
     expect(mocks.checkoutExpire).toHaveBeenCalledWith("cs_1");
     expect(mocks.deleteBoundSubscriptionCheckoutAttempt).toHaveBeenCalledWith({
       userId: "user-1",
@@ -419,9 +408,9 @@ describe("AI checkout actions", () => {
         maxNetworkRetries: 2,
       },
     );
-    expect(JSON.parse(
-      mocks.getOrCreateTopUpCheckoutAttempt.mock.calls[0]![0].paramsJson,
-    )).toMatchObject({ allow_promotion_codes: true });
+    expect(
+      JSON.parse(mocks.getOrCreateTopUpCheckoutAttempt.mock.calls[0]![0].paramsJson),
+    ).toMatchObject({ allow_promotion_codes: true });
   });
 
   it("reuses a promotion-code discounted top-up Checkout", async () => {
@@ -436,10 +425,12 @@ describe("AI checkout actions", () => {
       stripeCheckoutSessionId: "cs_discounted",
     };
     mocks.getOrCreateTopUpCheckoutAttempt.mockResolvedValue(boundAttempt);
-    mocks.checkoutRetrieve.mockResolvedValue(topUpCheckoutSession({
-      id: "cs_discounted",
-      amount_total: 800,
-    }));
+    mocks.checkoutRetrieve.mockResolvedValue(
+      topUpCheckoutSession({
+        id: "cs_discounted",
+        amount_total: 800,
+      }),
+    );
 
     await expect(createCreditCheckout()).rejects.toThrow("NEXT_REDIRECT");
 
@@ -456,9 +447,7 @@ describe("AI checkout actions", () => {
       billingOfferId: "offer_pro",
       currentPeriodEnd: new Date(Date.now() + 60_000),
     });
-    const legacyParams = JSON.parse(
-      mocks.topUpAttempt!.paramsJson as string,
-    );
+    const legacyParams = JSON.parse(mocks.topUpAttempt!.paramsJson as string);
     delete legacyParams.allow_promotion_codes;
     const legacyAttempt = {
       ...mocks.topUpAttempt!,
@@ -483,9 +472,7 @@ describe("AI checkout actions", () => {
 
     await expect(createCreditCheckout()).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(mocks.checkoutExpire).toHaveBeenCalledWith(
-      "cs_topup_pre_promotion",
-    );
+    expect(mocks.checkoutExpire).toHaveBeenCalledWith("cs_topup_pre_promotion");
     expect(mocks.expireTopUpCheckoutAttempt).toHaveBeenCalledWith({
       attemptId: "topup-attempt-1",
       ownerUserId: "user-1",
@@ -501,53 +488,48 @@ describe("AI checkout actions", () => {
   it.each([
     { outcome: "returns completion", expireReturnsCompletion: true },
     { outcome: "rejects after completion", expireReturnsCompletion: false },
-  ])("keeps a pre-promotion top-up Checkout when expiry $outcome", async ({
-    expireReturnsCompletion,
-  }) => {
-    mocks.getSubscription.mockResolvedValue({
-      status: "active",
-      planId: "pro",
-      billingOfferId: "offer_pro",
-      currentPeriodEnd: new Date(Date.now() + 60_000),
-    });
-    const legacyParams = JSON.parse(
-      mocks.topUpAttempt!.paramsJson as string,
-    );
-    delete legacyParams.allow_promotion_codes;
-    const legacyAttempt = {
-      ...mocks.topUpAttempt!,
-      stripeCheckoutSessionId: "cs_topup_pre_promotion_race",
-      paramsJson: JSON.stringify(legacyParams),
-    };
-    mocks.getOrCreateTopUpCheckoutAttempt.mockResolvedValue(legacyAttempt);
-    const openSession = topUpCheckoutSession({
-      id: "cs_topup_pre_promotion_race",
-      allow_promotion_codes: false,
-    });
-    mocks.checkoutRetrieve
-      .mockResolvedValueOnce(openSession)
-      .mockResolvedValueOnce({
+  ])(
+    "keeps a pre-promotion top-up Checkout when expiry $outcome",
+    async ({ expireReturnsCompletion }) => {
+      mocks.getSubscription.mockResolvedValue({
+        status: "active",
+        planId: "pro",
+        billingOfferId: "offer_pro",
+        currentPeriodEnd: new Date(Date.now() + 60_000),
+      });
+      const legacyParams = JSON.parse(mocks.topUpAttempt!.paramsJson as string);
+      delete legacyParams.allow_promotion_codes;
+      const legacyAttempt = {
+        ...mocks.topUpAttempt!,
+        stripeCheckoutSessionId: "cs_topup_pre_promotion_race",
+        paramsJson: JSON.stringify(legacyParams),
+      };
+      mocks.getOrCreateTopUpCheckoutAttempt.mockResolvedValue(legacyAttempt);
+      const openSession = topUpCheckoutSession({
+        id: "cs_topup_pre_promotion_race",
+        allow_promotion_codes: false,
+      });
+      mocks.checkoutRetrieve.mockResolvedValueOnce(openSession).mockResolvedValueOnce({
         ...openSession,
         status: "complete",
         url: null,
       });
-    if (expireReturnsCompletion) {
-      mocks.checkoutExpire.mockResolvedValue({
-        id: "cs_topup_pre_promotion_race",
-        status: "complete",
-      });
-    } else {
-      mocks.checkoutExpire.mockRejectedValue(
-        new Error("Checkout Session already completed"),
-      );
-    }
+      if (expireReturnsCompletion) {
+        mocks.checkoutExpire.mockResolvedValue({
+          id: "cs_topup_pre_promotion_race",
+          status: "complete",
+        });
+      } else {
+        mocks.checkoutExpire.mockRejectedValue(new Error("Checkout Session already completed"));
+      }
 
-    await expect(createCreditCheckout()).rejects.toThrow("NEXT_REDIRECT");
+      await expect(createCreditCheckout()).rejects.toThrow("NEXT_REDIRECT");
 
-    expect(mocks.checkoutRetrieve).toHaveBeenCalledTimes(2);
-    expect(mocks.expireTopUpCheckoutAttempt).not.toHaveBeenCalled();
-    expect(mocks.checkoutCreate).not.toHaveBeenCalled();
-  });
+      expect(mocks.checkoutRetrieve).toHaveBeenCalledTimes(2);
+      expect(mocks.expireTopUpCheckoutAttempt).not.toHaveBeenCalled();
+      expect(mocks.checkoutCreate).not.toHaveBeenCalled();
+    },
+  );
 
   it("resolves an unbound pre-promotion top-up replay before rotating", async () => {
     mocks.getSubscription.mockResolvedValue({
@@ -556,21 +538,16 @@ describe("AI checkout actions", () => {
       billingOfferId: "offer_pro",
       currentPeriodEnd: new Date(Date.now() + 60_000),
     });
-    const legacyParams = JSON.parse(
-      mocks.topUpAttempt!.paramsJson as string,
-    );
+    const legacyParams = JSON.parse(mocks.topUpAttempt!.paramsJson as string);
     delete legacyParams.allow_promotion_codes;
     const legacyAttempt = {
       ...mocks.topUpAttempt!,
       stripeCheckoutSessionId: null,
       paramsJson: JSON.stringify(legacyParams),
     };
-    const currentParams = structuredClone(
-      JSON.parse(mocks.topUpAttempt!.paramsJson as string),
-    );
+    const currentParams = structuredClone(JSON.parse(mocks.topUpAttempt!.paramsJson as string));
     currentParams.metadata.topUpAttemptId = "topup-attempt-2";
-    currentParams.payment_intent_data.metadata.topUpAttemptId =
-      "topup-attempt-2";
+    currentParams.payment_intent_data.metadata.topUpAttemptId = "topup-attempt-2";
     const currentAttempt = {
       ...mocks.topUpAttempt!,
       id: "topup-attempt-2",
@@ -585,9 +562,7 @@ describe("AI checkout actions", () => {
       .mockResolvedValueOnce({ status: "claimed", attempt: legacyAttempt })
       .mockResolvedValueOnce({ status: "claimed", attempt: currentAttempt });
     mocks.checkoutCreate
-      .mockResolvedValueOnce(
-        topUpCheckoutSession({ allow_promotion_codes: false }),
-      )
+      .mockResolvedValueOnce(topUpCheckoutSession({ allow_promotion_codes: false }))
       .mockResolvedValueOnce(
         topUpCheckoutSession({
           id: "cs_topup_current",
@@ -641,14 +616,16 @@ describe("AI checkout actions", () => {
     mocks.getOrCreateTopUpCheckoutAttempt
       .mockResolvedValueOnce(zeroCostAttempt)
       .mockResolvedValueOnce(replacementAttempt);
-    mocks.checkoutRetrieve.mockResolvedValue(topUpCheckoutSession({
-      id: "cs_zero_cost",
-      status: "complete",
-      payment_status: "no_payment_required",
-      payment_intent: null,
-      amount_total: 0,
-      url: null,
-    }));
+    mocks.checkoutRetrieve.mockResolvedValue(
+      topUpCheckoutSession({
+        id: "cs_zero_cost",
+        status: "complete",
+        payment_status: "no_payment_required",
+        payment_intent: null,
+        amount_total: 0,
+        url: null,
+      }),
+    );
 
     await expect(createCreditCheckout()).rejects.toThrow("NEXT_REDIRECT");
 
@@ -710,20 +687,13 @@ describe("AI checkout actions", () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       return topUpCheckoutSession({ id: "cs_concurrent" });
     });
-    mocks.bindTopUpCheckoutCreation.mockImplementation(async ({
-      stripeCheckoutSessionId,
-    }) => {
+    mocks.bindTopUpCheckoutCreation.mockImplementation(async ({ stripeCheckoutSessionId }) => {
       mocks.topUpAttempt!.stripeCheckoutSessionId = stripeCheckoutSessionId;
       return "stored-for-checkout";
     });
-    mocks.checkoutRetrieve.mockResolvedValue(
-      topUpCheckoutSession({ id: "cs_concurrent" }),
-    );
+    mocks.checkoutRetrieve.mockResolvedValue(topUpCheckoutSession({ id: "cs_concurrent" }));
 
-    const results = await Promise.allSettled([
-      createCreditCheckout(),
-      createCreditCheckout(),
-    ]);
+    const results = await Promise.allSettled([createCreditCheckout(), createCreditCheckout()]);
 
     expect(results.every((result) => result.status === "rejected")).toBe(true);
     expect(mocks.checkoutCreate).toHaveBeenCalledTimes(1);
@@ -741,17 +711,15 @@ describe("AI checkout actions", () => {
       ...mocks.topUpAttempt!,
       id: "topup-old",
       checkoutKey: "ai-top-up-checkout:topup-old",
-      paramsJson: (mocks.topUpAttempt!.paramsJson as string)
-        .replaceAll("topup-attempt-1", "topup-old"),
+      paramsJson: (mocks.topUpAttempt!.paramsJson as string).replaceAll(
+        "topup-attempt-1",
+        "topup-old",
+      ),
       createdAt: new Date(Date.now() - 24 * 60 * 60_000 - 1),
-      recoveryLastError: `absence:topup-old:${new Date(
-        Date.now() - 5 * 60_000 - 1,
-      ).toISOString()}`,
+      recoveryLastError: `absence:topup-old:${new Date(Date.now() - 5 * 60_000 - 1).toISOString()}`,
     };
     const current = mocks.topUpAttempt!;
-    mocks.getOrCreateTopUpCheckoutAttempt
-      .mockResolvedValueOnce(old)
-      .mockResolvedValue(current);
+    mocks.getOrCreateTopUpCheckoutAttempt.mockResolvedValueOnce(old).mockResolvedValue(current);
     mocks.claimTopUpCheckoutCreation.mockImplementation(async ({ attemptId }) => ({
       status: "claimed",
       attempt: attemptId === "topup-old" ? old : current,
@@ -759,10 +727,12 @@ describe("AI checkout actions", () => {
     mocks.checkoutList.mockImplementation(async ({ status, starting_after }) => {
       if (status === "open" && !starting_after) {
         return {
-          data: [topUpCheckoutSession({
-            id: "cs_unrelated",
-            metadata: { topUpAttemptId: "another-attempt" },
-          })],
+          data: [
+            topUpCheckoutSession({
+              id: "cs_unrelated",
+              metadata: { topUpAttemptId: "another-attempt" },
+            }),
+          ],
           has_more: true,
         };
       }
@@ -794,8 +764,10 @@ describe("AI checkout actions", () => {
       ...mocks.topUpAttempt!,
       id: "topup-unconfirmed-absence",
       checkoutKey: "ai-top-up-checkout:topup-unconfirmed-absence",
-      paramsJson: (mocks.topUpAttempt!.paramsJson as string)
-        .replaceAll("topup-attempt-1", "topup-unconfirmed-absence"),
+      paramsJson: (mocks.topUpAttempt!.paramsJson as string).replaceAll(
+        "topup-attempt-1",
+        "topup-unconfirmed-absence",
+      ),
       createdAt: new Date(Date.now() - 24 * 60 * 60_000 - 1),
       recoveryLastError: null,
     };
@@ -827,18 +799,17 @@ describe("AI checkout actions", () => {
       currentPeriodEnd: new Date(Date.now() + 60_000),
     });
     mocks.checkoutList.mockImplementation(async ({ status }) => ({
-      data: status === "open"
-        ? [
-            topUpCheckoutSession({ id: "cs_duplicate_a" }),
-            topUpCheckoutSession({ id: "cs_duplicate_b" }),
-          ]
-        : [],
+      data:
+        status === "open"
+          ? [
+              topUpCheckoutSession({ id: "cs_duplicate_a" }),
+              topUpCheckoutSession({ id: "cs_duplicate_b" }),
+            ]
+          : [],
       has_more: false,
     }));
 
-    await expect(createCreditCheckout()).rejects.toThrow(
-      "Multiple Stripe Checkout Sessions",
-    );
+    await expect(createCreditCheckout()).rejects.toThrow("Multiple Stripe Checkout Sessions");
 
     expect(mocks.checkoutCreate).not.toHaveBeenCalled();
     expect(mocks.releaseTopUpCheckoutCreation).toHaveBeenCalledWith(
@@ -859,16 +830,11 @@ describe("AI checkout actions", () => {
   it("reuses one idempotency key for concurrent Pro checkout requests", async () => {
     mocks.getSubscription.mockResolvedValue(null);
 
-    const results = await Promise.allSettled([
-      createProCheckout(),
-      createProCheckout(),
-    ]);
+    const results = await Promise.allSettled([createProCheckout(), createProCheckout()]);
 
     expect(results.every((result) => result.status === "rejected")).toBe(true);
     expect(mocks.checkoutCreate).toHaveBeenCalledTimes(2);
-    expect(
-      mocks.checkoutCreate.mock.calls.map((call) => call[1]?.idempotencyKey),
-    ).toEqual([
+    expect(mocks.checkoutCreate.mock.calls.map((call) => call[1]?.idempotencyKey)).toEqual([
       "ai-pro-checkout:attempt-1",
       "ai-pro-checkout:attempt-1",
     ]);
@@ -959,16 +925,12 @@ describe("AI checkout actions", () => {
       paramsJson: JSON.stringify({ mode: "subscription" }),
       expiresAt: new Date(Date.now() + 86_400_000),
     });
-    mocks.checkoutRetrieve
-      .mockResolvedValueOnce(legacySession)
-      .mockResolvedValueOnce({
-        ...legacySession,
-        status: "complete",
-        url: null,
-      });
-    mocks.checkoutExpire.mockRejectedValue(
-      new Error("Checkout Session already completed"),
-    );
+    mocks.checkoutRetrieve.mockResolvedValueOnce(legacySession).mockResolvedValueOnce({
+      ...legacySession,
+      status: "complete",
+      url: null,
+    });
+    mocks.checkoutExpire.mockRejectedValue(new Error("Checkout Session already completed"));
 
     await expect(createProCheckout()).rejects.toThrow("NEXT_REDIRECT");
 
@@ -1158,9 +1120,7 @@ describe("AI checkout actions", () => {
         mocks.checkoutRetrieve
           .mockResolvedValueOnce(openSession)
           .mockResolvedValueOnce(completedSession);
-        mocks.checkoutExpire.mockRejectedValueOnce(
-          new Error("Checkout Session already completed"),
-        );
+        mocks.checkoutExpire.mockRejectedValueOnce(new Error("Checkout Session already completed"));
       } else {
         mocks.checkoutRetrieve.mockResolvedValueOnce(completedSession);
       }
@@ -1176,24 +1136,28 @@ describe("AI checkout actions", () => {
           billingOfferId: "offer_old",
         },
         items: {
-          data: [{
-            quantity: 1,
-            price: {
-              id: "price_old",
-              product: "prod_old",
-              unit_amount: 2_000,
-              currency: "usd",
-              recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+          data: [
+            {
+              quantity: 1,
+              price: {
+                id: "price_old",
+                product: "prod_old",
+                unit_amount: 2_000,
+                currency: "usd",
+                recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+              },
             },
-          }],
+          ],
         },
       });
       mocks.invoicePaymentList.mockResolvedValue({
-        data: [{
-          id: "ip_old",
-          amount_paid: 2_000,
-          payment: { type: "payment_intent", payment_intent: "pi_old" },
-        }],
+        data: [
+          {
+            id: "ip_old",
+            amount_paid: 2_000,
+            payment: { type: "payment_intent", payment_intent: "pi_old" },
+          },
+        ],
         has_more: false,
       });
 
@@ -1261,9 +1225,7 @@ describe("AI checkout actions", () => {
 
   it("expires a validated session instead of redirecting it when account deletion wins the bind race", async () => {
     mocks.getSubscription.mockResolvedValue(null);
-    mocks.bindSubscriptionCheckoutSession.mockResolvedValue(
-      "account-deletion-authorized",
-    );
+    mocks.bindSubscriptionCheckoutSession.mockResolvedValue("account-deletion-authorized");
     mocks.checkoutRetrieve.mockResolvedValue({
       id: "cs_1",
       customer: "cus_1",
@@ -1296,16 +1258,12 @@ describe("AI checkout actions", () => {
       stripeCheckoutSessionId: "cs_1",
     });
     expect(mocks.checkoutCreate).toHaveBeenCalledTimes(1);
-    expect(redirectError.digest).not.toContain(
-      "https://checkout.stripe.com/session",
-    );
+    expect(redirectError.digest).not.toContain("https://checkout.stripe.com/session");
   });
 
   it("durably compensates a deletion-raced session that completes during expiry", async () => {
     mocks.getSubscription.mockResolvedValue(null);
-    mocks.bindSubscriptionCheckoutSession.mockResolvedValue(
-      "account-deletion-authorized",
-    );
+    mocks.bindSubscriptionCheckoutSession.mockResolvedValue("account-deletion-authorized");
     const openSession = {
       id: "cs_1",
       customer: "cus_1",
@@ -1321,17 +1279,13 @@ describe("AI checkout actions", () => {
         data: [{ quantity: 1, price: { id: "price_pro" } }],
       },
     };
-    mocks.checkoutRetrieve
-      .mockResolvedValueOnce(openSession)
-      .mockResolvedValueOnce({
-        ...openSession,
-        status: "complete",
-        subscription: "sub_raced",
-        invoice: "in_raced",
-      });
-    mocks.checkoutExpire.mockRejectedValueOnce(
-      new Error("Checkout Session already completed"),
-    );
+    mocks.checkoutRetrieve.mockResolvedValueOnce(openSession).mockResolvedValueOnce({
+      ...openSession,
+      status: "complete",
+      subscription: "sub_raced",
+      invoice: "in_raced",
+    });
+    mocks.checkoutExpire.mockRejectedValueOnce(new Error("Checkout Session already completed"));
     mocks.subscriptionRetrieve.mockResolvedValue({
       id: "sub_raced",
       customer: "cus_1",
@@ -1344,24 +1298,28 @@ describe("AI checkout actions", () => {
         billingOfferId: "offer_pro",
       },
       items: {
-        data: [{
-          quantity: 1,
-          price: {
-            id: "price_pro",
-            product: "prod_pro",
-            unit_amount: 2_000,
-            currency: "usd",
-            recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+        data: [
+          {
+            quantity: 1,
+            price: {
+              id: "price_pro",
+              product: "prod_pro",
+              unit_amount: 2_000,
+              currency: "usd",
+              recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+            },
           },
-        }],
+        ],
       },
     });
     mocks.invoicePaymentList.mockResolvedValue({
-      data: [{
-        id: "ip_raced",
-        amount_paid: 2_000,
-        payment: { type: "payment_intent", payment_intent: "pi_raced" },
-      }],
+      data: [
+        {
+          id: "ip_raced",
+          amount_paid: 2_000,
+          payment: { type: "payment_intent", payment_intent: "pi_raced" },
+        },
+      ],
       has_more: false,
     });
 
@@ -1388,18 +1346,14 @@ describe("AI checkout actions", () => {
         idempotencyKey: "beutl:superseded-pro-checkout-cancel:cs_1",
       },
     );
-    expect(
-      mocks.scheduleBillingRefundAttempt.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(mocks.scheduleBillingRefundAttempt.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.deleteBoundSubscriptionCheckoutAttempt.mock.invocationCallOrder[0],
     );
   });
 
   it("retains a deletion-raced Checkout when cancellation cannot be recorded", async () => {
     mocks.getSubscription.mockResolvedValue(null);
-    mocks.bindSubscriptionCheckoutSession.mockResolvedValue(
-      "account-deletion-authorized",
-    );
+    mocks.bindSubscriptionCheckoutSession.mockResolvedValue("account-deletion-authorized");
     mocks.checkoutRetrieve.mockResolvedValue({
       id: "cs_1",
       customer: "cus_1",
@@ -1429,24 +1383,28 @@ describe("AI checkout actions", () => {
         billingOfferId: "offer_pro",
       },
       items: {
-        data: [{
-          quantity: 1,
-          price: {
-            id: "price_pro",
-            product: "prod_pro",
-            unit_amount: 2_000,
-            currency: "usd",
-            recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+        data: [
+          {
+            quantity: 1,
+            price: {
+              id: "price_pro",
+              product: "prod_pro",
+              unit_amount: 2_000,
+              currency: "usd",
+              recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+            },
           },
-        }],
+        ],
       },
     });
     mocks.invoicePaymentList.mockResolvedValue({
-      data: [{
-        id: "ip_raced",
-        amount_paid: 2_000,
-        payment: { type: "payment_intent", payment_intent: "pi_raced" },
-      }],
+      data: [
+        {
+          id: "ip_raced",
+          amount_paid: 2_000,
+          payment: { type: "payment_intent", payment_intent: "pi_raced" },
+        },
+      ],
       has_more: false,
     });
     mocks.recordBillingRefundCancellation.mockResolvedValue(false);
@@ -1470,9 +1428,7 @@ describe("AI checkout actions", () => {
 
   it("retains a deletion-raced Checkout when Stripe cancellation remains active", async () => {
     mocks.getSubscription.mockResolvedValue(null);
-    mocks.bindSubscriptionCheckoutSession.mockResolvedValue(
-      "account-deletion-authorized",
-    );
+    mocks.bindSubscriptionCheckoutSession.mockResolvedValue("account-deletion-authorized");
     mocks.checkoutRetrieve.mockResolvedValue({
       id: "cs_1",
       customer: "cus_1",
@@ -1502,16 +1458,18 @@ describe("AI checkout actions", () => {
         billingOfferId: "offer_pro",
       },
       items: {
-        data: [{
-          quantity: 1,
-          price: {
-            id: "price_pro",
-            product: "prod_pro",
-            unit_amount: 2_000,
-            currency: "usd",
-            recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+        data: [
+          {
+            quantity: 1,
+            price: {
+              id: "price_pro",
+              product: "prod_pro",
+              unit_amount: 2_000,
+              currency: "usd",
+              recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+            },
           },
-        }],
+        ],
       },
     });
     mocks.subscriptionCancel.mockResolvedValue({
@@ -1681,8 +1639,7 @@ describe("AI checkout actions", () => {
       configuration: "bpc_safe",
       // The marker lets the plan page read Stripe on return, so a portal
       // cancellation is visible before its webhook arrives.
-      return_url:
-        "https://beutl.example/dashboard/account/billing?portal=returned",
+      return_url: "https://beutl.example/dashboard/account/billing?portal=returned",
     });
   });
 
@@ -1696,9 +1653,7 @@ describe("AI checkout actions", () => {
       },
     });
 
-    await expect(createBillingPortalLink()).rejects.toThrow(
-      "disable subscription switching",
-    );
+    await expect(createBillingPortalLink()).rejects.toThrow("disable subscription switching");
     expect(mocks.portalCreate).not.toHaveBeenCalled();
   });
 
@@ -1717,9 +1672,7 @@ describe("AI checkout actions", () => {
       url: "https://billing.stripe.com/payment-method",
     });
 
-    await expect(createPaymentMethodPortalLink()).rejects.toThrow(
-      "NEXT_REDIRECT",
-    );
+    await expect(createPaymentMethodPortalLink()).rejects.toThrow("NEXT_REDIRECT");
 
     expect(mocks.portalCreate).toHaveBeenCalledWith({
       customer: "cus_remediated",
@@ -1731,13 +1684,11 @@ describe("AI checkout actions", () => {
         after_completion: {
           type: "redirect",
           redirect: {
-            return_url:
-              "https://beutl.example/dashboard/account/billing?portal=returned",
+            return_url: "https://beutl.example/dashboard/account/billing?portal=returned",
           },
         },
       },
-      return_url:
-        "https://beutl.example/dashboard/account/billing?portal=returned",
+      return_url: "https://beutl.example/dashboard/account/billing?portal=returned",
     });
   });
 
@@ -1771,8 +1722,7 @@ describe("AI checkout actions", () => {
     expect(mocks.portalCreate).toHaveBeenCalledWith({
       customer: "cus_1",
       configuration: "bpc_safe",
-      return_url:
-        "https://beutl.example/dashboard/account/billing?portal=returned",
+      return_url: "https://beutl.example/dashboard/account/billing?portal=returned",
     });
   });
 });

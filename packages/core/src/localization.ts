@@ -36,20 +36,14 @@ type PackageTextSource = {
 };
 
 /** パッケージ名。識別子 (name) は翻訳せず、表示名だけを切り替える。 */
-export function localizedDisplayName(
-  pkg: PackageTextSource,
-  lang: string,
-): string {
+export function localizedDisplayName(pkg: PackageTextSource, lang: string): string {
   return resolveLocalizedText(
     pkg.displayName,
     pickTranslation(pkg.PackageTranslation, lang)?.displayName,
   );
 }
 
-export function localizedShortDescription(
-  pkg: PackageTextSource,
-  lang: string,
-): string {
+export function localizedShortDescription(pkg: PackageTextSource, lang: string): string {
   return resolveLocalizedText(
     pkg.shortDescription,
     pickTranslation(pkg.PackageTranslation, lang)?.shortDescription,
@@ -62,14 +56,8 @@ export function localizedPackageText(
 ) {
   const translation = pickTranslation(pkg.PackageTranslation, lang);
   return {
-    displayName: resolveLocalizedText(
-      pkg.displayName,
-      translation?.displayName,
-    ),
-    shortDescription: resolveLocalizedText(
-      pkg.shortDescription,
-      translation?.shortDescription,
-    ),
+    displayName: resolveLocalizedText(pkg.displayName, translation?.displayName),
+    shortDescription: resolveLocalizedText(pkg.shortDescription, translation?.shortDescription),
     description: resolveLocalizedText(pkg.description, translation?.description),
   };
 }
@@ -79,10 +67,7 @@ type ReleaseTextSource = {
   ReleaseTranslation?: readonly LocalizedTranslation[] | null;
 };
 
-export function localizedReleaseDescription(
-  release: ReleaseTextSource,
-  lang: string,
-): string {
+export function localizedReleaseDescription(release: ReleaseTextSource, lang: string): string {
   return resolveLocalizedText(
     release.description,
     pickTranslation(release.ReleaseTranslation, lang)?.description,

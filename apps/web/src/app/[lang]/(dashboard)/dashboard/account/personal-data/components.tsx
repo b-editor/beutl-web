@@ -29,15 +29,10 @@ export function Form({
           <Label htmlFor="email">{t("account:email.email")}</Label>
           <Input type="email" id="email" defaultValue={email} readOnly />
         </div>
-        <p>
-          {t("account:data.deleteAccount")}
-        </p>
+        <p>{t("account:data.deleteAccount")}</p>
 
         {state.message && (
-          <Alert
-            variant={state.success ? "default" : "destructive"}
-            className="my-4"
-          >
+          <Alert variant={state.success ? "default" : "destructive"} className="my-4">
             <AlertTitle>{state.success ? t("success") : t("error")}</AlertTitle>
             <AlertDescription>{state.message}</AlertDescription>
           </Alert>

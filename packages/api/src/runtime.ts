@@ -10,10 +10,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { cleanupExpiredAuthVerifications, runWithDbProvider } from "@beutl/db";
 import { runWithR2BucketProvider } from "./ai/r2-provider";
-import {
-  boundedBody,
-  apiRequestBodyLimit,
-} from "@beutl/core";
+import { boundedBody, apiRequestBodyLimit } from "@beutl/core";
 import { api } from "./app";
 import { fileTooLargeApiResponse } from "./api/error";
 import { reconcileAiJobs } from "./ai/reconcile-jobs";
@@ -25,13 +22,15 @@ import { reconcileTopUpRefunds } from "./ai/top-up-refunds";
 import { reconcilePackagePaymentRefunds } from "./ai/package-payment-refunds";
 import { reconcileTopUpDuplicateRefunds } from "./ai/topup-duplicate-refunds";
 import { reconcileStripeCheckoutCleanups } from "./ai/stripe-checkout-cleanups";
-import {
-  abandonStaleStorageUploads,
-  reconcileStorageMultipartCleanups,
-} from "./storage-uploads";
+import { abandonStaleStorageUploads, reconcileStorageMultipartCleanups } from "./storage-uploads";
 import { resolveStorageBucket } from "./storage/bucket-from-env";
 import type { GitEnvironment } from "./git/environment";
-import { resolveWorkerSecrets, S3_SECRET_NAMES, WORKER_SECRET_NAMES, type WorkerSecretBindings } from "./worker-secrets";
+import {
+  resolveWorkerSecrets,
+  S3_SECRET_NAMES,
+  WORKER_SECRET_NAMES,
+  type WorkerSecretBindings,
+} from "./worker-secrets";
 import {
   reconcileGitHistoryReservations,
   reconcileGitLfsReservations,
@@ -90,7 +89,9 @@ type ScheduledControllerLike = {
 // Cron polls AI providers, reconciles payments and cleans storage. Login,
 // signing and incoming-webhook credentials must not gate these maintenance jobs.
 const SCHEDULED_SECRET_NAMES = [
-  "STRIPE_SECRET_KEY", "OPENROUTER_API_KEY", "VERCEL_AI_GATEWAY_API_KEY",
+  "STRIPE_SECRET_KEY",
+  "OPENROUTER_API_KEY",
+  "VERCEL_AI_GATEWAY_API_KEY",
   ...S3_SECRET_NAMES,
 ] as const;
 
@@ -127,10 +128,12 @@ export async function withApiBindings<T>(
     exports: context.exports,
   };
   try {
-    return await runWithDbProvider(provider, () => runWithR2BucketProvider(
-      () => resolveStorageBucket(env),
-      () => work(scopedContext),
-    ));
+    return await runWithDbProvider(provider, () =>
+      runWithR2BucketProvider(
+        () => resolveStorageBucket(env),
+        () => work(scopedContext),
+      ),
+    );
   } finally {
     const dispose = async () => {
       // AI submissions may keep using the invocation's DB after returning 202.
@@ -156,10 +159,13 @@ export function isApiRequest(request: Request): boolean {
 // downstream handler reads.
 const BODYLESS_METHODS = new Set(["GET", "HEAD"]);
 const STORAGE_PART_PATH = /^\/api\/v3\/storage\/uploads\/[^/]+\/parts\/\d+$/u;
-const TUS_UPLOAD_PATH = /^\/api\/v3\/git\/[^/]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/tus(?:\/[^/]*)?$/u;
+const TUS_UPLOAD_PATH =
+  /^\/api\/v3\/git\/[^/]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/tus(?:\/[^/]*)?$/u;
 const GIT_REPOSITORY_PATH = /^\/api\/v3\/git\/[^/]+\.git(?:\/|$)/u;
-const GIT_DOWNLOAD_PATH = /^\/api\/v3\/git\/[^/]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/download$/u;
-const GIT_TUS_PART_PATH = /^\/api\/v3\/git\/[^/]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/tus\/[^/]+$/u;
+const GIT_DOWNLOAD_PATH =
+  /^\/api\/v3\/git\/[^/]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/download$/u;
+const GIT_TUS_PART_PATH =
+  /^\/api\/v3\/git\/[^/]+\.git\/info\/lfs\/objects\/[0-9a-f]{64}\/tus\/[^/]+$/u;
 
 function workerNeedsGitS3Secrets(method: string, pathname: string): boolean {
   if (GIT_DOWNLOAD_PATH.test(pathname)) return method === "GET" || method === "HEAD";
@@ -170,7 +176,8 @@ function workerNeedsGitS3Secrets(method: string, pathname: string): boolean {
 /** tus clients require Tus-Resumable on every response, including this boundary's 413. */
 async function bodyTooLarge(request: Request): Promise<Response> {
   const response = await fileTooLargeApiResponse();
-  if (TUS_UPLOAD_PATH.test(new URL(request.url).pathname)) response.headers.set("Tus-Resumable", "1.0.0");
+  if (TUS_UPLOAD_PATH.test(new URL(request.url).pathname))
+    response.headers.set("Tus-Resumable", "1.0.0");
   return response;
 }
 /**
@@ -186,10 +193,7 @@ export function requestBodyLimitForWorker(
   return apiRequestBodyLimit(method, pathname, contentType);
 }
 
-export function withBoundedBody(
-  request: Request,
-  onLimitExceeded: () => void,
-): Request | null {
+export function withBoundedBody(request: Request, onLimitExceeded: () => void): Request | null {
   if (BODYLESS_METHODS.has(request.method) || !request.body) return request;
 
   const limit = requestBodyLimitForWorker(
@@ -210,8 +214,10 @@ export function withBoundedBody(
   const pathname = new URL(request.url).pathname;
   // Multipart storage providers require the declared part length; the route
   // additionally bounds the stream to that length before handing it to storage.
-  if (!(request.method === "PUT" && STORAGE_PART_PATH.test(pathname)) &&
-      !(request.method === "PATCH" && TUS_UPLOAD_PATH.test(pathname)))
+  if (
+    !(request.method === "PUT" && STORAGE_PART_PATH.test(pathname)) &&
+    !(request.method === "PATCH" && TUS_UPLOAD_PATH.test(pathname))
+  )
     headers.delete("content-length");
   return new Request(request.url, {
     method: request.method,
@@ -223,7 +229,11 @@ export function withBoundedBody(
 }
 
 export default {
-  async fetch(request: Request, bindings: WorkerSecretBindings<Env>, context?: ApiExecutionContext): Promise<Response> {
+  async fetch(
+    request: Request,
+    bindings: WorkerSecretBindings<Env>,
+    context?: ApiExecutionContext,
+  ): Promise<Response> {
     // Bound the body before routing. Some v1 handlers parse JSON before auth,
     // so declared and streamed sizes must be rejected at the Worker boundary.
     let bodyLimitExceeded = false;
@@ -234,21 +244,28 @@ export default {
 
     const pathname = new URL(bounded.url).pathname;
     // Git authentication uses the database. Only Worker-streamed media bodies access S3 here.
-    const secretNames = workerNeedsGitS3Secrets(bounded.method, pathname) ? S3_SECRET_NAMES
-      : GIT_REPOSITORY_PATH.test(pathname) ? [] : WORKER_SECRET_NAMES;
+    const secretNames = workerNeedsGitS3Secrets(bounded.method, pathname)
+      ? S3_SECRET_NAMES
+      : GIT_REPOSITORY_PATH.test(pathname)
+        ? []
+        : WORKER_SECRET_NAMES;
     const env = await resolveWorkerSecrets<Env>(bindings, secretNames);
-    return withApiBindings(env, async (scopedContext) => {
-      try {
-        const response = await api.fetch(bounded, env, scopedContext);
-        // Hono's JSON parser can turn a stream error into a generic 400 before
-        // the endpoint sees it. The outer stream marker still gives the Worker
-        // an unambiguous 413 response for chunked bodies.
-        return bodyLimitExceeded ? bodyTooLarge(request) : response;
-      } catch (error) {
-        if (bodyLimitExceeded) return bodyTooLarge(request);
-        throw error;
-      }
-    }, context);
+    return withApiBindings(
+      env,
+      async (scopedContext) => {
+        try {
+          const response = await api.fetch(bounded, env, scopedContext);
+          // Hono's JSON parser can turn a stream error into a generic 400 before
+          // the endpoint sees it. The outer stream marker still gives the Worker
+          // an unambiguous 413 response for chunked bodies.
+          return bodyLimitExceeded ? bodyTooLarge(request) : response;
+        } catch (error) {
+          if (bodyLimitExceeded) return bodyTooLarge(request);
+          throw error;
+        }
+      },
+      context,
+    );
   },
   async scheduled(
     controller: ScheduledControllerLike,
@@ -256,26 +273,25 @@ export default {
     context: ExecutionContextLike,
   ): Promise<void> {
     const env = await resolveWorkerSecrets<Env>(bindings, SCHEDULED_SECRET_NAMES);
-    context.waitUntil(withApiBindings(env, async () => {
-      const scheduledAt = new Date(controller.scheduledTime);
-      // Duplicate top-up and package-payment refunds may be created by checkout
-      // recovery. Let both refund workers finish before cleanup consumes their
-      // durable resolution rows, while keeping unrelated reconcilers parallel.
-      const topUpDuplicateRefunds = reconcileTopUpDuplicateRefunds(
-        scheduledAt,
-        env.STRIPE_SECRET_KEY,
-      );
-      const packagePaymentRefunds = reconcilePackagePaymentRefunds(
-        scheduledAt,
-        env.STRIPE_SECRET_KEY,
-      );
-      const stripeCheckoutCleanups = Promise.all([
-        topUpDuplicateRefunds,
-        packagePaymentRefunds,
-      ]).then(() =>
-        reconcileStripeCheckoutCleanups(scheduledAt, env.STRIPE_SECRET_KEY),
-      );
-      const reconciliations = [
+    context.waitUntil(
+      withApiBindings(env, async () => {
+        const scheduledAt = new Date(controller.scheduledTime);
+        // Duplicate top-up and package-payment refunds may be created by checkout
+        // recovery. Let both refund workers finish before cleanup consumes their
+        // durable resolution rows, while keeping unrelated reconcilers parallel.
+        const topUpDuplicateRefunds = reconcileTopUpDuplicateRefunds(
+          scheduledAt,
+          env.STRIPE_SECRET_KEY,
+        );
+        const packagePaymentRefunds = reconcilePackagePaymentRefunds(
+          scheduledAt,
+          env.STRIPE_SECRET_KEY,
+        );
+        const stripeCheckoutCleanups = Promise.all([
+          topUpDuplicateRefunds,
+          packagePaymentRefunds,
+        ]).then(() => reconcileStripeCheckoutCleanups(scheduledAt, env.STRIPE_SECRET_KEY));
+        const reconciliations = [
           abandonStaleStorageUploads(scheduledAt),
           reconcileStorageMultipartCleanups(scheduledAt),
           reconcileAiJobs(scheduledAt),
@@ -291,74 +307,81 @@ export default {
           reconcileGitHistoryReservations(env),
           cleanupExpiredAuthVerifications(scheduledAt),
         ] as const;
-      await Promise.all(reconciliations).catch(async (error) => {
-        // Do not close this invocation's DB while another reconciler is active.
-        await Promise.allSettled(reconciliations);
-        throw error;
-      }).then(([
-          storageUploads,
-          storageMultipartCleanups,
-          jobs,
-          deletedAccountJobs,
-          topUpRefunds,
-          topUpDuplicateRefunds,
-          packagePaymentRefunds,
-          stripeCustomerProvisioning,
-          stripeCheckoutCleanups,
-          billingRefunds,
-          gitDeletions,
-          gitLfsReservations,
-          gitHistoryReservations,
-        ]) => {
-          console.log("Scheduled reconciliation completed", {
-            storageUploads,
-            storageMultipartCleanups,
-            jobs,
-            deletedAccountJobs,
-            topUpRefunds,
-            topUpDuplicateRefunds,
-            packagePaymentRefunds,
-            stripeCustomerProvisioning,
-            stripeCheckoutCleanups,
-            billingRefunds,
-            gitDeletions,
-            gitLfsReservations,
-            gitHistoryReservations,
-          });
-          if (topUpRefunds.interventionRequired > 0) {
-            console.error("Top-up refunds require manual intervention", {
-              count: topUpRefunds.interventionRequired,
-            });
-          }
-          if (topUpDuplicateRefunds.interventionRequired > 0) {
-            console.error("Top-up duplicate refunds require manual intervention", { count: topUpDuplicateRefunds.interventionRequired });
-          }
-          if (billingRefunds.interventionRequired > 0) {
-            console.error("Billing refunds require manual intervention", {
-              count: billingRefunds.interventionRequired,
-            });
-          }
-          if (packagePaymentRefunds.interventionRequired > 0) {
-            console.error("Package payment refunds require manual intervention", {
-              count: packagePaymentRefunds.interventionRequired,
-            });
-          }
-          if (stripeCustomerProvisioning.interventionRequired > 0) {
-            console.error("Stripe Customer provisioning requires manual intervention", {
-              count: stripeCustomerProvisioning.interventionRequired,
-            });
-          }
-          if (stripeCheckoutCleanups.interventionRequired > 0) {
-            console.error("Stripe Checkout cleanups require manual intervention", {
-              count: stripeCheckoutCleanups.interventionRequired,
-            });
-          }
-          if (stripeCheckoutCleanups.detachedIntervention > 0) {
-            console.error("Detached package checkout recovery requires manual intervention", {
-              count: stripeCheckoutCleanups.detachedIntervention,
-            });
-          }
-        });
-    }));
+        await Promise.all(reconciliations)
+          .catch(async (error) => {
+            // Do not close this invocation's DB while another reconciler is active.
+            await Promise.allSettled(reconciliations);
+            throw error;
+          })
+          .then(
+            ([
+              storageUploads,
+              storageMultipartCleanups,
+              jobs,
+              deletedAccountJobs,
+              topUpRefunds,
+              topUpDuplicateRefunds,
+              packagePaymentRefunds,
+              stripeCustomerProvisioning,
+              stripeCheckoutCleanups,
+              billingRefunds,
+              gitDeletions,
+              gitLfsReservations,
+              gitHistoryReservations,
+            ]) => {
+              console.log("Scheduled reconciliation completed", {
+                storageUploads,
+                storageMultipartCleanups,
+                jobs,
+                deletedAccountJobs,
+                topUpRefunds,
+                topUpDuplicateRefunds,
+                packagePaymentRefunds,
+                stripeCustomerProvisioning,
+                stripeCheckoutCleanups,
+                billingRefunds,
+                gitDeletions,
+                gitLfsReservations,
+                gitHistoryReservations,
+              });
+              if (topUpRefunds.interventionRequired > 0) {
+                console.error("Top-up refunds require manual intervention", {
+                  count: topUpRefunds.interventionRequired,
+                });
+              }
+              if (topUpDuplicateRefunds.interventionRequired > 0) {
+                console.error("Top-up duplicate refunds require manual intervention", {
+                  count: topUpDuplicateRefunds.interventionRequired,
+                });
+              }
+              if (billingRefunds.interventionRequired > 0) {
+                console.error("Billing refunds require manual intervention", {
+                  count: billingRefunds.interventionRequired,
+                });
+              }
+              if (packagePaymentRefunds.interventionRequired > 0) {
+                console.error("Package payment refunds require manual intervention", {
+                  count: packagePaymentRefunds.interventionRequired,
+                });
+              }
+              if (stripeCustomerProvisioning.interventionRequired > 0) {
+                console.error("Stripe Customer provisioning requires manual intervention", {
+                  count: stripeCustomerProvisioning.interventionRequired,
+                });
+              }
+              if (stripeCheckoutCleanups.interventionRequired > 0) {
+                console.error("Stripe Checkout cleanups require manual intervention", {
+                  count: stripeCheckoutCleanups.interventionRequired,
+                });
+              }
+              if (stripeCheckoutCleanups.detachedIntervention > 0) {
+                console.error("Detached package checkout recovery requires manual intervention", {
+                  count: stripeCheckoutCleanups.detachedIntervention,
+                });
+              }
+            },
+          );
+      }),
+    );
   },
 };

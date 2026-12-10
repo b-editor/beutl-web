@@ -9,6 +9,7 @@
     "build": "vp run --filter @beutl/web build && vp run --filter @beutl/api typecheck && vp run --filter @beutl/admin build && vp run --filter @beutl/image-worker build && vp run --filter @beutl/nuget-server build",
     "start": "vp run --filter @beutl/web start",
     "lint": "vp lint",
+    "fmt": "vp fmt",
     "typecheck": "vp run -r typecheck",
     "test": "vp test run",
     "test:watch": "vp test watch",

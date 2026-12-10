@@ -32,7 +32,7 @@ export async function createFeedback({
   userId: string | null;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.feedback.create({
     data: {
       name,
@@ -77,7 +77,7 @@ export async function countFeedback({
   status?: FeedbackStatus;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.feedback.count({
     where: {
       status,
@@ -94,7 +94,7 @@ export async function updateFeedbackStatus({
   status: FeedbackStatus;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.feedback.update({
     where: {
       id,

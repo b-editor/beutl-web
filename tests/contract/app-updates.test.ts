@@ -30,7 +30,11 @@ describe("registered application updates", () => {
 
       expect(response.status).toBe(200);
       expect(db.findAppReleaseAsset).toHaveBeenCalledExactlyOnceWith({
-        version: "2.0.0", type, os: "linux", arch: "x64", standalone: true,
+        version: "2.0.0",
+        type,
+        os: "linux",
+        arch: "x64",
+        standalone: true,
       });
       expect(await response.json()).toEqual({
         latestVersion: "2.0.0",
@@ -51,7 +55,11 @@ describe("registered application updates", () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error_code: "assetNotFound" });
     expect(db.findAppReleaseAsset).toHaveBeenCalledExactlyOnceWith({
-      version: "2.0.0", type: "flatpak", os: "linux", arch: "x64", standalone: true,
+      version: "2.0.0",
+      type: "flatpak",
+      os: "linux",
+      arch: "x64",
+      standalone: true,
     });
   });
 
@@ -67,7 +75,8 @@ describe("registered application updates", () => {
 
   it("preserves the minimum-version requirement of the registered Flatpak", async () => {
     db.findAppReleaseAsset.mockResolvedValue({
-      url: "https://downloads.example.test/registered.flatpak", minVersion: "1.5.0",
+      url: "https://downloads.example.test/registered.flatpak",
+      minVersion: "1.5.0",
     });
     const response = await app.request(
       "/updates/1.0.0?type=flatpak&os=linux&arch=x64&standalone=true",

@@ -7,10 +7,7 @@ import {
   repairSubscriptions,
 } from "../../apps/web/scripts/reconcile-stale-subscriptions.mjs";
 
-function stripeSubscription(
-  status: string,
-  overrides: Record<string, unknown> = {},
-) {
+function stripeSubscription(status: string, overrides: Record<string, unknown> = {}) {
   return {
     id: "sub_1",
     status,
@@ -21,27 +18,19 @@ function stripeSubscription(
 
 describe("stale subscription reconciliation", () => {
   it("repairs a local row that Stripe already terminated", () => {
-    expect(
-      needsRepair({ status: "active" }, stripeSubscription("canceled")),
-    ).toBe(true);
-    expect(
-      needsRepair({ status: "past_due" }, stripeSubscription("incomplete_expired")),
-    ).toBe(true);
+    expect(needsRepair({ status: "active" }, stripeSubscription("canceled"))).toBe(true);
+    expect(needsRepair({ status: "past_due" }, stripeSubscription("incomplete_expired"))).toBe(
+      true,
+    );
   });
 
   it("leaves rows alone when Stripe still reports a live subscription", () => {
-    expect(needsRepair({ status: "active" }, stripeSubscription("active"))).toBe(
-      false,
-    );
-    expect(
-      needsRepair({ status: "active" }, stripeSubscription("past_due")),
-    ).toBe(false);
+    expect(needsRepair({ status: "active" }, stripeSubscription("active"))).toBe(false);
+    expect(needsRepair({ status: "active" }, stripeSubscription("past_due"))).toBe(false);
   });
 
   it("does not rewrite a row that is already terminal", () => {
-    expect(
-      needsRepair({ status: "canceled" }, stripeSubscription("canceled")),
-    ).toBe(false);
+    expect(needsRepair({ status: "canceled" }, stripeSubscription("canceled"))).toBe(false);
   });
 
   it("classifies only canceled and incomplete_expired as terminal", () => {
@@ -78,7 +67,12 @@ describe("stale subscription reconciliation", () => {
     const findMany = vi
       .fn()
       .mockResolvedValueOnce([
-        { userId: "user-1", planId: "storage", stripeSubscriptionId: "sub_storage", status: "active" },
+        {
+          userId: "user-1",
+          planId: "storage",
+          stripeSubscriptionId: "sub_storage",
+          status: "active",
+        },
       ])
       .mockResolvedValueOnce([]);
     const prisma = {
@@ -104,16 +98,17 @@ describe("stale subscription reconciliation", () => {
       2,
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: [
-            { userId: { gt: "user-1" } },
-            { userId: "user-1", planId: { gt: "storage" } },
-          ],
+          OR: [{ userId: { gt: "user-1" } }, { userId: "user-1", planId: { gt: "storage" } }],
         }),
       }),
     );
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ userId: "user-1", planId: "storage", stripeSubscriptionId: "sub_storage" }),
+        where: expect.objectContaining({
+          userId: "user-1",
+          planId: "storage",
+          stripeSubscriptionId: "sub_storage",
+        }),
         data: expect.objectContaining({ status: "canceled" }),
       }),
     );

@@ -1,21 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ProfileUserNameTakenError, setDbProvider, upsertProfile } from "@beutl/db";
 
-vi.mock("@/lib/auth-guard", () => ({ authenticated: async (fn: (session: unknown) => unknown) => fn({ user: { id: "owner" } }) }));
+vi.mock("@/lib/auth-guard", () => ({
+  authenticated: async (fn: (session: unknown) => unknown) => fn({ user: { id: "owner" } }),
+}));
 vi.mock("@beutl/next/language", () => ({ getLanguage: async () => "en" }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 import { revalidatePath } from "next/cache";
-vi.mock("@beutl/next/audit-log", () => ({ addAuditLog: vi.fn(), auditLogActions: { authjs: { createUser: "createUser" } } }));
+vi.mock("@beutl/next/audit-log", () => ({
+  addAuditLog: vi.fn(),
+  auditLogActions: { authjs: { createUser: "createUser" } },
+}));
 import { updateProfile } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/profile/actions";
 import { onUserCreated } from "../../packages/next/src/auth-hooks";
 
 describe("publisher identity", () => {
   const profile = {
-    findFirst: vi.fn(), findUnique: vi.fn(), upsert: vi.fn(), create: vi.fn(),
+    findFirst: vi.fn(),
+    findUnique: vi.fn(),
+    upsert: vi.fn(),
+    create: vi.fn(),
   };
   const socialProfile = { upsert: vi.fn(), deleteMany: vi.fn() };
   const models = {
-    profile, socialProfile,
+    profile,
+    socialProfile,
     socialProfileProvider: { findMany: vi.fn(async () => [{ id: "github", provider: "github" }]) },
   };
   beforeEach(() => {
@@ -24,12 +33,16 @@ describe("publisher identity", () => {
     profile.findUnique.mockReset().mockResolvedValue(null);
     profile.create.mockReset().mockResolvedValue({});
     profile.upsert.mockReset().mockResolvedValue({});
-    setDbProvider(async () => ({
-      ...models,
-      $transaction: async (fn: (tx: typeof models) => unknown) => fn(models),
-    }) as never);
+    setDbProvider(
+      async () =>
+        ({
+          ...models,
+          $transaction: async (fn: (tx: typeof models) => unknown) => fn(models),
+        }) as never,
+    );
   });
-  const change = () => upsertProfile({ userId: "owner", userName: "Publisher", displayName: "Name" });
+  const change = () =>
+    upsertProfile({ userId: "owner", userName: "Publisher", displayName: "Name" });
   function form(userName = "Publisher") {
     const data = new FormData();
     data.set("displayName", "Name");
@@ -48,9 +61,12 @@ describe("publisher identity", () => {
   });
   it("allows keeping one's own name and spelling", async () => {
     await expect(change()).resolves.toEqual({});
-    expect(profile.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      where: { userId: "owner" }, update: expect.objectContaining({ userName: "Publisher" }),
-    }));
+    expect(profile.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "owner" },
+        update: expect.objectContaining({ userName: "Publisher" }),
+      }),
+    );
   });
   it("reports a concurrent unique-index conflict as a name conflict", async () => {
     profile.upsert.mockRejectedValue({ code: "P2002" });
@@ -60,15 +76,19 @@ describe("publisher identity", () => {
     profile.upsert.mockRejectedValue(new Error("Database unavailable"));
     await expect(change()).rejects.toThrow("Database unavailable");
   });
-  it.each(["existing", "racing"])("returns a localized field error without changing socials: %s", async (kind) => {
-    if (kind === "existing") profile.findFirst.mockResolvedValue({ userId: "other" });
-    else profile.upsert.mockRejectedValue({ code: "P2002" });
-    expect(await updateProfile({}, form())).toMatchObject({
-      success: false, errors: { userName: ["This user ID is already in use"] },
-    });
-    expect(socialProfile.upsert).not.toHaveBeenCalled();
-    expect(socialProfile.deleteMany).not.toHaveBeenCalled();
-  });
+  it.each(["existing", "racing"])(
+    "returns a localized field error without changing socials: %s",
+    async (kind) => {
+      if (kind === "existing") profile.findFirst.mockResolvedValue({ userId: "other" });
+      else profile.upsert.mockRejectedValue({ code: "P2002" });
+      expect(await updateProfile({}, form())).toMatchObject({
+        success: false,
+        errors: { userName: ["This user ID is already in use"] },
+      });
+      expect(socialProfile.upsert).not.toHaveBeenCalled();
+      expect(socialProfile.deleteMany).not.toHaveBeenCalled();
+    },
+  );
   it("updates socials only after accepting the profile identity", async () => {
     expect((await updateProfile({}, form())).success).toBe(true);
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
@@ -78,30 +98,45 @@ describe("publisher identity", () => {
       create: { userId: "owner", providerId: "github", value: "new-social-value" },
     });
   });
-  it.each(["john^doe", "john.doe", "john+tag"])("preserves an unchanged signup-generated name while saving the profile: %s", async (userName) => {
-    profile.findFirst.mockImplementation(async ({ where }) =>
-      where.userId === "owner" ? { userId: "owner", userName } : null);
-    expect((await updateProfile({}, form(userName))).success).toBe(true);
-    expect(profile.upsert).toHaveBeenCalledWith(expect.objectContaining({
-      update: expect.objectContaining({ userName, displayName: "Name" }),
-    }));
-    expect(socialProfile.upsert).toHaveBeenCalledOnce();
-  });
-  it.each(["john^doe", "john.doe", "john+tag", ""])("still validates changed usernames: %s", async (userName) => {
-    profile.findFirst.mockImplementation(async ({ where }) =>
-      where.userId === "owner" ? { userId: "owner", userName: "Publisher" } : null);
-    expect(await updateProfile({}, form(userName))).toMatchObject({
-      success: false, errors: { userName: expect.any(Array) },
-    });
-    expect(profile.upsert).not.toHaveBeenCalled();
-    expect(socialProfile.upsert).not.toHaveBeenCalled();
-  });
+  it.each(["john^doe", "john.doe", "john+tag"])(
+    "preserves an unchanged signup-generated name while saving the profile: %s",
+    async (userName) => {
+      profile.findFirst.mockImplementation(async ({ where }) =>
+        where.userId === "owner" ? { userId: "owner", userName } : null,
+      );
+      expect((await updateProfile({}, form(userName))).success).toBe(true);
+      expect(profile.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({ userName, displayName: "Name" }),
+        }),
+      );
+      expect(socialProfile.upsert).toHaveBeenCalledOnce();
+    },
+  );
+  it.each(["john^doe", "john.doe", "john+tag", ""])(
+    "still validates changed usernames: %s",
+    async (userName) => {
+      profile.findFirst.mockImplementation(async ({ where }) =>
+        where.userId === "owner" ? { userId: "owner", userName: "Publisher" } : null,
+      );
+      expect(await updateProfile({}, form(userName))).toMatchObject({
+        success: false,
+        errors: { userName: expect.any(Array) },
+      });
+      expect(profile.upsert).not.toHaveBeenCalled();
+      expect(socialProfile.upsert).not.toHaveBeenCalled();
+    },
+  );
   it("skips names taken with different casing during signup", async () => {
     profile.findFirst.mockResolvedValueOnce({ userId: "other" });
     await onUserCreated({ id: "new-owner", email: "Publisher@example.com" });
-    expect(profile.create).toHaveBeenCalledWith({ data: {
-      userId: "new-owner", displayName: "Publisher1", userName: "Publisher1",
-    } });
+    expect(profile.create).toHaveBeenCalledWith({
+      data: {
+        userId: "new-owner",
+        displayName: "Publisher1",
+        userName: "Publisher1",
+      },
+    });
   });
   it("retries a signup name if another writer claims it after the lookup", async () => {
     profile.create.mockRejectedValueOnce({ code: "P2002" });

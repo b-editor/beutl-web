@@ -19,17 +19,23 @@ describe.each(["ja", "en"])("dashboard display text in %s", (lang) => {
     expect(label).not.toContain("&#x2F;");
   });
 
-  it.each(["OpenRouter", "Vercel AI Gateway"])("names %s in its model-page link", async (provider) => {
-    const { t } = await getTranslation(lang);
-    expect(t("admin:ai.models.openProvider", { provider })).toBe(
-      lang === "ja" ? `${provider} で開く` : `Open on ${provider}`,
-    );
-  });
+  it.each(["OpenRouter", "Vercel AI Gateway"])(
+    "names %s in its model-page link",
+    async (provider) => {
+      const { t } = await getTranslation(lang);
+      expect(t("admin:ai.models.openProvider", { provider })).toBe(
+        lang === "ja" ? `${provider} で開く` : `Open on ${provider}`,
+      );
+    },
+  );
 
-  it.each([null, undefined, "", "   ", "\t\n", "　"])("uses a name-free greeting for %j", async (name) => {
-    const { t } = await getTranslation(lang);
-    expect(getDashboardGreeting(t, name)).toBe(lang === "ja" ? "ようこそ" : "Welcome back");
-  });
+  it.each([null, undefined, "", "   ", "\t\n", "　"])(
+    "uses a name-free greeting for %j",
+    async (name) => {
+      const { t } = await getTranslation(lang);
+      expect(getDashboardGreeting(t, name)).toBe(lang === "ja" ? "ようこそ" : "Welcome back");
+    },
+  );
 
   it("trims a display name without showing escaped entity text", async () => {
     const { t } = await getTranslation(lang);

@@ -1,9 +1,6 @@
 import { ConfirmationTokenPurpose } from "@prisma/client";
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 import { enqueueUserRemoteAiJobCleanups } from "./ai-job";
 import { prepareTopUpsForAccountDeletion } from "./top-up-checkout-attempt";
 import { scheduleStripeCheckoutCleanup } from "./stripe-checkout-cleanup";
@@ -17,8 +14,7 @@ const intentSelect = {
   expiresAt: true,
 } as const;
 
-export const ACCOUNT_DELETION_INTENT_LIFETIME_MS =
-  7 * 24 * 60 * 60 * 1000;
+export const ACCOUNT_DELETION_INTENT_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 
 type AuthorizeAccountDeletionIntentResult =
   | {
@@ -88,16 +84,28 @@ export async function prepareAccountDeletionOutboxes({
         prisma,
       });
     }
-    const ownedPackages = await prisma.package.findMany({ where: { userId }, select: { id: true } });
-    const sellerAttempts = ownedPackages.length > 0
-      ? await prisma.packageCheckoutAttempt.findMany({
-          where: { packageId: { in: ownedPackages.map((pkg) => pkg.id) } },
-          select: { stripeCheckoutSessionId: true, packageId: true, customerId: true, userId: true, paramsJson: true },
-        })
-      : [];
+    const ownedPackages = await prisma.package.findMany({
+      where: { userId },
+      select: { id: true },
+    });
+    const sellerAttempts =
+      ownedPackages.length > 0
+        ? await prisma.packageCheckoutAttempt.findMany({
+            where: { packageId: { in: ownedPackages.map((pkg) => pkg.id) } },
+            select: {
+              stripeCheckoutSessionId: true,
+              packageId: true,
+              customerId: true,
+              userId: true,
+              paramsJson: true,
+            },
+          })
+        : [];
     for (const attempt of sellerAttempts) {
       if (!attempt.customerId || !attempt.paramsJson) {
-        throw new Error(`Package checkout ${attempt.packageId} is missing a durable Customer identity`);
+        throw new Error(
+          `Package checkout ${attempt.packageId} is missing a durable Customer identity`,
+        );
       }
       if (!attempt.stripeCheckoutSessionId) continue;
       await scheduleStripeCheckoutCleanup({
@@ -124,7 +132,10 @@ export async function prepareAccountDeletionOutboxes({
       data: { accountDeletionAt: now },
     });
     {
-      const ownedPackages = await prisma.package.findMany({ where: { userId }, select: { id: true } });
+      const ownedPackages = await prisma.package.findMany({
+        where: { userId },
+        select: { id: true },
+      });
       if (ownedPackages.length > 0) {
         await prisma.packageCheckoutAttempt.updateMany({
           where: { packageId: { in: ownedPackages.map((pkg) => pkg.id) } },
@@ -134,31 +145,33 @@ export async function prepareAccountDeletionOutboxes({
     }
   }
   await prisma.stripeCustomerProvisioning.updateMany({
-      where: {
-        userId,
-        status: { in: ["pending", "mapping", "cleanup_required"] },
-      },
-      data: {
-        status: "cleanup_required",
-        notBefore: now,
-        leaseToken: null,
-        leaseExpiresAt: null,
-      },
-    });
+    where: {
+      userId,
+      status: { in: ["pending", "mapping", "cleanup_required"] },
+    },
+    data: {
+      status: "cleanup_required",
+      notBefore: now,
+      leaseToken: null,
+      leaseExpiresAt: null,
+    },
+  });
   // An intervention is an operator fence, not another retry state. Account
   // deletion must keep the user and its ownership evidence alive without
   // resetting that circuit breaker. Pending states are scheduled above;
   // intervention remains visible here until an audited operator action.
-  const customerProvisioningRecoveries =
-    await prisma.stripeCustomerProvisioning.count({
-      where: {
-        userId,
-        status: { in: ["pending", "mapping", "cleanup_required", "intervention"] },
-      },
-    });
+  const customerProvisioningRecoveries = await prisma.stripeCustomerProvisioning.count({
+    where: {
+      userId,
+      status: { in: ["pending", "mapping", "cleanup_required", "intervention"] },
+    },
+  });
   await prepareTopUpsForAccountDeletion({ ownerUserId: userId, now, prisma });
   await enqueueUserRemoteAiJobCleanups({ userId, now, prisma });
-  const unboundCheckoutRecoveries = await countUnboundAccountDeletionCheckoutAttempts({ userId, prisma });
+  const unboundCheckoutRecoveries = await countUnboundAccountDeletionCheckoutAttempts({
+    userId,
+    prisma,
+  });
   return {
     unboundCheckoutRecoveries,
     customerProvisioningRecoveries,
@@ -234,9 +247,7 @@ export async function authorizeAccountDeletionIntent({
         userId: token.userId,
         stripeCustomerId: customer?.stripeId ?? null,
         authorizedAt: now,
-        expiresAt: new Date(
-          now.getTime() + ACCOUNT_DELETION_INTENT_LIFETIME_MS,
-        ),
+        expiresAt: new Date(now.getTime() + ACCOUNT_DELETION_INTENT_LIFETIME_MS),
       },
       select: intentSelect,
     });
@@ -254,7 +265,7 @@ export async function findAccountDeletionIntent({
   tokenHash: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.accountDeletionIntent.findUnique({
     where: {
       identifier_tokenHash: { identifier, tokenHash },
@@ -272,7 +283,7 @@ export async function findAccountDeletionIntentByUserId({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.accountDeletionIntent.findFirst({
     where: { userId, expiresAt: { gt: now } },
     select: intentSelect,
@@ -287,29 +298,101 @@ type AccountDeletionBillingBlockerCategory =
   | "topUpRefund"
   | "topUpResolution";
 
-type AccountDeletionBillingBlockers = Readonly<Record<AccountDeletionBillingBlockerCategory, number>>;
+type AccountDeletionBillingBlockers = Readonly<
+  Record<AccountDeletionBillingBlockerCategory, number>
+>;
 
-export async function inspectAccountDeletionBillingBlockers({ userId, prisma }: { userId: string; prisma?: PrismaTransaction }): Promise<AccountDeletionBillingBlockers> {
-  const db = prisma ?? await getDb();
+export async function inspectAccountDeletionBillingBlockers({
+  userId,
+  prisma,
+}: {
+  userId: string;
+  prisma?: PrismaTransaction;
+}): Promise<AccountDeletionBillingBlockers> {
+  const db = prisma ?? (await getDb());
   const ownedPackages = await db.package.findMany({ where: { userId }, select: { id: true } });
-  const [subscriptionCheckout, buyerPackageCheckout, sellerPackageCheckout, topUpCheckout, topUpRefund, topUpResolution] = await Promise.all([
-    db.subscriptionCheckoutAttempt.count({ where: { userId, accountDeletionAt: { not: null }, stripeCheckoutSessionId: null, recoveryCompletedAt: null } }),
-    db.packageCheckoutAttempt.count({ where: { userId, accountDeletionAt: { not: null }, stripeCheckoutSessionId: null, status: { in: ["open", "recovering", "intervention"] } } }),
-    db.packageCheckoutAttempt.count({ where: { packageId: { in: ownedPackages.map((pkg) => pkg.id) }, accountDeletionAt: { not: null }, stripeCheckoutSessionId: null, status: { in: ["open", "recovering", "intervention"] } } }),
-    db.topUpCheckoutAttempt.count({ where: { ownerUserId: userId, accountDeletionAt: { not: null }, stripeCheckoutSessionId: null, status: { in: ["open", "payment_pending", "refund_required", "refund_pending", "refund_failed"] }, refundInterventionAt: null } }),
-    db.topUpDuplicateRefundAttempt.count({ where: { ownerUserId: userId, status: { in: ["required", "processing", "retry", "intervention"] } } }),
-    db.topUpCheckoutResolution.count({ where: { ownerUserId: userId, status: { in: ["refund_pending", "intervention"] } } }),
+  const [
+    subscriptionCheckout,
+    buyerPackageCheckout,
+    sellerPackageCheckout,
+    topUpCheckout,
+    topUpRefund,
+    topUpResolution,
+  ] = await Promise.all([
+    db.subscriptionCheckoutAttempt.count({
+      where: {
+        userId,
+        accountDeletionAt: { not: null },
+        stripeCheckoutSessionId: null,
+        recoveryCompletedAt: null,
+      },
+    }),
+    db.packageCheckoutAttempt.count({
+      where: {
+        userId,
+        accountDeletionAt: { not: null },
+        stripeCheckoutSessionId: null,
+        status: { in: ["open", "recovering", "intervention"] },
+      },
+    }),
+    db.packageCheckoutAttempt.count({
+      where: {
+        packageId: { in: ownedPackages.map((pkg) => pkg.id) },
+        accountDeletionAt: { not: null },
+        stripeCheckoutSessionId: null,
+        status: { in: ["open", "recovering", "intervention"] },
+      },
+    }),
+    db.topUpCheckoutAttempt.count({
+      where: {
+        ownerUserId: userId,
+        accountDeletionAt: { not: null },
+        stripeCheckoutSessionId: null,
+        status: {
+          in: ["open", "payment_pending", "refund_required", "refund_pending", "refund_failed"],
+        },
+        refundInterventionAt: null,
+      },
+    }),
+    db.topUpDuplicateRefundAttempt.count({
+      where: {
+        ownerUserId: userId,
+        status: { in: ["required", "processing", "retry", "intervention"] },
+      },
+    }),
+    db.topUpCheckoutResolution.count({
+      where: { ownerUserId: userId, status: { in: ["refund_pending", "intervention"] } },
+    }),
   ]);
-  return { subscriptionCheckout, buyerPackageCheckout, sellerPackageCheckout, topUpCheckout, topUpRefund, topUpResolution };
+  return {
+    subscriptionCheckout,
+    buyerPackageCheckout,
+    sellerPackageCheckout,
+    topUpCheckout,
+    topUpRefund,
+    topUpResolution,
+  };
 }
 
-export async function countUnboundAccountDeletionCheckoutAttempts({ userId, prisma }: { userId: string; prisma?: PrismaTransaction }) {
+export async function countUnboundAccountDeletionCheckoutAttempts({
+  userId,
+  prisma,
+}: {
+  userId: string;
+  prisma?: PrismaTransaction;
+}) {
   const blockers = await inspectAccountDeletionBillingBlockers({ userId, prisma });
   return Object.values(blockers).reduce((total, count) => total + count, 0);
 }
 
-export async function countActiveStripeCustomerProvisioning({ userId, prisma }: { userId: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
+export async function countActiveStripeCustomerProvisioning({
+  userId,
+  prisma,
+}: {
+  userId: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
   return await db.stripeCustomerProvisioning.count({
     where: {
       userId,
@@ -364,8 +447,8 @@ export async function reserveAdminAccountDeletion({
       if (pendingProvisioning > 0) return { status: "blocked", reason: "provisioning" } as const;
       const blockers = await inspectAccountDeletionBillingBlockers({ userId, prisma: tx });
       return Object.values(blockers).some((count) => count > 0)
-        ? { status: "blocked", reason: "checkout" } as const
-        : { status: "reserved" } as const;
+        ? ({ status: "blocked", reason: "checkout" } as const)
+        : ({ status: "reserved" } as const);
     }
 
     const identifier = `${ADMIN_ACCOUNT_DELETION_IDENTIFIER}:${userId}`;
@@ -409,7 +492,8 @@ export async function reserveAdminAccountDeletion({
     });
     if (pendingProvisioning > 0) return { status: "blocked", reason: "provisioning" } as const;
     const blockers = await inspectAccountDeletionBillingBlockers({ userId, prisma: tx });
-    if (Object.values(blockers).some((count) => count > 0)) return { status: "blocked", reason: "checkout" } as const;
+    if (Object.values(blockers).some((count) => count > 0))
+      return { status: "blocked", reason: "checkout" } as const;
 
     const checkoutCleanup = await tx.stripeCheckoutCleanup.findFirst({
       where: { userId, status: { in: ["required", "retry"] } },

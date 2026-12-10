@@ -152,16 +152,11 @@ export async function retrieveBillingDocuments({
       id: invoice.id,
       product: owned.product,
       tier: owned.tier,
-      paidAt: fromUnixSeconds(
-        invoice.status_transitions.paid_at ?? invoice.created,
-      ),
+      paidAt: fromUnixSeconds(invoice.status_transitions.paid_at ?? invoice.created),
       periodStart: period.start,
       periodEnd: period.end,
       amount: { value: invoice.amount_paid, currency: invoice.currency },
-      refundedAmount: summaries.reduce(
-        (total, summary) => total + summary.refundedAmount,
-        0,
-      ),
+      refundedAmount: summaries.reduce((total, summary) => total + summary.refundedAmount, 0),
       disputed: summaries.some((summary) => summary.disputed),
       document: invoiceUrl ? { url: invoiceUrl, kind: "invoice" } : null,
     });

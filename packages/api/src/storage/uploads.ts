@@ -136,13 +136,8 @@ async function storageUploadIntentDigest(
     reservationKind: "multipart",
     visibility: "PRIVATE",
   });
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(serialized),
-  );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function storageUploadIntentMatches(
@@ -175,8 +170,7 @@ async function storageUploadIntentMatches(
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
-  return typeof error === "object" && error !== null &&
-    "code" in error && error.code === "P2002";
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
 
 function validCompletionParts(
@@ -186,11 +180,12 @@ function validCompletionParts(
 ): boolean {
   const expected = partCountOf(size, partSize);
   if (parts.length !== expected) return false;
-  return parts.every((part, index) =>
-    part.partNumber === index + 1 &&
-    typeof part.etag === "string" &&
-    part.etag.length > 0 &&
-    part.etag.length <= MAX_COMPLETION_ETAG_LENGTH
+  return parts.every(
+    (part, index) =>
+      part.partNumber === index + 1 &&
+      typeof part.etag === "string" &&
+      part.etag.length > 0 &&
+      part.etag.length <= MAX_COMPLETION_ETAG_LENGTH,
   );
 }
 
@@ -229,7 +224,7 @@ export async function startUpload({
     if (existing.completedFileId || existing.abandonedAt) {
       return { ok: false, reason: "uploadFailed" };
     }
-    if (!await storageUploadIntentMatches(existing, intent)) {
+    if (!(await storageUploadIntentMatches(existing, intent))) {
       return { ok: false, reason: "uploadFailed", conflict: true };
     }
     if (existing.uploadId) {
@@ -250,8 +245,7 @@ export async function startUpload({
   // A client id is a retry identity, not an object generation. A fresh random
   // suffix keeps an expired cleaner for an old same-id row physically unable
   // to delete the object created by its replacement.
-  const proposedObjectKey =
-    `storage-upload/${userId}/${id}/${INTENT_DIGEST_PREFIX}${intentDigest}/${crypto.randomUUID()}`;
+  const proposedObjectKey = `storage-upload/${userId}/${id}/${INTENT_DIGEST_PREFIX}${intentDigest}/${crypto.randomUUID()}`;
   let upload:
     | Awaited<ReturnType<typeof createStorageUploadIntent>>
     | null
@@ -271,7 +265,7 @@ export async function startUpload({
       const raced = await findStorageUploadByIdAndUserId({ id, userId, prisma });
       // 取り消しの墓標。この名前は始まる前に取り消されているので、始めない。
       if (raced?.abandonedAt) return "cancelled";
-      if (raced && !await storageUploadIntentMatches(raced, intent)) {
+      if (raced && !(await storageUploadIntentMatches(raced, intent))) {
         return "conflict";
       }
       if (raced) return raced;
@@ -315,9 +309,7 @@ export async function startUpload({
     if (isUniqueConstraintError(error)) {
       const raced = await findStorageUploadByIdAndUserId({ id, userId });
       if (raced) {
-        upload = await storageUploadIntentMatches(raced, intent)
-          ? raced
-          : "conflict";
+        upload = (await storageUploadIntentMatches(raced, intent)) ? raced : "conflict";
       } else {
         // The id is globally unique. A row owned by another account is hidden
         // by the ownership-scoped lookup but still makes this retry identity
@@ -351,14 +343,20 @@ export async function startUpload({
   }
 
   if (upload.uploadId) {
-    return { ok: true, upload: { id: upload.id, partSize: upload.partSize, partCount: partCountOf(upload.size, upload.partSize), directUpload: supportsDirectUpload } };
+    return {
+      ok: true,
+      upload: {
+        id: upload.id,
+        partSize: upload.partSize,
+        partCount: partCountOf(upload.size, upload.partSize),
+        directUpload: supportsDirectUpload,
+      },
+    };
   }
 
   const leaseToken = crypto.randomUUID();
   const creationClaimedAt = new Date();
-  const creationLeaseUntil = new Date(
-    creationClaimedAt.getTime() + 5 * 60 * 1000,
-  );
+  const creationLeaseUntil = new Date(creationClaimedAt.getTime() + 5 * 60 * 1000);
   const claimed = await claimStorageUploadCreation({
     id,
     userId,
@@ -368,11 +366,19 @@ export async function startUpload({
   });
   if (!claimed) {
     const current = await findStorageUploadByIdAndUserId({ id, userId });
-    if (current && !await storageUploadIntentMatches(current, intent)) {
+    if (current && !(await storageUploadIntentMatches(current, intent))) {
       return { ok: false, reason: "uploadFailed", conflict: true };
     }
     if (current?.uploadId) {
-      return { ok: true, upload: { id: current.id, partSize: current.partSize, partCount: partCountOf(current.size, current.partSize), directUpload: supportsDirectUpload } };
+      return {
+        ok: true,
+        upload: {
+          id: current.id,
+          partSize: current.partSize,
+          partCount: partCountOf(current.size, current.partSize),
+          directUpload: supportsDirectUpload,
+        },
+      };
     }
     return { ok: false, reason: "uploadFailed" };
   }
@@ -380,9 +386,7 @@ export async function startUpload({
   let multipart: { uploadId: string };
   try {
     multipart = await bucket().createMultipartUpload(upload.objectKey, {
-      httpMetadata: upload.mimeType
-        ? { contentType: upload.mimeType }
-        : undefined,
+      httpMetadata: upload.mimeType ? { contentType: upload.mimeType } : undefined,
     });
   } catch (error) {
     // R2's binding does not expose a way to list multipart uploads. If the
@@ -402,20 +406,31 @@ export async function startUpload({
   const attachErrors: unknown[] = [];
   for (let attempt = 0; attempt < 3 && !attached; attempt++) {
     try {
-      attached = await attachStorageUploadRemote({ id, userId, uploadId: multipart.uploadId, leaseToken });
+      attached = await attachStorageUploadRemote({
+        id,
+        userId,
+        uploadId: multipart.uploadId,
+        leaseToken,
+      });
     } catch (error) {
       attachErrors.push(error);
-      if (attempt === 2) console.error("Failed to attach multipart handle; leaving durable creating intent", id, error);
+      if (attempt === 2)
+        console.error(
+          "Failed to attach multipart handle; leaving durable creating intent",
+          id,
+          error,
+        );
       await new Promise((resolve) => setTimeout(resolve, 10 * (attempt + 1)));
     }
   }
   if (!attached) {
-    const primary = attachErrors.length === 0
-      ? new Error("Storage upload remote handle could not be durably attached")
-      : new AggregateError(
-          attachErrors,
-          "Storage upload remote handle could not be durably attached",
-        );
+    const primary =
+      attachErrors.length === 0
+        ? new Error("Storage upload remote handle could not be durably attached")
+        : new AggregateError(
+            attachErrors,
+            "Storage upload remote handle could not be durably attached",
+          );
     await recoverKnownMultipart({
       userId,
       id,
@@ -462,7 +477,7 @@ export async function presignUploadPart({
   }
   // Direct parts bypass uploadPart, so keep the same idle-upload activity
   // touch; otherwise a long upload could be abandoned by the stale sweep.
-  if (!await touchStorageUploadActivity({ id: uploadId, userId })) {
+  if (!(await touchStorageUploadActivity({ id: uploadId, userId }))) {
     return { ok: false, reason: "uploadNotFound" };
   }
   const presign = bucket().presignUploadPart;
@@ -471,13 +486,7 @@ export async function presignUploadPart({
   if (length <= BigInt(0)) return { ok: false, reason: "uploadFailed" };
   return {
     ok: true,
-    url: await presign(
-      upload.objectKey,
-      upload.uploadId,
-      partNumber,
-      900,
-      Number(length),
-    ),
+    url: await presign(upload.objectKey, upload.uploadId, partNumber, 900, Number(length)),
   };
 }
 
@@ -518,14 +527,11 @@ export async function uploadPart({
   // touch lands first the sweep's claim, which compares the activity it
   // listed, fails instead. Either way an ETag never comes back for parts
   // the sweep is about to throw away.
-  if (!await touchStorageUploadActivity({ id: upload.id, userId })) {
+  if (!(await touchStorageUploadActivity({ id: upload.id, userId }))) {
     return { ok: false, reason: "uploadNotFound" };
   }
 
-  const multipart = bucket().resumeMultipartUpload(
-    upload.objectKey,
-    upload.uploadId,
-  );
+  const multipart = bucket().resumeMultipartUpload(upload.objectKey, upload.uploadId);
   // Handed on exactly as it arrived, with the length the request declared. The
   // bucket takes a stream only when it can know its length — reading the part
   // into memory to give it one would defeat the point of splitting the file
@@ -534,9 +540,7 @@ export async function uploadPart({
   return { ok: true, etag: part.etag };
 }
 
-type TrackedUpload = NonNullable<
-  Awaited<ReturnType<typeof findStorageUploadByIdAndUserId>>
->;
+type TrackedUpload = NonNullable<Awaited<ReturnType<typeof findStorageUploadByIdAndUserId>>>;
 
 /** The completion lease is 60 seconds. A hash read gets 15 seconds, then
  * leaves the hash unset so a slow provider cannot lose the completed upload
@@ -569,7 +573,10 @@ export async function sha256OfStoredObject(
     timer = setTimeout(() => {
       timedOut = true;
       // Resolve the pending read and release the provider's stream.
-      void reader.cancel().catch(() => undefined).finally(() => resolve(undefined));
+      void reader
+        .cancel()
+        .catch(() => undefined)
+        .finally(() => resolve(undefined));
     }, timeoutMilliseconds);
   });
   const read = (async () => {
@@ -634,12 +641,14 @@ export async function finishUpload({
   // complete call; recover only from a visible object or receipt.
   if (!["idle", "resumed"].includes(upload.completionState)) {
     const existing = await joinedObjectState(upload.objectKey);
-    if (existing.kind === "present") return await finalizeUpload(upload, userId, BigInt(existing.size));
+    if (existing.kind === "present")
+      return await finalizeUpload(upload, userId, BigInt(existing.size));
     return { ok: false, reason: "uploadFailed" };
   }
   if (upload.completionState === "resumed" || upload.completionAttempts > 0) {
     const existing = await joinedObjectState(upload.objectKey);
-    if (existing.kind === "present") return await finalizeUpload(upload, userId, BigInt(existing.size));
+    if (existing.kind === "present")
+      return await finalizeUpload(upload, userId, BigInt(existing.size));
     if (existing.kind === "unknown") return { ok: false, reason: "uploadFailed" };
     // An operator explicitly resumed this generation; an absent object is the
     // only case in which a fresh provider completion is authorized.
@@ -657,9 +666,7 @@ export async function finishUpload({
   // so a synchronous SDK/configuration failure cannot strand a `completing`
   // row that the scheduler would later (and incorrectly) classify as an
   // unknown remote outcome.
-  let multipart: ReturnType<
-    NonNullable<ReturnType<typeof bucket>["resumeMultipartUpload"]>
-  >;
+  let multipart: ReturnType<NonNullable<ReturnType<typeof bucket>["resumeMultipartUpload"]>>;
   try {
     multipart = bucket().resumeMultipartUpload(upload.objectKey, upload.uploadId);
   } catch (error) {
@@ -708,18 +715,26 @@ export async function finishUpload({
         : { ok: false, reason: "fileNotFound" };
     }
     const existing = await joinedObjectState(current.objectKey);
-    if (existing.kind === "present") return await finalizeUpload(current, userId, BigInt(existing.size));
+    if (existing.kind === "present")
+      return await finalizeUpload(current, userId, BigInt(existing.size));
     return { ok: false, reason: "uploadFailed" };
   }
 
   let object: { size: number };
-  const providerCompletion = Promise.resolve().then(() => multipart.complete(parts)).then(
-    (value) => ({ kind: "completed" as const, value }),
-    (error: unknown) => ({ kind: "failed" as const, error }),
-  );
+  const providerCompletion = Promise.resolve()
+    .then(() => multipart.complete(parts))
+    .then(
+      (value) => ({ kind: "completed" as const, value }),
+      (error: unknown) => ({ kind: "failed" as const, error }),
+    );
   let providerOutcome: Awaited<typeof providerCompletion>;
   let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<{ kind: "deadline" }>((resolve) => { deadlineTimer = setTimeout(() => resolve({ kind: "deadline" }), STORAGE_UPLOAD_COMPLETION_DEADLINE_MILLISECONDS); });
+  const deadline = new Promise<{ kind: "deadline" }>((resolve) => {
+    deadlineTimer = setTimeout(
+      () => resolve({ kind: "deadline" }),
+      STORAGE_UPLOAD_COMPLETION_DEADLINE_MILLISECONDS,
+    );
+  });
   for (;;) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const renewalTick = new Promise<{ kind: "renew" }>((resolve) => {
@@ -732,20 +747,47 @@ export async function finishUpload({
     if (outcome.kind === "deadline") {
       if (timer) clearTimeout(timer);
       deadlineTimer = undefined;
-      await persistUnknownBounded(completing, userId, completionLeaseToken, "Remote multipart completion exceeded deadline");
+      await persistUnknownBounded(
+        completing,
+        userId,
+        completionLeaseToken,
+        "Remote multipart completion exceeded deadline",
+      );
       // Keep a continuation when the runtime survives the request deadline.
       // It can only settle the same generation after reloading its durable
       // unknown state; it never issues another provider complete call.
-      void providerCompletion.then(async (late) => {
-        const current = await findStorageUploadByIdAndUserId({ id: completing.id, userId }).catch((error) => { console.error("Failed to reload a late storage completion", completing.id, error); return null; });
-        if (!current || current.completionState !== "unknown") return;
-        if (late.kind !== "completed") {
-          if (!current.completionInterventionAt) return;
-          await recordStorageUploadCompletionLateFailure({ id: completing.id, userId, expected: storageUploadGenerationOf(current), expectedInterventionAt: current.completionInterventionAt, error: late.error instanceof Error ? late.error.message : String(late.error) }).catch((error) => console.error("Failed to record a late storage completion failure", completing.id, error));
-          return;
-        }
-        await finalizeUpload(current, userId, BigInt(late.value.size)).catch((error) => console.error("Failed to finalize a late storage completion", completing.id, error));
-      }, () => undefined);
+      void providerCompletion.then(
+        async (late) => {
+          const current = await findStorageUploadByIdAndUserId({ id: completing.id, userId }).catch(
+            (error) => {
+              console.error("Failed to reload a late storage completion", completing.id, error);
+              return null;
+            },
+          );
+          if (!current || current.completionState !== "unknown") return;
+          if (late.kind !== "completed") {
+            if (!current.completionInterventionAt) return;
+            await recordStorageUploadCompletionLateFailure({
+              id: completing.id,
+              userId,
+              expected: storageUploadGenerationOf(current),
+              expectedInterventionAt: current.completionInterventionAt,
+              error: late.error instanceof Error ? late.error.message : String(late.error),
+            }).catch((error) =>
+              console.error(
+                "Failed to record a late storage completion failure",
+                completing.id,
+                error,
+              ),
+            );
+            return;
+          }
+          await finalizeUpload(current, userId, BigInt(late.value.size)).catch((error) =>
+            console.error("Failed to finalize a late storage completion", completing.id, error),
+          );
+        },
+        () => undefined,
+      );
       return { ok: false, reason: "uploadFailed" };
     }
     if (outcome.kind !== "renew") {
@@ -756,9 +798,7 @@ export async function finishUpload({
     }
 
     const now = new Date();
-    const leaseUntil = new Date(
-      now.getTime() + STORAGE_UPLOAD_COMPLETION_LEASE_MILLISECONDS,
-    );
+    const leaseUntil = new Date(now.getTime() + STORAGE_UPLOAD_COMPLETION_LEASE_MILLISECONDS);
     try {
       // Renewal is best-effort bookkeeping. A wedged database must not extend
       // the request past the provider deadline: race it against the same
@@ -770,32 +810,57 @@ export async function finishUpload({
         leaseUntil,
         leaseToken: completionLeaseToken,
         expected: storageUploadGenerationOf(completing),
-      }).then((renewed) => ({ kind: "renewed" as const, renewed }), (error) => ({ kind: "renewalFailed" as const, error }));
+      }).then(
+        (renewed) => ({ kind: "renewed" as const, renewed }),
+        (error) => ({ kind: "renewalFailed" as const, error }),
+      );
       const renewalOutcome = await Promise.race([renewal, deadline]);
       if (renewalOutcome.kind === "deadline") {
         if (deadlineTimer) clearTimeout(deadlineTimer);
         deadlineTimer = undefined;
-        await persistUnknownBounded(completing, userId, completionLeaseToken, "Remote multipart completion exceeded deadline");
-        void providerCompletion.then(async (late) => {
-          const current = await findStorageUploadByIdAndUserId({ id: completing.id, userId }).catch((error) => { console.error("Failed to reload a late storage completion", completing.id, error); return null; });
-          if (!current || current.completionState !== "unknown") return;
-          if (late.kind !== "completed") return;
-          await finalizeUpload(current, userId, BigInt(late.value.size)).catch((error) => console.error("Failed to finalize a late storage completion", completing.id, error));
-        }, () => undefined);
+        await persistUnknownBounded(
+          completing,
+          userId,
+          completionLeaseToken,
+          "Remote multipart completion exceeded deadline",
+        );
+        void providerCompletion.then(
+          async (late) => {
+            const current = await findStorageUploadByIdAndUserId({
+              id: completing.id,
+              userId,
+            }).catch((error) => {
+              console.error("Failed to reload a late storage completion", completing.id, error);
+              return null;
+            });
+            if (!current || current.completionState !== "unknown") return;
+            if (late.kind !== "completed") return;
+            await finalizeUpload(current, userId, BigInt(late.value.size)).catch((error) =>
+              console.error("Failed to finalize a late storage completion", completing.id, error),
+            );
+          },
+          () => undefined,
+        );
         return { ok: false, reason: "uploadFailed" };
       }
       if (renewalOutcome.kind === "renewalFailed") throw renewalOutcome.error;
       const renewed = renewalOutcome.renewed;
       if (!renewed) {
         if (deadlineTimer) clearTimeout(deadlineTimer);
-        void providerCompletion.then(() => undefined, () => undefined);
+        void providerCompletion.then(
+          () => undefined,
+          () => undefined,
+        );
         return { ok: false, reason: "uploadFailed" };
       }
       completing = { ...completing, completionLeaseUntil: leaseUntil };
     } catch (error) {
       console.error("Failed to renew a storage completion lease", completing.id, error);
       if (deadlineTimer) clearTimeout(deadlineTimer);
-      void providerCompletion.then(() => undefined, () => undefined);
+      void providerCompletion.then(
+        () => undefined,
+        () => undefined,
+      );
       return { ok: false, reason: "uploadFailed" };
     }
   }
@@ -813,7 +878,16 @@ export async function finishUpload({
     const settled = await completedFileOf(completing.id, userId, completing);
     if (settled.kind === "completed") return { ok: true, file: settled.file };
     if (settled.kind === "unknown") {
-      await recordStorageUploadCompletionUnknown({ id: completing.id, userId, leaseToken: completionLeaseToken, expected: storageUploadGenerationOf(completing), error: "Completion receipt lookup failed", now: new Date() }).catch((recordError) => console.error("Failed to record an unknown storage completion", completing.id, recordError));
+      await recordStorageUploadCompletionUnknown({
+        id: completing.id,
+        userId,
+        leaseToken: completionLeaseToken,
+        expected: storageUploadGenerationOf(completing),
+        error: "Completion receipt lookup failed",
+        now: new Date(),
+      }).catch((recordError) =>
+        console.error("Failed to record an unknown storage completion", completing.id, recordError),
+      );
       return { ok: false, reason: "uploadFailed" };
     }
 
@@ -830,7 +904,16 @@ export async function finishUpload({
       // complete() may have committed even though its response was lost. A
       // transient HEAD failure is not proof that the object is absent, so do
       // not claim cleanup, abort the handle, or schedule object deletion.
-      await recordStorageUploadCompletionUnknown({ id: completing.id, userId, leaseToken: completionLeaseToken, expected: storageUploadGenerationOf(completing), error: "Joined object lookup failed", now: new Date() }).catch((recordError) => console.error("Failed to record an unknown storage completion", completing.id, recordError));
+      await recordStorageUploadCompletionUnknown({
+        id: completing.id,
+        userId,
+        leaseToken: completionLeaseToken,
+        expected: storageUploadGenerationOf(completing),
+        error: "Joined object lookup failed",
+        now: new Date(),
+      }).catch((recordError) =>
+        console.error("Failed to record an unknown storage completion", completing.id, recordError),
+      );
       return { ok: false, reason: "uploadFailed" };
     }
 
@@ -841,7 +924,9 @@ export async function finishUpload({
       expected: storageUploadGenerationOf(completing),
       error: error instanceof Error ? error.message : String(error),
       now: new Date(),
-    }).catch((recordError) => console.error("Failed to record an unknown storage completion", completing.id, recordError));
+    }).catch((recordError) =>
+      console.error("Failed to record an unknown storage completion", completing.id, recordError),
+    );
     const concurrent = await completedFileOf(completing.id, userId, completing);
     if (concurrent.kind === "completed") return { ok: true, file: concurrent.file };
     return { ok: false, reason: "uploadFailed" };
@@ -925,13 +1010,13 @@ async function finalizeUpload(
       // longer counted as under way, and the sweep clears the receipt later.
       // 取られていれば書けない——その場合はこの取引ごと巻き戻す。
       if (
-        !await markStorageUploadCompleted({
+        !(await markStorageUploadCompleted({
           id: upload.id,
           userId,
           fileId: created.id,
           expected: storageUploadGenerationOf(upload),
           prisma,
-        })
+        }))
       ) {
         throw new UploadWasAbandoned();
       }
@@ -969,7 +1054,7 @@ async function finalizeUpload(
 
     // Nothing points at the object, and nothing ever can: it would be stored,
     // and paid for, without ever being seen again.
-    if (!await stillOwnClaimedUpload(cleanupUpload, userId)) throw error;
+    if (!(await stillOwnClaimedUpload(cleanupUpload, userId))) throw error;
     try {
       const remove = bucket().delete;
       if (!remove) throw new Error("The configured bucket cannot delete objects");
@@ -1024,9 +1109,7 @@ async function finalizeUpload(
     }
     return {
       ok: false,
-      reason: outcome.kind === "overQuota"
-        ? "insufficientStorageSpace"
-        : "tooManyFiles",
+      reason: outcome.kind === "overQuota" ? "insufficientStorageSpace" : "tooManyFiles",
     };
   }
 
@@ -1063,11 +1146,10 @@ async function persistUnknownBounded(
     expected: storageUploadGenerationOf(upload),
     error,
     now: new Date(),
-  }).catch((recordError) => console.error("Failed to record an unknown storage completion", upload.id, recordError));
-  await Promise.race([
-    persistence,
-    new Promise<void>((resolve) => setTimeout(resolve, 2_000)),
-  ]);
+  }).catch((recordError) =>
+    console.error("Failed to record an unknown storage completion", upload.id, recordError),
+  );
+  await Promise.race([persistence, new Promise<void>((resolve) => setTimeout(resolve, 2_000))]);
   // Keep observing a late DB completion; its CAS generation fence prevents it
   // from overwriting a newer settled/claimed state.
   void persistence;
@@ -1083,8 +1165,7 @@ async function joinedObjectState(objectKey: string): Promise<JoinedObjectState> 
     if (object === null) return { kind: "absent" };
     // A present object without a trustworthy size cannot be recorded as a
     // File, but it must not be cleaned up as though it were absent.
-    return typeof object.size === "number" && Number.isSafeInteger(object.size)
-      && object.size >= 0
+    return typeof object.size === "number" && Number.isSafeInteger(object.size) && object.size >= 0
       ? { kind: "present", size: object.size }
       : { kind: "unknown" };
   } catch (error) {
@@ -1147,7 +1228,7 @@ export async function cancelUpload({
   // The row is only dropped once the parts are known to be gone. Dropping it
   // after a failed abort leaves parts nothing knows about, which the sweep can
   // then never find.
-  if (!upload.uploadId || !await stillOwnClaimedUpload(upload, userId)) {
+  if (!upload.uploadId || !(await stillOwnClaimedUpload(upload, userId))) {
     // まだバケットに残っている。片付いたと答えると、呼び出し側はそこで手を
     // 引き、その分の枠が一日残る——まだ終わっていないと言って、もう一度来て
     // もらう。次の掃除も同じ行を拾う。
@@ -1155,9 +1236,10 @@ export async function cancelUpload({
   }
   const abort = await abortTrackedMultipart(upload.objectKey, upload.uploadId);
   if (abort.kind === "failed") return "pending";
-  const settled = abort.kind === "terminal"
-    ? await settleTerminalClaimedUpload(upload, userId)
-    : await deleteClaimedUpload(upload, userId);
+  const settled =
+    abort.kind === "terminal"
+      ? await settleTerminalClaimedUpload(upload, userId)
+      : await deleteClaimedUpload(upload, userId);
   return settled ? "cancelled" : "pending";
 }
 
@@ -1216,11 +1298,9 @@ async function completedFileOf(
   };
 }
 
-function sameStorageUploadGeneration(
-  current: TrackedUpload,
-  expected: TrackedUpload,
-): boolean {
-  return current.id === expected.id &&
+function sameStorageUploadGeneration(current: TrackedUpload, expected: TrackedUpload): boolean {
+  return (
+    current.id === expected.id &&
     current.userId === expected.userId &&
     current.createdAt.getTime() === expected.createdAt.getTime() &&
     current.reservationKind === expected.reservationKind &&
@@ -1231,14 +1311,13 @@ function sameStorageUploadGeneration(
     current.size === expected.size &&
     current.partSize === expected.partSize &&
     current.startState === expected.startState &&
-    current.creationLeaseUntil?.getTime() ===
-      expected.creationLeaseUntil?.getTime() &&
+    current.creationLeaseUntil?.getTime() === expected.creationLeaseUntil?.getTime() &&
     current.creationLeaseToken === expected.creationLeaseToken &&
     current.completionRevision === expected.completionRevision &&
-    current.completionRetryNotBefore?.getTime() ===
-      expected.completionRetryNotBefore?.getTime() &&
+    current.completionRetryNotBefore?.getTime() === expected.completionRetryNotBefore?.getTime() &&
     current.unknownProbeNotBefore?.getTime() === expected.unknownProbeNotBefore?.getTime() &&
-    current.unknownProbeLeaseToken === expected.unknownProbeLeaseToken;
+    current.unknownProbeLeaseToken === expected.unknownProbeLeaseToken
+  );
 }
 
 function storageUploadGenerationOf(upload: TrackedUpload) {
@@ -1270,10 +1349,7 @@ function storageUploadGenerationOf(upload: TrackedUpload) {
 // そちらは普通の取り消しとして片付ける。
 //
 // 墓標そのものは何も抱えていないので、掃除が次に回ってきたときに消える。
-async function recordCancellation(
-  userId: string,
-  uploadId: string,
-): Promise<CancelOutcome> {
+async function recordCancellation(userId: string, uploadId: string): Promise<CancelOutcome> {
   try {
     // 墓標は誰でも、どんな名前にでも置ける——そんな名前は無い、という取り消しに
     // 応えて書くものなので。抱えているものが無いぶん枠にも本数にも数えられず、
@@ -1286,7 +1362,12 @@ async function recordCancellation(
       const already = await countStorageUploadTombstonesByUserId({ userId, prisma });
       if (already >= MAX_ACTIVE_UPLOADS) return false;
 
-      await createStorageUploadCancellationTombstone({ userId, id: uploadId, now: new Date(), prisma });
+      await createStorageUploadCancellationTombstone({
+        userId,
+        id: uploadId,
+        now: new Date(),
+        prisma,
+      });
       return true;
     });
     return placed ? "cancelled" : "missing";
@@ -1313,9 +1394,7 @@ async function claimForCleanup(
       userId,
       now,
       cleanupLeaseToken,
-      cleanupLeaseUntil: new Date(
-        now.getTime() + STORAGE_UPLOAD_CLEANUP_LEASE_MILLISECONDS,
-      ),
+      cleanupLeaseUntil: new Date(now.getTime() + STORAGE_UPLOAD_CLEANUP_LEASE_MILLISECONDS),
       completionOwnerToken,
       expected: {
         ...storageUploadGenerationOf(expected),
@@ -1335,24 +1414,17 @@ async function claimForCleanup(
       userId,
     });
     return current?.abandonedAt &&
-        !current.completedFileId &&
-        current.cleanupLeaseToken === cleanupLeaseToken
+      !current.completedFileId &&
+      current.cleanupLeaseToken === cleanupLeaseToken
       ? current
       : null;
   } catch (error) {
-    console.error(
-      "Failed to reload a claimed storage upload",
-      expected.id,
-      error,
-    );
+    console.error("Failed to reload a claimed storage upload", expected.id, error);
     return null;
   }
 }
 
-async function deleteClaimedUpload(
-  upload: TrackedUpload,
-  userId: string,
-): Promise<boolean> {
+async function deleteClaimedUpload(upload: TrackedUpload, userId: string): Promise<boolean> {
   if (!upload.abandonedAt) return false;
   return await deleteClaimedStorageUpload({
     id: upload.id,
@@ -1395,10 +1467,7 @@ function claimedUploadExpectation(upload: TrackedUpload) {
   };
 }
 
-async function stillOwnClaimedUpload(
-  expected: TrackedUpload,
-  userId: string,
-): Promise<boolean> {
+async function stillOwnClaimedUpload(expected: TrackedUpload, userId: string): Promise<boolean> {
   try {
     const current = await findStorageUploadByIdAndUserId({
       id: expected.id,
@@ -1451,9 +1520,7 @@ async function recoverKnownMultipart({
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const current = await findStorageUploadByIdAndUserId({ id, userId });
-        return current
-          ? { kind: "found", upload: current }
-          : { kind: "absent" };
+        return current ? { kind: "found", upload: current } : { kind: "absent" };
       } catch (error) {
         evidence.push(error);
         if (attempt < 2) {
@@ -1464,9 +1531,7 @@ async function recoverKnownMultipart({
     return { kind: "unknown" };
   };
 
-  const classifyCurrent = async (
-    current: TrackedUpload,
-  ): Promise<boolean> => {
+  const classifyCurrent = async (current: TrackedUpload): Promise<boolean> => {
     if (current.uploadId !== uploadId) return false;
     if (!current.abandonedAt && !current.completedFileId) return true;
     if (current.completedFileId) {
@@ -1485,27 +1550,24 @@ async function recoverKnownMultipart({
   };
 
   const afterAttach = await readCurrent();
-  if (
-    afterAttach.kind === "found" &&
-    await classifyCurrent(afterAttach.upload)
-  ) return;
+  if (afterAttach.kind === "found" && (await classifyCurrent(afterAttach.upload))) return;
 
   try {
-    if (!await recordStorageUploadRemoteAfterAttachFailure({
-      id,
-      userId,
-      uploadId,
-      expected: {
-        ...storageUploadGenerationOf(intent),
-        uploadId: null,
-        startState: "creating",
-        creationLeaseUntil,
-        creationLeaseToken,
-      },
-    })) {
-      evidence.push(
-        new Error("The existing upload row did not accept the remote handle"),
-      );
+    if (
+      !(await recordStorageUploadRemoteAfterAttachFailure({
+        id,
+        userId,
+        uploadId,
+        expected: {
+          ...storageUploadGenerationOf(intent),
+          uploadId: null,
+          startState: "creating",
+          creationLeaseUntil,
+          creationLeaseToken,
+        },
+      }))
+    ) {
+      evidence.push(new Error("The existing upload row did not accept the remote handle"));
     }
   } catch (error) {
     evidence.push(error);
@@ -1565,10 +1627,14 @@ async function persistDetachedMultipartCleanup({
 
   let durable = enqueueReturned;
   try {
-    durable = durable || Boolean(await findStorageMultipartCleanup({
-      objectKey,
-      uploadId,
-    }));
+    durable =
+      durable ||
+      Boolean(
+        await findStorageMultipartCleanup({
+          objectKey,
+          uploadId,
+        }),
+      );
   } catch (error) {
     evidence.push(error);
   }
@@ -1590,19 +1656,13 @@ function isTerminalMultipartAbortError(error: unknown): boolean {
   const record = error as Record<string, unknown>;
   const code = String(record.code ?? record.name ?? "").toLowerCase();
   if (code === "nosuchupload") return true;
-  return /(?:\(\s*10024\s*\)|\b10024)\s*$/u.test(
-    String(record.message ?? error),
-  );
+  return /(?:\(\s*10024\s*\)|\b10024)\s*$/u.test(String(record.message ?? error));
 }
 
 async function abortTrackedMultipart(
   objectKey: string,
   uploadId: string,
-): Promise<
-  | { kind: "aborted" }
-  | { kind: "terminal" }
-  | { kind: "failed"; error: unknown }
-> {
+): Promise<{ kind: "aborted" } | { kind: "terminal" } | { kind: "failed"; error: unknown }> {
   try {
     await bucket().resumeMultipartUpload(objectKey, uploadId).abort();
     return { kind: "aborted" };

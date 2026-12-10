@@ -19,9 +19,7 @@ export type LatestAppRelease = {
   registers only what GitHub publishes as a full release, and the Beutl 2
   previews are published that way, so this is the release GitHub marks Latest.
 */
-async function findLatestAppRelease(
-  prisma: PrismaTransaction,
-): Promise<LatestAppRelease | null> {
+async function findLatestAppRelease(prisma: PrismaTransaction): Promise<LatestAppRelease | null> {
   const version = (await findAppReleaseAssetVersions({ prisma }))
     .map((asset) => asset.version)
     .filter((candidate) => SemVer.valid(candidate) !== null)
@@ -30,9 +28,7 @@ async function findLatestAppRelease(
     return null;
   }
 
-  const downloads = toAppDownloads(
-    await findAppReleaseAssetsByVersion({ version, prisma }),
-  );
+  const downloads = toAppDownloads(await findAppReleaseAssetsByVersion({ version, prisma }));
   return downloads.length > 0 ? { version, downloads } : null;
 }
 
@@ -56,10 +52,7 @@ export async function retrieveLatestAppReleaseForLanding(): Promise<LatestAppRel
   try {
     return await cachedLatestAppRelease();
   } catch (error) {
-    console.error(
-      "[landing] could not load the app release; linking to GitHub instead:",
-      error,
-    );
+    console.error("[landing] could not load the app release; linking to GitHub instead:", error);
     return null;
   }
 }

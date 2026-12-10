@@ -39,12 +39,7 @@ import { Separator } from "@beutl/ui/ui/separator";
 import { cn, storageFileActions } from "@beutl/core";
 import { useToast } from "@beutl/ui/use-toast";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import {
-  contentUrl,
-  downloadFile,
-  openFile,
-  RAW,
-} from "./file-kind";
+import { contentUrl, downloadFile, openFile, RAW } from "./file-kind";
 import type { StorageFile, StorageFolder } from "./types";
 
 export type FileVisibilityChange = "PRIVATE" | "PUBLIC";
@@ -55,10 +50,7 @@ export type FileListHandlers = {
   requestDelete: (files: StorageFile[]) => void;
   requestRename: (file: StorageFile) => void;
   requestMove: (files: StorageFile[]) => void;
-  changeVisibility: (
-    files: StorageFile[],
-    visibility: FileVisibilityChange,
-  ) => Promise<boolean>;
+  changeVisibility: (files: StorageFile[], visibility: FileVisibilityChange) => Promise<boolean>;
   showDetails: (file: StorageFile) => void;
   requestPreview: (file: StorageFile) => void;
   // Whether the details pane exists at this viewport.
@@ -166,8 +158,12 @@ export function useFileActions(
       run: () => handlers.showDetails(single),
     });
   }
-  const toPublic = editable.filter((file) => storageFileActions(file.visibility).includes("setPublic"));
-  const toPrivate = editable.filter((file) => storageFileActions(file.visibility).includes("setPrivate"));
+  const toPublic = editable.filter((file) =>
+    storageFileActions(file.visibility).includes("setPublic"),
+  );
+  const toPrivate = editable.filter((file) =>
+    storageFileActions(file.visibility).includes("setPrivate"),
+  );
   if (toPublic.length > 0) {
     actions.push({
       id: "setPublic",
@@ -201,10 +197,7 @@ export function useFileActions(
     });
   }
 
-  const note =
-    files.length > 0 && editable.length === 0
-      ? t("storage:dedicatedHint")
-      : null;
+  const note = files.length > 0 && editable.length === 0 ? t("storage:dedicatedHint") : null;
   return { actions, note };
 }
 
@@ -256,13 +249,10 @@ function groupActions(actions: ItemAction[]): ItemAction[][] {
     if (list) list.push(action);
     else groups.set(action.group, [action]);
   }
-  return [...groups.entries()]
-    .sort(([left], [right]) => left - right)
-    .map(([, list]) => list);
+  return [...groups.entries()].sort(([left], [right]) => left - right).map(([, list]) => list);
 }
 
-const DESTRUCTIVE_ITEM =
-  "text-destructive focus:bg-destructive/10 focus:text-destructive";
+const DESTRUCTIVE_ITEM = "text-destructive focus:bg-destructive/10 focus:text-destructive";
 
 export function ActionDropdownContent({
   actions,
@@ -498,8 +488,7 @@ export function SelectionBar({
           size="sm"
           className={cn(
             "h-8 gap-1.5 px-2.5",
-            action.destructive &&
-              "text-destructive hover:bg-destructive/10 hover:text-destructive",
+            action.destructive && "text-destructive hover:bg-destructive/10 hover:text-destructive",
           )}
           disabled={busy}
           onClick={() => void action.run()}
@@ -508,12 +497,7 @@ export function SelectionBar({
           {action.label}
         </Button>
       ))}
-      {busy && (
-        <Loader2
-          className="ml-1 h-4 w-4 animate-spin text-muted-foreground"
-          aria-hidden
-        />
-      )}
+      {busy && <Loader2 className="ml-1 h-4 w-4 animate-spin text-muted-foreground" aria-hidden />}
     </div>
   );
 }

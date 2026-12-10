@@ -22,7 +22,10 @@ import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 const NOW = new Date("2026-08-28T00:00:00.000Z");
 const USER = "completion-state-user";
 
-function addIntervention(memory: ReturnType<typeof createInMemoryPrisma>, overrides: Record<string, unknown> = {}) {
+function addIntervention(
+  memory: ReturnType<typeof createInMemoryPrisma>,
+  overrides: Record<string, unknown> = {},
+) {
   const row = {
     id: "upload-state-1",
     userId: USER,
@@ -96,20 +99,24 @@ describe("storage upload completion state machine", () => {
       if (attempt < 3) {
         const current = memory.state.storageUploads.get(row.id)!;
         expect(current.completionState).toBe("retry");
-        expect(await claimStorageUploadForAbandon({
-          id: row.id,
-          userId: USER,
-          now: NOW,
-          cleanupLeaseToken: `cleanup-${attempt}`,
-          cleanupLeaseUntil: new Date(NOW.getTime() + 60_000),
-          expected: current as never,
-        })).toBe(false);
-        expect(await freezeStorageUploadForAccountDeletion({
-          id: row.id,
-          userId: USER,
-          now: NOW,
-          expected: { ...current, abandonedAt: null } as never,
-        })).toBe(false);
+        expect(
+          await claimStorageUploadForAbandon({
+            id: row.id,
+            userId: USER,
+            now: NOW,
+            cleanupLeaseToken: `cleanup-${attempt}`,
+            cleanupLeaseUntil: new Date(NOW.getTime() + 60_000),
+            expected: current as never,
+          }),
+        ).toBe(false);
+        expect(
+          await freezeStorageUploadForAccountDeletion({
+            id: row.id,
+            userId: USER,
+            now: NOW,
+            expected: { ...current, abandonedAt: null } as never,
+          }),
+        ).toBe(false);
       }
     }
 
@@ -143,15 +150,19 @@ describe("storage upload completion state machine", () => {
       },
       head: async () => null,
     }));
-    const updateMany = vi.spyOn(memory.prisma.storageUpload, "updateMany").mockImplementation(async () => {
-      throw new Error("database unavailable");
-    });
+    const updateMany = vi
+      .spyOn(memory.prisma.storageUpload, "updateMany")
+      .mockImplementation(async () => {
+        throw new Error("database unavailable");
+      });
 
-    await expect(finishUpload({
-      userId: USER,
-      uploadId: row.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toMatchObject({ ok: false, reason: "uploadFailed" });
+    await expect(
+      finishUpload({
+        userId: USER,
+        uploadId: row.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toMatchObject({ ok: false, reason: "uploadFailed" });
     expect(updateMany).not.toHaveBeenCalled();
     expect(memory.state.storageUploads.get(row.id)).toMatchObject({
       completionState: "idle",
@@ -161,27 +172,61 @@ describe("storage upload completion state machine", () => {
     updateMany.mockRestore();
 
     failConstruction = false;
-    await expect(finishUpload({
-      userId: USER,
-      uploadId: row.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toMatchObject({ ok: true });
+    await expect(
+      finishUpload({
+        userId: USER,
+        uploadId: row.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toMatchObject({ ok: true });
     expect(completeCalls).toBe(1);
   });
 
   it("advances unknown recovery fairly beyond the first hundred and claims once", async () => {
     for (let i = 0; i < 105; i++) {
-      addIntervention(memory, { id: `unknown-${i}`, completionState: "unknown", completionInterventionAt: new Date(NOW.getTime() + i), completionRevision: 0 });
+      addIntervention(memory, {
+        id: `unknown-${i}`,
+        completionState: "unknown",
+        completionInterventionAt: new Date(NOW.getTime() + i),
+        completionRevision: 0,
+      });
     }
     const first = await listUnknownStorageUploadCompletions({ limit: 100, now: NOW });
     expect(first).toHaveLength(100);
-    const claimed = await claimUnknownStorageUploadCompletion({ id: first[0].id, userId: USER, objectKey: first[0].objectKey, uploadId: first[0].uploadId, expectedRevision: first[0].completionRevision, expectedInterventionAt: first[0].completionInterventionAt!, now: NOW });
+    const claimed = await claimUnknownStorageUploadCompletion({
+      id: first[0].id,
+      userId: USER,
+      objectKey: first[0].objectKey,
+      uploadId: first[0].uploadId,
+      expectedRevision: first[0].completionRevision,
+      expectedInterventionAt: first[0].completionInterventionAt!,
+      now: NOW,
+    });
     expect(claimed?.unknownProbeLeaseToken).toBeTruthy();
-    const second = await listUnknownStorageUploadCompletions({ limit: 100, now: new Date(NOW.getTime() + 5 * 60_000 + 1) });
+    const second = await listUnknownStorageUploadCompletions({
+      limit: 100,
+      now: new Date(NOW.getTime() + 5 * 60_000 + 1),
+    });
     expect(second.some((row) => row.id === "unknown-100")).toBe(true);
     const [a, b] = await Promise.all([
-      claimUnknownStorageUploadCompletion({ id: second[0].id, userId: USER, objectKey: second[0].objectKey, uploadId: second[0].uploadId, expectedRevision: second[0].completionRevision, expectedInterventionAt: second[0].completionInterventionAt!, now: new Date(NOW.getTime() + 5 * 60_000 + 1) }),
-      claimUnknownStorageUploadCompletion({ id: second[0].id, userId: USER, objectKey: second[0].objectKey, uploadId: second[0].uploadId, expectedRevision: second[0].completionRevision, expectedInterventionAt: second[0].completionInterventionAt!, now: new Date(NOW.getTime() + 5 * 60_000 + 1) }),
+      claimUnknownStorageUploadCompletion({
+        id: second[0].id,
+        userId: USER,
+        objectKey: second[0].objectKey,
+        uploadId: second[0].uploadId,
+        expectedRevision: second[0].completionRevision,
+        expectedInterventionAt: second[0].completionInterventionAt!,
+        now: new Date(NOW.getTime() + 5 * 60_000 + 1),
+      }),
+      claimUnknownStorageUploadCompletion({
+        id: second[0].id,
+        userId: USER,
+        objectKey: second[0].objectKey,
+        uploadId: second[0].uploadId,
+        expectedRevision: second[0].completionRevision,
+        expectedInterventionAt: second[0].completionInterventionAt!,
+        now: new Date(NOW.getTime() + 5 * 60_000 + 1),
+      }),
     ]);
     expect([a, b].filter(Boolean)).toHaveLength(1);
   });
@@ -265,7 +310,11 @@ describe("storage upload completion state machine", () => {
   });
 
   it("never HEADs the same unknown claim twice under concurrent reconcilers", async () => {
-    addIntervention(memory, { id: "concurrent", completionState: "unknown", completionRevision: 0 });
+    addIntervention(memory, {
+      id: "concurrent",
+      completionState: "unknown",
+      completionRevision: 0,
+    });
     let headCalls = 0;
     setR2BucketProvider(() => ({
       head: async () => {
@@ -282,8 +331,17 @@ describe("storage upload completion state machine", () => {
   });
 
   it("does not hide actionable interventions behind unknown rows", async () => {
-    for (let i = 0; i < 100; i++) addIntervention(memory, { id: `u-${i}`, completionState: "unknown", completionInterventionAt: new Date(NOW.getTime() + i) });
-    addIntervention(memory, { id: "actionable", completionState: "intervention", completionInterventionAt: new Date(NOW.getTime() - 1) });
+    for (let i = 0; i < 100; i++)
+      addIntervention(memory, {
+        id: `u-${i}`,
+        completionState: "unknown",
+        completionInterventionAt: new Date(NOW.getTime() + i),
+      });
+    addIntervention(memory, {
+      id: "actionable",
+      completionState: "intervention",
+      completionInterventionAt: new Date(NOW.getTime() - 1),
+    });
     const rows = await listStorageUploadInterventions({ limit: 100 });
     expect(rows.some((row) => row.id === "actionable")).toBe(true);
   });
@@ -305,20 +363,21 @@ describe("storage upload completion state machine", () => {
     expect(resumed).toEqual({ status: "resumed", revision: 5 });
     const retry = memory.state.storageUploads.get(row.id)!;
     expect(retry.completionState).toBe("resumed");
-    expect(retry.completionRetryNotBefore).toEqual(
-      new Date(NOW.getTime() + 15 * 60_000),
+    expect(retry.completionRetryNotBefore).toEqual(new Date(NOW.getTime() + 15 * 60_000));
+    await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW })).rejects.toBeInstanceOf(
+      StorageCleanupBusyError,
     );
-    await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW }))
-      .rejects.toBeInstanceOf(StorageCleanupBusyError);
     expect(memory.state.storageUploads.get(row.id)?.abandonedAt).toBeNull();
-    expect(await claimStorageUploadCompletion({
-      id: row.id,
-      userId: USER,
-      now: NOW,
-      leaseUntil: new Date(NOW.getTime() + 60_000),
-      leaseToken: "next-finish",
-      expected: retry as never,
-    })).toBe(true);
+    expect(
+      await claimStorageUploadCompletion({
+        id: row.id,
+        userId: USER,
+        now: NOW,
+        leaseUntil: new Date(NOW.getTime() + 60_000),
+        leaseToken: "next-finish",
+        expected: retry as never,
+      }),
+    ).toBe(true);
     expect(memory.state.storageUploads.get(row.id)).toMatchObject({
       completionState: "completing",
       completionRetryNotBefore: null,
@@ -345,30 +404,34 @@ describe("storage upload completion state machine", () => {
       completionAttempts: 1,
       completionRevision: 7,
     });
-    await expect(resumeStorageUploadIntervention({
-      id: row.id,
-      userId: USER,
-      objectKey: row.objectKey,
-      uploadId: row.uploadId,
-      expectedRevision: row.completionRevision,
-      expectedInterventionAt: row.completionInterventionAt,
-      operatorUserId: "operator-1",
-      operatorReason: "Retry the provider completion",
-      operatorEvidence: "Incident INC-300 evidence",
-      now: NOW,
-    })).resolves.toMatchObject({ status: "unsafe" });
-    await expect(terminalizeStorageUploadIntervention({
-      id: row.id,
-      userId: USER,
-      objectKey: row.objectKey,
-      uploadId: row.uploadId,
-      expectedRevision: row.completionRevision,
-      expectedInterventionAt: row.completionInterventionAt,
-      operatorUserId: "operator-1",
-      operatorReason: "Discard the unresolved completion",
-      operatorEvidence: "Incident INC-300 evidence",
-      now: NOW,
-    })).resolves.toMatchObject({ status: "conflict" });
+    await expect(
+      resumeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        operatorUserId: "operator-1",
+        operatorReason: "Retry the provider completion",
+        operatorEvidence: "Incident INC-300 evidence",
+        now: NOW,
+      }),
+    ).resolves.toMatchObject({ status: "unsafe" });
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        operatorUserId: "operator-1",
+        operatorReason: "Discard the unresolved completion",
+        operatorEvidence: "Incident INC-300 evidence",
+        now: NOW,
+      }),
+    ).resolves.toMatchObject({ status: "conflict" });
     expect(memory.state.storageUploads.get(row.id)).toMatchObject({
       completionState: "unknown",
       completionRevision: 7,
@@ -385,36 +448,69 @@ describe("storage upload completion state machine", () => {
       completionRevision: 0,
       completionInterventionAt: null,
     });
-    await recordStorageUploadCompletionFailure({ id: row.id, userId: USER, leaseToken: "lease-1", expected: memory.state.storageUploads.get(row.id)! as never, error: "ambiguous", now: NOW });
-    await expect(abandonStaleStorageUploads(new Date(NOW.getTime() + 14 * 60_000))).resolves.toMatchObject({ abandoned: 0 });
+    await recordStorageUploadCompletionFailure({
+      id: row.id,
+      userId: USER,
+      leaseToken: "lease-1",
+      expected: memory.state.storageUploads.get(row.id)! as never,
+      error: "ambiguous",
+      now: NOW,
+    });
+    await expect(
+      abandonStaleStorageUploads(new Date(NOW.getTime() + 14 * 60_000)),
+    ).resolves.toMatchObject({ abandoned: 0 });
     expect(memory.state.storageUploads.get(row.id)?.completionState).toBe("retry");
-    await expect(abandonStaleStorageUploads(new Date(NOW.getTime() + 16 * 60_000))).resolves.toMatchObject({ abandoned: 0 });
+    await expect(
+      abandonStaleStorageUploads(new Date(NOW.getTime() + 16 * 60_000)),
+    ).resolves.toMatchObject({ abandoned: 0 });
     expect(memory.state.storageUploads.get(row.id)?.completionState).toBe("intervention");
-    await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW })).rejects.toBeInstanceOf(StorageCleanupBusyError);
-    expect(await freezeStorageUploadForAccountDeletion({ id: row.id, userId: USER, now: NOW, expected: { ...memory.state.storageUploads.get(row.id)!, abandonedAt: null } as never })).toBe(false);
+    await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW })).rejects.toBeInstanceOf(
+      StorageCleanupBusyError,
+    );
+    expect(
+      await freezeStorageUploadForAccountDeletion({
+        id: row.id,
+        userId: USER,
+        now: NOW,
+        expected: { ...memory.state.storageUploads.get(row.id)!, abandonedAt: null } as never,
+      }),
+    ).toBe(false);
   });
 
   it("escalates an expired completion lease without touching R2", async () => {
-    const row = addIntervention(memory, { completionState: "completing", completionLeaseToken: "crashed", completionLeaseUntil: new Date(NOW.getTime() - 1), completionAttempts: 0, completionRevision: 0, completionInterventionAt: null });
+    const row = addIntervention(memory, {
+      completionState: "completing",
+      completionLeaseToken: "crashed",
+      completionLeaseUntil: new Date(NOW.getTime() - 1),
+      completionAttempts: 0,
+      completionRevision: 0,
+      completionInterventionAt: null,
+    });
     await expect(abandonStaleStorageUploads(NOW)).resolves.toMatchObject({ abandoned: 0 });
-    expect(memory.state.storageUploads.get(row.id)).toMatchObject({ completionState: "unknown", completionLeaseToken: null, completionLeaseUntil: null });
+    expect(memory.state.storageUploads.get(row.id)).toMatchObject({
+      completionState: "unknown",
+      completionLeaseToken: null,
+      completionLeaseUntil: null,
+    });
     expect(memory.state.storageUploads.get(row.id)?.completionAttempts).toBe(1);
   });
 
   it("returns an unused operator resume to intervention without exposing cleanup", async () => {
     const row = addIntervention(memory);
-    await expect(resumeStorageUploadIntervention({
-      id: row.id,
-      userId: USER,
-      objectKey: row.objectKey,
-      uploadId: row.uploadId,
-      expectedRevision: row.completionRevision,
-      expectedInterventionAt: row.completionInterventionAt,
-      operatorUserId: "operator-1",
-      operatorReason: "Approved a fresh provider attempt",
-      operatorEvidence: "Incident INC-100 reviewed",
-      now: NOW,
-    })).resolves.toMatchObject({ status: "resumed" });
+    await expect(
+      resumeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        operatorUserId: "operator-1",
+        operatorReason: "Approved a fresh provider attempt",
+        operatorEvidence: "Incident INC-100 reviewed",
+        now: NOW,
+      }),
+    ).resolves.toMatchObject({ status: "resumed" });
 
     const due = new Date(NOW.getTime() + 16 * 60_000);
     await expect(abandonStaleStorageUploads(due)).resolves.toMatchObject({ abandoned: 0 });
@@ -434,27 +530,24 @@ describe("storage upload completion state machine", () => {
       completionInterventionAt: null,
       completionRevision: 7,
     });
-    const originalFindMany = memory.prisma.storageUpload.findMany.bind(
-      memory.prisma.storageUpload,
-    );
+    const originalFindMany = memory.prisma.storageUpload.findMany.bind(memory.prisma.storageUpload);
     let snapshotted = false;
-    vi.spyOn(memory.prisma.storageUpload, "findMany").mockImplementation(
-      async (args) => {
-        const snapshot = await originalFindMany(args as never);
-        if (!snapshotted && snapshot.some((item) => item.id === row.id)) {
-          snapshotted = true;
-          const current = memory.state.storageUploads.get(row.id)!;
-          memory.state.storageUploads.set(row.id, {
-            ...current,
-            completionRevision: current.completionRevision + 1,
-          });
-        }
-        return snapshot;
-      },
-    );
+    vi.spyOn(memory.prisma.storageUpload, "findMany").mockImplementation(async (args) => {
+      const snapshot = await originalFindMany(args as never);
+      if (!snapshotted && snapshot.some((item) => item.id === row.id)) {
+        snapshotted = true;
+        const current = memory.state.storageUploads.get(row.id)!;
+        memory.state.storageUploads.set(row.id, {
+          ...current,
+          completionRevision: current.completionRevision + 1,
+        });
+      }
+      return snapshot;
+    });
 
-    await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW }))
-      .rejects.toBeInstanceOf(StorageCleanupBusyError);
+    await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW })).rejects.toBeInstanceOf(
+      StorageCleanupBusyError,
+    );
     expect(memory.state.storageUploads.get(row.id)?.abandonedAt).toBeNull();
     expect(memory.state.storageUploads.get(row.id)?.completionRevision).toBe(8);
   });
@@ -484,22 +577,30 @@ describe("storage upload completion state machine", () => {
       createdAt: NOW,
       updatedAt: NOW,
     });
-    await expect(terminalizeStorageUploadIntervention({
-      id: row.id,
-      userId: USER,
-      objectKey: row.objectKey,
-      uploadId: row.uploadId,
-      expectedRevision: row.completionRevision,
-      expectedInterventionAt: row.completionInterventionAt,
-      now: NOW,
-      operatorUserId: "operator-1",
-      operatorReason: "Confirmed provider state is unrecoverable",
-      operatorEvidence: "Incident INC-100 and provider audit evidence",
-    })).resolves.toMatchObject({ status: "terminalized" });
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        now: NOW,
+        operatorUserId: "operator-1",
+        operatorReason: "Confirmed provider state is unrecoverable",
+        operatorEvidence: "Incident INC-100 and provider audit evidence",
+      }),
+    ).resolves.toMatchObject({ status: "terminalized" });
     expect(memory.state.storageUploads.has(row.id)).toBe(false);
     expect(await countStorageUploadsByUserId({ userId: USER })).toBe(0);
-    expect(memory.state.storageMultipartCleanups.get(`${row.objectKey}\0${row.uploadId}`)?.notBefore.getTime()).toBeGreaterThanOrEqual(NOW.getTime() + 15 * 60_000);
-    expect(memory.state.aiStorageCleanups.get(row.objectKey)?.notBefore.getTime()).toBeGreaterThanOrEqual(NOW.getTime() + 15 * 60_000);
+    expect(
+      memory.state.storageMultipartCleanups
+        .get(`${row.objectKey}\0${row.uploadId}`)
+        ?.notBefore.getTime(),
+    ).toBeGreaterThanOrEqual(NOW.getTime() + 15 * 60_000);
+    expect(
+      memory.state.aiStorageCleanups.get(row.objectKey)?.notBefore.getTime(),
+    ).toBeGreaterThanOrEqual(NOW.getTime() + 15 * 60_000);
     await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW })).resolves.toBeDefined();
   });
 
@@ -507,38 +608,80 @@ describe("storage upload completion state machine", () => {
     const row = addIntervention(memory);
     const leaseUntil = new Date(NOW.getTime() + 60_000);
     memory.state.storageMultipartCleanups.set(`${row.objectKey}\0${row.uploadId}`, {
-      objectKey: row.objectKey, uploadId: row.uploadId, leaseToken: "worker", notBefore: leaseUntil,
-      attempts: 0, lastError: null, interventionAt: null, status: "processing", revision: 0,
-      createdAt: NOW, updatedAt: NOW,
+      objectKey: row.objectKey,
+      uploadId: row.uploadId,
+      leaseToken: "worker",
+      notBefore: leaseUntil,
+      attempts: 0,
+      lastError: null,
+      interventionAt: null,
+      status: "processing",
+      revision: 0,
+      createdAt: NOW,
+      updatedAt: NOW,
     });
-    await expect(terminalizeStorageUploadIntervention({
-      id: row.id, userId: USER, objectKey: row.objectKey, uploadId: row.uploadId,
-      expectedRevision: row.completionRevision, expectedInterventionAt: row.completionInterventionAt,
-      now: NOW, operatorUserId: "operator-1", operatorReason: "Confirmed provider state", operatorEvidence: "Incident INC-100 evidence",
-    })).rejects.toThrow("Multipart cleanup is currently leased");
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        now: NOW,
+        operatorUserId: "operator-1",
+        operatorReason: "Confirmed provider state",
+        operatorEvidence: "Incident INC-100 evidence",
+      }),
+    ).rejects.toThrow("Multipart cleanup is currently leased");
     expect(memory.state.storageUploads.has(row.id)).toBe(true);
     expect(memory.state.aiStorageCleanups.size).toBe(0);
 
     memory.state.storageMultipartCleanups.delete(`${row.objectKey}\0${row.uploadId}`);
     memory.state.aiStorageCleanups.set(row.objectKey, {
-      objectKey: row.objectKey, aiJobId: null, leaseToken: "object-worker", state: "processing", notBefore: leaseUntil,
-      createdAt: NOW, updatedAt: NOW,
+      objectKey: row.objectKey,
+      aiJobId: null,
+      leaseToken: "object-worker",
+      state: "processing",
+      notBefore: leaseUntil,
+      createdAt: NOW,
+      updatedAt: NOW,
     });
-    await expect(terminalizeStorageUploadIntervention({
-      id: row.id, userId: USER, objectKey: row.objectKey, uploadId: row.uploadId,
-      expectedRevision: row.completionRevision, expectedInterventionAt: row.completionInterventionAt,
-      now: NOW, operatorUserId: "operator-1", operatorReason: "Confirmed provider state", operatorEvidence: "Incident INC-100 evidence",
-    })).rejects.toThrow("Object cleanup is currently leased");
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        now: NOW,
+        operatorUserId: "operator-1",
+        operatorReason: "Confirmed provider state",
+        operatorEvidence: "Incident INC-100 evidence",
+      }),
+    ).rejects.toThrow("Object cleanup is currently leased");
     expect(memory.state.storageUploads.has(row.id)).toBe(true);
     expect(memory.state.storageMultipartCleanups.size).toBe(0);
     expect(memory.state.aiStorageCleanups.get(row.objectKey)?.leaseToken).toBe("object-worker");
     memory.state.aiStorageCleanups.delete(row.objectKey);
-    const deleteMany = vi.spyOn(memory.prisma.storageUpload, "deleteMany").mockResolvedValue({ count: 0 });
-    await expect(terminalizeStorageUploadIntervention({
-      id: row.id, userId: USER, objectKey: row.objectKey, uploadId: row.uploadId,
-      expectedRevision: row.completionRevision, expectedInterventionAt: row.completionInterventionAt,
-      now: NOW, operatorUserId: "operator-1", operatorReason: "Confirmed provider state", operatorEvidence: "Incident INC-100 evidence",
-    })).rejects.toThrow("changed during terminalization");
+    const deleteMany = vi
+      .spyOn(memory.prisma.storageUpload, "deleteMany")
+      .mockResolvedValue({ count: 0 });
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        now: NOW,
+        operatorUserId: "operator-1",
+        operatorReason: "Confirmed provider state",
+        operatorEvidence: "Incident INC-100 evidence",
+      }),
+    ).rejects.toThrow("changed during terminalization");
     expect(deleteMany).toHaveBeenCalled();
     expect(memory.state.storageUploads.has(row.id)).toBe(true);
     expect(memory.state.storageMultipartCleanups.size).toBe(0);
@@ -548,26 +691,105 @@ describe("storage upload completion state machine", () => {
   it("does not resurrect terminal or intervention multipart outboxes", async () => {
     const row = addIntervention(memory);
     const key = `${row.objectKey}\0${row.uploadId}`;
-    memory.state.storageMultipartCleanups.set(key, { objectKey: row.objectKey, uploadId: row.uploadId, leaseToken: null, notBefore: NOW, attempts: 1, lastError: "done", interventionAt: null, status: "terminal", revision: 3, createdAt: NOW, updatedAt: NOW });
-    await expect(terminalizeStorageUploadIntervention({ id: row.id, userId: USER, objectKey: row.objectKey, uploadId: row.uploadId, expectedRevision: row.completionRevision, expectedInterventionAt: row.completionInterventionAt, now: NOW, operatorUserId: "operator-1", operatorReason: "Confirmed provider state", operatorEvidence: "Incident INC-100 evidence" })).resolves.toMatchObject({ status: "terminalized" });
+    memory.state.storageMultipartCleanups.set(key, {
+      objectKey: row.objectKey,
+      uploadId: row.uploadId,
+      leaseToken: null,
+      notBefore: NOW,
+      attempts: 1,
+      lastError: "done",
+      interventionAt: null,
+      status: "terminal",
+      revision: 3,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        now: NOW,
+        operatorUserId: "operator-1",
+        operatorReason: "Confirmed provider state",
+        operatorEvidence: "Incident INC-100 evidence",
+      }),
+    ).resolves.toMatchObject({ status: "terminalized" });
     expect(memory.state.storageMultipartCleanups.get(key)?.status).toBe("terminal");
 
-    const second = addIntervention(memory, { id: "upload-state-2", objectKey: "storage/completion-state-2", uploadId: "multipart-state-2" });
+    const second = addIntervention(memory, {
+      id: "upload-state-2",
+      objectKey: "storage/completion-state-2",
+      uploadId: "multipart-state-2",
+    });
     const secondKey = `${second.objectKey}\0${second.uploadId}`;
-    memory.state.storageMultipartCleanups.set(secondKey, { objectKey: second.objectKey, uploadId: second.uploadId, leaseToken: null, notBefore: NOW, attempts: 1, lastError: "operator", interventionAt: NOW, status: "intervention", revision: 3, createdAt: NOW, updatedAt: NOW });
-    await expect(terminalizeStorageUploadIntervention({ id: second.id, userId: USER, objectKey: second.objectKey, uploadId: second.uploadId, expectedRevision: second.completionRevision, expectedInterventionAt: second.completionInterventionAt, now: NOW, operatorUserId: "operator-1", operatorReason: "Confirmed provider state", operatorEvidence: "Incident INC-100 evidence" })).rejects.toThrow("Multipart cleanup requires operator intervention");
+    memory.state.storageMultipartCleanups.set(secondKey, {
+      objectKey: second.objectKey,
+      uploadId: second.uploadId,
+      leaseToken: null,
+      notBefore: NOW,
+      attempts: 1,
+      lastError: "operator",
+      interventionAt: NOW,
+      status: "intervention",
+      revision: 3,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: second.id,
+        userId: USER,
+        objectKey: second.objectKey,
+        uploadId: second.uploadId,
+        expectedRevision: second.completionRevision,
+        expectedInterventionAt: second.completionInterventionAt,
+        now: NOW,
+        operatorUserId: "operator-1",
+        operatorReason: "Confirmed provider state",
+        operatorEvidence: "Incident INC-100 evidence",
+      }),
+    ).rejects.toThrow("Multipart cleanup requires operator intervention");
     expect(memory.state.storageUploads.has(second.id)).toBe(true);
   });
 
   it("rolls back when a raced multipart create returns an active row", async () => {
     const row = addIntervention(memory);
-    const createMany = vi.spyOn(memory.prisma.storageMultipartCleanup, "createMany").mockImplementationOnce(async () => {
-      memory.state.storageMultipartCleanups.set(`${row.objectKey}\0${row.uploadId}`, {
-        objectKey: row.objectKey, uploadId: row.uploadId, leaseToken: "worker", notBefore: new Date(NOW.getTime() + 60 * 60_000), attempts: 0, lastError: null, interventionAt: null, status: "processing", revision: 4, createdAt: NOW, updatedAt: NOW,
+    const createMany = vi
+      .spyOn(memory.prisma.storageMultipartCleanup, "createMany")
+      .mockImplementationOnce(async () => {
+        memory.state.storageMultipartCleanups.set(`${row.objectKey}\0${row.uploadId}`, {
+          objectKey: row.objectKey,
+          uploadId: row.uploadId,
+          leaseToken: "worker",
+          notBefore: new Date(NOW.getTime() + 60 * 60_000),
+          attempts: 0,
+          lastError: null,
+          interventionAt: null,
+          status: "processing",
+          revision: 4,
+          createdAt: NOW,
+          updatedAt: NOW,
+        });
+        return { count: 0 };
       });
-      return { count: 0 };
-    });
-    await expect(terminalizeStorageUploadIntervention({ id: row.id, userId: USER, objectKey: row.objectKey, uploadId: row.uploadId, expectedRevision: row.completionRevision, expectedInterventionAt: row.completionInterventionAt, now: NOW, operatorUserId: "operator-1", operatorReason: "Confirmed provider state", operatorEvidence: "Incident INC-100 evidence" })).rejects.toThrow("Multipart cleanup changed");
+    await expect(
+      terminalizeStorageUploadIntervention({
+        id: row.id,
+        userId: USER,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        expectedRevision: row.completionRevision,
+        expectedInterventionAt: row.completionInterventionAt,
+        now: NOW,
+        operatorUserId: "operator-1",
+        operatorReason: "Confirmed provider state",
+        operatorEvidence: "Incident INC-100 evidence",
+      }),
+    ).rejects.toThrow("Multipart cleanup changed");
     expect(createMany).toHaveBeenCalled();
     expect(memory.state.storageUploads.has(row.id)).toBe(true);
     expect(memory.state.storageMultipartCleanups.size).toBe(0);

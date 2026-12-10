@@ -44,8 +44,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@beutl/api/ai/billing-refunds", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@beutl/api/ai/billing-refunds")>()),
-  observeBillingRefundForPaymentIntent:
-    mocks.observeBillingRefundForPaymentIntent,
+  observeBillingRefundForPaymentIntent: mocks.observeBillingRefundForPaymentIntent,
 }));
 
 vi.mock("@beutl/next/audit-log", () => ({
@@ -97,14 +96,12 @@ vi.mock("@beutl/db", () => ({
   addPurchasedCredits: mocks.addPurchasedCredits,
   createUserPackage: mocks.createUserPackage,
   deleteSubscriptionCheckoutAttempt: mocks.deleteSubscriptionCheckoutAttempt,
-  findCreditPurchaseByStripePaymentId:
-    mocks.findCreditPurchaseByStripePaymentId,
+  findCreditPurchaseByStripePaymentId: mocks.findCreditPurchaseByStripePaymentId,
   findBillingOfferByStripePriceId: mocks.findBillingOfferByStripePriceId,
   findTopUpCheckoutAttempt: mocks.findTopUpCheckoutAttempt,
   findCustomerByStripeId: mocks.findCustomerByStripeId,
   findPackagePaymentReference: mocks.findPackagePaymentReference,
-  findStripeCustomerOwnershipByStripeId:
-    mocks.findStripeCustomerOwnershipByStripeId,
+  findStripeCustomerOwnershipByStripeId: mocks.findStripeCustomerOwnershipByStripeId,
   getSubscription: mocks.getSubscription,
   listSubscriptionsByUserId: async ({ userId }: { userId: string }) => {
     const stored = await mocks.getSubscription({ userId, planId: "pro" });
@@ -116,12 +113,9 @@ vi.mock("@beutl/db", () => ({
     disputeRevoked: 30,
     disputeRestored: 40,
   },
-  reconcilePurchasedCreditReversal:
-    mocks.reconcilePurchasedCreditReversal,
-  reconcileSubscriptionObservation:
-    mocks.reconcileSubscriptionObservation,
-  reconcileSubscriptionEntitlementHold:
-    mocks.reconcileSubscriptionEntitlementHold,
+  reconcilePurchasedCreditReversal: mocks.reconcilePurchasedCreditReversal,
+  reconcileSubscriptionObservation: mocks.reconcileSubscriptionObservation,
+  reconcileSubscriptionEntitlementHold: mocks.reconcileSubscriptionEntitlementHold,
   registerHistoricalBillingOffer: mocks.registerHistoricalBillingOffer,
   fulfillTopUpCheckoutAttempt: mocks.fulfillTopUpCheckoutAttempt,
   requireTopUpRefund: mocks.requireTopUpRefund,
@@ -143,11 +137,7 @@ function webhookRequest(): Request {
   });
 }
 
-function stripeEvent(
-  type: string,
-  object: Record<string, unknown>,
-  created = 1_786_060_900,
-) {
+function stripeEvent(type: string, object: Record<string, unknown>, created = 1_786_060_900) {
   return {
     id: `evt_${type.replaceAll(".", "_")}`,
     created,
@@ -277,8 +267,7 @@ function mockMultiPaymentProInvoice() {
     if (paymentIntentId) {
       return {
         data: invoicePayments.filter(
-          (payment) =>
-            payment.payment.payment_intent === paymentIntentId,
+          (payment) => payment.payment.payment_intent === paymentIntentId,
         ),
         has_more: false,
       };
@@ -298,12 +287,10 @@ function mockMultiPaymentProInvoice() {
     if (!paymentIntent) throw new Error(`Unexpected PaymentIntent ${id}`);
     return paymentIntent;
   });
-  mocks.listRefunds.mockImplementation(
-    async ({ payment_intent }: { payment_intent: string }) => ({
-      data: refundsByPaymentIntent.get(payment_intent) ?? [],
-      has_more: false,
-    }),
-  );
+  mocks.listRefunds.mockImplementation(async ({ payment_intent }: { payment_intent: string }) => ({
+    data: refundsByPaymentIntent.get(payment_intent) ?? [],
+    has_more: false,
+  }));
   mocks.retrieveRefund.mockImplementation(async (id: string) => {
     const refund = [...refundsByPaymentIntent.values()]
       .flat()
@@ -613,9 +600,7 @@ describe("Stripe AI billing webhook", () => {
     ["refund.failed", "failed"],
     ["refund.updated", "canceled"],
   ])("restores credits for a canonical %s refund", async (eventType, status) => {
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent(eventType, { id: "re_restored" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent(eventType, { id: "re_restored" }));
     const canonicalRefund = {
       id: "re_restored",
       payment_intent: "pi_1",
@@ -648,44 +633,37 @@ describe("Stripe AI billing webhook", () => {
     ["charge.dispute.funds_withdrawn", "under_review", true],
     ["charge.dispute.closed", "lost", true],
     ["charge.dispute.funds_reinstated", "won", false],
-  ])(
-    "reconciles %s from the canonical dispute status",
-    async (eventType, status, active) => {
-      mocks.constructEvent.mockReturnValue(
-        stripeEvent(eventType, { id: "dp_1", status: "stale" }),
-      );
-      mocks.retrieveDispute.mockResolvedValue({
-        id: "dp_1",
-        payment_intent: "pi_1",
-        amount: 1000,
-        currency: "usd",
-        status,
-      });
+  ])("reconciles %s from the canonical dispute status", async (eventType, status, active) => {
+    mocks.constructEvent.mockReturnValue(stripeEvent(eventType, { id: "dp_1", status: "stale" }));
+    mocks.retrieveDispute.mockResolvedValue({
+      id: "dp_1",
+      payment_intent: "pi_1",
+      amount: 1000,
+      currency: "usd",
+      status,
+    });
 
-      const response = await POST(webhookRequest() as never);
+    const response = await POST(webhookRequest() as never);
 
-      expect(response.status).toBe(200);
-      expect(mocks.retrieveDispute).toHaveBeenCalledWith("dp_1");
-      expect(mocks.reconcilePurchasedCreditReversal).toHaveBeenCalledWith({
-        stripePaymentId: "pi_1",
-        stripePayment: { amount: 1000, currency: "usd" },
-        reversalKind: "dispute",
-        reversalId: "dp_1",
-        reversalAmount: 1000,
-        reversalCurrency: "usd",
-        status,
-        active,
-        stripeEventId: `evt_${eventType.replaceAll(".", "_")}`,
-        stripeEventCreatedAt: new Date(1_786_060_900_000),
-      });
-    },
-  );
+    expect(response.status).toBe(200);
+    expect(mocks.retrieveDispute).toHaveBeenCalledWith("dp_1");
+    expect(mocks.reconcilePurchasedCreditReversal).toHaveBeenCalledWith({
+      stripePaymentId: "pi_1",
+      stripePayment: { amount: 1000, currency: "usd" },
+      reversalKind: "dispute",
+      reversalId: "dp_1",
+      reversalAmount: 1000,
+      reversalCurrency: "usd",
+      status,
+      active,
+      stripeEventId: `evt_${eventType.replaceAll(".", "_")}`,
+      stripeEventCreatedAt: new Date(1_786_060_900_000),
+    });
+  });
 
   it("reconciles a persisted top-up refund after customer and offer rotation", async () => {
     process.env.STRIPE_CREDIT_PRICE_ID = "price_credits_v2";
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.updated", { id: "re_old_customer" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.updated", { id: "re_old_customer" }));
     const canonicalRefund = {
       id: "re_old_customer",
       payment_intent: "pi_1",
@@ -720,9 +698,7 @@ describe("Stripe AI billing webhook", () => {
   });
 
   it("ignores a refund that is not linked to the configured top-up", async () => {
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.created", { id: "re_package" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.created", { id: "re_package" }));
     const canonicalRefund = {
       id: "re_package",
       payment_intent: "pi_package",
@@ -746,9 +722,7 @@ describe("Stripe AI billing webhook", () => {
   });
 
   it("marks the stored subscription canceled when a refund follows a Stripe cancellation", async () => {
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.created", { id: "re_sub" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.created", { id: "re_sub" }));
     const canonicalRefund = {
       id: "re_sub",
       payment_intent: "pi_sub",
@@ -785,11 +759,13 @@ describe("Stripe AI billing webhook", () => {
       items: { data: [] },
     });
     mocks.listCheckoutSessions.mockResolvedValue({
-      data: [{
-        id: "cs_refunded",
-        status: "complete",
-        subscription: "sub_refunded",
-      }],
+      data: [
+        {
+          id: "cs_refunded",
+          status: "complete",
+          subscription: "sub_refunded",
+        },
+      ],
       has_more: false,
     });
 
@@ -811,9 +787,7 @@ describe("Stripe AI billing webhook", () => {
   });
 
   it("keeps a still-active subscription untouched when an unrelated refund arrives", async () => {
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.created", { id: "re_other" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.created", { id: "re_other" }));
     const canonicalRefund = {
       id: "re_other",
       payment_intent: "pi_other",
@@ -860,8 +834,7 @@ describe("Stripe AI billing webhook", () => {
 
   it("registers an owned inactive historical Pro price after environment rotation", async () => {
     process.env.STRIPE_PRO_PRICE_ID = "price_pro_v2";
-    process.env.STRIPE_PRO_HISTORICAL_OFFERS =
-      "price_pro_v1:prod_pro_v1";
+    process.env.STRIPE_PRO_HISTORICAL_OFFERS = "price_pro_v1:prod_pro_v1";
     mocks.constructEvent.mockReturnValue(
       stripeEvent("customer.subscription.updated", { id: "sub_historical" }),
     );
@@ -1171,11 +1144,11 @@ describe("Stripe AI billing webhook", () => {
               {
                 quantity: 1,
                 price: {
-              id: "price_pro",
-              product: "prod_pro",
-              unit_amount: 2_000,
-              currency: "usd",
-              recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+                  id: "price_pro",
+                  product: "prod_pro",
+                  unit_amount: 2_000,
+                  currency: "usd",
+                  recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
                 },
                 current_period_start: 1_786_060_800,
                 current_period_end: 1_788_739_200,
@@ -1199,11 +1172,11 @@ describe("Stripe AI billing webhook", () => {
             {
               quantity: 1,
               price: {
-              id: "price_pro",
-              product: "prod_pro",
-              unit_amount: 2_000,
-              currency: "usd",
-              recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+                id: "price_pro",
+                product: "prod_pro",
+                unit_amount: 2_000,
+                currency: "usd",
+                recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
               },
               current_period_start: 1_780_876_800,
               current_period_end: 1_783_382_400,
@@ -1234,17 +1207,19 @@ describe("Stripe AI billing webhook", () => {
     };
     mocks.retrievePaymentIntent.mockResolvedValue(proPaymentIntent);
     mocks.listInvoicePayments.mockResolvedValue({
-      data: [{
-        id: "inpay_pro_1",
-        invoice: "in_pro_1",
-        amount_paid: 2_000,
-        currency: "usd",
-        status: "paid",
-        payment: {
-          type: "payment_intent",
-          payment_intent: "pi_pro_invoice",
+      data: [
+        {
+          id: "inpay_pro_1",
+          invoice: "in_pro_1",
+          amount_paid: 2_000,
+          currency: "usd",
+          status: "paid",
+          payment: {
+            type: "payment_intent",
+            payment_intent: "pi_pro_invoice",
+          },
         },
-      }],
+      ],
       has_more: false,
     });
     mocks.retrieveInvoice.mockResolvedValue({
@@ -1293,18 +1268,18 @@ describe("Stripe AI billing webhook", () => {
       },
     });
     mocks.listCharges.mockResolvedValue({
-      data: [{
-        id: "ch_pro_1",
-        customer: "cus_1",
-        currency: "usd",
-        payment_intent: "pi_pro_invoice",
-      }],
+      data: [
+        {
+          id: "ch_pro_1",
+          customer: "cus_1",
+          currency: "usd",
+          payment_intent: "pi_pro_invoice",
+        },
+      ],
       has_more: false,
     });
 
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("charge.dispute.created", { id: "dp_pro_1" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("charge.dispute.created", { id: "dp_pro_1" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_pro_1",
       payment_intent: "pi_pro_invoice",
@@ -1313,14 +1288,16 @@ describe("Stripe AI billing webhook", () => {
       status: "needs_response",
     });
     mocks.listDisputes.mockResolvedValue({
-      data: [{
-        id: "dp_pro_1",
-        charge: "ch_pro_1",
-        payment_intent: "pi_pro_invoice",
-        amount: 2_000,
-        currency: "usd",
-        status: "needs_response",
-      }],
+      data: [
+        {
+          id: "dp_pro_1",
+          charge: "ch_pro_1",
+          payment_intent: "pi_pro_invoice",
+          amount: 2_000,
+          currency: "usd",
+          status: "needs_response",
+        },
+      ],
       has_more: false,
     });
     expect((await POST(webhookRequest() as never)).status).toBe(200);
@@ -1344,14 +1321,16 @@ describe("Stripe AI billing webhook", () => {
       status: "won",
     });
     mocks.listDisputes.mockResolvedValue({
-      data: [{
-        id: "dp_pro_1",
-        charge: "ch_pro_1",
-        payment_intent: "pi_pro_invoice",
-        amount: 2_000,
-        currency: "usd",
-        status: "won",
-      }],
+      data: [
+        {
+          id: "dp_pro_1",
+          charge: "ch_pro_1",
+          payment_intent: "pi_pro_invoice",
+          amount: 2_000,
+          currency: "usd",
+          status: "won",
+        },
+      ],
       has_more: false,
     });
     expect((await POST(webhookRequest() as never)).status).toBe(200);
@@ -1406,9 +1385,7 @@ describe("Stripe AI billing webhook", () => {
       currency: "usd",
       status: "succeeded",
     };
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.updated", { id: partialRefund.id }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.updated", { id: partialRefund.id }));
     mocks.retrieveRefund.mockResolvedValue(partialRefund);
     mocks.listRefunds.mockResolvedValue({
       data: [partialRefund],
@@ -1452,9 +1429,7 @@ describe("Stripe AI billing webhook", () => {
         ],
       },
     });
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.created", { id: "re_pro_first" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.created", { id: "re_pro_first" }));
     const refund = {
       id: "re_pro_first",
       payment_intent: "pi_pro_invoice",
@@ -1480,9 +1455,7 @@ describe("Stripe AI billing webhook", () => {
 
   it("holds Pro access for a refund and restores it when the refund fails", async () => {
     mockProInvoicePaymentContext();
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.created", { id: "re_pro_1" }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.created", { id: "re_pro_1" }));
     const pendingRefund = {
       id: "re_pro_1",
       payment_intent: "pi_pro_invoice",
@@ -1538,9 +1511,7 @@ describe("Stripe AI billing webhook", () => {
       status: "succeeded",
     };
     refundsByPaymentIntent.set("pi_pro_1", [firstRefund]);
-    mocks.constructEvent.mockReturnValue(
-      stripeEvent("refund.created", { id: firstRefund.id }),
-    );
+    mocks.constructEvent.mockReturnValue(stripeEvent("refund.created", { id: firstRefund.id }));
 
     expect((await POST(webhookRequest() as never)).status).toBe(200);
     expect(mocks.reconcileSubscriptionEntitlementHold).toHaveBeenLastCalledWith(
@@ -1604,8 +1575,7 @@ describe("Stripe AI billing webhook", () => {
   ])(
     "does not change a Pro hold when another invoice payment has a mismatched %s",
     async (_field, mismatchedPayment) => {
-      const { paymentIntents, refundsByPaymentIntent } =
-        mockMultiPaymentProInvoice();
+      const { paymentIntents, refundsByPaymentIntent } = mockMultiPaymentProInvoice();
       paymentIntents.set("pi_pro_2", {
         ...paymentIntents.get("pi_pro_2")!,
         ...mismatchedPayment,
@@ -1618,14 +1588,10 @@ describe("Stripe AI billing webhook", () => {
         status: "succeeded",
       };
       refundsByPaymentIntent.set("pi_pro_1", [refund]);
-      mocks.constructEvent.mockReturnValue(
-        stripeEvent("refund.created", { id: refund.id }),
-      );
+      mocks.constructEvent.mockReturnValue(stripeEvent("refund.created", { id: refund.id }));
 
       expect((await POST(webhookRequest() as never)).status).toBe(200);
-      expect(
-        mocks.reconcileSubscriptionEntitlementHold,
-      ).not.toHaveBeenCalled();
+      expect(mocks.reconcileSubscriptionEntitlementHold).not.toHaveBeenCalled();
     },
   );
 });

@@ -162,16 +162,13 @@ function toCapabilities(model: {
   // ——「言っていない」は「取れない」ではない。
   const boundedBy = (published: number | null, ceiling: number): number =>
     published === null ? ceiling : Math.min(published, ceiling);
-  const firstFrame = !model.supportedFrameImages ||
-    model.supportedFrameImages.includes("first_frame");
+  const firstFrame =
+    !model.supportedFrameImages || model.supportedFrameImages.includes("first_frame");
   return {
     modelId: model.id,
     resolutions: intersect(AI_VIDEO_RESOLUTIONS, model.supportedResolutions),
     durations: intersect(AI_VIDEO_DURATIONS_SECONDS, model.supportedDurations),
-    aspectRatios: intersect(
-      AI_VIDEO_ASPECT_RATIOS,
-      model.supportedAspectRatios,
-    ),
+    aspectRatios: intersect(AI_VIDEO_ASPECT_RATIOS, model.supportedAspectRatios),
     generateAudio: model.generateAudio ?? true,
     ...(model.audioRequired ? { audioRequired: true } : {}),
     seed: model.seed ?? true,
@@ -181,9 +178,9 @@ function toCapabilities(model: {
     // 終了フレームだけを取るモデルは、この API では動かせない。フレーム付きの
     // 経路は開始フレームを必須にしているので、開始フレームを取らないモデルは
     // 終了フレームも受け取りようがない。使えない組み合わせを公開しない。
-    lastFrame: firstFrame &&
-      (!model.supportedFrameImages ||
-        model.supportedFrameImages.includes("last_frame")),
+    lastFrame:
+      firstFrame &&
+      (!model.supportedFrameImages || model.supportedFrameImages.includes("last_frame")),
     promptToVideo: model.supportsPromptToVideo ?? true,
     // 既定は false。参照画像を取れるモデルはごく一部で、取れないモデルに送って
     // も警告付きで捨てられるだけ——「言っていない＝できる」にしてはならない。
@@ -191,38 +188,29 @@ function toCapabilities(model: {
     videoEditing: model.supportsVideoEditing ?? false,
     videoExtension: model.supportsVideoExtension ?? false,
     motionControl: model.supportsMotionControl ?? false,
-    maxInputReferences: boundedBy(
-      limits.maxImages,
-      AI_MAX_VIDEO_INPUT_REFERENCES,
-    ),
-    maxReferenceBytes: boundedBy(
-      limits.maxImageBytes,
-      MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-    ),
-    maxSourceVideoBytes: boundedBy(
-      limits.maxVideoBytes,
-      MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
-    ),
+    maxInputReferences: boundedBy(limits.maxImages, AI_MAX_VIDEO_INPUT_REFERENCES),
+    maxReferenceBytes: boundedBy(limits.maxImageBytes, MAX_AI_VIDEO_FRAME_UPLOAD_BYTES),
+    maxSourceVideoBytes: boundedBy(limits.maxVideoBytes, MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES),
     minSourceVideoSeconds: limits.minVideoDurationSeconds,
     // モデルの上限と、このサービスが読み取れる長さの、小さいほう。
-    maxSourceVideoSeconds: limits.maxVideoDurationSeconds === null
-      ? null
-      : Math.min(limits.maxVideoDurationSeconds, MAX_AI_VIDEO_DURATION_SECONDS),
-    maxPromptCharacters: boundedBy(
-      limits.maxPromptCharacters,
-      MAX_AI_PROMPT_LENGTH,
-    ),
+    maxSourceVideoSeconds:
+      limits.maxVideoDurationSeconds === null
+        ? null
+        : Math.min(limits.maxVideoDurationSeconds, MAX_AI_VIDEO_DURATION_SECONDS),
+    maxPromptCharacters: boundedBy(limits.maxPromptCharacters, MAX_AI_PROMPT_LENGTH),
     // 公開していないモデルは 0。画像と違って「言っていない＝取れる」にしては
     // ならない——取れないモデルに送っても警告付きで捨てられるだけで、課金だけ
     // が残る。
-    maxVideoReferences: limits.maxVideos === null
-      ? 0
-      : Math.min(limits.maxVideos, AI_MAX_VIDEO_INPUT_VIDEO_REFERENCES),
+    maxVideoReferences:
+      limits.maxVideos === null
+        ? 0
+        : Math.min(limits.maxVideos, AI_MAX_VIDEO_INPUT_VIDEO_REFERENCES),
     // 本数が 0 なら大きさも 0。「1 本あたり 32MiB まで、ただし 0 本」は読み手を
     // 迷わせるだけで、どちらか一方を見た画面が欄を出してしまう。
-    maxVideoReferenceBytes: limits.maxVideos === null
-      ? 0
-      : boundedBy(limits.maxVideoBytes, MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES),
+    maxVideoReferenceBytes:
+      limits.maxVideos === null
+        ? 0
+        : boundedBy(limits.maxVideoBytes, MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES),
     // 常に 0。メタデータは 13 モデルが音声を受けると言っており、
     // inputReferences に載せれば Gateway は警告なしで受理もするが、実地で
     // 確かめたところ**消費されている証拠が無い**（2026-09-20、alibaba/
@@ -261,9 +249,7 @@ async function loadForProvider(
   let ttl = CACHE_TTL_MS;
   try {
     const models = await video.listModels();
-    capabilities = new Map(
-      models.map((model) => [model.id, toCapabilities(model)]),
-    );
+    capabilities = new Map(models.map((model) => [model.id, toCapabilities(model)]));
   } catch (error) {
     // This lookup deliberately fails open, so report a degraded optional read
     // as a warning rather than turning a successfully rendered page into an
@@ -331,15 +317,17 @@ export function videoCapabilityOf(
   // An explicit admin setting survives an optional provider-catalog outage.
   // The fallback mirrors the unrestricted choices the UI already shows when
   // the provider publishes no capabilities at all.
-  const base = published ?? toCapabilities({
-    id: model.modelId,
-    supportedResolutions: null,
-    supportedDurations: null,
-    supportedAspectRatios: null,
-    supportedFrameImages: null,
-    generateAudio: null,
-    seed: null,
-  });
+  const base =
+    published ??
+    toCapabilities({
+      id: model.modelId,
+      supportedResolutions: null,
+      supportedDurations: null,
+      supportedAspectRatios: null,
+      supportedFrameImages: null,
+      generateAudio: null,
+      seed: null,
+    });
   return {
     ...base,
     ...(published ? {} : { providerMetadataUnavailable: true as const }),
@@ -387,9 +375,7 @@ export function unsupportedVideoRequestReason(
   // that behavior while enforcing only the administrator's known audio rule;
   // the UI still hides unverified reference inputs until metadata returns.
   if (capabilities.providerMetadataUnavailable) {
-    return request.generateAudio === false && capabilities.audioRequired
-      ? "generateAudio"
-      : null;
+    return request.generateAudio === false && capabilities.audioRequired ? "generateAudio" : null;
   }
   if (!capabilities.resolutions.includes(request.resolution as AiVideoResolution)) {
     return "resolution";
@@ -437,36 +423,32 @@ export function unsupportedVideoRequestReason(
     return "audioReferenceCount";
   }
   if (capabilities.maxTotalReferences !== null) {
-    const carried = (request.inputReferences ?? 0) +
+    const carried =
+      (request.inputReferences ?? 0) +
       (request.videoReferences ?? 0) +
       (request.audioReferences ?? 0);
     if (carried > capabilities.maxTotalReferences) {
       return "totalReferenceCount";
     }
   }
-  if (
-    (request.largestInputReferenceBytes ?? 0) > capabilities.maxReferenceBytes
-  ) {
+  if ((request.largestInputReferenceBytes ?? 0) > capabilities.maxReferenceBytes) {
     return "inputReferenceBytes";
   }
-  if (
-    (request.largestVideoReferenceBytes ?? 0) >
-    capabilities.maxVideoReferenceBytes
-  ) {
+  if ((request.largestVideoReferenceBytes ?? 0) > capabilities.maxVideoReferenceBytes) {
     return "videoReferenceBytes";
   }
-  if (request.videoReferenceDurationsSeconds?.some((duration) =>
-    (capabilities.minSourceVideoSeconds !== null &&
-      duration < capabilities.minSourceVideoSeconds) ||
-    (capabilities.maxSourceVideoSeconds !== null &&
-      duration > capabilities.maxSourceVideoSeconds)
-  )) {
+  if (
+    request.videoReferenceDurationsSeconds?.some(
+      (duration) =>
+        (capabilities.minSourceVideoSeconds !== null &&
+          duration < capabilities.minSourceVideoSeconds) ||
+        (capabilities.maxSourceVideoSeconds !== null &&
+          duration > capabilities.maxSourceVideoSeconds),
+    )
+  ) {
     return "videoReferenceDuration";
   }
-  if (
-    (request.largestAudioReferenceBytes ?? 0) >
-    capabilities.maxAudioReferenceBytes
-  ) {
+  if ((request.largestAudioReferenceBytes ?? 0) > capabilities.maxAudioReferenceBytes) {
     return "audioReferenceBytes";
   }
   if (
@@ -507,10 +489,7 @@ export function unusableVideoModelsFor(
   // twice.
   return new Set(
     models
-      .filter(
-        (model) =>
-          !isVideoModelUsable(videoCapabilityOf(capabilities, model), operation),
-      )
+      .filter((model) => !isVideoModelUsable(videoCapabilityOf(capabilities, model), operation))
       .map((model) => model.modelId),
   );
 }

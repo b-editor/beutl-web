@@ -13,10 +13,7 @@ type Props = {
 export default async function Page(props: Props) {
   const params = await props.params;
 
-  const {
-    slug,
-    lang
-  } = params;
+  const { slug, lang } = params;
 
   const path = resolveSafeRedirectPath(
     `/${encodeURIComponent(lang)}/${slug.map((segment) => encodeURIComponent(segment)).join("/")}`,

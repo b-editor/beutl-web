@@ -13,11 +13,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const body = await request.text();
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      sig,
-      process.env.STRIPE_ENDPOINT_SECRET as string,
-    );
+    event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_ENDPOINT_SECRET as string);
   } catch (err) {
     console.error("Stripe webhook signature verification failed", err);
     return NextResponse.json({ message: "Invalid signature" }, { status: 400 });

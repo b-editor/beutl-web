@@ -13,31 +13,16 @@
 // 2:3 and 3:2 are here because the legacy sizes map onto them and have been
 // requested in production all along; removing them would change what an
 // existing client gets back.
-export const AI_IMAGE_ASPECT_RATIOS = [
-  "1:1",
-  "16:9",
-  "9:16",
-  "4:3",
-  "3:4",
-  "2:3",
-  "3:2",
-] as const;
+export const AI_IMAGE_ASPECT_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2"] as const;
 export type AiImageAspectRatio = (typeof AI_IMAGE_ASPECT_RATIOS)[number];
 
 // The sizes the v3 image endpoint accepted before ratios existed. Kept so a
 // client that still sends one keeps working, and mapped onto the ratio it
 // always meant.
-export const AI_LEGACY_IMAGE_SIZES = [
-  "1024x1024",
-  "1024x1536",
-  "1536x1024",
-] as const;
+export const AI_LEGACY_IMAGE_SIZES = ["1024x1024", "1024x1536", "1536x1024"] as const;
 type AiLegacyImageSize = (typeof AI_LEGACY_IMAGE_SIZES)[number];
 
-const AI_LEGACY_IMAGE_SIZE_ASPECT_RATIOS: Record<
-  AiLegacyImageSize,
-  AiImageAspectRatio
-> = {
+const AI_LEGACY_IMAGE_SIZE_ASPECT_RATIOS: Record<AiLegacyImageSize, AiImageAspectRatio> = {
   "1024x1024": "1:1",
   "1024x1536": "2:3",
   "1536x1024": "3:2",
@@ -73,13 +58,7 @@ export const AI_MAX_IMAGE_REFERENCES = 4;
 // than 16:9 and 4K four times as many as 1080p, so both would be billed at a
 // price set against something cheaper. They are left out until the price can
 // follow the shape.
-export const AI_VIDEO_ASPECT_RATIOS = [
-  "16:9",
-  "9:16",
-  "4:3",
-  "3:4",
-  "1:1",
-] as const;
+export const AI_VIDEO_ASPECT_RATIOS = ["16:9", "9:16", "4:3", "3:4", "1:1"] as const;
 export type AiVideoAspectRatio = (typeof AI_VIDEO_ASPECT_RATIOS)[number];
 
 // Ordered from smallest to largest, which is the order the screen offers them
@@ -128,12 +107,8 @@ export function isAiSeed(value: unknown): value is number {
   );
 }
 
-export function aspectRatioOfLegacyImageSize(
-  size: string,
-): AiImageAspectRatio | null {
-  return (
-    AI_LEGACY_IMAGE_SIZE_ASPECT_RATIOS[size as AiLegacyImageSize] ?? null
-  );
+export function aspectRatioOfLegacyImageSize(size: string): AiImageAspectRatio | null {
+  return AI_LEGACY_IMAGE_SIZE_ASPECT_RATIOS[size as AiLegacyImageSize] ?? null;
 }
 
 export function isAiVideoDurationSeconds(value: unknown): value is number {
@@ -149,8 +124,7 @@ export function isAiVideoDurationSeconds(value: unknown): value is number {
 // list — a model that publishes no lengths of its own is offered all of them.
 export const AI_VIDEO_DURATIONS_SECONDS: readonly number[] = Array.from(
   {
-    length:
-      MAX_AI_VIDEO_DURATION_SECONDS - MIN_AI_VIDEO_DURATION_SECONDS + 1,
+    length: MAX_AI_VIDEO_DURATION_SECONDS - MIN_AI_VIDEO_DURATION_SECONDS + 1,
   },
   (_, index) => MIN_AI_VIDEO_DURATION_SECONDS + index,
 );
@@ -158,16 +132,10 @@ export const AI_VIDEO_DURATIONS_SECONDS: readonly number[] = Array.from(
 // Which edit tasks need a prompt to mean anything. Published by the
 // capabilities endpoint and enforced by every entry point, so a task that
 // changes here changes in both places at once.
-const AI_PROMPT_REQUIRED_IMAGE_EDIT_TASKS = [
-  "restyle",
-  "remove_object",
-  "outpaint",
-] as const;
+const AI_PROMPT_REQUIRED_IMAGE_EDIT_TASKS = ["restyle", "remove_object", "outpaint"] as const;
 
 export function aiImageEditTaskRequiresPrompt(task: string): boolean {
-  return (AI_PROMPT_REQUIRED_IMAGE_EDIT_TASKS as readonly string[]).includes(
-    task,
-  );
+  return (AI_PROMPT_REQUIRED_IMAGE_EDIT_TASKS as readonly string[]).includes(task);
 }
 
 // Lives here rather than in @beutl/api so a browser bundle can cap a textarea
@@ -195,10 +163,7 @@ export function translationCharacterCount({
   segments: { text: string }[];
   style?: { glossary?: Record<string, string> } | undefined;
 }): number {
-  const segmentCharacters = segments.reduce(
-    (total, segment) => total + segment.text.length,
-    0,
-  );
+  const segmentCharacters = segments.reduce((total, segment) => total + segment.text.length, 0);
   const glossaryCharacters = Object.entries(style?.glossary ?? {}).reduce(
     (total, [term, translation]) => total + term.length + translation.length,
     0,
@@ -251,10 +216,7 @@ export const MAX_AI_IMAGE_REFERENCES_TOTAL_BYTES = MAX_AI_IMAGE_UPLOAD_BYTES;
 export const MAX_AI_VIDEO_FRAME_UPLOAD_BYTES = 5 * 1024 * 1024;
 // 1 回の依頼が運べる絵の最大枚数。フレームなら 2 枚、参照画像ならその上限で、
 // 両方を同時には送れないので多いほうが本文の上限を決める。
-export const MAX_AI_VIDEO_PICTURES = Math.max(
-  2,
-  AI_MAX_VIDEO_INPUT_REFERENCES,
-);
+export const MAX_AI_VIDEO_PICTURES = Math.max(2, AI_MAX_VIDEO_INPUT_REFERENCES);
 // 参照画像を全部あわせた大きさ。画像生成の画面と同じ考え方で、1 枚あたりの
 // 上限を枚数分そのまま許すと 9 枚で 45MiB になり、読み込みと公開で二重に
 // 抱えると 128MiB の Worker では持たない。枚数が増えてもここは動かさない。
@@ -311,21 +273,12 @@ export function aiScreenUploadLimit(pathname: string): number | null {
     case "generate":
       return MAX_AI_IMAGE_REFERENCES_TOTAL_BYTES + AI_SCREEN_FIELDS_BYTES;
     case "transcribe":
-      return (
-        MAX_AI_TRANSCRIPTION_UPLOAD_BYTES
-        + AI_SCREEN_FIELDS_BYTES
-        + MAX_AI_RESULT_BYTES
-      );
+      return MAX_AI_TRANSCRIPTION_UPLOAD_BYTES + AI_SCREEN_FIELDS_BYTES + MAX_AI_RESULT_BYTES;
     case "video":
       // 始まりと終わりで 2 枚、または参照画像。多いほうに合わせる。
-      return MAX_AI_VIDEO_PICTURES * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES
-        + AI_SCREEN_FIELDS_BYTES;
+      return MAX_AI_VIDEO_PICTURES * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES + AI_SCREEN_FIELDS_BYTES;
     case "translate":
-      return (
-        MAX_AI_TRANSLATION_JSON_REQUEST_BYTES
-        + AI_SCREEN_FIELDS_BYTES
-        + MAX_AI_RESULT_BYTES
-      );
+      return MAX_AI_TRANSLATION_JSON_REQUEST_BYTES + AI_SCREEN_FIELDS_BYTES + MAX_AI_RESULT_BYTES;
     default:
       return null;
   }
@@ -344,10 +297,10 @@ export function aiApiMultipartBodyLimit(pathname: string): number | null {
       // Frames and references are alternatives. Keep one aggregate budget
       // for mixed references, large enough for the largest supported clip.
       // Adding all per-kind budgets would increase Worker memory pressure.
-      return Math.max(
-        2 * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-        MAX_AI_VIDEO_INPUT_REFERENCES_TOTAL_BYTES,
-      ) + AI_SCREEN_FIELDS_BYTES;
+      return (
+        Math.max(2 * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES, MAX_AI_VIDEO_INPUT_REFERENCES_TOTAL_BYTES) +
+        AI_SCREEN_FIELDS_BYTES
+      );
     // 素材の動画を添えて出せる 3 つ。どれも動画 1 本ぶんを運び、モーション適用
     // だけは人物の絵も一緒に運ぶ。ここに無いと JSON の上限 (32 KiB) が当たり、
     // 絵も動画も添えられないまま断られる。
@@ -355,9 +308,9 @@ export function aiApiMultipartBodyLimit(pathname: string): number | null {
     case "/api/v3/ai/videos/extend":
       return MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES + AI_SCREEN_FIELDS_BYTES;
     case "/api/v3/ai/videos/motion":
-      return MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES
-        + MAX_AI_VIDEO_FRAME_UPLOAD_BYTES
-        + AI_SCREEN_FIELDS_BYTES;
+      return (
+        MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES + MAX_AI_VIDEO_FRAME_UPLOAD_BYTES + AI_SCREEN_FIELDS_BYTES
+      );
     default:
       return null;
   }

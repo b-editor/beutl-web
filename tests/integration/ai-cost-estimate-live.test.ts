@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import {
-  AI_SETTINGS,
-  aiModelSettingKey,
-  AI_OPERATIONS,
-} from "@beutl/core";
+import { AI_SETTINGS, aiModelSettingKey, AI_OPERATIONS } from "@beutl/core";
 import { clearAiModelPricingCache, loadAiCostEstimates } from "@beutl/api";
 
 // Hits OpenRouter's public price endpoints for real, so it is opt-in:
@@ -12,9 +8,7 @@ import { clearAiModelPricingCache, loadAiCostEstimates } from "@beutl/api";
 //
 // The assertions stay loose on purpose. Provider prices move, and this exists
 // to catch the response *shape* changing under us, not to pin a number.
-const describeLive = process.env.TEST_OPENROUTER_PRICING
-  ? describe
-  : describe.skip;
+const describeLive = process.env.TEST_OPENROUTER_PRICING ? describe : describe.skip;
 
 describeLive("AI cost estimates against the live price list", () => {
   beforeEach(() => {
@@ -23,9 +17,7 @@ describeLive("AI cost estimates against the live price list", () => {
 
   it("estimates the built-in models from real responses", async () => {
     const { entries } = await loadAiCostEstimates({
-      modelsOf: (operation) => [
-        AI_SETTINGS[aiModelSettingKey(operation)].fallback,
-      ],
+      modelsOf: (operation) => [AI_SETTINGS[aiModelSettingKey(operation)].fallback],
     });
 
     expect(entries).toHaveLength(AI_OPERATIONS.length);

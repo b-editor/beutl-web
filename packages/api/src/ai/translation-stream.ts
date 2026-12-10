@@ -82,12 +82,7 @@ function parseSegment(text: string): StreamedTranslationSegment | null {
     // when the reply is complete, and that is what decides the result.
     return null;
   }
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    !("id" in value) ||
-    !("text" in value)
-  ) {
+  if (typeof value !== "object" || value === null || !("id" in value) || !("text" in value)) {
     return null;
   }
   const { id, text: translated } = value as Record<string, unknown>;

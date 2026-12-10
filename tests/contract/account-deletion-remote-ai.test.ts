@@ -17,9 +17,8 @@ vi.mock("@beutl/db", () => ({
   rescheduleAiRemoteJobCleanup: mocks.rescheduleAiRemoteJobCleanup,
 }));
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const original = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const original =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return { ...original, getVideoJob: mocks.getVideoJob };
 });
 

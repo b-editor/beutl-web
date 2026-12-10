@@ -1,10 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import {
-  resolveNativeAuthContinueTarget,
-  resolveSafeRedirectPath,
-} from "@beutl/core";
+import { resolveNativeAuthContinueTarget, resolveSafeRedirectPath } from "@beutl/core";
 
 // x-url は middleware が付与するが、開発環境では x-forwarded-proto/host が
 // 欠けて "null://..." のような解析不能な値になりうる。その場合は origin を
@@ -37,9 +34,7 @@ export async function resolveSafeReturnUrl(
 export async function resolveNativeAuthReturnUrl(
   url: string | string[] | null | undefined,
 ): Promise<string | undefined> {
-  return (
-    resolveNativeAuthContinueTarget(url, await getRequestOrigin()) ?? undefined
-  );
+  return resolveNativeAuthContinueTarget(url, await getRequestOrigin()) ?? undefined;
 }
 
 export async function localRedirect(

@@ -20,13 +20,16 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@beutl/next/language", () => ({ getLanguage: async () => "en" }));
 
 function provider() {
-  return vi.fn(async () => ({
-    package: {
-      findFirst: async () => ({ userId: "owner" }),
-      update: async () => ({ name: "Beutl.Extensions.Karaoke" }),
-    },
-    auditLog: { create: async () => ({}) },
-  }) as never);
+  return vi.fn(
+    async () =>
+      ({
+        package: {
+          findFirst: async () => ({ userId: "owner" }),
+          update: async () => ({ name: "Beutl.Extensions.Karaoke" }),
+        },
+        auditLog: { create: async () => ({}) },
+      }) as never,
+  );
 }
 
 describe("Server Action database clients outside a React render", () => {
@@ -38,15 +41,14 @@ describe("Server Action database clients outside a React render", () => {
   });
 
   it("shares one client between tag authentication, ownership, update and audit", async () => {
-    expect(await updateTag({ packageId: "package", tags: ["lyrics"] }))
-      .toMatchObject({ success: true });
+    expect(await updateTag({ packageId: "package", tags: ["lyrics"] })).toMatchObject({
+      success: true,
+    });
     expect(createClient).toHaveBeenCalledTimes(1);
   });
 
   it("deduplicates concurrent client acquisition inside an action", async () => {
-    const clients = await authenticated(async () =>
-      Promise.all([getDb(), getDb(), getDb()]),
-    );
+    const clients = await authenticated(async () => Promise.all([getDb(), getDb(), getDb()]));
     expect(Array.isArray(clients)).toBe(true);
     expect(new Set(clients as unknown[]).size).toBe(1);
     expect(createClient).toHaveBeenCalledTimes(1);
@@ -54,8 +56,7 @@ describe("Server Action database clients outside a React render", () => {
 
   it("creates a fresh client for each repeated tag save", async () => {
     for (const tags of [["lyrics"], ["lyrics", "lrc"], ["lyrics", "lrc", "karaoke"]]) {
-      expect(await updateTag({ packageId: "package", tags }))
-        .toMatchObject({ success: true });
+      expect(await updateTag({ packageId: "package", tags })).toMatchObject({ success: true });
     }
     expect(createClient).toHaveBeenCalledTimes(3);
     const clients = await Promise.all(createClient.mock.results.map(({ value }) => value));
@@ -74,10 +75,12 @@ describe("Server Action database clients outside a React render", () => {
   });
 
   it("restores the outer provider when an action throws", async () => {
-    await expect(authenticated(async () => {
-      await getDb();
-      throw new Error("save failed");
-    })).rejects.toThrow("save failed");
+    await expect(
+      authenticated(async () => {
+        await getDb();
+        throw new Error("save failed");
+      }),
+    ).rejects.toThrow("save failed");
     expect(createClient).toHaveBeenCalledTimes(1);
     await getDb();
     expect(createClient).toHaveBeenCalledTimes(2);

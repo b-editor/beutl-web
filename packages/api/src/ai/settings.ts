@@ -59,10 +59,8 @@ function toSnapshot(stored: Map<string, string>): AiSettingsSnapshot {
     return entry;
   };
   return {
-    getMonthlyUsageLimit: () =>
-      Number(read(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY).value),
-    getProviderUsdPerUsageUnit: () =>
-      Number(read(AI_PROVIDER_USD_PER_USAGE_UNIT_KEY).value),
+    getMonthlyUsageLimit: () => Number(read(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY).value),
+    getProviderUsdPerUsageUnit: () => Number(read(AI_PROVIDER_USD_PER_USAGE_UNIT_KEY).value),
     all: () =>
       Object.values(AI_SETTINGS).map(
         (definition) => resolved.get(definition.key) as ResolvedAiSetting,

@@ -63,7 +63,9 @@ describe("reservation replay without current pricing", () => {
   it("preserves fingerprint conflicts when no quote is available", async () => {
     await reserveOriginal();
     expect(await createReservedAiJob({ ...request, requestFingerprint: "changed-body" })).toEqual({
-      ok: false, errorCode: "aiRequestChanged", status: 409,
+      ok: false,
+      errorCode: "aiRequestChanged",
+      status: 409,
     });
     expect(memory.state.creditTransactions).toHaveLength(1);
   });
@@ -72,18 +74,22 @@ describe("reservation replay without current pricing", () => {
     const job = await reserveOriginal();
     job.deletedAt = new Date();
     expect(await createReservedAiJob(request)).toEqual({
-      ok: false, errorCode: "aiRequestWasDeleted", status: 409,
+      ok: false,
+      errorCode: "aiRequestWasDeleted",
+      status: 409,
     });
     expect(memory.state.creditTransactions).toHaveLength(1);
   });
 
   it("accepts an existing compatible fingerprint without a quote", async () => {
     const job = await reserveOriginal();
-    expect(await createReservedAiJob({
-      ...request,
-      requestFingerprint: "canonical-body",
-      compatibleRequestFingerprints: [request.requestFingerprint],
-    })).toMatchObject({ ok: true, outcome: "existing", job: { id: job.id } });
+    expect(
+      await createReservedAiJob({
+        ...request,
+        requestFingerprint: "canonical-body",
+        compatibleRequestFingerprints: [request.requestFingerprint],
+      }),
+    ).toMatchObject({ ok: true, outcome: "existing", job: { id: job.id } });
     expect(memory.state.creditTransactions).toHaveLength(1);
   });
 
@@ -99,7 +105,9 @@ describe("reservation replay without current pricing", () => {
 
   it("still rejects a new request without a quote or fallback", async () => {
     expect(await createReservedAiJob(request)).toEqual({
-      ok: false, errorCode: "aiProviderCostUnavailable", status: 503,
+      ok: false,
+      errorCode: "aiProviderCostUnavailable",
+      status: 503,
     });
     expect(memory.state.aiJobs.size).toBe(0);
     expect(memory.state.creditTransactions).toHaveLength(0);

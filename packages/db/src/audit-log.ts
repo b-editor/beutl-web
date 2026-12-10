@@ -90,7 +90,7 @@ export async function createAuditLog({
   port: string | null | undefined;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.auditLog.create({
     data: {
       userId,
@@ -116,7 +116,7 @@ export async function listAuditLogs({
   pageSize: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const where = {
     action: action || undefined,
     userId: userId || undefined,

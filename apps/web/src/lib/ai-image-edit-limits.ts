@@ -6,9 +6,6 @@ export function rawImageEditSourceExceedsLimit(
   return task !== "outpaint" && fileSize > limit;
 }
 
-export function preparedImageEditSourceWithinLimit(
-  fileSize: number,
-  limit: number,
-): boolean {
+export function preparedImageEditSourceWithinLimit(fileSize: number, limit: number): boolean {
   return fileSize <= limit;
 }

@@ -82,15 +82,9 @@ describe("Stripe AI billing migration", () => {
       /CREATE UNIQUE INDEX "Customer_stripeId_key"\s+ON "Customer"\("stripeId"\)/;
     expect(packagePaymentSql).toMatch(uniqueCustomerIndex);
     expect(sql).not.toMatch(uniqueCustomerIndex);
-    expect(sql).toContain(
-      'ALTER TABLE "Subscription" ADD COLUMN "stripeEventCreatedAt"',
-    );
-    expect(sql).toContain(
-      'ALTER TABLE "StripeCreditReversal"\nADD COLUMN "progressionRank"',
-    );
-    expect(sql).toContain(
-      'ALTER TABLE "StripeCreditReversal"\nADD COLUMN "stripeEventCreatedAt"',
-    );
+    expect(sql).toContain('ALTER TABLE "Subscription" ADD COLUMN "stripeEventCreatedAt"');
+    expect(sql).toContain('ALTER TABLE "StripeCreditReversal"\nADD COLUMN "progressionRank"');
+    expect(sql).toContain('ALTER TABLE "StripeCreditReversal"\nADD COLUMN "stripeEventCreatedAt"');
   });
 
   it("persists immutable offer identities, durable top-ups, and Pro holds", async () => {
@@ -99,7 +93,7 @@ describe("Stripe AI billing migration", () => {
     expect(sql).toContain('CREATE TABLE "_PaidAiStripeCustomerOwnerPreflight"');
     expect(sql).toContain('CHECK ("ownerCount" = 1)');
     expect(sql).toContain('GROUP BY "stripeId"');
-    expect(sql).toContain('HAVING count(*) > 1');
+    expect(sql).toContain("HAVING count(*) > 1");
     expect(sql.indexOf("_PaidAiStripeCustomerOwnerPreflight")).toBeLessThan(
       sql.indexOf('CREATE TABLE "BillingOffer"'),
     );
@@ -108,20 +102,14 @@ describe("Stripe AI billing migration", () => {
     expect(sql).toContain('AND "creditAmount" IS NOT NULL');
     expect(sql).toContain('AND "recurringIntervalCount" IS NOT NULL');
     expect(sql).toContain('CREATE TABLE "TopUpCheckoutAttempt"');
-    expect(sql).toContain(
-      "deliberately has no User foreign key",
-    );
+    expect(sql).toContain("deliberately has no User foreign key");
     expect(sql).toContain('CREATE TABLE "SubscriptionEntitlementHold"');
     expect(sql).toContain(
       'ON "SubscriptionEntitlementHold"("userId", "stripeSubscriptionId", "active")',
     );
     expect(sql).toContain('CREATE TABLE "AiRemoteJobCleanup"');
-    expect(sql).toContain(
-      'ALTER TABLE "Subscription" ADD COLUMN "billingOfferId"',
-    );
-    expect(sql).toContain(
-      'ALTER TABLE "CreditTransaction" ADD COLUMN "billingOfferId"',
-    );
+    expect(sql).toContain('ALTER TABLE "Subscription" ADD COLUMN "billingOfferId"');
+    expect(sql).toContain('ALTER TABLE "CreditTransaction" ADD COLUMN "billingOfferId"');
   });
 
   it("unlocks newly-created billing tables before adding their indexes and keys", async () => {
@@ -138,12 +126,8 @@ describe("Stripe AI billing migration", () => {
       ["BillingRefundAttempt", canonicalSql],
     ]) {
       const create = sql.indexOf(`CREATE TABLE "${table}"`);
-      const unlock = sql.indexOf(
-        `ALTER TABLE "${table}" SET (schema_locked = false)`,
-      );
-      const relock = sql.indexOf(
-        `ALTER TABLE "${table}" SET (schema_locked = true)`,
-      );
+      const unlock = sql.indexOf(`ALTER TABLE "${table}" SET (schema_locked = false)`);
+      const relock = sql.indexOf(`ALTER TABLE "${table}" SET (schema_locked = true)`);
 
       expect(create).toBeGreaterThanOrEqual(0);
       expect(unlock).toBeGreaterThan(create);
@@ -154,17 +138,9 @@ describe("Stripe AI billing migration", () => {
   it("relocks existing billing tables after changing their offer references", async () => {
     const sql = await readFile(versionedOfferMigrationUrl, "utf8");
 
-    for (const table of [
-      "Subscription",
-      "CreditTransaction",
-      "ProCheckoutAttempt",
-    ]) {
-      const unlock = sql.indexOf(
-        `ALTER TABLE "${table}" SET (schema_locked = false)`,
-      );
-      const relock = sql.lastIndexOf(
-        `ALTER TABLE "${table}" SET (schema_locked = true)`,
-      );
+    for (const table of ["Subscription", "CreditTransaction", "ProCheckoutAttempt"]) {
+      const unlock = sql.indexOf(`ALTER TABLE "${table}" SET (schema_locked = false)`);
+      const relock = sql.lastIndexOf(`ALTER TABLE "${table}" SET (schema_locked = true)`);
 
       expect(unlock).toBeGreaterThanOrEqual(0);
       expect(relock).toBeGreaterThan(unlock);
@@ -173,24 +149,16 @@ describe("Stripe AI billing migration", () => {
 
   it("preserves active legacy Pro entitlements until Stripe verifies their offer", async () => {
     const sql = await readFile(versionedOfferMigrationUrl, "utf8");
-    const addOfferReference = sql.indexOf(
-      'ALTER TABLE "Subscription" ADD COLUMN "billingOfferId"',
-    );
-    const seedLegacyOffer = sql.indexOf(
-      "'legacy-pro-pre-offer-versioning-2026-08-11'",
-    );
+    const addOfferReference = sql.indexOf('ALTER TABLE "Subscription" ADD COLUMN "billingOfferId"');
+    const seedLegacyOffer = sql.indexOf("'legacy-pro-pre-offer-versioning-2026-08-11'");
     const backfillActiveSubscriptions = sql.indexOf(
       'UPDATE "Subscription"\nSET "billingOfferId" = \'legacy-pro-pre-offer-versioning-2026-08-11\'',
     );
 
     expect(seedLegacyOffer).toBeGreaterThan(addOfferReference);
     expect(backfillActiveSubscriptions).toBeGreaterThan(seedLegacyOffer);
-    expect(sql.slice(backfillActiveSubscriptions)).toContain(
-      'AND "status" = \'active\'',
-    );
-    expect(sql.slice(backfillActiveSubscriptions)).toContain(
-      'AND "planId" = \'pro\'',
-    );
+    expect(sql.slice(backfillActiveSubscriptions)).toContain("AND \"status\" = 'active'");
+    expect(sql.slice(backfillActiveSubscriptions)).toContain("AND \"planId\" = 'pro'");
     expect(sql.slice(backfillActiveSubscriptions)).toContain(
       'AND "currentPeriodEnd" > CURRENT_TIMESTAMP',
     );
@@ -201,17 +169,9 @@ describe("Stripe AI billing migration", () => {
       readFile(versionedOfferMigrationUrl, "utf8"),
       readFile(billingMigrationGuideUrl, "utf8"),
     ]);
-    const guard = sql.indexOf(
-      'CREATE TABLE "_BoundLegacyProCheckoutAttemptPreflight"',
-    );
-    const guardCheck = sql.indexOf(
-      'CHECK ("stripeCheckoutSessionId" IS NULL)',
-      guard,
-    );
-    const boundInsert = sql.indexOf(
-      'WHERE "stripeCheckoutSessionId" IS NOT NULL',
-      guard,
-    );
+    const guard = sql.indexOf('CREATE TABLE "_BoundLegacyProCheckoutAttemptPreflight"');
+    const guardCheck = sql.indexOf('CHECK ("stripeCheckoutSessionId" IS NULL)', guard);
+    const boundInsert = sql.indexOf('WHERE "stripeCheckoutSessionId" IS NOT NULL', guard);
     const offerMutation = sql.indexOf('CREATE TABLE "BillingOffer"');
     const safeCleanup = sql.indexOf(
       'DELETE FROM "ProCheckoutAttempt"\nWHERE "stripeCheckoutSessionId" IS NULL',
@@ -224,9 +184,7 @@ describe("Stripe AI billing migration", () => {
     expect(boundInsert).toBeLessThan(offerMutation);
     expect(safeCleanup).toBeGreaterThan(offerMutation);
     expect(sql).not.toMatch(/DELETE FROM "ProCheckoutAttempt"\s*;/);
-    expect(guide).toContain(
-      'WHERE "stripeCheckoutSessionId" IS NOT NULL',
-    );
+    expect(guide).toContain('WHERE "stripeCheckoutSessionId" IS NOT NULL');
     expect(guide).toContain("fully refund every paid PaymentIntent");
     expect(guide).toContain(
       "Delete the corresponding `ProCheckoutAttempt` row only after that terminal",
@@ -257,43 +215,27 @@ describe("Stripe AI billing migration", () => {
     ]);
 
     expect(sql).toContain('CREATE TABLE "StripeCustomerOwnership"');
-    expect(sql).toContain(
-      'CHECK ("migrationCohort" IS NOT NULL OR "verifiedAt" IS NOT NULL)',
-    );
-    expect(sql).toContain(
-      "'pre-owner-metadata-2026-08-09',\n    NULL,",
-    );
-    expect(sql).toMatch(
-      /INSERT INTO "StripeCustomerOwnership"[\s\S]+FROM "Customer";/,
-    );
+    expect(sql).toContain('CHECK ("migrationCohort" IS NOT NULL OR "verifiedAt" IS NOT NULL)');
+    expect(sql).toContain("'pre-owner-metadata-2026-08-09',\n    NULL,");
+    expect(sql).toMatch(/INSERT INTO "StripeCustomerOwnership"[\s\S]+FROM "Customer";/);
     expect(sql).toContain(
       'FOREIGN KEY ("stripeId", "userId")\nREFERENCES "StripeCustomerOwnership"("stripeId", "userId")',
     );
     expect(sql).toContain('CREATE TABLE "AccountDeletionIntent"');
-    expect(sql).toContain(
-      'PRIMARY KEY ("identifier", "tokenHash")',
-    );
-    expect(sql).toContain(
-      'ADD COLUMN "stripeCanonicalObservedAt" TIMESTAMP(3)',
-    );
-    expect(relaxedSql).toContain(
-      'DROP CONSTRAINT IF EXISTS "Customer_stripeId_userId_fkey"',
-    );
+    expect(sql).toContain('PRIMARY KEY ("identifier", "tokenHash")');
+    expect(sql).toContain('ADD COLUMN "stripeCanonicalObservedAt" TIMESTAMP(3)');
+    expect(relaxedSql).toContain('DROP CONSTRAINT IF EXISTS "Customer_stripeId_userId_fkey"');
   });
 
   it("persists Stripe's effective custom subscription cancellation time", async () => {
     const sql = await readFile(cancelAtMigrationUrl, "utf8");
 
-    expect(sql).toContain(
-      'ALTER TABLE "Subscription"\nADD COLUMN "cancelAt" TIMESTAMP(3)',
-    );
+    expect(sql).toContain('ALTER TABLE "Subscription"\nADD COLUMN "cancelAt" TIMESTAMP(3)');
   });
 
   it("deactivates null-period legacy holds before enforcing canonical holds", async () => {
     const sql = await readFile(canonicalRefundMigrationUrl, "utf8");
-    const addCanonicalColumns = sql.indexOf(
-      'ADD COLUMN "stripeCanonicalObservedAt" TIMESTAMP(3)',
-    );
+    const addCanonicalColumns = sql.indexOf('ADD COLUMN "stripeCanonicalObservedAt" TIMESTAMP(3)');
     const deactivateLegacyHolds = sql.indexOf(
       'UPDATE "SubscriptionEntitlementHold"\nSET\n    "active" = false',
     );

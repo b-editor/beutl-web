@@ -19,10 +19,7 @@ describe("storage receipt migration contract", () => {
   });
 
   it("keeps completed receipts attached to File lifetime", () => {
-    const schema = readFileSync(
-      resolve(process.cwd(), "packages/db/prisma/schema.prisma"),
-      "utf8",
-    );
+    const schema = readFileSync(resolve(process.cwd(), "packages/db/prisma/schema.prisma"), "utf8");
     const migration = readFileSync(
       resolve(
         process.cwd(),

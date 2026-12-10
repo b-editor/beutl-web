@@ -17,26 +17,27 @@ import { headers } from "next/headers";
 import { resolveNativeAuthReturnUrl } from "@beutl/next/local-redirect";
 import { AuthLegalLinks } from "@/components/auth/legal-links";
 
-export default async function Page(
-  props: { searchParams: Promise<{ returnUrl?: string }>; params: Promise<{ lang: string }> }
-) {
+export default async function Page(props: {
+  searchParams: Promise<{ returnUrl?: string }>;
+  params: Promise<{ lang: string }>;
+}) {
   const params = await props.params;
 
-  const {
-    lang
-  } = params;
+  const { lang } = params;
 
   const searchParams = await props.searchParams;
 
-  const returnUrl =
-    (await resolveNativeAuthReturnUrl(searchParams.returnUrl)) ?? `/${lang}`;
+  const returnUrl = (await resolveNativeAuthReturnUrl(searchParams.returnUrl)) ?? `/${lang}`;
 
   // The handler obtains consent immediately before issuing a code. Keep this
   // confirmation page for legacy callbacks, but avoid a second consent there.
   const pathname = returnUrl.split(/[?#]/, 1)[0];
-  if (pathname === "/api/auth/oauth2/authorize" || ["", ...availableLanguages].some((language) =>
-    pathname === `${language ? `/${language}` : ""}/account/native-auth/handler`,
-  )) {
+  if (
+    pathname === "/api/auth/oauth2/authorize" ||
+    ["", ...availableLanguages].some(
+      (language) => pathname === `${language ? `/${language}` : ""}/account/native-auth/handler`,
+    )
+  ) {
     redirect(returnUrl);
   }
 
@@ -46,9 +47,7 @@ export default async function Page(
 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) {
-    redirect(
-      `/${lang}/account/sign-in?returnUrl=${encodeURIComponent(continueUrl)}`,
-    );
+    redirect(`/${lang}/account/sign-in?returnUrl=${encodeURIComponent(continueUrl)}`);
   }
   const user = session.user;
   const { t } = await getTranslation(lang);
@@ -75,12 +74,8 @@ export default async function Page(
           <CardContent>
             <div className="w-full flex gap-4">
               <Avatar className="w-12 h-12">
-                <AvatarFallback>
-                  {user.email?.charAt(0)?.toUpperCase()}
-                </AvatarFallback>
-                {user.image && (
-                  <AvatarImage src={user.image} alt="Profile image" />
-                )}
+                <AvatarFallback>{user.email?.charAt(0)?.toUpperCase()}</AvatarFallback>
+                {user.image && <AvatarImage src={user.image} alt="Profile image" />}
               </Avatar>
               <div className="flex flex-col">
                 <p className="font-bold">{user.name}</p>
@@ -89,7 +84,9 @@ export default async function Page(
             </div>
           </CardContent>
           <CardFooter className="block">
-            <Button className="w-full" render={<Link href={returnUrl} />}>{t("continue")}</Button>
+            <Button className="w-full" render={<Link href={returnUrl} />}>
+              {t("continue")}
+            </Button>
             <Link
               href={`/${lang}/account/native-auth/sign-up?returnUrl=${encodeURIComponent(continueUrl)}`}
               prefetch={false}
@@ -99,10 +96,7 @@ export default async function Page(
             </Link>
           </CardFooter>
         </Card>
-        <AuthLegalLinks
-          lang={lang}
-          className="absolute top-full right-0 translate-y-4"
-        />
+        <AuthLegalLinks lang={lang} className="absolute top-full right-0 translate-y-4" />
       </div>
     </div>
   );

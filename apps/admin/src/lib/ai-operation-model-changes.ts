@@ -78,23 +78,15 @@ export function validateAiOperationModelInput(
     enabled,
   } = input as Record<string, unknown>;
 
-  if (
-    typeof operation !== "string" ||
-    !(AI_OPERATIONS as readonly string[]).includes(operation)
-  ) {
+  if (typeof operation !== "string" || !(AI_OPERATIONS as readonly string[]).includes(operation)) {
     return { ok: false, message: "Invalid operation" };
   }
   const resolvedProvider =
-    provider === undefined || provider === null
-      ? DEFAULT_MODEL_PROVIDER
-      : provider;
+    provider === undefined || provider === null ? DEFAULT_MODEL_PROVIDER : provider;
   if (typeof resolvedProvider !== "string" || resolvedProvider.length === 0) {
     return { ok: false, message: "Invalid provider" };
   }
-  if (
-    options.supportsOperation &&
-    !options.supportsOperation(resolvedProvider, operation)
-  ) {
+  if (options.supportsOperation && !options.supportsOperation(resolvedProvider, operation)) {
     return {
       ok: false,
       message: `${resolvedProvider} cannot run ${operation}`,
@@ -160,12 +152,8 @@ export function validateAiOperationModelInput(
   if (displayName !== null && typeof displayName !== "string") {
     return { ok: false, message: "Invalid display name" };
   }
-  const trimmedDisplayName =
-    displayName === null ? null : displayName.trim() || null;
-  if (
-    trimmedDisplayName !== null &&
-    trimmedDisplayName.length > MAX_MODEL_DISPLAY_NAME_LENGTH
-  ) {
+  const trimmedDisplayName = displayName === null ? null : displayName.trim() || null;
+  if (trimmedDisplayName !== null && trimmedDisplayName.length > MAX_MODEL_DISPLAY_NAME_LENGTH) {
     return { ok: false, message: "Display name is too long" };
   }
 
@@ -204,10 +192,7 @@ export function aiOperationWouldGoOffline({
   // Takes the whole row, not just an id: what a model's smallest request costs
   // comes from its capabilities, and those belong to a provider-and-id pair
   // rather than to an id alone.
-  minimumChargeOf: (
-    model: { modelId: string; provider: string },
-    priceUnits: number,
-  ) => number;
+  minimumChargeOf: (model: { modelId: string; provider: string }, priceUnits: number) => number;
   models: {
     modelId: string;
     provider: string;
@@ -222,12 +207,10 @@ export function aiOperationWouldGoOffline({
   if (enabled.length === 0) {
     return false;
   }
-  return enabled.every(
-    (model) => {
-      const minimumCharge = minimumChargeOf(model, model.priceUnits);
-      return minimumCharge <= 0 || minimumCharge > allowance;
-    },
-  );
+  return enabled.every((model) => {
+    const minimumCharge = minimumChargeOf(model, model.priceUnits);
+    return minimumCharge <= 0 || minimumCharge > allowance;
+  });
 }
 
 // The operations an allowance would take offline, given what each can run on.
@@ -257,8 +240,7 @@ export function aiOperationsGoingOffline({
   return Object.entries(modelsByOperation)
     .filter(([operation, models]) =>
       aiOperationWouldGoOffline({
-        minimumChargeOf: (model, priceUnits) =>
-          minimumChargeOf(operation, model, priceUnits),
+        minimumChargeOf: (model, priceUnits) => minimumChargeOf(operation, model, priceUnits),
         models,
         allowance,
       }),

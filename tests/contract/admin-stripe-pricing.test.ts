@@ -63,9 +63,7 @@ describe("admin Stripe price resolution", () => {
   });
 
   it("reads the live price from Stripe", async () => {
-    const fetchMock = vi.fn(async () =>
-      stripeResponse(proPrice({ currency: "USD" })),
-    );
+    const fetchMock = vi.fn(async () => stripeResponse(proPrice({ currency: "USD" })));
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("STRIPE_SECRET_KEY", "rk_test_readonly");
 
@@ -80,9 +78,7 @@ describe("admin Stripe price resolution", () => {
     });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(`https://api.stripe.com/v1/prices/${PRO_PRICE_ID}`);
-    expect((init.headers as Record<string, string>).Authorization).toBe(
-      "Bearer rk_test_readonly",
-    );
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer rk_test_readonly");
   });
 
   it("fills in the units a top-up grants, which Stripe does not know", async () => {
@@ -133,9 +129,7 @@ describe("admin Stripe price resolution", () => {
   it("flags a price that was edited in Stripe after the offer was recorded", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        stripeResponse(proPrice()),
-      ),
+      vi.fn(async () => stripeResponse(proPrice())),
     );
     vi.stubEnv("STRIPE_SECRET_KEY", "rk_test_readonly");
     state.billingOffers.set("offer-1", storedOffer({ unitAmount: 1480 }));
@@ -153,11 +147,7 @@ describe("admin Stripe price resolution", () => {
       stripeResponse(proPrice({ unit_amount: null })),
       "unavailable",
     ],
-    [
-      "a server error",
-      stripeResponse({ error: "boom" }, 500),
-      "unavailable",
-    ],
+    ["a server error", stripeResponse({ error: "boom" }, 500), "unavailable"],
     // A yearly amount divided by the monthly allowance reports twelve times the
     // revenue a subscriber actually produces, which is the figure the operator
     // sets unit prices against.
@@ -174,7 +164,10 @@ describe("admin Stripe price resolution", () => {
       "notFound",
     ],
   ])("reports %s without an offer to fall back on", async (_label, response, reason) => {
-    vi.stubGlobal("fetch", vi.fn(async () => response));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => response),
+    );
     vi.stubEnv("STRIPE_SECRET_KEY", "rk_test_readonly");
 
     const result = await resolveOfferPricing({ kind: "pro" });
@@ -185,10 +178,7 @@ describe("admin Stripe price resolution", () => {
 
   it("ignores an offer that is no longer the checkout target", async () => {
     vi.stubGlobal("fetch", vi.fn());
-    state.billingOffers.set(
-      "offer-1",
-      storedOffer({ checkoutEnabled: false }),
-    );
+    state.billingOffers.set("offer-1", storedOffer({ checkoutEnabled: false }));
 
     const result = await resolveOfferPricing({ kind: "pro" });
     expect(result.effective).toBeNull();

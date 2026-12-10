@@ -32,19 +32,8 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import {
-  deleteJobAction,
-  listJobsAction,
-  refreshVideoJobAction,
-  retryJobAction,
-} from "./actions";
-import {
-  readCues,
-  readTranslatedCues,
-  toPlainText,
-  toSrt,
-  toVtt,
-} from "@/lib/subtitle-format";
+import { deleteJobAction, listJobsAction, refreshVideoJobAction, retryJobAction } from "./actions";
+import { readCues, readTranslatedCues, toPlainText, toSrt, toVtt } from "@/lib/subtitle-format";
 import {
   AiAccessNotice,
   AiWorkspace,
@@ -162,9 +151,7 @@ export function JobHistory({
   } | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [showingMorePages, setShowingMorePages] = useState(false);
-  const [brokenThumbnails, setBrokenThumbnails] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [brokenThumbnails, setBrokenThumbnails] = useState<Set<string>>(() => new Set());
   const [exportingJobId, setExportingJobId] = useState<string | null>(null);
   const [retryAttempt, setRetryAttempt] = useState<RetryAttempt | null>(null);
   const [retryStorageReady, setRetryStorageReady] = useState(false);
@@ -176,9 +163,11 @@ export function JobHistory({
     if (!retryStorageReady || typeof window === "undefined") return;
     const previous = retryPersistedRef.current;
     retryPersistedRef.current = retryAttempt;
-    const locks = (navigator as Navigator & {
-      locks?: Parameters<typeof updateStoredRetryAttempt>[0]["locks"];
-    }).locks;
+    const locks = (
+      navigator as Navigator & {
+        locks?: Parameters<typeof updateStoredRetryAttempt>[0]["locks"];
+      }
+    ).locks;
     if (retryAttempt === null) {
       if (previous) {
         void removeStoredRetryAttempt({
@@ -212,8 +201,10 @@ export function JobHistory({
         model: job.model ?? null,
         inputParams: job.inputParams,
       }).then((currentFingerprint) => {
-        if (retryAttempt.expectedFingerprint !== currentFingerprint &&
-            !retryAttempt.expectedPayload) {
+        if (
+          retryAttempt.expectedFingerprint !== currentFingerprint &&
+          !retryAttempt.expectedPayload
+        ) {
           // Discovery proved that this key no longer belongs to the same job/body
           // (or the job was deleted). Do not let a stale confirmation rerun it.
           setRetryAttempt(null);
@@ -315,11 +306,7 @@ export function JobHistory({
       }
       const base = `${job.kind}-${job.id}`;
       if (format === "srt") {
-        downloadTextFile(
-          toSrt(cues),
-          `${base}.srt`,
-          "application/x-subrip;charset=utf-8",
-        );
+        downloadTextFile(toSrt(cues), `${base}.srt`, "application/x-subrip;charset=utf-8");
       } else if (format === "vtt") {
         downloadTextFile(toVtt(cues), `${base}.vtt`, "text/vtt;charset=utf-8");
       } else {
@@ -362,9 +349,7 @@ export function JobHistory({
 
   function confirmRetry(attempt: RetryAttempt) {
     setRetryAttempt((current) =>
-      current?.jobId === attempt.jobId
-        ? { ...current, state: "submitting" }
-        : attempt,
+      current?.jobId === attempt.jobId ? { ...current, state: "submitting" } : attempt,
     );
     startRetry(async () => {
       try {
@@ -377,9 +362,7 @@ export function JobHistory({
           setRetryAttempt(null);
         } else {
           setRetryAttempt((current) =>
-            current?.jobId === attempt.jobId
-              ? { ...current, state: "ambiguous" }
-              : current,
+            current?.jobId === attempt.jobId ? { ...current, state: "ambiguous" } : current,
           );
         }
         setJobsMessage(result.success ? null : (result.message ?? null));
@@ -387,9 +370,7 @@ export function JobHistory({
       } catch (error) {
         console.error("AI retry response was lost", error);
         setRetryAttempt((current) =>
-          current?.jobId === attempt.jobId
-            ? { ...current, state: "ambiguous" }
-            : current,
+          current?.jobId === attempt.jobId ? { ...current, state: "ambiguous" } : current,
         );
         setJobsMessage(t("dashboard:ai.jobsLoadFailed"));
       }
@@ -403,14 +384,16 @@ export function JobHistory({
       inputParams: job.inputParams,
     });
     const current = retryAttempt?.jobId === job.id ? retryAttempt : null;
-    const attempt = current ?? await getOrCreateStoredRetryAttempt({
-      storage: window.localStorage,
-      locks: navigator.locks,
-      userId,
-      jobId: job.id,
-      expectedFingerprint,
-      createKey: randomUuid,
-    });
+    const attempt =
+      current ??
+      (await getOrCreateStoredRetryAttempt({
+        storage: window.localStorage,
+        locks: navigator.locks,
+        userId,
+        jobId: job.id,
+        expectedFingerprint,
+        createKey: randomUuid,
+      }));
     if (!attempt) {
       setJobsMessage(t("dashboard:ai.jobsLoadFailed"));
       return;
@@ -487,21 +470,15 @@ export function JobHistory({
             onValueChange={([next]) => next && setStatusFilter(next)}
             className="flex-wrap justify-start"
           >
-            <ToggleGroupItem value="all">
-              {t("dashboard:ai.filterAll")}
-            </ToggleGroupItem>
+            <ToggleGroupItem value="all">{t("dashboard:ai.filterAll")}</ToggleGroupItem>
             <ToggleGroupItem value="active">
               {t("dashboard:ai.filterActive")}
-              {activeCount > 0 && (
-                <span className="ml-1 tabular-nums">({activeCount})</span>
-              )}
+              {activeCount > 0 && <span className="ml-1 tabular-nums">({activeCount})</span>}
             </ToggleGroupItem>
             <ToggleGroupItem value="succeeded">
               {t("dashboard:ai.statuses.succeeded")}
             </ToggleGroupItem>
-            <ToggleGroupItem value="failed">
-              {t("dashboard:ai.statuses.failed")}
-            </ToggleGroupItem>
+            <ToggleGroupItem value="failed">{t("dashboard:ai.statuses.failed")}</ToggleGroupItem>
           </ToggleGroup>
           <Button type="button" variant="outline" size="sm" onClick={loadJobs}>
             <RefreshCw className="mr-2 h-4 w-4" />
@@ -533,9 +510,7 @@ export function JobHistory({
         ) : visibleJobs.length === 0 ? (
           <div className="border-t p-6">
             <p className="text-sm text-muted-foreground">
-              {jobs?.length === 0
-                ? t("dashboard:ai.noJobs")
-                : t("dashboard:ai.noJobsForFilter")}
+              {jobs?.length === 0 ? t("dashboard:ai.noJobs") : t("dashboard:ai.noJobsForFilter")}
             </p>
           </div>
         ) : (
@@ -546,10 +521,7 @@ export function JobHistory({
                 const prompt = promptOf(job);
                 const isImage = job.contentType?.startsWith("image/") ?? false;
                 return (
-                  <li
-                    key={job.id}
-                    className="flex flex-wrap items-center gap-3 border-b px-4 py-3"
-                  >
+                  <li key={job.id} className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
                     {job.url && isImage && !brokenThumbnails.has(job.id) ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
@@ -563,9 +535,7 @@ export function JobHistory({
                         // A result the storage layer no longer has would leave
                         // a broken image where the row's only visual is.
                         onError={() =>
-                          setBrokenThumbnails((current) =>
-                            new Set(current).add(job.id),
-                          )
+                          setBrokenThumbnails((current) => new Set(current).add(job.id))
                         }
                       />
                     ) : (
@@ -575,16 +545,10 @@ export function JobHistory({
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-bold">
-                          {t(`dashboard:ai.kinds.${job.kind}`)}
-                        </p>
+                        <p className="font-bold">{t(`dashboard:ai.kinds.${job.kind}`)}</p>
                         <StatusBadge lang={lang} status={job.status} />
                       </div>
-                      {prompt && (
-                        <p className="truncate text-sm text-muted-foreground">
-                          {prompt}
-                        </p>
-                      )}
+                      {prompt && <p className="truncate text-sm text-muted-foreground">{prompt}</p>}
                       <p className="text-xs text-muted-foreground">
                         {formatDateTime(job.createdAt, lang, timeZone)}
                       </p>
@@ -676,9 +640,7 @@ export function JobHistory({
                         aria-label={t("dashboard:ai.delete")}
                         title={t("dashboard:ai.delete")}
                         disabled={isDeleting}
-                        onClick={() =>
-                          setConfirmAction({ type: "delete", jobId: job.id })
-                        }
+                        onClick={() => setConfirmAction({ type: "delete", jobId: job.id })}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

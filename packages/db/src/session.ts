@@ -1,12 +1,8 @@
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 import { Prisma } from "@prisma/client";
 
 export const REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS = 10_000;
-export const REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS =
-  90 * 24 * 60 * 60 * 1000;
+export const REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000;
 
 export async function createNativeRefreshToken({
   token,
@@ -24,10 +20,7 @@ export async function createNativeRefreshToken({
   const create = async (db: PrismaTransaction) => {
     const now = new Date();
     const effectiveExpiresAt = new Date(
-      Math.min(
-        expiresAt.getTime(),
-        now.getTime() + REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS,
-      ),
+      Math.min(expiresAt.getTime(), now.getTime() + REFRESH_TOKEN_FAMILY_MAX_LIFETIME_MS),
     );
     await purgeOneExpiredRefreshTokenFamily(db, now);
     await db.refreshTokenFamily.create({
@@ -47,9 +40,7 @@ export async function createNativeRefreshToken({
     });
   };
 
-  return prisma
-    ? await create(prisma)
-    : await startRetryableTransaction(create);
+  return prisma ? await create(prisma) : await startRetryableTransaction(create);
 }
 
 type NativeRefreshToken = {
@@ -135,10 +126,7 @@ async function findRefreshTokenFamily(
   });
 }
 
-async function purgeOneExpiredRefreshTokenFamily(
-  db: PrismaTransaction,
-  now: Date,
-) {
+async function purgeOneExpiredRefreshTokenFamily(db: PrismaTransaction, now: Date) {
   const expiredFamily = await db.refreshTokenFamily.findFirst({
     where: {
       expiresAt: { lte: now },
@@ -174,11 +162,7 @@ async function purgeExpiredRefreshTokenTombstones(
   });
 }
 
-async function revokeRefreshTokenFamily(
-  db: PrismaTransaction,
-  familyId: string,
-  now: Date,
-) {
+async function revokeRefreshTokenFamily(db: PrismaTransaction, familyId: string, now: Date) {
   await db.refreshTokenFamily.updateMany({
     where: {
       id: familyId,
@@ -244,16 +228,9 @@ async function reuseReplacementOrRevokeFamily(
   if (!consumedAt) {
     return null;
   }
-  const graceExpiresAt =
-    consumedAt.getTime() + REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS;
-  if (
-    now.getTime() <= graceExpiresAt &&
-    refreshToken.refreshTokenReplacedByToken
-  ) {
-    const replacement = await findNativeRefreshToken(
-      db,
-      refreshToken.refreshTokenReplacedByToken,
-    );
+  const graceExpiresAt = consumedAt.getTime() + REFRESH_TOKEN_RESPONSE_LOSS_GRACE_MS;
+  if (now.getTime() <= graceExpiresAt && refreshToken.refreshTokenReplacedByToken) {
+    const replacement = await findNativeRefreshToken(db, refreshToken.refreshTokenReplacedByToken);
     if (
       replacement?.refreshTokenFamilyId === family.id &&
       replacement.userId === refreshToken.userId &&
@@ -332,30 +309,20 @@ export async function rotateNativeRefreshTokenByToken({
       });
       return null;
     }
-    if (
-      family.userId !== refreshToken.userId ||
-      family.revokedAt
-    ) {
+    if (family.userId !== refreshToken.userId || family.revokedAt) {
       return null;
     }
 
     await purgeOneExpiredRefreshTokenFamily(db, now);
     if (refreshToken.refreshTokenConsumedAt) {
-      return await reuseReplacementOrRevokeFamily(
-        db,
-        refreshToken,
-        family,
-        now,
-      );
+      return await reuseReplacementOrRevokeFamily(db, refreshToken, family, now);
     }
     if (refreshToken.expiresAt <= now) {
       return null;
     }
 
     const effectiveReplacementExpiresAt =
-      replacementExpiresAt < familyMaxExpiresAt
-        ? replacementExpiresAt
-        : familyMaxExpiresAt;
+      replacementExpiresAt < familyMaxExpiresAt ? replacementExpiresAt : familyMaxExpiresAt;
 
     const consumed = await db.nativeRefreshToken.updateMany({
       where: {
@@ -371,26 +338,15 @@ export async function rotateNativeRefreshTokenByToken({
     });
     if (consumed.count !== 1) {
       const current = await findNativeRefreshToken(db, token);
-      if (
-        current?.refreshTokenFamilyId === family.id &&
-        current.refreshTokenConsumedAt
-      ) {
-        const currentFamily = await findRefreshTokenFamily(
-          db,
-          current.refreshTokenFamilyId,
-        );
+      if (current?.refreshTokenFamilyId === family.id && current.refreshTokenConsumedAt) {
+        const currentFamily = await findRefreshTokenFamily(db, current.refreshTokenFamilyId);
         if (
           currentFamily &&
           currentFamily.userId === current.userId &&
           !currentFamily.revokedAt &&
           currentFamily.expiresAt > now
         ) {
-          return await reuseReplacementOrRevokeFamily(
-            db,
-            current,
-            currentFamily,
-            now,
-          );
+          return await reuseReplacementOrRevokeFamily(db, current, currentFamily, now);
         }
       }
       return null;

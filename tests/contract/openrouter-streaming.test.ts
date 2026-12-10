@@ -9,9 +9,7 @@ import {
 // A streamed reply as OpenRouter sends one: one `data:` line per event, each
 // terminated by a blank line.
 function eventStream(events: unknown[], { done = true } = {}): Response {
-  const body = events
-    .map((event) => `data: ${JSON.stringify(event)}\n\n`)
-    .join("");
+  const body = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
   return new Response(done ? `${body}data: [DONE]\n\n` : body, {
     headers: { "content-type": "text/event-stream" },
   });
@@ -50,9 +48,7 @@ function translationChunks(
   return [...pieces.map(chatChunk), ...(finish ? [chatFinish()] : [])];
 }
 
-async function sentBody(fetchMock: ReturnType<typeof vi.fn>): Promise<
-  Record<string, unknown>
-> {
+async function sentBody(fetchMock: ReturnType<typeof vi.fn>): Promise<Record<string, unknown>> {
   const request = fetchMock.mock.calls[0]?.[0] as Request;
   return (await request.json()) as Record<string, unknown>;
 }
@@ -143,42 +139,74 @@ describe("streaming a translation", () => {
     expect((await sentBody(fetchMock)).stream).toBe(false);
   });
 
-  it.each([false, true])("rejects complete JSON without an explicit stop (DONE=%s)", async (done) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(eventStream(
-      translationChunks([
-        { id: "line-1", text: "こんにちは" },
-        { id: "line-2", text: "世界" },
-      ], { finish: false }),
-      { done },
-    )));
-    const onSegment = vi.fn();
+  it.each([false, true])(
+    "rejects complete JSON without an explicit stop (DONE=%s)",
+    async (done) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          eventStream(
+            translationChunks(
+              [
+                { id: "line-1", text: "こんにちは" },
+                { id: "line-2", text: "世界" },
+              ],
+              { finish: false },
+            ),
+            { done },
+          ),
+        ),
+      );
+      const onSegment = vi.fn();
 
-    await expect(translateSegments({
-      model: "openai/gpt-4.1-mini", targetLanguage: "ja", segments, onSegment,
-    })).rejects.toBeInstanceOf(AiProviderError);
-    expect(onSegment).toHaveBeenCalledTimes(2);
-  });
+      await expect(
+        translateSegments({
+          model: "openai/gpt-4.1-mini",
+          targetLanguage: "ja",
+          segments,
+          onSegment,
+        }),
+      ).rejects.toBeInstanceOf(AiProviderError);
+      expect(onSegment).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("retains the stop signal when an empty usage chunk follows it", async () => {
     const translated = [
       { id: "line-1", text: "こんにちは" },
       { id: "line-2", text: "世界" },
     ];
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(eventStream([
-      ...translationChunks(translated),
-      { id: "gen-1", object: "chat.completion.chunk", created: 1, model: "openai/gpt-4.1-mini", choices: [] },
-    ])));
-    await expect(translateSegments({
-      model: "openai/gpt-4.1-mini", targetLanguage: "ja", segments, onSegment: vi.fn(),
-    })).resolves.toEqual(translated);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        eventStream([
+          ...translationChunks(translated),
+          {
+            id: "gen-1",
+            object: "chat.completion.chunk",
+            created: 1,
+            model: "openai/gpt-4.1-mini",
+            choices: [],
+          },
+        ]),
+      ),
+    );
+    await expect(
+      translateSegments({
+        model: "openai/gpt-4.1-mini",
+        targetLanguage: "ja",
+        segments,
+        onSegment: vi.fn(),
+      }),
+    ).resolves.toEqual(translated);
   });
 
   it("refuses a stream that stops before every subtitle has arrived", async () => {
     // Shown early, judged whole: a reply missing a subtitle is refused exactly
     // as it would be without streaming, whatever was shown on the way.
-    const fetchMock = vi.fn().mockResolvedValue(
-      eventStream(translationChunks([{ id: "line-1", text: "こんにちは" }])),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(eventStream(translationChunks([{ id: "line-1", text: "こんにちは" }])));
     vi.stubGlobal("fetch", fetchMock);
     const seen: Array<{ id: string }> = [];
 
@@ -243,34 +271,66 @@ describe("streaming a translation", () => {
     ).rejects.toBeInstanceOf(AiProviderError);
   });
 
-  it.each(["error", "length", "content_filter"])("rejects a %s finish after complete translation JSON", async (finishReason) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(eventStream([
-      ...translationChunks([
-        { id: "line-1", text: "こんにちは" },
-        { id: "line-2", text: "世界" },
-      ], { finish: false }),
-      {
-        id: "gen-1", object: "chat.completion.chunk", created: 1,
-        model: "openai/gpt-4.1-mini",
-        choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
-      },
-    ])));
-    await expect(translateSegments({
-      model: "openai/gpt-4.1-mini", targetLanguage: "ja", segments, onSegment: vi.fn(),
-    })).rejects.toBeInstanceOf(AiProviderError);
-  });
+  it.each(["error", "length", "content_filter"])(
+    "rejects a %s finish after complete translation JSON",
+    async (finishReason) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          eventStream([
+            ...translationChunks(
+              [
+                { id: "line-1", text: "こんにちは" },
+                { id: "line-2", text: "世界" },
+              ],
+              { finish: false },
+            ),
+            {
+              id: "gen-1",
+              object: "chat.completion.chunk",
+              created: 1,
+              model: "openai/gpt-4.1-mini",
+              choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
+            },
+          ]),
+        ),
+      );
+      await expect(
+        translateSegments({
+          model: "openai/gpt-4.1-mini",
+          targetLanguage: "ja",
+          segments,
+          onSegment: vi.fn(),
+        }),
+      ).rejects.toBeInstanceOf(AiProviderError);
+    },
+  );
 
   it("preserves HTTP 402 from a streamed translation error chunk", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(eventStream([{
-      id: "gen-1", object: "chat.completion.chunk", created: 1,
-      model: "openai/gpt-4.1-mini", choices: [],
-      error: { code: 402, message: "upstream billing refusal" },
-    }])));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        eventStream([
+          {
+            id: "gen-1",
+            object: "chat.completion.chunk",
+            created: 1,
+            model: "openai/gpt-4.1-mini",
+            choices: [],
+            error: { code: 402, message: "upstream billing refusal" },
+          },
+        ]),
+      ),
+    );
 
-    await expect(translateSegments({
-      model: "openai/gpt-4.1-mini", targetLanguage: "ja", segments,
-      onSegment: vi.fn(),
-    })).rejects.toMatchObject({
+    await expect(
+      translateSegments({
+        model: "openai/gpt-4.1-mini",
+        targetLanguage: "ja",
+        segments,
+        onSegment: vi.fn(),
+      }),
+    ).rejects.toMatchObject({
       httpStatus: 402,
     });
   });
@@ -345,11 +405,13 @@ describe("streaming an image", () => {
   });
 
   it("refuses a stream that shows a picture but never finishes one", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      eventStream([
-        { type: "image_generation.partial_image", b64_json: "AAECAw==", partial_image_index: 0 },
-      ]),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        eventStream([
+          { type: "image_generation.partial_image", b64_json: "AAECAw==", partial_image_index: 0 },
+        ]),
+      );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
@@ -363,11 +425,11 @@ describe("streaming an image", () => {
   });
 
   it("treats an error carried by the stream as a failure", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      eventStream([
-        { type: "error", error: { message: "content policy", code: "moderation" } },
-      ]),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        eventStream([{ type: "error", error: { message: "content policy", code: "moderation" } }]),
+      );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
@@ -381,13 +443,25 @@ describe("streaming an image", () => {
   });
 
   it("preserves billing status from an image stream error code", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(eventStream([{
-      type: "error", error: { message: "upstream billing refusal", code: "402" },
-    }])));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        eventStream([
+          {
+            type: "error",
+            error: { message: "upstream billing refusal", code: "402" },
+          },
+        ]),
+      ),
+    );
 
-    await expect(generateImage({
-      prompt: "a lighthouse", aspectRatio: "16:9", model: "openai/gpt-image-1",
-      onPartialImage: () => undefined,
-    })).rejects.toMatchObject({ httpStatus: 402 });
+    await expect(
+      generateImage({
+        prompt: "a lighthouse",
+        aspectRatio: "16:9",
+        model: "openai/gpt-image-1",
+        onPartialImage: () => undefined,
+      }),
+    ).rejects.toMatchObject({ httpStatus: 402 });
   });
 });

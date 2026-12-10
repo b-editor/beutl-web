@@ -68,9 +68,7 @@ describe("storage plan catalog", () => {
 
   it("caps a single file at the bucket's part limit", () => {
     expect(STORAGE_MULTIPART_MAX_PARTS).toBe(10_000);
-    expect(STORAGE_MAX_FILE_BYTES).toBe(
-      STORAGE_MULTIPART_MAX_PARTS * STORAGE_UPLOAD_PART_BYTES,
-    );
+    expect(STORAGE_MAX_FILE_BYTES).toBe(STORAGE_MULTIPART_MAX_PARTS * STORAGE_UPLOAD_PART_BYTES);
     // 10,000 parts of 16 MiB: 160,000 MiB, a little over 156 GiB.
     expect(STORAGE_MAX_FILE_BYTES).toBe(10_000 * 16 * 1024 * 1024);
     expect(STORAGE_MAX_FILE_BYTES).toBeLessThan(1024 * GIB);
@@ -102,20 +100,17 @@ describe("storage subscription entitlement", () => {
   });
 
   it("ends at cancel_at when it precedes the period end", () => {
+    expect(isActiveSubscription(activeRow({ cancelAt: PAST }), "storage")).toBe(false);
     expect(
-      isActiveSubscription(activeRow({ cancelAt: PAST }), "storage"),
-    ).toBe(false);
-    expect(
-      isActiveSubscription(
-        activeRow({ cancelAt: new Date(FUTURE.getTime() + 1) }),
-        "storage",
-      ),
+      isActiveSubscription(activeRow({ cancelAt: new Date(FUTURE.getTime() + 1) }), "storage"),
     ).toBe(true);
   });
 
   it("falls back to the free quota for a tier this build does not know", () => {
     expect(activeSubscriptionTierOf(activeRow({ tier: "5tb" }), "storage")).toBeNull();
-    expect(storageQuotaFor(activeSubscriptionTierOf(activeRow({ tier: "5tb" }), "storage"))).toMatchObject({
+    expect(
+      storageQuotaFor(activeSubscriptionTierOf(activeRow({ tier: "5tb" }), "storage")),
+    ).toMatchObject({
       tier: null,
       quotaBytes: STORAGE_FREE_QUOTA_BYTES,
     });

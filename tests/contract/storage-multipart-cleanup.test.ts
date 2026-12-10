@@ -65,9 +65,7 @@ describe("detached storage multipart cleanup", () => {
       settled: 0,
       errors: 1,
     });
-    const leaseUntil = new Date(
-      now.getTime() + STORAGE_MULTIPART_CLEANUP_LEASE_MILLISECONDS,
-    );
+    const leaseUntil = new Date(now.getTime() + STORAGE_MULTIPART_CLEANUP_LEASE_MILLISECONDS);
     await expect(
       reconcileStorageMultipartCleanups(new Date(leaseUntil.getTime() - 1)),
     ).resolves.toEqual({ inspected: 0, settled: 0, errors: 0 });
@@ -93,8 +91,7 @@ describe("detached storage multipart cleanup", () => {
     const deleteObject = vi.fn(async (key: string) => {
       winnerObjects.delete(key);
     });
-    const head = vi.fn(async (key: string) =>
-      winnerObjects.has(key) ? { size: 1_000 } : null);
+    const head = vi.fn(async (key: string) => (winnerObjects.has(key) ? { size: 1_000 } : null));
     setR2BucketProvider(() => ({
       delete: deleteObject,
       head,
@@ -169,12 +166,14 @@ describe("detached storage multipart cleanup", () => {
       }),
     ]);
 
-    await expect(claimAiStorageCleanupForDeletion({
-      objectKey,
-      state: "cleanup",
-      notBefore: now,
-      now,
-    })).resolves.toMatchObject({ claimed: false });
+    await expect(
+      claimAiStorageCleanupForDeletion({
+        objectKey,
+        state: "cleanup",
+        notBefore: now,
+        now,
+      }),
+    ).resolves.toMatchObject({ claimed: false });
     expect(memory.state.aiStorageCleanups.get(objectKey)?.leaseToken).toBeNull();
 
     setR2BucketProvider(() => ({
@@ -192,10 +191,9 @@ describe("detached storage multipart cleanup", () => {
     });
 
     expect(memory.state.storageMultipartCleanups.size).toBe(0);
-    expect(memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime())
-      .toBeGreaterThanOrEqual(
-        settlementStartedAt + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
-      );
+    expect(
+      memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime(),
+    ).toBeGreaterThanOrEqual(settlementStartedAt + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
   });
 
   it("starts the full grace at remote settlement, not delayed scheduledAt", async () => {
@@ -216,13 +214,14 @@ describe("detached storage multipart cleanup", () => {
       }),
     }));
 
-    await expect(reconcileStorageMultipartCleanups(scheduledAt))
-      .resolves.toEqual({ inspected: 1, settled: 1, errors: 0 });
-    expect(memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime())
-      .toBeGreaterThanOrEqual(
-        settlementStartedAt +
-          STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
-      );
+    await expect(reconcileStorageMultipartCleanups(scheduledAt)).resolves.toEqual({
+      inspected: 1,
+      settled: 1,
+      errors: 0,
+    });
+    expect(
+      memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime(),
+    ).toBeGreaterThanOrEqual(settlementStartedAt + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
   });
 
   it("deletes an object that appears after an in-flight complete returns NoSuchUpload", async () => {
@@ -265,9 +264,11 @@ describe("detached storage multipart cleanup", () => {
     expect(graceUntil.getTime()).toBeGreaterThanOrEqual(
       now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
     );
-    await expect(
-      reconcileAiStorageCleanups(new Date(graceUntil.getTime() - 1)),
-    ).resolves.toEqual({ inspected: 0, deleted: 0, errors: 0 });
+    await expect(reconcileAiStorageCleanups(new Date(graceUntil.getTime() - 1))).resolves.toEqual({
+      inspected: 0,
+      deleted: 0,
+      errors: 0,
+    });
     await expect(reconcileAiStorageCleanups(graceUntil)).resolves.toEqual({
       inspected: 1,
       deleted: 1,
@@ -308,8 +309,9 @@ describe("detached storage multipart cleanup", () => {
     });
     expect(deleted).toHaveLength(100);
     expect(memory.state.aiStorageCleanups.has(blockedKey)).toBe(true);
-    expect(memory.state.aiStorageCleanups.get(blockedKey)!.notBefore.getTime())
-      .toBeGreaterThan(now.getTime());
+    expect(memory.state.aiStorageCleanups.get(blockedKey)!.notBefore.getTime()).toBeGreaterThan(
+      now.getTime(),
+    );
   });
 
   it("moves an old multipart intervention beyond each sweep so it cannot occupy the due page forever", async () => {
@@ -334,10 +336,9 @@ describe("detached storage multipart cleanup", () => {
       errors: 0,
     });
 
-    expect(memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime())
-      .toBeGreaterThanOrEqual(
-        now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
-      );
+    expect(
+      memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime(),
+    ).toBeGreaterThanOrEqual(now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
   });
 
   it("persists bounded failures and supports exact CAS resume and terminalize", async () => {
@@ -345,43 +346,151 @@ describe("detached storage multipart cleanup", () => {
     const objectKey = "storage/user/intervention";
     const uploadId = "multipart-intervention";
     await enqueueStorageMultipartCleanup({ objectKey, uploadId, notBefore: now });
-    let claim = await (await import("@beutl/db")).claimStorageMultipartCleanup({ expected: { objectKey, uploadId, leaseToken: null, notBefore: now }, now });
+    let claim = await (
+      await import("@beutl/db")
+    ).claimStorageMultipartCleanup({
+      expected: { objectKey, uploadId, leaseToken: null, notBefore: now },
+      now,
+    });
     for (let i = 0; i < STORAGE_MULTIPART_MAX_ATTEMPTS; i++) {
-      await recordStorageMultipartCleanupFailure({ objectKey, uploadId, leaseToken: claim!.leaseToken, now: new Date(now.getTime() + i * 3_600_000), error: `failure-${i}` });
+      await recordStorageMultipartCleanupFailure({
+        objectKey,
+        uploadId,
+        leaseToken: claim!.leaseToken,
+        now: new Date(now.getTime() + i * 3_600_000),
+        error: `failure-${i}`,
+      });
       if (i < STORAGE_MULTIPART_MAX_ATTEMPTS - 1) {
         const row = memory.state.storageMultipartCleanups.get(`${objectKey}\0${uploadId}`)!;
-        claim = await (await import("@beutl/db")).claimStorageMultipartCleanup({ expected: { objectKey, uploadId, leaseToken: null, notBefore: row.notBefore }, now: row.notBefore });
+        claim = await (
+          await import("@beutl/db")
+        ).claimStorageMultipartCleanup({
+          expected: { objectKey, uploadId, leaseToken: null, notBefore: row.notBefore },
+          now: row.notBefore,
+        });
       }
     }
     const [row] = await listStorageMultipartInterventions();
-    expect(row).toMatchObject({ status: "intervention", attempts: STORAGE_MULTIPART_MAX_ATTEMPTS, lastError: "failure-4" });
-    const resumed = await resumeStorageMultipartIntervention({ objectKey, uploadId, expectedRevision: row.revision, expectedInterventionAt: row.interventionAt!, now });
+    expect(row).toMatchObject({
+      status: "intervention",
+      attempts: STORAGE_MULTIPART_MAX_ATTEMPTS,
+      lastError: "failure-4",
+    });
+    const resumed = await resumeStorageMultipartIntervention({
+      objectKey,
+      uploadId,
+      expectedRevision: row.revision,
+      expectedInterventionAt: row.interventionAt!,
+      now,
+    });
     expect(resumed.status).toBe("resumed");
-    await enqueueStorageMultipartCleanup({ objectKey, uploadId: `${uploadId}-terminal`, notBefore: now });
-    const second = await (await import("@beutl/db")).claimStorageMultipartCleanup({ expected: { objectKey, uploadId: `${uploadId}-terminal`, leaseToken: null, notBefore: now }, now });
-    await recordStorageMultipartCleanupFailure({ objectKey, uploadId: `${uploadId}-terminal`, leaseToken: second!.leaseToken, now, error: "persistent" , maxAttempts: 1 });
+    await enqueueStorageMultipartCleanup({
+      objectKey,
+      uploadId: `${uploadId}-terminal`,
+      notBefore: now,
+    });
+    const second = await (
+      await import("@beutl/db")
+    ).claimStorageMultipartCleanup({
+      expected: { objectKey, uploadId: `${uploadId}-terminal`, leaseToken: null, notBefore: now },
+      now,
+    });
+    await recordStorageMultipartCleanupFailure({
+      objectKey,
+      uploadId: `${uploadId}-terminal`,
+      leaseToken: second!.leaseToken,
+      now,
+      error: "persistent",
+      maxAttempts: 1,
+    });
     const [row2] = await listStorageMultipartInterventions();
-    const terminal = await terminalizeStorageMultipartIntervention({ objectKey, uploadId: `${uploadId}-terminal`, expectedRevision: row2.revision, expectedInterventionAt: row2.interventionAt!, now, operatorUserId: "admin", operatorReason: "Confirmed multipart is unrecoverable", operatorEvidence: "Ticket SEC-123 confirms remote state" });
+    const terminal = await terminalizeStorageMultipartIntervention({
+      objectKey,
+      uploadId: `${uploadId}-terminal`,
+      expectedRevision: row2.revision,
+      expectedInterventionAt: row2.interventionAt!,
+      now,
+      operatorUserId: "admin",
+      operatorReason: "Confirmed multipart is unrecoverable",
+      operatorEvidence: "Ticket SEC-123 confirms remote state",
+    });
     expect(terminal.status).toBe("terminalized");
-    const terminalRow = memory.state.storageMultipartCleanups.get(`${objectKey}\0${uploadId}-terminal`)!;
-    expect(terminalRow).toMatchObject({ status: "terminal", operatorUserId: "admin", operatorReason: "Confirmed multipart is unrecoverable", operatorEvidence: "Ticket SEC-123 confirms remote state", terminalizedAt: now });
-    await expect(terminalizeStorageMultipartIntervention({ objectKey, uploadId: `${uploadId}-terminal`, expectedRevision: terminalRow.revision, expectedInterventionAt: row2.interventionAt!, now, operatorUserId: "admin", operatorReason: "", operatorEvidence: "" })).resolves.toMatchObject({ status: "unsafe" });
+    const terminalRow = memory.state.storageMultipartCleanups.get(
+      `${objectKey}\0${uploadId}-terminal`,
+    )!;
+    expect(terminalRow).toMatchObject({
+      status: "terminal",
+      operatorUserId: "admin",
+      operatorReason: "Confirmed multipart is unrecoverable",
+      operatorEvidence: "Ticket SEC-123 confirms remote state",
+      terminalizedAt: now,
+    });
+    await expect(
+      terminalizeStorageMultipartIntervention({
+        objectKey,
+        uploadId: `${uploadId}-terminal`,
+        expectedRevision: terminalRow.revision,
+        expectedInterventionAt: row2.interventionAt!,
+        now,
+        operatorUserId: "admin",
+        operatorReason: "",
+        operatorEvidence: "",
+      }),
+    ).resolves.toMatchObject({ status: "unsafe" });
   });
 
   it("releases object cleanup after terminalization while active handles still gate it", async () => {
     const now = new Date("2026-08-27T07:00:00.000Z");
     const objectKey = "storage/user/terminal-grace";
     addObjectCleanup(objectKey, now);
-    await enqueueStorageMultipartCleanup({ objectKey, uploadId: "multipart-terminal", notBefore: now });
-    const claim = await (await import("@beutl/db")).claimStorageMultipartCleanup({ expected: { objectKey, uploadId: "multipart-terminal", leaseToken: null, notBefore: now }, now });
-    await recordStorageMultipartCleanupFailure({ objectKey, uploadId: "multipart-terminal", leaseToken: claim!.leaseToken, now, error: "persistent", maxAttempts: 1 });
-    const intervention = memory.state.storageMultipartCleanups.get(`${objectKey}\0multipart-terminal`)!;
-    await expect(claimAiStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now })).resolves.toMatchObject({ claimed: false });
-    const terminal = await terminalizeStorageMultipartIntervention({ objectKey, uploadId: "multipart-terminal", expectedRevision: intervention.revision, expectedInterventionAt: intervention.interventionAt!, now, operatorUserId: "admin", operatorReason: "Remote handle verified unrecoverable", operatorEvidence: "Incident INC-123 and provider response" });
+    await enqueueStorageMultipartCleanup({
+      objectKey,
+      uploadId: "multipart-terminal",
+      notBefore: now,
+    });
+    const claim = await (
+      await import("@beutl/db")
+    ).claimStorageMultipartCleanup({
+      expected: { objectKey, uploadId: "multipart-terminal", leaseToken: null, notBefore: now },
+      now,
+    });
+    await recordStorageMultipartCleanupFailure({
+      objectKey,
+      uploadId: "multipart-terminal",
+      leaseToken: claim!.leaseToken,
+      now,
+      error: "persistent",
+      maxAttempts: 1,
+    });
+    const intervention = memory.state.storageMultipartCleanups.get(
+      `${objectKey}\0multipart-terminal`,
+    )!;
+    await expect(
+      claimAiStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now }),
+    ).resolves.toMatchObject({ claimed: false });
+    const terminal = await terminalizeStorageMultipartIntervention({
+      objectKey,
+      uploadId: "multipart-terminal",
+      expectedRevision: intervention.revision,
+      expectedInterventionAt: intervention.interventionAt!,
+      now,
+      operatorUserId: "admin",
+      operatorReason: "Remote handle verified unrecoverable",
+      operatorEvidence: "Incident INC-123 and provider response",
+    });
     expect(terminal.status).toBe("terminalized");
     const grace = memory.state.aiStorageCleanups.get(objectKey)!.notBefore;
-    expect(grace.getTime()).toBeGreaterThanOrEqual(now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
-    await expect(claimAiStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: grace, now: grace })).resolves.toMatchObject({ claimed: true, shouldDeleteObject: true });
+    expect(grace.getTime()).toBeGreaterThanOrEqual(
+      now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
+    );
+    await expect(
+      claimAiStorageCleanupForDeletion({
+        objectKey,
+        state: "cleanup",
+        notBefore: grace,
+        now: grace,
+      }),
+    ).resolves.toMatchObject({ claimed: true, shouldDeleteObject: true });
   });
 
   it.each(["pending", "processing", "retry", "intervention"] as const)(
@@ -390,10 +499,16 @@ describe("detached storage multipart cleanup", () => {
       const now = new Date("2026-08-27T08:00:00.000Z");
       const objectKey = `storage/user/status-${status}`;
       addObjectCleanup(objectKey, now);
-      await enqueueStorageMultipartCleanup({ objectKey, uploadId: "multipart-status", notBefore: now });
+      await enqueueStorageMultipartCleanup({
+        objectKey,
+        uploadId: "multipart-status",
+        notBefore: now,
+      });
       const row = memory.state.storageMultipartCleanups.get(`${objectKey}\0multipart-status`)!;
       row.status = status;
-      await expect(claimAiStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now })).resolves.toMatchObject({ claimed: false, shouldDeleteObject: false });
+      await expect(
+        claimAiStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now }),
+      ).resolves.toMatchObject({ claimed: false, shouldDeleteObject: false });
       expect(memory.state.aiStorageCleanups.get(objectKey)?.leaseToken).toBeNull();
     },
   );

@@ -20,8 +20,5 @@ export function getAiPlanPresentation(
   entitlements: AiPlanEntitlementPresentationInput,
   now = new Date(),
 ): AiPlanPresentation {
-  return getSubscriptionPresentation(
-    { ...entitlements, entitled: entitlements.canUseAi },
-    now,
-  );
+  return getSubscriptionPresentation({ ...entitlements, entitled: entitlements.canUseAi }, now);
 }

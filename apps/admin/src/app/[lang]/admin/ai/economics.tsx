@@ -1,9 +1,5 @@
 import type { OfferPricingResult } from "@/lib/stripe-pricing";
-import {
-  AiOfferCardsPanel,
-  type OfferAmount,
-  type PriceSourceState,
-} from "./economics-panel";
+import { AiOfferCardsPanel, type OfferAmount, type PriceSourceState } from "./economics-panel";
 import { getAiEconomics } from "./queries";
 
 // Stripe-backed offer prices are fetched on the server and handed to the
@@ -45,10 +41,7 @@ export function AiOfferCardsFallback({ label }: { label: string }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {[0, 1].map((index) => (
-        <div
-          key={index}
-          className="rounded-lg border bg-card p-4 text-sm text-muted-foreground"
-        >
+        <div key={index} className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
           {label}
         </div>
       ))}

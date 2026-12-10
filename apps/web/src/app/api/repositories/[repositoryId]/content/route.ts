@@ -3,12 +3,22 @@ import { ownsActiveGitRepository } from "@beutl/api/git/repositories";
 import { readRepositoryFile } from "@beutl/api/git/repository-browser";
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/better-auth";
-import { contentCacheHeaders, contentDeliveryHeaders, contentDisposition } from "@/lib/content-cache";
+import {
+  contentCacheHeaders,
+  contentDeliveryHeaders,
+  contentDisposition,
+} from "@/lib/content-cache";
 import { GitRepositoryError, hostedGit } from "@/lib/git-repositories";
 
 // Facts about the bytes that pass through from storage; the type and
 // disposition come from the file name, as the content route decides them.
-const PASSED_HEADERS = ["content-length", "content-range", "accept-ranges", "etag", "last-modified"];
+const PASSED_HEADERS = [
+  "content-length",
+  "content-range",
+  "accept-ranges",
+  "etag",
+  "last-modified",
+];
 
 function unavailable(status: 404 | 503): NextResponse {
   return new NextResponse(null, { status, headers: contentCacheHeaders(false) });
@@ -19,12 +29,20 @@ function unavailable(status: 404 | 503): NextResponse {
  * stream it with byte ranges and downloads save it. Anyone else, and any
  * missing ref or path, gets the same 404.
  */
-export async function GET(request: NextRequest, props: { params: Promise<{ repositoryId: string }> }) {
+export async function GET(
+  request: NextRequest,
+  props: { params: Promise<{ repositoryId: string }> },
+) {
   const { repositoryId } = await props.params;
   const query = new URL(request.url).searchParams;
   const ref = query.get("ref") ?? "";
   const path = query.get("path") ?? "";
-  if (!isGitRepositoryId(repositoryId) || !isGitRevision(ref) || !isGitTreePath(path) || path === "") {
+  if (
+    !isGitRepositoryId(repositoryId) ||
+    !isGitRevision(ref) ||
+    !isGitTreePath(path) ||
+    path === ""
+  ) {
     return unavailable(404);
   }
   const session = await auth.api.getSession({ headers: request.headers });
@@ -36,10 +54,14 @@ export async function GET(request: NextRequest, props: { params: Promise<{ repos
     if (error instanceof GitRepositoryError) return unavailable(503);
     throw error;
   }
-  if (!await ownsActiveGitRepository(session.user.id, repositoryId)) return unavailable(404);
+  if (!(await ownsActiveGitRepository(session.user.id, repositoryId))) return unavailable(404);
 
   const file = await readRepositoryFile(
-    env, { repoId: repositoryId, ownerId: session.user.id, scope: "read" }, request, ref, path,
+    env,
+    { repoId: repositoryId, ownerId: session.user.id, scope: "read" },
+    request,
+    ref,
+    path,
   );
   if (!file) return unavailable(404);
   const delivery = contentDeliveryHeaders(mimeTypeFromFileName(file.entry.name));

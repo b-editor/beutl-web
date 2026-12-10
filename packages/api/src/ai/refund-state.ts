@@ -1,9 +1,6 @@
 import Stripe from "stripe";
 
-type RefundStateStripeClient = Pick<
-  Stripe,
-  "paymentIntents" | "refunds"
->;
+type RefundStateStripeClient = Pick<Stripe, "paymentIntents" | "refunds">;
 
 export type CanonicalPaymentRefundState = {
   paymentIntent: Stripe.PaymentIntent;
@@ -16,10 +13,8 @@ export type CanonicalPaymentRefundState = {
   fullyRefunded: boolean;
 };
 
-function expandableId(
-  value: string | { id: string } | null,
-): string | null {
-  return typeof value === "string" ? value : value?.id ?? null;
+function expandableId(value: string | { id: string } | null): string | null {
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 function assertMoneyAmount(value: number, name: string): void {
@@ -79,10 +74,7 @@ export async function getCanonicalPaymentRefundState({
 
   for (const refund of refunds) {
     const refundPaymentIntentId = expandableId(refund.payment_intent);
-    if (
-      refundPaymentIntentId !== null &&
-      refundPaymentIntentId !== paymentIntent.id
-    ) {
+    if (refundPaymentIntentId !== null && refundPaymentIntentId !== paymentIntent.id) {
       throw new Error(
         `Stripe refund ${refund.id} belongs to PaymentIntent ${refundPaymentIntentId}`,
       );
@@ -106,9 +98,7 @@ export async function getCanonicalPaymentRefundState({
   assertMoneyAmount(succeededAmount, "aggregate succeeded refund amount");
   assertMoneyAmount(pendingAmount, "aggregate pending refund amount");
   if (succeededAmount + pendingAmount > targetAmount) {
-    throw new Error(
-      `Stripe refunds exceed PaymentIntent ${paymentIntent.id} amount_received`,
-    );
+    throw new Error(`Stripe refunds exceed PaymentIntent ${paymentIntent.id} amount_received`);
   }
 
   return {

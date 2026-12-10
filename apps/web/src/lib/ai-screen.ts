@@ -90,9 +90,7 @@ export function aiFailureResult(
   return {
     success: false,
     message: t(`api-errors:${errorCode}`),
-    ...(keepsIdempotencyKey(errorCode)
-      ? { keepIdempotencyKey: true }
-      : {}),
+    ...(keepsIdempotencyKey(errorCode) ? { keepIdempotencyKey: true } : {}),
   };
 }
 
@@ -105,10 +103,7 @@ export function aiFailureResult(
  * would close the only way back to something already paid for, so a held name
  * overrides every reason the screen has to say no.
  */
-export function blocksSubmit(
-  blocked: AiBlockReason | null,
-  keepsKey: boolean,
-): boolean {
+export function blocksSubmit(blocked: AiBlockReason | null, keepsKey: boolean): boolean {
   if (blocked === null) return false;
   // 名前を持っているあいだは何も理由にしない。サーバーは、その名前が指す job を
   // 契約の有無やモデルの提供状況より先に返す——残高だけでなく、契約が終わった
@@ -134,10 +129,7 @@ export function blockedReason(
   // モデルが無いかどうかが先。残高が足りていても、動かせるモデルが無ければ
   // 送信は必ず拒否されるので、通してはいけない。
   if (offersNoModel) return "unavailable";
-  if (
-    operations.length === 0 ||
-    operations.some((operation) => access.availability[operation])
-  ) {
+  if (operations.length === 0 || operations.some((operation) => access.availability[operation])) {
     return null;
   }
   return "balance";
@@ -165,17 +157,15 @@ export function canSubmitAiRequest({
   taskHasNoModel: boolean;
   busy: boolean;
 }): boolean {
-  return !submitBlocked &&
-    hasTask &&
-    !taskUnaffordable &&
-    !taskHasNoModel &&
-    !busy;
+  return !submitBlocked && hasTask && !taskUnaffordable && !taskHasNoModel && !busy;
 }
 
 export function isAiPromptWithinLimit(composedLength: number): boolean {
-  return Number.isSafeInteger(composedLength) &&
+  return (
+    Number.isSafeInteger(composedLength) &&
     composedLength >= 0 &&
-    composedLength <= MAX_AI_PROMPT_LENGTH;
+    composedLength <= MAX_AI_PROMPT_LENGTH
+  );
 }
 
 export function effectiveImageReferences<T>(
@@ -223,13 +213,8 @@ export function requestSignature(
 
 /** Hash request identity before it crosses the browser persistence boundary. */
 export async function digestAiRequestSignature(signature: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(signature),
-  );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(signature));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export type PersistedAiRecoveryEntry = {
@@ -262,10 +247,7 @@ export function restoreAiRecoveryEntries(
   now = Date.now(),
 ): PersistedAiRecoveryEntry[] {
   try {
-    if (
-      raw === null ||
-      new TextEncoder().encode(raw).byteLength > MAX_AI_RECOVERY_STORAGE_BYTES
-    ) {
+    if (raw === null || new TextEncoder().encode(raw).byteLength > MAX_AI_RECOVERY_STORAGE_BYTES) {
       return [];
     }
     const parsed: unknown = raw === null ? null : JSON.parse(raw);
@@ -295,8 +277,7 @@ export function restoreAiRecoveryEntries(
     // restore time merely to satisfy a logical limit; doing so would make a
     // response-loss retry indistinguishable from a new charge. Capacity is
     // enforced by the allocator, which fails closed for a new digest.
-    return [...newestByDigest.values()]
-      .sort((left, right) => right.updatedAt - left.updatedAt);
+    return [...newestByDigest.values()].sort((left, right) => right.updatedAt - left.updatedAt);
   } catch {
     // A corrupt recovery record restores nothing.
     return [];
@@ -330,7 +311,7 @@ function isRecoveryEntry(value: unknown, now: number): value is RecoveryEntryCan
   if (Object.keys(entry).some((key) => PROTOTYPE_POLLUTION_KEYS.has(key))) {
     return false;
   }
-  const valid = (
+  const valid =
     typeof entry.digest === "string" &&
     /^[0-9a-f]{64}$/u.test(entry.digest) &&
     typeof entry.key === "string" &&
@@ -342,8 +323,7 @@ function isRecoveryEntry(value: unknown, now: number): value is RecoveryEntryCan
     typeof entry.updatedAt === "number" &&
     Number.isFinite(entry.updatedAt) &&
     entry.updatedAt <= now &&
-    now - entry.updatedAt <= AI_RECOVERY_TTL_MS
-  );
+    now - entry.updatedAt <= AI_RECOVERY_TTL_MS;
   return valid;
 }
 
@@ -359,7 +339,9 @@ function isSafeRecoveryCapability(value: unknown): boolean {
   if (value === null) return true;
   if (!isSafeJsonValue(value)) return false;
   try {
-    return new TextEncoder().encode(JSON.stringify(value)).byteLength <= MAX_AI_RECOVERY_CAPABILITY_BYTES;
+    return (
+      new TextEncoder().encode(JSON.stringify(value)).byteLength <= MAX_AI_RECOVERY_CAPABILITY_BYTES
+    );
   } catch {
     // A value that cannot be serialized is not storable.
     return false;
@@ -376,17 +358,22 @@ function isSafeJsonValue(value: unknown, depth = 0): boolean {
     return false;
   }
   if (Array.isArray(value)) {
-    return value.length <= MAX_AI_RECOVERY_CAPABILITY_ARRAY_LENGTH &&
-      value.every((item) => isSafeJsonValue(item, depth + 1));
+    return (
+      value.length <= MAX_AI_RECOVERY_CAPABILITY_ARRAY_LENGTH &&
+      value.every((item) => isSafeJsonValue(item, depth + 1))
+    );
   }
   if (!isPlainJsonObject(value)) return false;
   const keys = Object.keys(value);
-  return keys.length <= MAX_AI_RECOVERY_CAPABILITY_KEYS &&
-    keys.every((key) =>
-      key.length <= MAX_AI_RECOVERY_CAPABILITY_STRING_LENGTH &&
-      !PROTOTYPE_POLLUTION_KEYS.has(key) &&
-      isSafeJsonValue(value[key], depth + 1)
-    );
+  return (
+    keys.length <= MAX_AI_RECOVERY_CAPABILITY_KEYS &&
+    keys.every(
+      (key) =>
+        key.length <= MAX_AI_RECOVERY_CAPABILITY_STRING_LENGTH &&
+        !PROTOTYPE_POLLUTION_KEYS.has(key) &&
+        isSafeJsonValue(value[key], depth + 1),
+    )
+  );
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -398,26 +385,44 @@ function isBoolean(value: unknown): value is boolean {
 }
 
 function isBoundedInteger(value: unknown, minimum: number, maximum: number): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) &&
-    value >= minimum && value <= maximum;
+  return (
+    typeof value === "number" && Number.isSafeInteger(value) && value >= minimum && value <= maximum
+  );
 }
 
 function isOptionalVideoDuration(value: unknown): boolean {
-  return value === null ||
-    (typeof value === "number" && Number.isFinite(value) &&
-      value >= 0 && value <= MAX_AI_VIDEO_DURATION_SECONDS);
+  return (
+    value === null ||
+    (typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0 &&
+      value <= MAX_AI_VIDEO_DURATION_SECONDS)
+  );
 }
 
 const LEGACY_VIDEO_RECOVERY_KEYS = [
-  "resolutions", "durations", "aspectRatios", "generateAudio", "seed",
-  "firstFrame", "lastFrame",
+  "resolutions",
+  "durations",
+  "aspectRatios",
+  "generateAudio",
+  "seed",
+  "firstFrame",
+  "lastFrame",
 ] as const;
 const CURRENT_VIDEO_RECOVERY_KEYS = [
   ...LEGACY_VIDEO_RECOVERY_KEYS,
-  "referenceToVideo", "maxInputReferences", "maxReferenceBytes",
-  "maxSourceVideoBytes", "minSourceVideoSeconds", "maxSourceVideoSeconds",
-  "maxPromptCharacters", "maxVideoReferences", "maxVideoReferenceBytes",
-  "maxAudioReferences", "maxAudioReferenceBytes", "maxTotalReferences",
+  "referenceToVideo",
+  "maxInputReferences",
+  "maxReferenceBytes",
+  "maxSourceVideoBytes",
+  "minSourceVideoSeconds",
+  "maxSourceVideoSeconds",
+  "maxPromptCharacters",
+  "maxVideoReferences",
+  "maxVideoReferenceBytes",
+  "maxAudioReferences",
+  "maxAudioReferenceBytes",
+  "maxTotalReferences",
 ] as const;
 
 function normalizeRecoveryCapability(value: unknown): unknown | null {
@@ -425,8 +430,13 @@ function normalizeRecoveryCapability(value: unknown): unknown | null {
   const capability = value as Record<string, unknown>;
   const keys = new Set(Object.keys(capability));
   const imageKeys = new Set(["aspectRatios", "backgrounds", "seed", "maxReferenceImages"]);
-  const hasVideoField = ["resolutions", "durations", "generateAudio", "firstFrame", "lastFrame"]
-    .some((key) => keys.has(key));
+  const hasVideoField = [
+    "resolutions",
+    "durations",
+    "generateAudio",
+    "firstFrame",
+    "lastFrame",
+  ].some((key) => keys.has(key));
   if (hasVideoField) {
     // Newer video forms persist the complete per-model option set, including
     // administrator overrides. Preserve older seven-field snapshots as well.
@@ -438,8 +448,10 @@ function normalizeRecoveryCapability(value: unknown): unknown | null {
       required.some((key) => !keys.has(key)) ||
       [...keys].some((key) => !allowed.has(key)) ||
       (keys.has("audioRequired") && !isBoolean(capability.audioRequired))
-    ) return null;
-    const validBase = isStringArray(capability.resolutions) &&
+    )
+      return null;
+    const validBase =
+      isStringArray(capability.resolutions) &&
       Array.isArray(capability.durations) &&
       capability.durations.every((duration) => isBoundedInteger(duration, 1, 60)) &&
       isStringArray(capability.aspectRatios) &&
@@ -457,12 +469,17 @@ function normalizeRecoveryCapability(value: unknown): unknown | null {
       isOptionalVideoDuration(capability.maxSourceVideoSeconds) &&
       isBoundedInteger(capability.maxPromptCharacters, 0, MAX_AI_PROMPT_LENGTH) &&
       isBoundedInteger(capability.maxVideoReferences, 0, AI_MAX_VIDEO_INPUT_VIDEO_REFERENCES) &&
-      isBoundedInteger(capability.maxVideoReferenceBytes, 0, MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES) &&
+      isBoundedInteger(
+        capability.maxVideoReferenceBytes,
+        0,
+        MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES,
+      ) &&
       isBoundedInteger(capability.maxAudioReferences, 0, AI_MAX_VIDEO_INPUT_AUDIO_REFERENCES) &&
       isBoundedInteger(capability.maxAudioReferenceBytes, 0, MAX_AI_VIDEO_INPUT_AUDIO_BYTES) &&
       (capability.maxTotalReferences === null ||
         isBoundedInteger(capability.maxTotalReferences, 0, Number.MAX_SAFE_INTEGER))
-      ? value : null;
+      ? value
+      : null;
   }
   if (keys.size !== imageKeys.size || [...keys].some((key) => !imageKeys.has(key))) return null;
   return isStringArray(capability.aspectRatios) &&
@@ -473,9 +490,7 @@ function normalizeRecoveryCapability(value: unknown): unknown | null {
     : null;
 }
 
-export function serializeAiRecoveryEntries(
-  entries: readonly PersistedAiRecoveryEntry[],
-): string {
+export function serializeAiRecoveryEntries(entries: readonly PersistedAiRecoveryEntry[]): string {
   // Keep all active entries. This serializer is also used for the legacy
   // aggregate migration, and truncating it could discard an unresolved paid
   // key. New allocations are refused once the active capacity is full.
@@ -496,8 +511,7 @@ export function mergeAiRecoveryEntries(
       byDigest.set(entry.digest, entry);
     }
   }
-  return [...byDigest.values()]
-    .sort((left, right) => right.updatedAt - left.updatedAt);
+  return [...byDigest.values()].sort((left, right) => right.updatedAt - left.updatedAt);
 }
 
 /** Remove exactly one recovery identity from a current snapshot. */
@@ -508,17 +522,11 @@ export function removeAiRecoveryEntry(
   return entries.filter((entry) => entry.digest !== digest);
 }
 
-export function serializeAiRecoveryTombstone(
-  key: string,
-  settledAt = Date.now(),
-): string {
+export function serializeAiRecoveryTombstone(key: string, settledAt = Date.now()): string {
   return JSON.stringify({ version: 1, key, settledAt });
 }
 
-export function isAiRecoveryTombstoned(
-  serialized: string | null,
-  key: string,
-): boolean {
+export function isAiRecoveryTombstoned(serialized: string | null, key: string): boolean {
   if (!serialized) return false;
   try {
     const value = JSON.parse(serialized) as {
@@ -526,14 +534,15 @@ export function isAiRecoveryTombstoned(
       key?: unknown;
       settledAt?: unknown;
     };
-    return value.version === 1
-      && value.key === key
-      && typeof value.key === "string"
-      && value.key.length > 0
-      && value.key.length <= MAX_AI_RECOVERY_KEY_LENGTH
-      && (value.settledAt === undefined || (
-        typeof value.settledAt === "number" && Number.isFinite(value.settledAt)
-      ));
+    return (
+      value.version === 1 &&
+      value.key === key &&
+      typeof value.key === "string" &&
+      value.key.length > 0 &&
+      value.key.length <= MAX_AI_RECOVERY_KEY_LENGTH &&
+      (value.settledAt === undefined ||
+        (typeof value.settledAt === "number" && Number.isFinite(value.settledAt)))
+    );
   } catch {
     // A corrupt tombstone does not match.
     return false;
@@ -575,10 +584,7 @@ export function newAiRequestNames(): AiRequestNames {
 }
 
 /** まだ名前を用意していなければ、1 つ用意する。 */
-export function readyAiRequestNames(
-  names: AiRequestNames,
-  mint: () => string,
-): AiRequestNames {
+export function readyAiRequestNames(names: AiRequestNames, mint: () => string): AiRequestNames {
   return names.next === "" ? { ...names, next: mint() } : names;
 }
 
@@ -586,17 +592,11 @@ export function aiRequestNameOf(names: AiRequestNames, request: string): string 
   return names.held[request] ?? names.next;
 }
 
-export function holdsAiRequestName(
-  names: AiRequestNames,
-  request: string,
-): boolean {
+export function holdsAiRequestName(names: AiRequestNames, request: string): boolean {
   return request in names.held;
 }
 
-export function holdsAiRequestModel(
-  names: AiRequestNames,
-  model: string,
-): boolean {
+export function holdsAiRequestModel(names: AiRequestNames, model: string): boolean {
   return Object.values(names.heldModels).some((heldModel) => heldModel === model);
 }
 
@@ -604,9 +604,7 @@ export function heldAiRequestModels(names: AiRequestNames): string[] {
   return [...new Set(Object.values(names.heldModels))];
 }
 
-export function heldAiRequestModelMap(
-  names: AiRequestNames,
-): Readonly<Record<string, string>> {
+export function heldAiRequestModelMap(names: AiRequestNames): Readonly<Record<string, string>> {
   return names.heldModels;
 }
 
@@ -642,10 +640,7 @@ export function commitAiRequestName(
 }
 
 /** 応答が届いた。決着したのなら、その名前ではもう何も頼めない。 */
-export function settleAiRequestName(
-  names: AiRequestNames,
-  keeps: boolean,
-): AiRequestNames {
+export function settleAiRequestName(names: AiRequestNames, keeps: boolean): AiRequestNames {
   if (keeps || names.sent === null || !(names.sent in names.held)) return names;
   const held = { ...names.held };
   delete held[names.sent];
@@ -676,13 +671,7 @@ export function reduceAiRequestRecovery(
   mint: () => string = () => "",
 ): AiRequestNames {
   return event.type === "commit"
-    ? commitAiRequestName(
-      names,
-      event.request,
-      mint,
-      event.model ?? "",
-      event.capability ?? null,
-    )
+    ? commitAiRequestName(names, event.request, mint, event.model ?? "", event.capability ?? null)
     : settleAiRequestName(names, event.keeps);
 }
 
@@ -825,11 +814,7 @@ export function mergeHeldModelCapabilities<T>(
   observedModels: readonly string[] = Object.keys(capabilities ?? {}),
 ): Record<string, T> {
   const held = new Set(heldModels);
-  const observed = new Set([
-    ...Object.keys(capabilities ?? {}),
-    ...observedModels,
-    ...heldModels,
-  ]);
+  const observed = new Set([...Object.keys(capabilities ?? {}), ...observedModels, ...heldModels]);
   const hasCapability = (model: string) =>
     Object.prototype.hasOwnProperty.call(capabilities ?? {}, model);
 
@@ -838,9 +823,7 @@ export function mergeHeldModelCapabilities<T>(
     // explicit null matters: no capability entry means unrestricted defaults,
     // and a later provider recovery must not rewrite an already-paid signature.
     if (!held.has(model) || !(model in snapshots)) {
-      snapshots[model] = hasCapability(model)
-        ? capabilities![model]!
-        : null;
+      snapshots[model] = hasCapability(model) ? capabilities![model]! : null;
     }
   }
   for (const model of Object.keys(snapshots)) {

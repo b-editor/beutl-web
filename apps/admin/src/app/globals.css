@@ -1,5 +1,5 @@
 @import "@ui-sdk/core/layer.css";
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /* 共有 UI パッケージ (packages/ui) を Tailwind のスキャン対象に含める */
 @source "../../../../packages/ui/src";
@@ -60,7 +60,6 @@
   color utility to any element that depends on these defaults.
 */
 @layer base {
-
   *,
   ::after,
   ::before,

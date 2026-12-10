@@ -67,10 +67,10 @@ const paymentStateSelect = {
 function isRetryablePackagePaymentTransactionError(error: unknown): boolean {
   return Boolean(
     error &&
-      typeof error === "object" &&
-      "code" in error &&
-      typeof error.code === "string" &&
-      PACKAGE_PAYMENT_TRANSACTION_RETRY_CODES.has(error.code),
+    typeof error === "object" &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    PACKAGE_PAYMENT_TRANSACTION_RETRY_CODES.has(error.code),
   );
 }
 
@@ -88,10 +88,7 @@ async function startPackagePaymentTransaction<T>(
         throw error;
       }
       await new Promise((resolve) =>
-        setTimeout(
-          resolve,
-          PACKAGE_PAYMENT_TRANSACTION_RETRY_BASE_DELAY_MS * attempt,
-        ),
+        setTimeout(resolve, PACKAGE_PAYMENT_TRANSACTION_RETRY_BASE_DELAY_MS * attempt),
       );
     }
   }
@@ -106,13 +103,9 @@ function validateEvent(event: PackagePaymentStateEvent): void {
   }
 }
 
-function isNewerEvent(
-  current: PaymentHistoryState,
-  incoming: PackagePaymentStateEvent,
-): boolean {
+function isNewerEvent(current: PaymentHistoryState, incoming: PackagePaymentStateEvent): boolean {
   if (
-    current.stripeStateEventRank ===
-      PACKAGE_PAYMENT_EVENT_RANK.refundSucceeded &&
+    current.stripeStateEventRank === PACKAGE_PAYMENT_EVENT_RANK.refundSucceeded &&
     incoming.rank < PACKAGE_PAYMENT_EVENT_RANK.refundSucceeded
   ) {
     return false;
@@ -237,7 +230,7 @@ async function applyPackagePaymentState({
         stripePaymentAmount: billing?.amount ?? null,
         stripeCurrency: billing?.currency.toLowerCase() ?? null,
         revokedAt: active ? null : event.createdAt,
-        revocationReason: active ? null : reason ?? "payment reversed",
+        revocationReason: active ? null : (reason ?? "payment reversed"),
         stripeStateEventId: event.id,
         stripeStateEventCreatedAt: event.createdAt,
         stripeStateEventRank: event.rank,
@@ -249,23 +242,19 @@ async function applyPackagePaymentState({
   } else {
     assertSameReference(existing, reference);
     state = existing;
-    const shouldValidateFulfillment =
-      validateFulfillment && !existing.fulfillmentValidated;
+    const shouldValidateFulfillment = validateFulfillment && !existing.fulfillmentValidated;
     const mayReactivate = !active || !existing.revokedAt || allowReactivation;
     const shouldApplyEvent = mayReactivate && isNewerEvent(existing, event);
     // The charged amount is append-only evidence. Fill it in when a row predates
     // amount capture or was created by an out-of-order revocation, but never let
     // a later event rewrite what the user was actually billed.
-    const shouldRecordBilling =
-      billing !== undefined && existing.stripePaymentAmount === null;
+    const shouldRecordBilling = billing !== undefined && existing.stripePaymentAmount === null;
     if (shouldValidateFulfillment || shouldApplyEvent || shouldRecordBilling) {
       changed = shouldApplyEvent && Boolean(existing.revokedAt) === active;
       state = await tx.userPaymentHistory.update({
         where: { paymentId },
         data: {
-          ...(shouldValidateFulfillment
-            ? { fulfillmentValidated: true }
-            : {}),
+          ...(shouldValidateFulfillment ? { fulfillmentValidated: true } : {}),
           ...(shouldRecordBilling
             ? {
                 stripePaymentAmount: billing.amount,
@@ -275,9 +264,7 @@ async function applyPackagePaymentState({
           ...(shouldApplyEvent
             ? {
                 revokedAt: active ? null : event.createdAt,
-                revocationReason: active
-                  ? null
-                  : reason ?? "payment reversed",
+                revocationReason: active ? null : (reason ?? "payment reversed"),
                 stripeStateEventId: event.id,
                 stripeStateEventCreatedAt: event.createdAt,
                 stripeStateEventRank: event.rank,
@@ -311,7 +298,7 @@ export async function findPackagePaymentReference({
   paymentId: string;
   prisma?: PrismaTransaction;
 }): Promise<PackagePaymentRecord | null> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.userPaymentHistory.findUnique({
     where: { paymentId },
     select: {
@@ -345,13 +332,20 @@ export async function recordPackagePaymentSucceeded({
   }
 
   const record = async (tx: PrismaTransaction) => {
-    const user = await tx.user.findUnique({ where: { id: reference.userId }, select: { id: true } });
+    const user = await tx.user.findUnique({
+      where: { id: reference.userId },
+      select: { id: true },
+    });
     const deletionIntent = await tx.accountDeletionIntent.findFirst({
       where: { userId: reference.userId, expiresAt: { gt: new Date() } },
       select: { userId: true },
     });
     const deletedAttempt = await tx.packageCheckoutAttempt.findFirst({
-      where: { userId: reference.userId, packageId: reference.packageId, accountDeletionAt: { not: null } },
+      where: {
+        userId: reference.userId,
+        packageId: reference.packageId,
+        accountDeletionAt: { not: null },
+      },
       select: { customerId: true },
     });
     if (!user || deletionIntent || deletedAttempt) {
@@ -407,9 +401,7 @@ export async function recordPackagePaymentSucceeded({
       tx,
     });
   };
-  return prisma
-    ? await record(prisma)
-    : await startPackagePaymentTransaction(record);
+  return prisma ? await record(prisma) : await startPackagePaymentTransaction(record);
 }
 
 export async function revokePackagePayment({
@@ -430,8 +422,7 @@ export async function revokePackagePayment({
       paymentId,
       prisma: tx,
     });
-    const resolvedReference =
-      existing ?? (reference ? { paymentId, ...reference } : undefined);
+    const resolvedReference = existing ?? (reference ? { paymentId, ...reference } : undefined);
     return await applyPackagePaymentState({
       active: false,
       allowReactivation: false,
@@ -442,9 +433,7 @@ export async function revokePackagePayment({
       tx,
     });
   };
-  return prisma
-    ? await revoke(prisma)
-    : await startPackagePaymentTransaction(revoke);
+  return prisma ? await revoke(prisma) : await startPackagePaymentTransaction(revoke);
 }
 
 export async function restorePackagePayment({
@@ -478,7 +467,5 @@ export async function restorePackagePayment({
       tx,
     });
   };
-  return prisma
-    ? await restore(prisma)
-    : await startPackagePaymentTransaction(restore);
+  return prisma ? await restore(prisma) : await startPackagePaymentTransaction(restore);
 }

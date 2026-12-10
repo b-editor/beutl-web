@@ -7,21 +7,30 @@ import { isImageTransformQuotaPaused, withImageTransformQuota } from "./image-tr
 
 const TRANSFORMABLE_TYPES = new Set([
   // AVIF input decoding requires Enterprise; this deployment uses Images Free.
-  "image/jpeg", "image/png", "image/webp",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
 ]);
 
 /** Only call after the file's live access policy allows this request, including authentication. */
-export function getContentImageVariant(request: Request, file: {
-  objectKey: string;
-  sha256?: string | null;
-  mimeType: string | null;
-  size: bigint;
-}) {
+export function getContentImageVariant(
+  request: Request,
+  file: {
+    objectKey: string;
+    sha256?: string | null;
+    mimeType: string | null;
+    size: bigint;
+  },
+) {
   const name = new URL(request.url).searchParams.get("image");
-  if (!name || !Object.hasOwn(CONTENT_IMAGE_VARIANTS, name) ||
-    request.headers.has("range") || file.size <= BigInt(0) ||
+  if (
+    !name ||
+    !Object.hasOwn(CONTENT_IMAGE_VARIANTS, name) ||
+    request.headers.has("range") ||
+    file.size <= BigInt(0) ||
     file.size > BigInt(MAX_CACHED_IMAGE_BYTES) ||
-    !TRANSFORMABLE_TYPES.has(file.mimeType?.split(";", 1)[0].trim().toLowerCase() ?? "")) {
+    !TRANSFORMABLE_TYPES.has(file.mimeType?.split(";", 1)[0].trim().toLowerCase() ?? "")
+  ) {
     return null;
   }
 
@@ -50,7 +59,8 @@ export function getContentImageVariant(request: Request, file: {
         return await withImageTransformQuota(images, async () => {
           const input = source.clone();
           try {
-            const result = await images.input(input.body!)
+            const result = await images
+              .input(input.body!)
               .transform({
                 ...CONTENT_IMAGE_VARIANTS[name as ContentImageVariant],
                 fit: "scale-down",
@@ -73,7 +83,9 @@ export function getContentImageVariant(request: Request, file: {
   };
 }
 
-async function boundedImageBytes(body: ReadableStream<Uint8Array>): Promise<Uint8Array<ArrayBuffer> | null> {
+async function boundedImageBytes(
+  body: ReadableStream<Uint8Array>,
+): Promise<Uint8Array<ArrayBuffer> | null> {
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;

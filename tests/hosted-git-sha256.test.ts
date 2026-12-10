@@ -15,9 +15,10 @@ describe("resumable SHA-256", () => {
   });
 
   it("resumes from a state saved at any offset, as separate PATCH requests do", () => {
-    const bytes = Uint8Array.from({ length: 200_003 }, (_, i) => i * 73 % 251);
+    const bytes = Uint8Array.from({ length: 200_003 }, (_, i) => (i * 73) % 251);
     for (const cuts of [[32_768], [1, 63, 64, 65], [5_000_001 % 200_003, 100_000, 199_999]]) {
-      let state; let offset = 0;
+      let state;
+      let offset = 0;
       for (const cut of [...cuts.sort((a, b) => a - b), bytes.length]) {
         const hash = new ResumableSha256(state, offset);
         hash.update(bytes.subarray(offset, cut));
@@ -36,8 +37,12 @@ describe("resumable SHA-256", () => {
     expect(atob(state.tail)).toHaveLength(6);
     expect(() => new ResumableSha256(state, 71)).toThrow("Invalid SHA-256 state");
     expect(() => new ResumableSha256({ ...state, tail: "!" }, 70)).toThrow("Invalid SHA-256 state");
-    expect(() => new ResumableSha256({ ...state, words: state.words.slice(1) }, 70)).toThrow("Invalid SHA-256 state");
-    expect(() => new ResumableSha256({ words: state.words, tail: btoa("x".repeat(64)) }, 128)).toThrow("Invalid SHA-256 state");
+    expect(() => new ResumableSha256({ ...state, words: state.words.slice(1) }, 70)).toThrow(
+      "Invalid SHA-256 state",
+    );
+    expect(
+      () => new ResumableSha256({ words: state.words, tail: btoa("x".repeat(64)) }, 128),
+    ).toThrow("Invalid SHA-256 state");
     expect(() => new ResumableSha256(undefined, 64)).toThrow("Invalid SHA-256 state");
   });
 
@@ -45,7 +50,8 @@ describe("resumable SHA-256", () => {
     const bytes = Uint8Array.from({ length: 32 * 1024 ** 2 }, (_, i) => i * 7);
     const hash = new ResumableSha256();
     const started = performance.now();
-    for (let i = 0; i < bytes.length; i += 64 * 1024 + 3) hash.update(bytes.subarray(i, i + 64 * 1024 + 3));
+    for (let i = 0; i < bytes.length; i += 64 * 1024 + 3)
+      hash.update(bytes.subarray(i, i + 64 * 1024 + 3));
     const digest = hash.digestHex();
     const elapsed = performance.now() - started;
     expect(digest).toBe(sha256(bytes));

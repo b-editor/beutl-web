@@ -38,10 +38,7 @@ export type RefreshTokenFamilyRecord = {
   updatedAt: Date;
 };
 
-export type SessionSeed = Pick<
-  SessionRecord,
-  "token" | "userId" | "expiresAt"
-> &
+export type SessionSeed = Pick<SessionRecord, "token" | "userId" | "expiresAt"> &
   Partial<Omit<SessionRecord, "token" | "userId" | "expiresAt">>;
 
 type NativeRefreshTokenSeed = Pick<
@@ -49,19 +46,11 @@ type NativeRefreshTokenSeed = Pick<
   "token" | "userId" | "expiresAt" | "refreshTokenFamilyId"
 > &
   Partial<
-    Omit<
-      NativeRefreshTokenRecord,
-      "token" | "userId" | "expiresAt" | "refreshTokenFamilyId"
-    >
+    Omit<NativeRefreshTokenRecord, "token" | "userId" | "expiresAt" | "refreshTokenFamilyId">
   >;
 
-type RefreshTokenFamilySeed = Pick<
-  RefreshTokenFamilyRecord,
-  "id" | "userId" | "expiresAt"
-> &
-  Partial<
-    Omit<RefreshTokenFamilyRecord, "id" | "userId" | "expiresAt">
-  >;
+type RefreshTokenFamilySeed = Pick<RefreshTokenFamilyRecord, "id" | "userId" | "expiresAt"> &
+  Partial<Omit<RefreshTokenFamilyRecord, "id" | "userId" | "expiresAt">>;
 
 function cloneSession(session: SessionRecord): SessionRecord {
   return {
@@ -72,9 +61,7 @@ function cloneSession(session: SessionRecord): SessionRecord {
   };
 }
 
-function cloneNativeRefreshToken(
-  refreshToken: NativeRefreshTokenRecord,
-): NativeRefreshTokenRecord {
+function cloneNativeRefreshToken(refreshToken: NativeRefreshTokenRecord): NativeRefreshTokenRecord {
   return {
     ...refreshToken,
     expiresAt: new Date(refreshToken.expiresAt),
@@ -86,9 +73,7 @@ function cloneNativeRefreshToken(
   };
 }
 
-function cloneFamily(
-  family: RefreshTokenFamilyRecord,
-): RefreshTokenFamilyRecord {
+function cloneFamily(family: RefreshTokenFamilyRecord): RefreshTokenFamilyRecord {
   return {
     ...family,
     expiresAt: new Date(family.expiresAt),
@@ -149,9 +134,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
   const refreshTokens = new Map<string, NativeRefreshTokenRecord>();
   const families = new Map<string, RefreshTokenFamilyRecord>();
   const nativeAuths = new Map<string, NativeAppAuthRecord>();
-  const transactionOptions: Array<
-    { isolationLevel?: string } | undefined
-  > = [];
+  const transactionOptions: Array<{ isolationLevel?: string } | undefined> = [];
 
   const toSessionRecord = (seed: SessionSeed): SessionRecord => {
     const timestamp = new Date();
@@ -167,9 +150,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
     };
   };
 
-  const toNativeRefreshTokenRecord = (
-    seed: NativeRefreshTokenSeed,
-  ): NativeRefreshTokenRecord => {
+  const toNativeRefreshTokenRecord = (seed: NativeRefreshTokenSeed): NativeRefreshTokenRecord => {
     const timestamp = new Date();
     return {
       token: seed.token,
@@ -179,16 +160,13 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
       refreshTokenConsumedAt: seed.refreshTokenConsumedAt
         ? new Date(seed.refreshTokenConsumedAt)
         : null,
-      refreshTokenReplacedByToken:
-        seed.refreshTokenReplacedByToken ?? null,
+      refreshTokenReplacedByToken: seed.refreshTokenReplacedByToken ?? null,
       createdAt: seed.createdAt ? new Date(seed.createdAt) : timestamp,
       updatedAt: seed.updatedAt ? new Date(seed.updatedAt) : timestamp,
     };
   };
 
-  const toFamilyRecord = (
-    seed: RefreshTokenFamilySeed,
-  ): RefreshTokenFamilyRecord => {
+  const toFamilyRecord = (seed: RefreshTokenFamilySeed): RefreshTokenFamilyRecord => {
     const timestamp = new Date();
     return {
       id: seed.id,
@@ -294,10 +272,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
         .filter((family) => matchesWhere(family, where))
         .sort((left, right) => {
           const direction = orderBy.expiresAt === "asc" ? 1 : -1;
-          return (
-            direction *
-            (left.expiresAt.getTime() - right.expiresAt.getTime())
-          );
+          return direction * (left.expiresAt.getTime() - right.expiresAt.getTime());
         });
       return matches[0] ? cloneFamily(matches[0]) : null;
     },
@@ -358,13 +333,23 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
     },
     create: async ({ data }: { data: { continueUrl: string } }) => {
       const row = {
-        id: crypto.randomUUID(), sessionId: crypto.randomUUID(),
-        ...data, userId: null, code: null, codeExpires: null,
+        id: crypto.randomUUID(),
+        sessionId: crypto.randomUUID(),
+        ...data,
+        userId: null,
+        code: null,
+        codeExpires: null,
       };
       nativeAuths.set(row.id, row);
       return structuredClone(row);
     },
-    update: async ({ where, data }: { where: { id: string }; data: Partial<NativeAppAuthRecord> }) => {
+    update: async ({
+      where,
+      data,
+    }: {
+      where: { id: string };
+      data: Partial<NativeAppAuthRecord>;
+    }) => {
       const row = nativeAuths.get(where.id);
       if (!row) throw new Error("Native authorization not found");
       const updated = { ...row, ...data };
@@ -410,10 +395,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
         [...sessions].map(([token, record]) => [token, cloneSession(record)]),
       );
       const refreshTokenSnapshot = new Map(
-        [...refreshTokens].map(([token, record]) => [
-          token,
-          cloneNativeRefreshToken(record),
-        ]),
+        [...refreshTokens].map(([token, record]) => [token, cloneNativeRefreshToken(record)]),
       );
       const familySnapshot = new Map(
         [...families].map(([id, family]) => [id, cloneFamily(family)]),
@@ -468,10 +450,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
       if (!record) {
         throw new Error(`Unknown native refresh token: ${token}`);
       }
-      refreshTokens.set(
-        token,
-        cloneNativeRefreshToken({ ...record, ...data }),
-      );
+      refreshTokens.set(token, cloneNativeRefreshToken({ ...record, ...data }));
     },
     getSession(token: string) {
       const record = sessions.get(token);
@@ -515,9 +494,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
       families.set(id, cloneFamily({ ...family, ...data }));
     },
     allTransactionOptions() {
-      return transactionOptions.map((options) =>
-        options ? { ...options } : undefined,
-      );
+      return transactionOptions.map((options) => (options ? { ...options } : undefined));
     },
   };
 }

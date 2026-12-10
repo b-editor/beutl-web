@@ -5,9 +5,7 @@
 import type { R2BucketLike } from "../ai/r2-provider";
 import { isTerminalMultipartAbortError } from "./multipart-errors";
 
-type MultipartHandle = ReturnType<
-  NonNullable<R2BucketLike["resumeMultipartUpload"]>
->;
+type MultipartHandle = ReturnType<NonNullable<R2BucketLike["resumeMultipartUpload"]>>;
 
 export function createLayeredBucket({
   primary,
@@ -75,9 +73,7 @@ export function createLayeredBucket({
       // repeated against the fallback: a part's stream is consumed by the
       // first attempt, so a stale handle fails its next part and the client
       // starts over on the primary.
-      const orFallback = async <T>(
-        run: (handle: MultipartHandle) => Promise<T>,
-      ): Promise<T> => {
+      const orFallback = async <T>(run: (handle: MultipartHandle) => Promise<T>): Promise<T> => {
         try {
           return await run(first);
         } catch (error) {
@@ -104,8 +100,7 @@ export function createLayeredBucket({
         throw viaPrimary.reason;
       };
       return {
-        uploadPart: (partNumber, value, options) =>
-          first.uploadPart(partNumber, value, options),
+        uploadPart: (partNumber, value, options) => first.uploadPart(partNumber, value, options),
         complete: (parts) => orFallback((handle) => handle.complete(parts)),
         abort: abortBoth,
       };

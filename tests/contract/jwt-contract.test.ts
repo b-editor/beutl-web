@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { decode, verify, sign } from "hono/jwt";
-import {
-  getUserIdFromHeaders,
-  tryGetUserIdFromHeaders,
-} from "../../packages/api/src/api/auth";
+import { getUserIdFromHeaders, tryGetUserIdFromHeaders } from "../../packages/api/src/api/auth";
 
 // v1/account が発行する JWT のワイヤ契約を固定する。
 // デスクトップアプリはクレーム名 http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier を
@@ -32,14 +29,8 @@ describe("v1 JWT 契約 (createJwtToken と同形)", () => {
     process.env.JWT_SECRET = secret;
     process.env.JWT_ISSUER = "https://beutl.beditor.net";
     process.env.JWT_AUDIENCE = "beutl";
-    const token = await sign(
-      payload,
-      options.secret ?? secret,
-      options.algorithm ?? "HS256",
-    );
-    return await getUserIdFromHeaders(
-      new Headers({ Authorization: `Bearer ${token}` }),
-    );
+    const token = await sign(payload, options.secret ?? secret, options.algorithm ?? "HS256");
+    return await getUserIdFromHeaders(new Headers({ Authorization: `Bearer ${token}` }));
   }
 
   it("クレーム名は xmlsoap nameidentifier で userId を保持する", async () => {
@@ -88,21 +79,11 @@ describe("v1 JWT 契約 (createJwtToken と同形)", () => {
     await expect(
       verifyThroughApi({ ...valid, iss: "https://attacker.example" }),
     ).resolves.toBeNull();
-    await expect(
-      verifyThroughApi({ ...valid, aud: "another-app" }),
-    ).resolves.toBeNull();
-    await expect(
-      verifyThroughApi({ ...valid, exp: now - 1 }),
-    ).resolves.toBeNull();
-    await expect(
-      verifyThroughApi({ ...valid, exp: 0 }),
-    ).resolves.toBeNull();
-    await expect(
-      verifyThroughApi({ ...valid, nbf: now + 60 }),
-    ).resolves.toBeNull();
-    await expect(
-      verifyThroughApi({ ...valid, iat: now + 60 }),
-    ).resolves.toBeNull();
+    await expect(verifyThroughApi({ ...valid, aud: "another-app" })).resolves.toBeNull();
+    await expect(verifyThroughApi({ ...valid, exp: now - 1 })).resolves.toBeNull();
+    await expect(verifyThroughApi({ ...valid, exp: 0 })).resolves.toBeNull();
+    await expect(verifyThroughApi({ ...valid, nbf: now + 60 })).resolves.toBeNull();
+    await expect(verifyThroughApi({ ...valid, iat: now + 60 })).resolves.toBeNull();
   });
 
   it.each([
@@ -146,23 +127,15 @@ describe("v1 JWT 契約 (createJwtToken と同形)", () => {
       exp: now + 300,
     };
 
-    await expect(
-      verifyThroughApi(valid, { secret: "wrong-secret" }),
-    ).resolves.toBeNull();
-    await expect(
-      verifyThroughApi(valid, { algorithm: "HS512" }),
-    ).resolves.toBeNull();
+    await expect(verifyThroughApi(valid, { secret: "wrong-secret" })).resolves.toBeNull();
+    await expect(verifyThroughApi(valid, { algorithm: "HS512" })).resolves.toBeNull();
 
     process.env.JWT_SECRET = secret;
     await expect(
-      getUserIdFromHeaders(
-        new Headers({ Authorization: "Bearer definitely-not-a-jwt" }),
-      ),
+      getUserIdFromHeaders(new Headers({ Authorization: "Bearer definitely-not-a-jwt" })),
     ).resolves.toBeNull();
     await expect(
-      getUserIdFromHeaders(
-        new Headers({ Authorization: "Bearer token with spaces" }),
-      ),
+      getUserIdFromHeaders(new Headers({ Authorization: "Bearer token with spaces" })),
     ).resolves.toBeNull();
   });
 
@@ -171,9 +144,7 @@ describe("v1 JWT 契約 (createJwtToken と同形)", () => {
     const headers = new Headers({ Authorization: "Bearer token" });
 
     await expect(tryGetUserIdFromHeaders(headers)).resolves.toBeNull();
-    await expect(getUserIdFromHeaders(headers)).rejects.toThrow(
-      "JWT_SECRET is not configured",
-    );
+    await expect(getUserIdFromHeaders(headers)).rejects.toThrow("JWT_SECRET is not configured");
   });
 
   it("enforces issuer and audience only when configured", async () => {
@@ -188,9 +159,7 @@ describe("v1 JWT 契約 (createJwtToken と同形)", () => {
     );
 
     await expect(
-      getUserIdFromHeaders(
-        new Headers({ Authorization: `bearer ${token}` }),
-      ),
+      getUserIdFromHeaders(new Headers({ Authorization: `bearer ${token}` })),
     ).resolves.toBe(userId);
   });
 
@@ -205,9 +174,7 @@ describe("v1 JWT 契約 (createJwtToken と同形)", () => {
     );
 
     await expect(
-      getUserIdFromHeaders(
-        new Headers({ Authorization: `Bearer ${token}` }),
-      ),
+      getUserIdFromHeaders(new Headers({ Authorization: `Bearer ${token}` })),
     ).rejects.toThrow("JWT_SECRET is not configured");
   });
 });

@@ -77,7 +77,13 @@ describe("moving one object between stores", () => {
       contentType: "video/mp4",
     });
 
-    expect(outcome).toEqual({ kind: "moved", from: "r2", to: "s3", size: 4096, sourceRemoved: true });
+    expect(outcome).toEqual({
+      kind: "moved",
+      from: "r2",
+      to: "s3",
+      size: 4096,
+      sourceRemoved: true,
+    });
     expect(s3.data.get("key")).toEqual(payload);
     expect(r2.data.has("key")).toBe(false);
     expect(s3.bucket.put).toHaveBeenCalledWith("key", expect.any(ReadableStream), {
@@ -85,14 +91,22 @@ describe("moving one object between stores", () => {
       contentLength: 4096,
     });
     // The source is only removed after the copy was measured.
-    expect(s3.bucket.head.mock.invocationCallOrder[1]).toBeLessThan(r2.bucket.delete.mock.invocationCallOrder[0]);
+    expect(s3.bucket.head.mock.invocationCallOrder[1]).toBeLessThan(
+      r2.bucket.delete.mock.invocationCallOrder[0],
+    );
   });
 
   it("does nothing when the object is already in the destination", async () => {
     const s3 = memoryStore("s3", { key: bytes(8, 2) });
     const r2 = memoryStore("r2");
-    expect(await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8 }))
-      .toEqual({ kind: "already-there", to: "s3", removedFrom: [] });
+    expect(
+      await moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+      }),
+    ).toEqual({ kind: "already-there", to: "s3", removedFrom: [] });
     expect(s3.bucket.put).not.toHaveBeenCalled();
   });
 
@@ -100,8 +114,14 @@ describe("moving one object between stores", () => {
     const payload = bytes(8, 3);
     const s3 = memoryStore("s3", { key: payload });
     const r2 = memoryStore("r2", { key: payload });
-    expect(await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8 }))
-      .toEqual({ kind: "already-there", to: "s3", removedFrom: ["r2"] });
+    expect(
+      await moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+      }),
+    ).toEqual({ kind: "already-there", to: "s3", removedFrom: ["r2"] });
     expect(r2.data.has("key")).toBe(false);
     expect(s3.data.get("key")).toEqual(payload);
   });
@@ -109,8 +129,14 @@ describe("moving one object between stores", () => {
   it("keeps both copies when neither agrees with the record", async () => {
     const s3 = memoryStore("s3", { key: bytes(4, 4) });
     const r2 = memoryStore("r2", { key: bytes(6, 4) });
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8 }))
-      .rejects.toMatchObject({ name: "StorageMoveError", reason: "size-mismatch" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+      }),
+    ).rejects.toMatchObject({ name: "StorageMoveError", reason: "size-mismatch" });
     expect(r2.data.has("key")).toBe(true);
     expect(s3.data.has("key")).toBe(true);
   });
@@ -119,8 +145,14 @@ describe("moving one object between stores", () => {
     const s3 = memoryStore("s3");
     const r2 = memoryStore("r2", { key: bytes(16, 9) });
     s3.bucket.head.mockResolvedValueOnce(null).mockResolvedValue({ size: undefined });
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 16 }))
-      .rejects.toMatchObject({ reason: "verification-failed" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 16,
+      }),
+    ).rejects.toMatchObject({ reason: "verification-failed" });
     expect(r2.data.has("key")).toBe(true);
   });
 
@@ -130,8 +162,14 @@ describe("moving one object between stores", () => {
     s3.bucket.head.mockResolvedValue({ size: undefined });
     // The unmeasurable copy is replaced from the good source, but the fresh
     // copy cannot be verified either, so it is discarded and the source stays.
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8 }))
-      .rejects.toMatchObject({ reason: "verification-failed" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+      }),
+    ).rejects.toMatchObject({ reason: "verification-failed" });
     expect(r2.data.has("key")).toBe(true);
     expect(r2.bucket.delete).not.toHaveBeenCalled();
   });
@@ -140,8 +178,14 @@ describe("moving one object between stores", () => {
     const s3 = memoryStore("s3", { key: bytes(8, 11) });
     const r2 = memoryStore("r2", { key: bytes(8, 11) });
     s3.bucket.head.mockResolvedValueOnce({ size: 8 }).mockResolvedValueOnce(null);
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8 }))
-      .rejects.toMatchObject({ reason: "verification-failed" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+      }),
+    ).rejects.toMatchObject({ reason: "verification-failed" });
     expect(r2.data.has("key")).toBe(true);
     expect(r2.bucket.delete).not.toHaveBeenCalled();
   });
@@ -166,10 +210,21 @@ describe("moving one object between stores", () => {
     const r2 = memoryStore("r2", { key: bytes(8, 13) });
     r2.bucket.get.mockImplementationOnce(async () => ({
       size: 9,
-      body: new ReadableStream<Uint8Array>({ start: (c) => { c.enqueue(bytes(9, 13)); c.close(); } }),
+      body: new ReadableStream<Uint8Array>({
+        start: (c) => {
+          c.enqueue(bytes(9, 13));
+          c.close();
+        },
+      }),
     }));
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8 }))
-      .rejects.toMatchObject({ reason: "size-mismatch" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+      }),
+    ).rejects.toMatchObject({ reason: "size-mismatch" });
     expect(s3.bucket.put).not.toHaveBeenCalled();
     expect(r2.data.has("key")).toBe(true);
   });
@@ -195,22 +250,43 @@ describe("moving one object between stores", () => {
     const r2 = memoryStore("r2", { key: bytes(8, 21) });
     const lease = fakeLease();
     lease.stillExists.mockRejectedValue(new Error("cleanup row is leased"));
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8, lease }))
-      .rejects.toThrow("cleanup row is leased");
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+        lease,
+      }),
+    ).rejects.toThrow("cleanup row is leased");
     expect(s3.data.has("key")).toBe(false);
     expect(r2.data.has("key")).toBe(true);
 
     s3.bucket.delete.mockRejectedValueOnce(new Error("s3 down"));
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8, lease }))
-      .rejects.toThrow(/that copy is untracked/u);
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+        lease,
+      }),
+    ).rejects.toThrow(/that copy is untracked/u);
   });
 
   it("does nothing at all for a file that is already gone", async () => {
     const s3 = memoryStore("s3");
     const r2 = memoryStore("r2", { key: bytes(8, 17) });
     const lease = fakeLease("gone");
-    expect(await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8, lease }))
-      .toEqual({ kind: "missing" });
+    expect(
+      await moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+        lease,
+      }),
+    ).toEqual({ kind: "missing" });
     expect(s3.bucket.put).not.toHaveBeenCalled();
     expect(lease.release).not.toHaveBeenCalled();
   });
@@ -220,8 +296,15 @@ describe("moving one object between stores", () => {
     const s3 = memoryStore("s3");
     const r2 = memoryStore("r2", { key: payload });
     const lease = fakeLease("busy");
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8, lease }))
-      .rejects.toMatchObject({ reason: "contended" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+        lease,
+      }),
+    ).rejects.toMatchObject({ reason: "contended" });
     expect(s3.bucket.put).not.toHaveBeenCalled();
     expect(r2.bucket.delete).not.toHaveBeenCalled();
     expect(r2.bucket.head).not.toHaveBeenCalled();
@@ -233,10 +316,21 @@ describe("moving one object between stores", () => {
     const s3 = memoryStore("s3", { key: payload });
     const r2 = memoryStore("r2", { key: payload });
     const lease = fakeLease();
-    expect(await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8, lease }))
-      .toEqual({ kind: "already-there", to: "s3", removedFrom: ["r2"] });
-    expect(lease.acquire.mock.invocationCallOrder[0]).toBeLessThan(r2.bucket.head.mock.invocationCallOrder[0]);
-    expect(lease.release.mock.invocationCallOrder[0]).toBeGreaterThan(r2.bucket.delete.mock.invocationCallOrder[0]);
+    expect(
+      await moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+        lease,
+      }),
+    ).toEqual({ kind: "already-there", to: "s3", removedFrom: ["r2"] });
+    expect(lease.acquire.mock.invocationCallOrder[0]).toBeLessThan(
+      r2.bucket.head.mock.invocationCallOrder[0],
+    );
+    expect(lease.release.mock.invocationCallOrder[0]).toBeGreaterThan(
+      r2.bucket.delete.mock.invocationCallOrder[0],
+    );
     expect(lease.release).toHaveBeenCalledTimes(1);
   });
 
@@ -246,8 +340,15 @@ describe("moving one object between stores", () => {
     const r2 = memoryStore("r2", { key: payload });
     const lease = fakeLease();
     lease.confirm.mockResolvedValueOnce(false);
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8, lease }))
-      .rejects.toMatchObject({ reason: "contended" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+        lease,
+      }),
+    ).rejects.toMatchObject({ reason: "contended" });
     expect(r2.bucket.delete).not.toHaveBeenCalled();
     expect(s3.bucket.delete).not.toHaveBeenCalled();
     expect(lease.release).toHaveBeenCalledTimes(1);
@@ -256,20 +357,36 @@ describe("moving one object between stores", () => {
     const source = memoryStore("r2", { key: payload });
     const lost = fakeLease();
     lost.confirm.mockResolvedValue(false);
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3Fresh.store, source.store], expectedSize: 8, lease: lost }))
-      .rejects.toMatchObject({ reason: "contended" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3Fresh.store, source.store],
+        expectedSize: 8,
+        lease: lost,
+      }),
+    ).rejects.toMatchObject({ reason: "contended" });
     // The copy landed and was verified, but the source stays for the lease's new owner.
     expect(s3Fresh.data.get("key")).toEqual(payload);
     expect(source.data.get("key")).toEqual(payload);
-    expect(lost.confirm.mock.invocationCallOrder[0]).toBeGreaterThan(s3Fresh.bucket.put.mock.invocationCallOrder[0]);
+    expect(lost.confirm.mock.invocationCallOrder[0]).toBeGreaterThan(
+      s3Fresh.bucket.put.mock.invocationCallOrder[0],
+    );
   });
 
   it("releases the lease when the move fails", async () => {
     const s3 = memoryStore("s3", { key: bytes(4, 18) });
     const r2 = memoryStore("r2", { key: bytes(6, 18) });
     const lease = fakeLease();
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8, lease }))
-      .rejects.toBeInstanceOf(StorageMoveError);
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+        lease,
+      }),
+    ).rejects.toBeInstanceOf(StorageMoveError);
     expect(lease.release).toHaveBeenCalledTimes(1);
   });
 
@@ -277,8 +394,14 @@ describe("moving one object between stores", () => {
     const good = bytes(8, 19);
     const s3 = memoryStore("s3", { key: bytes(4, 19) });
     const r2 = memoryStore("r2", { key: good });
-    expect(await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 8 }))
-      .toMatchObject({ kind: "moved", from: "r2", to: "s3", size: 8, sourceRemoved: true });
+    expect(
+      await moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 8,
+      }),
+    ).toMatchObject({ kind: "moved", from: "r2", to: "s3", size: 8, sourceRemoved: true });
     expect(s3.data.get("key")).toEqual(good);
     expect(r2.data.has("key")).toBe(false);
   });
@@ -288,23 +411,36 @@ describe("moving one object between stores", () => {
     const r2 = memoryStore("r2", { key: bytes(16, 20) });
     s3.bucket.head.mockResolvedValueOnce(null).mockResolvedValue({ size: 15 });
     s3.bucket.delete.mockRejectedValueOnce(new Error("s3 down"));
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 16 }))
-      .rejects.toThrow(/removing that copy failed as well \(s3 down\)/u);
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 16,
+      }),
+    ).rejects.toThrow(/removing that copy failed as well \(s3 down\)/u);
     expect(r2.data.has("key")).toBe(true);
   });
 
   it("reports an object that no store holds", async () => {
     const s3 = memoryStore("s3");
     const r2 = memoryStore("r2");
-    expect(await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store] }))
-      .toEqual({ kind: "missing" });
+    expect(
+      await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store] }),
+    ).toEqual({ kind: "missing" });
   });
 
   it("refuses to copy a source that disagrees with the record", async () => {
     const s3 = memoryStore("s3");
     const r2 = memoryStore("r2", { key: bytes(10, 5) });
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 11 }))
-      .rejects.toMatchObject({ reason: "size-mismatch" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 11,
+      }),
+    ).rejects.toMatchObject({ reason: "size-mismatch" });
     expect(s3.bucket.put).not.toHaveBeenCalled();
     expect(r2.data.has("key")).toBe(true);
   });
@@ -314,8 +450,14 @@ describe("moving one object between stores", () => {
     const r2 = memoryStore("r2", { key: bytes(16, 6) });
     // Absent before the copy, then read back one byte short.
     s3.bucket.head.mockResolvedValueOnce(null).mockResolvedValue({ size: 15 });
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 16 }))
-      .rejects.toMatchObject({ reason: "verification-failed" });
+    await expect(
+      moveStorageObject({
+        objectKey: "key",
+        to: "s3",
+        stores: [s3.store, r2.store],
+        expectedSize: 16,
+      }),
+    ).rejects.toMatchObject({ reason: "verification-failed" });
     expect(s3.bucket.delete).toHaveBeenCalledWith("key");
     expect(r2.data.has("key")).toBe(true);
   });
@@ -324,15 +466,21 @@ describe("moving one object between stores", () => {
     const s3 = memoryStore("s3");
     const r2 = memoryStore("r2", { key: bytes(16, 7) });
     r2.bucket.delete.mockRejectedValueOnce(new Error("r2 down"));
-    const outcome = await moveStorageObject({ objectKey: "key", to: "s3", stores: [s3.store, r2.store], expectedSize: 16 });
+    const outcome = await moveStorageObject({
+      objectKey: "key",
+      to: "s3",
+      stores: [s3.store, r2.store],
+      expectedSize: 16,
+    });
     expect(outcome).toMatchObject({ kind: "moved", sourceRemoved: false });
     expect(s3.data.has("key")).toBe(true);
   });
 
   it("rejects a destination that is not configured", async () => {
     const r2 = memoryStore("r2");
-    await expect(moveStorageObject({ objectKey: "key", to: "s3", stores: [r2.store] }))
-      .rejects.toBeInstanceOf(StorageMoveError);
+    await expect(
+      moveStorageObject({ objectKey: "key", to: "s3", stores: [r2.store] }),
+    ).rejects.toBeInstanceOf(StorageMoveError);
   });
 
   it("locates an object across stores in store order", async () => {
@@ -342,7 +490,9 @@ describe("moving one object between stores", () => {
       { provider: "s3", size: 1 },
       { provider: "r2", size: 1 },
     ]);
-    expect(await locateStorageObject("old", [s3.store, r2.store])).toEqual([{ provider: "r2", size: 2 }]);
+    expect(await locateStorageObject("old", [s3.store, r2.store])).toEqual([
+      { provider: "r2", size: 2 },
+    ]);
     expect(await locateStorageObject("none", [s3.store, r2.store])).toEqual([]);
   });
 });
@@ -385,7 +535,11 @@ describe("moving files in bulk", () => {
 
   it("moves what is not yet at the destination and skips what is", async () => {
     const all = files(5);
-    const r2 = memoryStore("r2", { "key-0": bytes(4, 0), "key-2": bytes(4, 2), "key-4": bytes(4, 4) });
+    const r2 = memoryStore("r2", {
+      "key-0": bytes(4, 0),
+      "key-2": bytes(4, 2),
+      "key-4": bytes(4, 4),
+    });
     const s3 = memoryStore("s3", { "key-1": bytes(4, 1) });
     const moved: string[] = [];
 
@@ -436,7 +590,10 @@ describe("moving files in bulk", () => {
 
   it("stops at the move limit and hands back where to resume", async () => {
     const all = files(6);
-    const r2 = memoryStore("r2", Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])));
+    const r2 = memoryStore(
+      "r2",
+      Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])),
+    );
     const s3 = memoryStore("s3");
     const pages = vi.fn(pager(all, 2));
 
@@ -464,7 +621,10 @@ describe("moving files in bulk", () => {
 
   it("looks up no more files than the scan limit allows", async () => {
     const all = files(5);
-    const r2 = memoryStore("r2", Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])));
+    const r2 = memoryStore(
+      "r2",
+      Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])),
+    );
     const s3 = memoryStore("s3");
     const asked: string[] = [];
     const outcome = await moveStorageObjectsBatch({
@@ -485,7 +645,10 @@ describe("moving files in bulk", () => {
 
   it("settles at least one file even when locating spent the budget", async () => {
     const all = files(2);
-    const r2 = memoryStore("r2", Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])));
+    const r2 = memoryStore(
+      "r2",
+      Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])),
+    );
     const s3 = memoryStore("s3");
     const outcome = await moveStorageObjectsBatch({
       to: "s3",
@@ -499,7 +662,10 @@ describe("moving files in bulk", () => {
 
   it("stops when the time budget is spent", async () => {
     const all = files(3);
-    const r2 = memoryStore("r2", Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])));
+    const r2 = memoryStore(
+      "r2",
+      Object.fromEntries(all.map((file, index) => [file.objectKey, bytes(4, index)])),
+    );
     const s3 = memoryStore("s3");
     let clock = 0;
     const outcome = await moveStorageObjectsBatch({

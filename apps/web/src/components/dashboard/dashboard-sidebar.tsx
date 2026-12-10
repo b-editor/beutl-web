@@ -2,11 +2,7 @@
 
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@beutl/ui/ui/avatar";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@beutl/ui/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@beutl/ui/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -57,13 +53,7 @@ type SidebarUser = {
   image?: string | null;
 };
 
-export function DashboardSidebar({
-  lang,
-  user,
-}: {
-  lang: string;
-  user: SidebarUser;
-}) {
+export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUser }) {
   const { t } = useTranslation(lang);
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
@@ -80,11 +70,8 @@ export function DashboardSidebar({
   // "dashboard" の位置を基準に section を取る。(admin-nav.tsx と同じ手法)
   const segments = pathname?.split("/").filter(Boolean) ?? [];
   const dashboardIndex = segments.indexOf("dashboard");
-  const section =
-    (dashboardIndex === -1 ? undefined : segments[dashboardIndex + 1]) ??
-    "overview";
-  const subSlug =
-    dashboardIndex === -1 ? undefined : segments[dashboardIndex + 2];
+  const section = (dashboardIndex === -1 ? undefined : segments[dashboardIndex + 1]) ?? "overview";
+  const subSlug = dashboardIndex === -1 ? undefined : segments[dashboardIndex + 2];
 
   const items = [
     {
@@ -206,9 +193,7 @@ export function DashboardSidebar({
               render={<Link href={`/${lang}/dashboard/account/profile`} prefetch={false} />}
             >
               <Avatar className="h-8 w-8 shrink-0 rounded-lg">
-                {user.image && (
-                  <AvatarImage src={user.image} alt={displayName} />
-                )}
+                {user.image && <AvatarImage src={user.image} alt={displayName} />}
                 <AvatarFallback className="rounded-lg">
                   <CircleUser className="h-4 w-4" />
                 </AvatarFallback>
@@ -216,9 +201,7 @@ export function DashboardSidebar({
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">{displayName}</span>
                 {user.email && (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {user.email}
-                  </span>
+                  <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                 )}
               </div>
             </SidebarMenuButton>

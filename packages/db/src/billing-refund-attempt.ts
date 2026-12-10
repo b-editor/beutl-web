@@ -1,13 +1,7 @@
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
-const BILLING_REFUND_PROCESSING_STATUSES = [
-  "required",
-  "refund_pending",
-] as const;
+const BILLING_REFUND_PROCESSING_STATUSES = ["required", "refund_pending"] as const;
 
 function isProcessingStatus(status: string): boolean {
   return BILLING_REFUND_PROCESSING_STATUSES.some((item) => item === status);
@@ -103,7 +97,7 @@ export async function findBillingRefundAttemptByPaymentIntentId({
   stripePaymentIntentId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.billingRefundAttempt.findUnique({
     where: { stripePaymentIntentId },
   });
@@ -118,7 +112,7 @@ export async function listDueBillingRefundAttempts({
   limit?: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.billingRefundAttempt.findMany({
     where: {
       status: { in: [...BILLING_REFUND_PROCESSING_STATUSES] },
@@ -159,12 +153,12 @@ export async function claimBillingRefundAttempt({
     const attempt = await tx.billingRefundAttempt.findUnique({
       where: { id: attemptId },
     });
-    const due = attempt?.notBefore === null ||
-      (attempt?.notBefore !== undefined &&
-        attempt.notBefore.getTime() <= now.getTime());
-    const leaseAvailable = attempt?.leaseExpiresAt === null ||
-      (attempt?.leaseExpiresAt !== undefined &&
-        attempt.leaseExpiresAt.getTime() <= now.getTime());
+    const due =
+      attempt?.notBefore === null ||
+      (attempt?.notBefore !== undefined && attempt.notBefore.getTime() <= now.getTime());
+    const leaseAvailable =
+      attempt?.leaseExpiresAt === null ||
+      (attempt?.leaseExpiresAt !== undefined && attempt.leaseExpiresAt.getTime() <= now.getTime());
     if (
       !attempt ||
       !isProcessingStatus(attempt.status) ||
@@ -188,7 +182,8 @@ export async function claimBillingRefundAttempt({
           notBefore: null,
           leaseToken: null,
           leaseExpiresAt: null,
-          lastError: attempt.lastError ??
+          lastError:
+            attempt.lastError ??
             `Automatic billing refund processing exhausted ${maxAttempts} attempts`,
         },
       });
@@ -235,7 +230,7 @@ export async function recordBillingRefundCancellation({
   now: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.billingRefundAttempt.updateMany({
     where: {
       id: attemptId,
@@ -259,7 +254,7 @@ export async function attachBillingRefundId({
   refundId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.billingRefundAttempt.updateMany({
     where: {
       id: attemptId,
@@ -411,7 +406,7 @@ export async function rescheduleBillingRefundAttempt({
   lastError: string | null;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.billingRefundAttempt.updateMany({
     where: {
       id: attemptId,
@@ -442,7 +437,7 @@ export async function markBillingRefundInterventionRequired({
   reason: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.billingRefundAttempt.updateMany({
     where: {
       id: attemptId,
@@ -473,7 +468,7 @@ export async function markBillingRefundNoRefundRequired({
   now: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.billingRefundAttempt.updateMany({
     where: {
       id: attemptId,

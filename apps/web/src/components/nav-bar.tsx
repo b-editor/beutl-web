@@ -27,27 +27,19 @@ export default async function NavBar({ lang }: { lang: string }) {
 
         <Link className="decoration-0 flex items-center gap-2 my-auto" href={`/${lang}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            width={28}
-            height={28}
-            src="/img/logo_mark.png"
-            alt="Logo" />
+          <img width={28} height={28} src="/img/logo_mark.png" alt="Logo" />
           <h1 className="text-[19px] font-bold tracking-[-0.02em] leading-none">Beutl</h1>
         </Link>
       </div>
       <div>
         <NavigationMenu>
           <NavigationMenuList>
-
             {(["docs", "store"] as NavLinkKey[]).map((key) => (
               <NavigationMenuItem key={key}>
                 <NavigationMenuLink
                   className={cn(navigationMenuTriggerStyle(), "max-md:hidden")}
                   render={
-                    <Link
-                      href={navHref(key, lang)}
-                      prefetch={key === "docs" ? false : undefined}
-                    />
+                    <Link href={navHref(key, lang)} prefetch={key === "docs" ? false : undefined} />
                   }
                 >
                   {t(key)}
@@ -95,7 +87,6 @@ export default async function NavBar({ lang }: { lang: string }) {
                 </NavigationMenuContent>
               </NavigationMenuItem>
             ) : (
-
               <NavigationMenuItem>
                 <NavigationMenuLink
                   className={cn(navigationMenuTriggerStyle(), "px-2 w-10")}

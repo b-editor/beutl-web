@@ -96,10 +96,7 @@ async function compensateUnmappedCustomer({
 }): Promise<void> {
   try {
     const mapping = await findCustomerByUserId({ userId });
-    if (
-      mapping?.stripeId === customer.id ||
-      !hasStripeOwnerMetadata(customer.metadata, userId)
-    ) {
+    if (mapping?.stripeId === customer.id || !hasStripeOwnerMetadata(customer.metadata, userId)) {
       return;
     }
     await stripe.customers.del(
@@ -125,14 +122,7 @@ async function listActiveSubscriptionsOnCustomer(
   stripe: StripeClient,
   customerId: string,
 ): Promise<string[]> {
-  const billing = new Set([
-    "active",
-    "trialing",
-    "past_due",
-    "unpaid",
-    "incomplete",
-    "paused",
-  ]);
+  const billing = new Set(["active", "trialing", "past_due", "unpaid", "incomplete", "paused"]);
   let startingAfter: string | undefined;
   const left: string[] = [];
   for (;;) {
@@ -297,7 +287,11 @@ async function createOwnedCustomer({
     params: customerParams,
     idempotencyKey: customerIdempotencyKey,
     beforeCreate: async (key) => {
-      const updated = await updateStripeCustomerProvisioningKey({ id: provisioning.id, stripeIdempotencyKey: key, leaseToken: provisioningLeaseToken });
+      const updated = await updateStripeCustomerProvisioningKey({
+        id: provisioning.id,
+        stripeIdempotencyKey: key,
+        leaseToken: provisioningLeaseToken,
+      });
       if (updated.count !== 1) {
         throw new Error("Stripe customer provisioning lease changed before remote create");
       }
@@ -323,21 +317,18 @@ async function createOwnedCustomer({
       // user's portal and all later deletion flows. Ownership cannot be proven
       // without metadata, so neither cancel the subscription nor migrate the
       // mapping; leave the account blocked for an operator to resolve.
-      const left = await listActiveSubscriptionsOnCustomer(
-        stripe,
-        replacesCustomerId,
-      );
+      const left = await listActiveSubscriptionsOnCustomer(stripe, replacesCustomerId);
       if (left.length > 0) {
         await addAuditLog({
           userId,
           action: auditLogActions.account.legacyCustomerLeftBilling,
           details:
-            `Stripe customer ${replacesCustomerId} still billing `
-            + `(${left.join(", ")}) — replacement blocked`,
+            `Stripe customer ${replacesCustomerId} still billing ` +
+            `(${left.join(", ")}) — replacement blocked`,
         });
         throw new Error(
-          `Cannot replace a legacy Stripe customer that still has `
-          + `active subscriptions: ${replacesCustomerId}`,
+          `Cannot replace a legacy Stripe customer that still has ` +
+            `active subscriptions: ${replacesCustomerId}`,
         );
       }
       await replaceCustomerMappingWithVerifiedOwnership({
@@ -360,7 +351,10 @@ async function createOwnedCustomer({
     // Persist the ownership mapping before secondary Stripe attributes. If this
     // update fails, the next billing operation retries it using the saved mapping.
     await syncCustomerEmail(stripe, customer.id, email);
-    await settleStripeCustomerProvisioning({ id: provisioning.id, leaseToken: provisioningLeaseToken });
+    await settleStripeCustomerProvisioning({
+      id: provisioning.id,
+      leaseToken: provisioningLeaseToken,
+    });
     return customer.id;
   } catch (error) {
     if (mappingCommitted) {
@@ -418,4 +412,3 @@ export async function createOrRetrieveOwnedCustomerId({
 
   return await createOwnedCustomer({ stripe, email, userId });
 }
-

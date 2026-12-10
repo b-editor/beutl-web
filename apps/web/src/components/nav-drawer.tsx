@@ -1,13 +1,7 @@
 import { Menu } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@beutl/ui/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@beutl/ui/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@beutl/ui/ui/sheet";
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -42,13 +36,7 @@ export async function StandardDrawer({ lang }: { lang: string }) {
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="ml-2"
-                  width={28}
-                  height={28}
-                  src="/img/logo_mark.png"
-                  alt="Logo"
-                />
+                <img className="ml-2" width={28} height={28} src="/img/logo_mark.png" alt="Logo" />
                 <span className="text-[19px] font-bold tracking-[-0.02em] leading-none">Beutl</span>
               </SheetTitle>
             </SheetHeader>
@@ -67,10 +55,7 @@ export async function StandardDrawer({ lang }: { lang: string }) {
                 ).map((key) => (
                   <NavigationMenuItem key={key}>
                     <NavigationMenuLink
-                      className={cn(
-                        navigationMenuTriggerStyle(),
-                        "w-full justify-start",
-                      )}
+                      className={cn(navigationMenuTriggerStyle(), "w-full justify-start")}
                       render={
                         <Link
                           href={navHref(key, lang)}
@@ -93,10 +78,7 @@ export async function StandardDrawer({ lang }: { lang: string }) {
                 {socialLinks.map((social) => (
                   <NavigationMenuItem key={social.label}>
                     <NavigationMenuLink
-                      className={cn(
-                        navigationMenuTriggerStyle(),
-                        "w-full justify-start",
-                      )}
+                      className={cn(navigationMenuTriggerStyle(), "w-full justify-start")}
                       render={<Link href={social.href} />}
                     >
                       <Image

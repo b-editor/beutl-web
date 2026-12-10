@@ -1,9 +1,6 @@
 import { isSubscriptionTier, subscriptionPlanOfOfferKind } from "@beutl/core";
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
 export type BillingOfferKind = "pro" | "top_up" | "storage";
 
@@ -68,10 +65,7 @@ function normalizeTerms(terms: BillingOfferTerms): BillingOfferTerms {
   return { ...terms, currency, tier };
 }
 
-function assertSameTerms(
-  stored: BillingOfferTerms,
-  incoming: BillingOfferTerms,
-): void {
+function assertSameTerms(stored: BillingOfferTerms, incoming: BillingOfferTerms): void {
   for (const key of [
     "kind",
     "stripePriceId",
@@ -210,4 +204,3 @@ export async function findCheckoutBillingOffer({
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
   });
 }
-

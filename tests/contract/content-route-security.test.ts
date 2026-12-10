@@ -14,7 +14,7 @@ const bucketMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@beutl/db", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@beutl/db")>(),
+  ...(await importOriginal<typeof import("@beutl/db")>()),
   ...dbMocks,
 }));
 vi.mock("@/prisma", () => ({
@@ -30,16 +30,13 @@ vi.mock("@/lib/better-auth", () => ({
     },
   },
 }));
-type ContentGet =
-  typeof import("../../apps/web/src/app/api/contents/[fileId]/route").GET;
+type ContentGet = typeof import("../../apps/web/src/app/api/contents/[fileId]/route").GET;
 
 let GET: ContentGet;
 
 beforeAll(async () => {
   setR2BucketProvider(() => bucketMocks as never);
-  ({ GET } = await import(
-    "../../apps/web/src/app/api/contents/[fileId]/route"
-  ));
+  ({ GET } = await import("../../apps/web/src/app/api/contents/[fileId]/route"));
 });
 
 const CONTENT_BYTES = new Uint8Array([1, 2, 3, 4]);
@@ -100,9 +97,7 @@ describe("content route security", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Vary")).toBe("Cookie, Authorization");
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(response.headers.get("Content-Security-Policy")).toBe(
-      "default-src 'none'; sandbox",
-    );
+    expect(response.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
     expect(bucketMocks.get).not.toHaveBeenCalled();
   });
 
@@ -121,16 +116,12 @@ describe("content route security", () => {
     const response = await requestContent();
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe(
-      "application/octet-stream",
-    );
+    expect(response.headers.get("Content-Type")).toBe("application/octet-stream");
     expect(response.headers.get("Content-Disposition")).toBe(
       "attachment; filename=\"result file.webm\"; filename*=UTF-8''result%20file.webm",
     );
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(response.headers.get("Content-Security-Policy")).toBe(
-      "default-src 'none'; sandbox",
-    );
+    expect(response.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(CONTENT_BYTES);
   });
 
@@ -151,16 +142,10 @@ describe("content route security", () => {
         "inline; filename=\"result file.webm\"; filename*=UTF-8''result%20file.webm",
       );
       expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-      expect(response.headers.get("Content-Security-Policy")).toBe(
-        "default-src 'none'; sandbox",
-      );
-      expect(response.headers.get("Cache-Control")).toBe(
-        "public, no-cache, must-revalidate",
-      );
+      expect(response.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
+      expect(response.headers.get("Cache-Control")).toBe("public, no-cache, must-revalidate");
       expect(response.headers.get("Vary")).toBe("Cookie, Authorization");
-      expect(new Uint8Array(await response.arrayBuffer())).toEqual(
-        CONTENT_BYTES,
-      );
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(CONTENT_BYTES);
     },
   );
 
@@ -210,9 +195,7 @@ describe("content route security", () => {
   );
 
   it("preserves package bytes while forcing a safe download", async () => {
-    dbMocks.findFileForContentAccess.mockResolvedValue(
-      publicFile("application/zip"),
-    );
+    dbMocks.findFileForContentAccess.mockResolvedValue(publicFile("application/zip"));
     bucketMocks.get.mockResolvedValue({
       body: CONTENT_BYTES,
       size: CONTENT_BYTES.byteLength,
@@ -221,15 +204,11 @@ describe("content route security", () => {
     const response = await requestContent();
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe(
-      "application/octet-stream",
-    );
+    expect(response.headers.get("Content-Type")).toBe("application/octet-stream");
     expect(response.headers.get("Content-Disposition")).toBe(
       "attachment; filename=\"result file.webm\"; filename*=UTF-8''result%20file.webm",
     );
-    expect(response.headers.get("Content-Length")).toBe(
-      CONTENT_BYTES.byteLength.toString(),
-    );
+    expect(response.headers.get("Content-Length")).toBe(CONTENT_BYTES.byteLength.toString());
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(CONTENT_BYTES);
   });
 
@@ -246,7 +225,9 @@ describe("content route security", () => {
     const response = await requestContent({ Range: header });
 
     expect(response.status).toBe(206);
-    expect(bucketMocks.get).toHaveBeenCalledWith("public/file-1", { range: { offset: start, length: end - start + 1 } });
+    expect(bucketMocks.get).toHaveBeenCalledWith("public/file-1", {
+      range: { offset: start, length: end - start + 1 },
+    });
     expect(response.headers.get("Content-Range")).toBe(`bytes ${start}-${end}/4`);
     expect(response.headers.get("Content-Length")).toBe(String(end - start + 1));
     expect(response.headers.get("Accept-Ranges")).toBe("bytes");

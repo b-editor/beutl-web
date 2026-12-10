@@ -7,25 +7,12 @@ import { Button } from "@beutl/ui/ui/button";
 import { Card } from "@beutl/ui/ui/card";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Textarea } from "@beutl/ui/ui/textarea";
 import { Shimmer } from "@beutl/ui/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@beutl/ui/ui/toggle-group";
 import { ImageIcon, X } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import {
   AI_IMAGE_BACKGROUNDS,
@@ -105,20 +92,13 @@ export type AiImageModelOptions = {
 // render rather than corrected in state: switching to a model that cannot do
 // 16:9 must not leave a stale 16:9 in a hidden field, which is what the server
 // would then be charged for and refuse.
-function optionsOf(
-  capabilities: Record<string, AiImageModelOptions> | undefined,
-  modelId: string,
-) {
+function optionsOf(capabilities: Record<string, AiImageModelOptions> | undefined, modelId: string) {
   const supported = capabilities?.[modelId];
   const aspectRatios = supported?.aspectRatios.length
-    ? ASPECT_RATIOS.filter((option) =>
-        supported.aspectRatios.includes(option.value),
-      )
+    ? ASPECT_RATIOS.filter((option) => supported.aspectRatios.includes(option.value))
     : ASPECT_RATIOS;
   const backgrounds = supported?.backgrounds.length
-    ? AI_IMAGE_BACKGROUNDS.filter((value) =>
-        supported.backgrounds.includes(value),
-      )
+    ? AI_IMAGE_BACKGROUNDS.filter((value) => supported.backgrounds.includes(value))
     : [...AI_IMAGE_BACKGROUNDS];
   return {
     aspectRatios: aspectRatios.length > 0 ? aspectRatios : ASPECT_RATIOS,
@@ -130,7 +110,6 @@ function optionsOf(
     maxReferenceImagesTotalBytes: MAX_AI_IMAGE_REFERENCES_TOTAL_BYTES,
   };
 }
-
 
 export function ImageGenerateForm({
   lang,
@@ -147,9 +126,11 @@ export function ImageGenerateForm({
   const { t } = useTranslation(lang);
   const [isPending, setIsPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [generated, setGenerated] = useState<
-    { jobId: string; url: string; fileName: string } | null
-  >(null);
+  const [generated, setGenerated] = useState<{
+    jobId: string;
+    url: string;
+    fileName: string;
+  } | null>(null);
   // The rough version the model is working through, shown while it works. Only
   // some providers send any; the rest simply have none to show.
   const [preview, setPreview] = useState<string | null>(null);
@@ -162,10 +143,7 @@ export function ImageGenerateForm({
   const [style, setStyle] = useState("");
   const [composition, setComposition] = useState("");
   const [exclusions, setExclusions] = useState("");
-  const models = useMemo(
-    () => access.models["image.generate"] ?? [],
-    [access.models],
-  );
+  const models = useMemo(() => access.models["image.generate"] ?? [], [access.models]);
   const [model, setModel] = useState(() => defaultModelId(models));
   const [aspectRatio, setAspectRatio] = useState<string>("16:9");
   const [background, setBackground] = useState<AiImageBackground>("auto");
@@ -185,9 +163,7 @@ export function ImageGenerateForm({
     : options.aspectRatios[0]!.value;
   // Asking for a background the model does not take is a refusal; leaving it to
   // the model is always fine.
-  const chosenBackground = options.backgrounds.includes(background)
-    ? background
-    : "auto";
+  const chosenBackground = options.backgrounds.includes(background) ? background : "auto";
 
   // A text-only model hides reference controls. Keep the selection available if
   // the user switches back, but omit it from this model's signature, validation,
@@ -196,8 +172,7 @@ export function ImageGenerateForm({
     () => effectiveImageReferences(references, options.maxReferenceImages),
     [options.maxReferenceImages, references],
   );
-  const tooManyReferences =
-    effectiveReferences.length > options.maxReferenceImages;
+  const tooManyReferences = effectiveReferences.length > options.maxReferenceImages;
   const referenceTooLarge = effectiveReferences.some(
     (file) => file.size > MAX_AI_IMAGE_UPLOAD_BYTES,
   );
@@ -205,19 +180,19 @@ export function ImageGenerateForm({
   // 画面で言う。
   const referencesTooLarge =
     effectiveReferences.reduce((total, file) => total + file.size, 0) >
-      options.maxReferenceImagesTotalBytes;
-  const invalidReferenceSelection =
-    tooManyReferences || referenceTooLarge || referencesTooLarge;
+    options.maxReferenceImagesTotalBytes;
+  const invalidReferenceSelection = tooManyReferences || referenceTooLarge || referencesTooLarge;
   // 選ばれた時に一度だけ読む。名前と大きさだけでは、中身の違う同名同サイズの絵が
   // 同じ依頼に見え、片方が走っている間もう片方を始められない。送れないと分かって
   // いる選び方のものは読まない——名前には要らず、合計の分だけ抱えるだけになる。
   const readableReferences = useMemo(
-    () =>
-      invalidReferenceSelection ? [] : effectiveReferences,
+    () => (invalidReferenceSelection ? [] : effectiveReferences),
     [effectiveReferences, invalidReferenceSelection],
   );
-  const { contents: referenceContents, reading: readingReferences } =
-    useFileFingerprints(readableReferences, MAX_AI_IMAGE_UPLOAD_BYTES);
+  const { contents: referenceContents, reading: readingReferences } = useFileFingerprints(
+    readableReferences,
+    MAX_AI_IMAGE_UPLOAD_BYTES,
+  );
 
   const blocked = blockedReason(
     access,
@@ -246,8 +221,7 @@ export function ImageGenerateForm({
       void names.ensure(signature);
     }
   }, [names.ready, names, readingReferences, invalidReferenceSelection, signature]);
-  const holdsCurrentRequest =
-    !invalidReferenceSelection && names.holds(signature);
+  const holdsCurrentRequest = !invalidReferenceSelection && names.holds(signature);
   const holdsSelectedModel = names.holdsModel(model) || names.hasRestoredModel(model);
   useEffect(() => {
     if (readingReferences) return;
@@ -298,10 +272,7 @@ export function ImageGenerateForm({
     }
     const added = picked.filter(
       (file) =>
-        !references.some(
-          (existing) =>
-            existing.name === file.name && existing.size === file.size,
-        ),
+        !references.some((existing) => existing.name === file.name && existing.size === file.size),
     );
     applyReferences([...references, ...added]);
   }
@@ -314,14 +285,14 @@ export function ImageGenerateForm({
     // 中身を読んでいる間は送らない。読み終える前に送ると、中身の分からないまま
     // 作った名前で課金され、読み終えた時点で名前が変わってしまう。
     if (
-      isPending
-      || submitBlocked
-      || tooManyReferences
-      || referenceTooLarge
-      || referencesTooLarge
-      || composedPromptTooLong
-      || readingReferences
-      || !names.ready
+      isPending ||
+      submitBlocked ||
+      tooManyReferences ||
+      referenceTooLarge ||
+      referencesTooLarge ||
+      composedPromptTooLong ||
+      readingReferences ||
+      !names.ready
     ) {
       return;
     }
@@ -356,18 +327,15 @@ export function ImageGenerateForm({
         jobId: string;
         url: string;
         fileName?: string;
-      }>(
-        "images",
-        {
-          body,
-          idempotencyKey,
-          onEvent: (name, data) => {
-            if (name !== "partial") return;
-            const image = (data as { image?: unknown }).image;
-            if (typeof image === "string") setPreview(image);
-          },
+      }>("images", {
+        body,
+        idempotencyKey,
+        onEvent: (name, data) => {
+          if (name !== "partial") return;
+          const image = (data as { image?: unknown }).image;
+          if (typeof image === "string") setPreview(image);
         },
-      );
+      });
 
       if (outcome.ok) {
         setGenerated({
@@ -421,9 +389,7 @@ export function ImageGenerateForm({
                 there. */}
             <span
               className={`text-xs tabular-nums ${
-                composedLength > MAX_AI_PROMPT_LENGTH
-                  ? "text-destructive"
-                  : "text-muted-foreground"
+                composedLength > MAX_AI_PROMPT_LENGTH ? "text-destructive" : "text-muted-foreground"
               }`}
             >
               {composedLength} / {MAX_AI_PROMPT_LENGTH}
@@ -441,12 +407,7 @@ export function ImageGenerateForm({
           />
         </div>
 
-        <ModelSelect
-          lang={lang}
-          models={selectableModels}
-          value={model}
-          onChange={setModel}
-        />
+        <ModelSelect lang={lang} models={selectableModels} value={model} onChange={setModel} />
 
         <div className="flex flex-col space-y-1.5">
           <Label>{t("dashboard:ai.aspectRatio")}</Label>
@@ -473,13 +434,9 @@ export function ImageGenerateForm({
         </div>
 
         <div
-          className={`flex flex-col space-y-1.5 ${
-            options.maxReferenceImages > 0 ? "" : "hidden"
-          }`}
+          className={`flex flex-col space-y-1.5 ${options.maxReferenceImages > 0 ? "" : "hidden"}`}
         >
-          <Label htmlFor="generateReference">
-            {t("dashboard:ai.referenceImage")}
-          </Label>
+          <Label htmlFor="generateReference">{t("dashboard:ai.referenceImage")}</Label>
           <Input
             ref={referenceInput}
             id="generateReference"
@@ -505,11 +462,7 @@ export function ImageGenerateForm({
                     aria-label={t("dashboard:ai.referenceImageRemove", {
                       name: file.name,
                     })}
-                    onClick={() =>
-                      applyReferences(
-                        references.filter((entry) => entry !== file),
-                      )
-                    }
+                    onClick={() => applyReferences(references.filter((entry) => entry !== file))}
                   >
                     <X className="h-3 w-3" />
                   </Button>
@@ -532,26 +485,22 @@ export function ImageGenerateForm({
                 ? t("dashboard:ai.referenceImageTooLarge", {
                     maximum: formatBytes(MAX_AI_IMAGE_UPLOAD_BYTES),
                   })
-              : referencesTooLarge
-                ? t("dashboard:ai.referenceImagesTooLarge", {
-                    maximum: formatBytes(options.maxReferenceImagesTotalBytes),
-                  })
-                : t("dashboard:ai.referenceImageHint", {
-                    maximum: options.maxReferenceImages,
-                  })}
+                : referencesTooLarge
+                  ? t("dashboard:ai.referenceImagesTooLarge", {
+                      maximum: formatBytes(options.maxReferenceImagesTotalBytes),
+                    })
+                  : t("dashboard:ai.referenceImageHint", {
+                      maximum: options.maxReferenceImages,
+                    })}
           </p>
         </div>
 
         {options.backgrounds.length > 1 && (
           <div className="flex flex-col space-y-1.5">
-            <Label htmlFor="generateBackground">
-              {t("dashboard:ai.background")}
-            </Label>
+            <Label htmlFor="generateBackground">{t("dashboard:ai.background")}</Label>
             <Select
               value={chosenBackground}
-              onValueChange={(value) =>
-                setBackground(value as AiImageBackground)
-              }
+              onValueChange={(value) => setBackground(value as AiImageBackground)}
             >
               <SelectTrigger id="generateBackground">
                 <SelectValue />
@@ -570,9 +519,7 @@ export function ImageGenerateForm({
 
         <AdvancedOptions lang={lang}>
           <div className="flex flex-col space-y-1.5">
-            <Label htmlFor="generateStyle">
-              {t("dashboard:ai.promptStyle")}
-            </Label>
+            <Label htmlFor="generateStyle">{t("dashboard:ai.promptStyle")}</Label>
             <Input
               id="generateStyle"
               name="style"
@@ -582,9 +529,7 @@ export function ImageGenerateForm({
             />
           </div>
           <div className="flex flex-col space-y-1.5">
-            <Label htmlFor="generateComposition">
-              {t("dashboard:ai.promptComposition")}
-            </Label>
+            <Label htmlFor="generateComposition">{t("dashboard:ai.promptComposition")}</Label>
             <Input
               id="generateComposition"
               name="composition"
@@ -594,9 +539,7 @@ export function ImageGenerateForm({
             />
           </div>
           <div className="flex flex-col space-y-1.5">
-            <Label htmlFor="generateExclusions">
-              {t("dashboard:ai.promptAvoid")}
-            </Label>
+            <Label htmlFor="generateExclusions">{t("dashboard:ai.promptAvoid")}</Label>
             <Input
               id="generateExclusions"
               name="exclusions"
@@ -622,9 +565,7 @@ export function ImageGenerateForm({
               onChange={(event) => setSeed(event.target.value)}
               className="max-w-[12rem]"
             />
-            <p className="text-xs text-muted-foreground">
-              {t("dashboard:ai.seedHint")}
-            </p>
+            <p className="text-xs text-muted-foreground">{t("dashboard:ai.seedHint")}</p>
           </div>
         </AdvancedOptions>
 
@@ -671,30 +612,27 @@ export function ImageGenerateForm({
       <ResultShimmer label={t("dashboard:ai.processing")} />
     )
   ) : generated ? (
-      <ResultPanel
-        title={t("dashboard:ai.generated")}
-        actions={
-          <>
-            <SaveToStorageButton lang={lang} jobId={generated.jobId} />
-            <DownloadButton
-              label={t("dashboard:ai.download")}
-              onDownload={() => downloadFromUrl(generated.url, generated.fileName)}
-            />
-          </>
-        }
-      >
-        <ShimmerImage
-          src={generated.url}
-          alt={t("dashboard:ai.generated")}
-          className="w-full rounded-lg border"
-        />
-      </ResultPanel>
-    ) : (
-      <ResultPlaceholder
-        icon={ImageIcon}
-        label={t("dashboard:ai.resultPlaceholderImage")}
+    <ResultPanel
+      title={t("dashboard:ai.generated")}
+      actions={
+        <>
+          <SaveToStorageButton lang={lang} jobId={generated.jobId} />
+          <DownloadButton
+            label={t("dashboard:ai.download")}
+            onDownload={() => downloadFromUrl(generated.url, generated.fileName)}
+          />
+        </>
+      }
+    >
+      <ShimmerImage
+        src={generated.url}
+        alt={t("dashboard:ai.generated")}
+        className="w-full rounded-lg border"
       />
-    );
+    </ResultPanel>
+  ) : (
+    <ResultPlaceholder icon={ImageIcon} label={t("dashboard:ai.resultPlaceholderImage")} />
+  );
 
   return (
     <div className="flex flex-col gap-4">

@@ -13,9 +13,7 @@ export function providerCostUsd(value: unknown): ProviderCostUsd | undefined {
   return typeof value === "string" ? value.trim() : value;
 }
 
-export function gatewayProviderCostUsd(
-  providerMetadata: unknown,
-): ProviderCostUsd | undefined {
+export function gatewayProviderCostUsd(providerMetadata: unknown): ProviderCostUsd | undefined {
   if (typeof providerMetadata !== "object" || providerMetadata === null) {
     return undefined;
   }

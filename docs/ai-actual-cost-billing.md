@@ -107,12 +107,12 @@ the shorter grid side is rounded to nearest with ties to even. Tokens are
 Representative dimensions preserve the requested ratio, use multiples of
 16 pixels, and round the short side up to at least 1024 pixels:
 
-| Ratio | Assumed dimensions | Output tokens |
-| --- | --- | ---: |
-| 1:1 | 1024×1024 | 1,756 |
-| 3:2 / 2:3 | 1536×1024 / 1024×1536 | 1,372 |
-| 16:9 / 9:16 | 2048×1152 / 1152×2048 | 1,413 |
-| 4:3 / 3:4 | 1408×1056 / 1056×1408 | 1,507 |
+| Ratio       | Assumed dimensions    | Output tokens |
+| ----------- | --------------------- | ------------: |
+| 1:1         | 1024×1024             |         1,756 |
+| 3:2 / 2:3   | 1536×1024 / 1024×1536 |         1,372 |
+| 16:9 / 9:16 | 2048×1152 / 1152×2048 |         1,413 |
+| 4:3 / 3:4   | 1408×1056 / 1056×1408 |         1,507 |
 
 An unspecified output ratio uses the largest value in this profile. These
 profiles are not a bound on every resolution/quality the provider supports.

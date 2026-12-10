@@ -11,14 +11,38 @@ vi.mock("@/lib/auth-guard", () => ({
   throwIfUnauth: async () => ({ user: { id: "owner" } }),
 }));
 vi.mock("@beutl/db", () => ({ findAppReleaseAssetVersions: mocks.findVersions }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/actions/package", () => ({ retrievePackage: mocks.retrievePackage }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/screenshot-form", () => ({ ScreenshotForm: () => null }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-info-form", () => ({ PackageInfoForm: () => null }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-description-form", () => ({ PackageDescriptionForm: () => null }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-details-form", () => ({ PackageDetailsForm: () => null }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-downloads", () => ({ PackageDownloads: () => null }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-pricing-form", () => ({ PackagePricingForm: () => null }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/release-form", () => ({ ReleaseForm: mocks.releaseForm }));
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/actions/package",
+  () => ({ retrievePackage: mocks.retrievePackage }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/screenshot-form",
+  () => ({ ScreenshotForm: () => null }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-info-form",
+  () => ({ PackageInfoForm: () => null }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-description-form",
+  () => ({ PackageDescriptionForm: () => null }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-details-form",
+  () => ({ PackageDetailsForm: () => null }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-downloads",
+  () => ({ PackageDownloads: () => null }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-pricing-form",
+  () => ({ PackagePricingForm: () => null }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/release-form",
+  () => ({ ReleaseForm: mocks.releaseForm }),
+);
 
 import Page from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/page";
 
@@ -64,7 +88,13 @@ describe("developer release version catalog", () => {
     renderToStaticMarkup(await Page({ params: params() }));
 
     expect(mocks.releaseForm).toHaveBeenCalledWith(
-      { pkg, lang: "en", languages: expect.any(Array), beutlVersions: ["2.0.0", "2.0.0-preview.10", "2.0.0-preview.9", "1.9.0"], ownerId: "owner" },
+      {
+        pkg,
+        lang: "en",
+        languages: expect.any(Array),
+        beutlVersions: ["2.0.0", "2.0.0-preview.10", "2.0.0-preview.9", "1.9.0"],
+        ownerId: "owner",
+      },
       undefined,
     );
   });

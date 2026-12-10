@@ -6,9 +6,7 @@ import { AuthLegalLinks } from "@/components/auth/legal-links";
 export default async function Page(props: { params: Promise<{ lang: string }> }) {
   const params = await props.params;
 
-  const {
-    lang
-  } = params;
+  const { lang } = params;
 
   const { t } = await getTranslation(lang);
   return (
@@ -33,10 +31,7 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
             <p>{t("auth:emailSent")}</p>
           </CardContent>
         </Card>
-        <AuthLegalLinks
-          lang={lang}
-          className="absolute top-full right-0 translate-y-4"
-        />
+        <AuthLegalLinks lang={lang} className="absolute top-full right-0 translate-y-4" />
       </div>
     </div>
   );

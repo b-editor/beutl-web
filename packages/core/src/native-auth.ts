@@ -12,10 +12,12 @@ export function isAllowedContinueUrlHost(hostname: string): boolean {
 
 // Host validation alone also accepts executable URLs such as javascript://localhost/.
 export function isAllowedNativeAuthContinueUrl(url: URL): boolean {
-  return (url.protocol === "https:" ||
-    (url.protocol === "http:" && url.hostname === "localhost")) &&
+  return (
+    (url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "localhost")) &&
     isAllowedContinueUrlHost(url.hostname) &&
-    url.username === "" && url.password === "";
+    url.username === "" &&
+    url.password === ""
+  );
 }
 
 /** Validate persisted callbacks immediately before attaching a sign-in code. */

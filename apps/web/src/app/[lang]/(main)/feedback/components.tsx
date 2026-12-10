@@ -6,13 +6,7 @@ import { useTranslation } from "@beutl/ui/i18n-client";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
 import { Textarea } from "@beutl/ui/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Separator } from "@beutl/ui/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@beutl/ui/ui/alert";
 import { AlertCircle, CheckCircle } from "lucide-react";
@@ -26,12 +20,7 @@ type FeedbackFormProps = ComponentProps<"form"> & {
   traceId?: string;
 };
 
-const categories = [
-  "BUG_REPORT",
-  "FEATURE_REQUEST",
-  "QUESTION",
-  "OTHER",
-] as const;
+const categories = ["BUG_REPORT", "FEATURE_REQUEST", "QUESTION", "OTHER"] as const;
 
 export function FeedbackForm({
   lang,
@@ -79,9 +68,7 @@ export function FeedbackForm({
             maxLength={100}
           />
           <div className="h-6 mx-6 mt-2 mb-4">
-            {state.errors?.name && (
-              <ErrorDisplay errors={state.errors.name} />
-            )}
+            {state.errors?.name && <ErrorDisplay errors={state.errors.name} />}
           </div>
         </div>
 
@@ -99,9 +86,7 @@ export function FeedbackForm({
             placeholder={t("feedback:emailPlaceholder")}
           />
           <div className="h-6 mx-6 mt-2 mb-4">
-            {state.errors?.email && (
-              <ErrorDisplay errors={state.errors.email} />
-            )}
+            {state.errors?.email && <ErrorDisplay errors={state.errors.email} />}
           </div>
         </div>
 
@@ -126,9 +111,7 @@ export function FeedbackForm({
             <input type="hidden" name="category" value={category} />
           </div>
           <div className="h-6 mx-6 mt-2 mb-4">
-            {state.errors?.category && (
-              <ErrorDisplay errors={state.errors.category} />
-            )}
+            {state.errors?.category && <ErrorDisplay errors={state.errors.category} />}
           </div>
         </div>
 
@@ -148,10 +131,7 @@ export function FeedbackForm({
             {t("feedback:messageDescription")}
           </p>
           {state.errors?.message && (
-            <ErrorDisplay
-              className="mx-6 mb-6 -mt-2"
-              errors={state.errors.message}
-            />
+            <ErrorDisplay className="mx-6 mb-6 -mt-2" errors={state.errors.message} />
           )}
         </div>
 
@@ -162,9 +142,7 @@ export function FeedbackForm({
             ) : (
               <CheckCircle className="h-4 w-4" />
             )}
-            <AlertTitle>
-              {!state.success ? t("error") : t("success")}
-            </AlertTitle>
+            <AlertTitle>{!state.success ? t("error") : t("success")}</AlertTitle>
             <AlertDescription>{state.message}</AlertDescription>
           </Alert>
         )}

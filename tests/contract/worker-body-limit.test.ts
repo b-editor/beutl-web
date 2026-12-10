@@ -10,42 +10,72 @@ import {
   STORAGE_UPLOAD_PART_BYTES,
 } from "@beutl/core";
 
-const next = vi.hoisted(() => vi.fn(async (request: Request) => {
-  await request.arrayBuffer();
-  return new Response("ok");
-}));
+const next = vi.hoisted(() =>
+  vi.fn(async (request: Request) => {
+    await request.arrayBuffer();
+    return new Response("ok");
+  }),
+);
 vi.mock("../../apps/admin/.open-next/worker.js", () => ({
   default: { fetch: next },
-  DOQueueHandler: class {}, DOShardedTagCache: class {}, BucketCachePurge: class {},
+  DOQueueHandler: class {},
+  DOShardedTagCache: class {},
+  BucketCachePurge: class {},
 }));
 import admin from "../../apps/admin/worker.js";
 
 describe("Admin Worker body admission", () => {
   it("deploys the guarded entrypoint", () => {
-    const config = readFileSync(new URL("../../apps/admin/wrangler.jsonc", import.meta.url), "utf8");
+    const config = readFileSync(
+      new URL("../../apps/admin/wrangler.jsonc", import.meta.url),
+      "utf8",
+    );
     expect(config).toContain('"main": "worker.js"');
   });
 
   it.each(["/ja/admin/users", "/api/auth/sign-in/magic-link", "/ja/dashboard/developer/packages"])(
-    "refuses declared oversized input before OpenNext: %s", async (path) => {
+    "refuses declared oversized input before OpenNext: %s",
+    async (path) => {
       next.mockClear();
-      await expectFileTooLarge(await admin.fetch(new Request(`https://admin.example.test${path}`, {
-        method: "POST", headers: { "content-length": String(8 * 1024 * 1024) }, body: "x",
-      }), {}, {}));
+      await expectFileTooLarge(
+        await admin.fetch(
+          new Request(`https://admin.example.test${path}`, {
+            method: "POST",
+            headers: { "content-length": String(8 * 1024 * 1024) },
+            body: "x",
+          }),
+          {},
+          {},
+        ),
+      );
       expect(next).not.toHaveBeenCalled();
-    });
+    },
+  );
 
   it.each([undefined, "1"])("bounds the actual bytes with Content-Length %s", async (length) => {
-    await expectFileTooLarge(await admin.fetch(new Request("https://admin.example.test/ja/admin/users", {
-      method: "POST", headers: length ? { "content-length": length } : {},
-      body: chunked(1024 * 1024 + 1), duplex: "half",
-    } as RequestInit & { duplex: "half" }), {}, {}));
+    await expectFileTooLarge(
+      await admin.fetch(
+        new Request("https://admin.example.test/ja/admin/users", {
+          method: "POST",
+          headers: length ? { "content-length": length } : {},
+          body: chunked(1024 * 1024 + 1),
+          duplex: "half",
+        } as RequestInit & { duplex: "half" }),
+        {},
+        {},
+      ),
+    );
   });
 
   it("preserves ordinary form submissions", async () => {
-    const response = await admin.fetch(new Request("https://admin.example.test/ja/admin/users", {
-      method: "POST", body: new URLSearchParams({ userId: "test" }),
-    }), {}, {});
+    const response = await admin.fetch(
+      new Request("https://admin.example.test/ja/admin/users", {
+        method: "POST",
+        body: new URLSearchParams({ userId: "test" }),
+      }),
+      {},
+      {},
+    );
     expect(response.status).toBe(200);
   });
 
@@ -53,11 +83,16 @@ describe("Admin Worker body admission", () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "old");
     try {
       const get = vi.fn(async () => "admin-store-secret");
-      await admin.fetch(new Request("https://admin.example.test/api/auth/session"),
-        { BETTER_AUTH_SECRET: { get } }, {});
+      await admin.fetch(
+        new Request("https://admin.example.test/api/auth/session"),
+        { BETTER_AUTH_SECRET: { get } },
+        {},
+      );
       expect(next.mock.calls.at(-1)![1].BETTER_AUTH_SECRET).toBe("admin-store-secret");
       expect(process.env.BETTER_AUTH_SECRET).toBe("admin-store-secret");
-    } finally { vi.unstubAllEnvs(); }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
@@ -82,54 +117,62 @@ async function expectFileTooLarge(response: Response): Promise<void> {
 }
 
 describe("OpenNext outer body limit", () => {
-  it.each([true, false])("passes a small AI Server Action through middleware (declared length: %s)", async (declared) => {
-    const response = await fetchWithBodyLimit(
-      new Request("https://beutl.beditor.net/ja/dashboard/ai/generate", {
-        method: "POST",
-        headers: declared ? { "content-length": "2" } : {},
-        body: chunked(2),
-        duplex: "half",
-      } as RequestInit & { duplex: "half" }),
-      {}, {},
-      async (request) => {
-        expect(request.headers.get("content-length")).toBeNull();
-        const rejection = refuseOversizedAiUpload({
-          method: request.method,
-          nextUrl: new URL(request.url),
-          headers: request.headers,
-        } as Parameters<typeof refuseOversizedAiUpload>[0]);
-        if (rejection) return rejection;
-        expect((await request.arrayBuffer()).byteLength).toBe(2);
-        return new Response("action reached");
-      },
-    );
-    expect(response.status).toBe(200);
-    expect(await response.text()).toBe("action reached");
-  });
+  it.each([true, false])(
+    "passes a small AI Server Action through middleware (declared length: %s)",
+    async (declared) => {
+      const response = await fetchWithBodyLimit(
+        new Request("https://beutl.beditor.net/ja/dashboard/ai/generate", {
+          method: "POST",
+          headers: declared ? { "content-length": "2" } : {},
+          body: chunked(2),
+          duplex: "half",
+        } as RequestInit & { duplex: "half" }),
+        {},
+        {},
+        async (request) => {
+          expect(request.headers.get("content-length")).toBeNull();
+          const rejection = refuseOversizedAiUpload({
+            method: request.method,
+            nextUrl: new URL(request.url),
+            headers: request.headers,
+          } as Parameters<typeof refuseOversizedAiUpload>[0]);
+          if (rejection) return rejection;
+          expect((await request.arrayBuffer()).byteLength).toBe(2);
+          return new Response("action reached");
+        },
+      );
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("action reached");
+    },
+  );
 
-  it.each([true, false])("still rejects oversized AI bytes after middleware (forged length: %s)", async (forged) => {
-    const url = "https://beutl.beditor.net/ja/dashboard/ai/edit";
-    const response = await fetchWithBodyLimit(
-      new Request(url, {
-        method: "POST",
-        headers: forged ? { "content-length": "2" } : {},
-        body: chunked(aiScreenUploadLimit(new URL(url).pathname)! + 1),
-        duplex: "half",
-      } as RequestInit & { duplex: "half" }),
-      {}, {},
-      async (request) => {
-        const rejection = refuseOversizedAiUpload({
-          method: request.method,
-          nextUrl: new URL(request.url),
-          headers: request.headers,
-        } as Parameters<typeof refuseOversizedAiUpload>[0]);
-        if (rejection) return rejection;
-        await request.arrayBuffer();
-        return new Response("unexpected");
-      },
-    );
-    await expectFileTooLarge(response);
-  });
+  it.each([true, false])(
+    "still rejects oversized AI bytes after middleware (forged length: %s)",
+    async (forged) => {
+      const url = "https://beutl.beditor.net/ja/dashboard/ai/edit";
+      const response = await fetchWithBodyLimit(
+        new Request(url, {
+          method: "POST",
+          headers: forged ? { "content-length": "2" } : {},
+          body: chunked(aiScreenUploadLimit(new URL(url).pathname)! + 1),
+          duplex: "half",
+        } as RequestInit & { duplex: "half" }),
+        {},
+        {},
+        async (request) => {
+          const rejection = refuseOversizedAiUpload({
+            method: request.method,
+            nextUrl: new URL(request.url),
+            headers: request.headers,
+          } as Parameters<typeof refuseOversizedAiUpload>[0]);
+          if (rejection) return rejection;
+          await request.arrayBuffer();
+          return new Response("unexpected");
+        },
+      );
+      await expectFileTooLarge(response);
+    },
+  );
 
   it("maps a generated handler buffer rejection to 413", async () => {
     const response = await fetchWithBodyLimit(
@@ -207,49 +250,49 @@ describe("OpenNext outer body limit", () => {
   it.each([
     ["auth", "POST", "/api/auth/sign-in/email", MAX_AUTH_REQUEST_BODY_BYTES],
     ["Stripe webhook", "POST", "/api/stripe/webhook", MAX_STRIPE_WEBHOOK_BODY_BYTES],
-    ["storage control", "POST", "/api/internal/storage/uploads", MAX_INTERNAL_STORAGE_START_BODY_BYTES],
-  ])("rejects declared oversized %s bodies before OpenNext", async (
-    _name,
-    method,
-    pathname,
-    limit,
-  ) => {
-    let called = false;
-    const response = await fetchWithBodyLimit(
-      new Request(`https://beutl.beditor.net${pathname}`, {
-        method,
-        headers: {
-          "content-type": "application/json",
-          "content-length": String(limit + 1),
+    [
+      "storage control",
+      "POST",
+      "/api/internal/storage/uploads",
+      MAX_INTERNAL_STORAGE_START_BODY_BYTES,
+    ],
+  ])(
+    "rejects declared oversized %s bodies before OpenNext",
+    async (_name, method, pathname, limit) => {
+      let called = false;
+      const response = await fetchWithBodyLimit(
+        new Request(`https://beutl.beditor.net${pathname}`, {
+          method,
+          headers: {
+            "content-type": "application/json",
+            "content-length": String(limit + 1),
+          },
+          body: "x",
+        }),
+        {},
+        {},
+        async () => {
+          called = true;
+          return new Response("unexpected");
         },
-        body: "x",
-      }),
-      {},
-      {},
-      async () => {
-        called = true;
-        return new Response("unexpected");
-      },
-    );
-    await expectFileTooLarge(response);
-    expect(called).toBe(false);
-  });
+      );
+      await expectFileTooLarge(response);
+      expect(called).toBe(false);
+    },
+  );
 
   it("passes a valid storage part and lets OpenNext restore its actual length", async () => {
     const actualLength = 1024;
     const response = await fetchWithBodyLimit(
-      new Request(
-        "https://beutl.beditor.net/api/internal/storage/uploads/upload-1/parts/1",
-        {
-          method: "PUT",
-          headers: {
-            "content-type": "application/octet-stream",
-            "content-length": String(actualLength),
-          },
-          body: chunked(actualLength),
-          duplex: "half",
-        } as RequestInit & { duplex: "half" },
-      ),
+      new Request("https://beutl.beditor.net/api/internal/storage/uploads/upload-1/parts/1", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/octet-stream",
+          "content-length": String(actualLength),
+        },
+        body: chunked(actualLength),
+        duplex: "half",
+      } as RequestInit & { duplex: "half" }),
       {},
       {},
       async (request) => {
@@ -257,8 +300,7 @@ describe("OpenNext outer body limit", () => {
         const body = await request.arrayBuffer();
         const openNextHeaders = new Headers(request.headers);
         openNextHeaders.set("content-length", String(body.byteLength));
-        expect(Number(openNextHeaders.get("content-length")))
-          .toBe(actualLength);
+        expect(Number(openNextHeaders.get("content-length"))).toBe(actualLength);
         expect(body.byteLength).toBeLessThanOrEqual(STORAGE_UPLOAD_PART_BYTES);
         return new Response("ok");
       },

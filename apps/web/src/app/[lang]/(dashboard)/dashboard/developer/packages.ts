@@ -15,9 +15,7 @@ export type Package = {
   downloads: number;
 };
 
-type DevPackageRow = Awaited<
-  ReturnType<typeof retrieveDevPackagesByUserId>
->[number];
+type DevPackageRow = Awaited<ReturnType<typeof retrieveDevPackagesByUserId>>[number];
 
 // 開発者ポータルと概要ページが同じ整形を共有する。developer/actions.ts は
 // "use server" なので同期関数を置けず、こちらに分けてある。
@@ -25,9 +23,7 @@ export function toPackages(rows: DevPackageRow[]): Package[] {
   return rows.map((pkg) => {
     // retrieveDevPackagesByUserId は Release に orderBy を持たないため、ここで
     // 降順に並べて先頭を最新版として扱う。
-    const releases = [...pkg.Release].sort((a, b) =>
-      compareNugetVersions(b.version, a.version),
-    );
+    const releases = [...pkg.Release].sort((a, b) => compareNugetVersions(b.version, a.version));
     return {
       id: pkg.id,
       audience: pkg.audience,
@@ -37,10 +33,7 @@ export function toPackages(rows: DevPackageRow[]): Package[] {
       latestVersion: releases[0]?.version,
       published: pkg.published,
       // 全バージョンの合計。非公開にしたリリースの分も含める。
-      downloads: pkg.Release.reduce(
-        (sum, release) => sum + Number(release.downloads),
-        0,
-      ),
+      downloads: pkg.Release.reduce((sum, release) => sum + Number(release.downloads), 0),
     };
   });
 }

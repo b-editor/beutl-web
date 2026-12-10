@@ -25,9 +25,7 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
       </div>
 
       <div className="flex flex-col">
-        <h2 className="text-lg font-semibold">
-          {t("developer:portal.projects")}
-        </h2>
+        <h2 className="text-lg font-semibold">{t("developer:portal.projects")}</h2>
         <div className="flex flex-wrap -mx-2 mt-2">
           {packages.map((item) => (
             <Link
@@ -41,9 +39,7 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
                   <div>
                     <div className="flex w-full">
                       <div className="flex-3 overflow-hidden">
-                        <h4 className="text-xl font-semibold">
-                          {item.displayName || item.name}
-                        </h4>
+                        <h4 className="text-xl font-semibold">{item.displayName || item.name}</h4>
                         <span className="text-muted-foreground">{item.name}</span>
                       </div>
                       {item.iconFileUrl && (
@@ -55,12 +51,16 @@ export default async function Page(props: { params: Promise<{ lang: string }> })
                         />
                       )}
 
-                      {!item.iconFileUrl && (
-                        <div className="w-10 h-10 rounded-md bg-secondary" />
-                      )}
+                      {!item.iconFileUrl && <div className="w-10 h-10 rounded-md bg-secondary" />}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <Badge variant="outline">{t(item.audience === "DEVELOPMENT" ? "developer:nuget.title" : "developer:nuget.userPackages")}</Badge>
+                      <Badge variant="outline">
+                        {t(
+                          item.audience === "DEVELOPMENT"
+                            ? "developer:nuget.title"
+                            : "developer:nuget.userPackages",
+                        )}
+                      </Badge>
                       {item.latestVersion && (
                         <Badge variant="secondary">{item.latestVersion}</Badge>
                       )}

@@ -18,10 +18,36 @@ import type { ReleaseNugetData } from "@beutl/db";
 import type { Translator } from "@beutl/i18n";
 
 const MATERIAL_EXTENSIONS = [
-  ".bmp", ".gif", ".ico", ".jpg", ".jpeg", ".png", ".webp", ".wbmp", ".avif", ".heif",
-  ".wav", ".mp3", ".ogg", ".oga", ".flac", ".aac", ".m4a", ".opus",
-  ".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".wmv", ".mpg", ".mpeg",
-  ".ttf", ".ttc", ".otf",
+  ".bmp",
+  ".gif",
+  ".ico",
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".wbmp",
+  ".avif",
+  ".heif",
+  ".wav",
+  ".mp3",
+  ".ogg",
+  ".oga",
+  ".flac",
+  ".aac",
+  ".m4a",
+  ".opus",
+  ".mp4",
+  ".mov",
+  ".mkv",
+  ".avi",
+  ".webm",
+  ".m4v",
+  ".wmv",
+  ".mpg",
+  ".mpeg",
+  ".ttf",
+  ".ttc",
+  ".otf",
 ];
 
 function extensionOf(name: string): string {
@@ -51,7 +77,10 @@ export async function buildDataPackageNupkgFile({
   description: string;
   username: string;
   t: Translator;
-}): Promise<{ ok: true; file: StorageUploadFile; tags: string[]; nuget: ReleaseNugetData } | { ok: false; message: string }> {
+}): Promise<
+  | { ok: true; file: StorageUploadFile; tags: string[]; nuget: ReleaseNugetData }
+  | { ok: false; message: string }
+> {
   const materialFiles: File[] = [];
   const templateFiles: File[] = [];
   for (const file of files) {
@@ -123,8 +152,7 @@ export async function buildDataPackageNupkgFile({
       packagePath = sanitizePayloadPath(`templates/${file.name}`);
       // A non-fatal decoder would replace malformed bytes with U+FFFD and package the
       // altered text, so bad input is rejected instead of silently rewritten.
-      const json = new TextDecoder("utf-8", { fatal: true })
-        .decode(await file.arrayBuffer());
+      const json = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
       rewritten = rewriteTemplateReferences(json, packagePath, materialEntries, id);
     } catch {
       // The name or contents cannot be packaged; the user is told which file.
@@ -134,9 +162,16 @@ export async function buildDataPackageNupkgFile({
       };
     }
     const bytes = new TextEncoder().encode(rewritten);
-    nupkgFiles.push({ path: packagePath, stream: () => new ReadableStream({
-      start(controller) { controller.enqueue(bytes); controller.close(); },
-    }) });
+    nupkgFiles.push({
+      path: packagePath,
+      stream: () =>
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes);
+            controller.close();
+          },
+        }),
+    });
   }
 
   // A release starts with an empty description, which NuGet requires; catching it here
@@ -146,8 +181,9 @@ export async function buildDataPackageNupkgFile({
   }
 
   let manifestVersion: string;
-  try { manifestVersion = fullNugetVersion(version); }
-  catch {
+  try {
+    manifestVersion = fullNugetVersion(version);
+  } catch {
     // Invalid version input uses the same validation response as the archive builder.
     return { ok: false, message: t("developer:upload.invalidFileName") };
   }
@@ -167,11 +203,29 @@ export async function buildDataPackageNupkgFile({
   const reader = archive.getReader();
   try {
     for (;;) {
-      const next = await reader.read(); if (next.done) break;
-      size += next.value.byteLength; hash.update(next.value);
+      const next = await reader.read();
+      if (next.done) break;
+      size += next.value.byteLength;
+      hash.update(next.value);
     }
-  } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
-  return { ok: true, file: {
-    name: `${id}.${normalizeNugetVersion(manifestVersion)}.nupkg`, type: "application/octet-stream", size, stream, sha256: hash.digest("hex"),
-  }, tags, nuget: { nuspec: buildNuspec({ ...metadata, files: [] }), metadata: parseNuspec(buildNuspec({ ...metadata, files: [] })), readme: null } };
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  return {
+    ok: true,
+    file: {
+      name: `${id}.${normalizeNugetVersion(manifestVersion)}.nupkg`,
+      type: "application/octet-stream",
+      size,
+      stream,
+      sha256: hash.digest("hex"),
+    },
+    tags,
+    nuget: {
+      nuspec: buildNuspec({ ...metadata, files: [] }),
+      metadata: parseNuspec(buildNuspec({ ...metadata, files: [] })),
+      readme: null,
+    },
+  };
 }

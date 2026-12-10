@@ -49,28 +49,71 @@ function subscriptionPlanLabel(planId: string): string {
 }
 import { revalidatePath } from "next/cache";
 
-import { claimPackageCheckoutInterventionById, reschedulePackageCheckoutIntervention } from "@beutl/db";
+import {
+  claimPackageCheckoutInterventionById,
+  reschedulePackageCheckoutIntervention,
+} from "@beutl/db";
 
 export async function resolvePackageCheckoutMultiple(input: unknown): Promise<ActionResult> {
   return await adminAction(async (session) => {
-    if (!input || typeof input !== "object") return { success: false, message: "Invalid resolver input" };
+    if (!input || typeof input !== "object")
+      return { success: false, message: "Invalid resolver input" };
     const value = input as Record<string, unknown>;
     const attemptId = value.attemptId;
     const discoveryToken = value.discoveryToken;
     const choice = value.choice;
-    if (typeof attemptId !== "string" || typeof discoveryToken !== "string" || (choice !== "all-refund" && typeof choice !== "string")) return { success: false, message: "Invalid resolver input" };
+    if (
+      typeof attemptId !== "string" ||
+      typeof discoveryToken !== "string" ||
+      (choice !== "all-refund" && typeof choice !== "string")
+    )
+      return { success: false, message: "Invalid resolver input" };
     const leaseToken = crypto.randomUUID();
-    const attempt = await claimPackageCheckoutInterventionById({ id: attemptId, discoveryToken, now: new Date(), leaseToken, leaseExpiresAt: new Date(Date.now() + 10 * 60_000) });
+    const attempt = await claimPackageCheckoutInterventionById({
+      id: attemptId,
+      discoveryToken,
+      now: new Date(),
+      leaseToken,
+      leaseExpiresAt: new Date(Date.now() + 10 * 60_000),
+    });
     if (!attempt) return { success: false, message: "Resolution is unavailable" };
     const secret = process.env.STRIPE_SECRET_KEY;
     if (!secret) return { success: false, message: "Stripe is not configured" };
     try {
-      const result = await resolveLegacyPackageCheckoutMultiple({ stripe: createStripeClient(secret), attempt, discoveryToken, recoveryLeaseToken: leaseToken, operatorUserId: session.user.id, choice: choice === "all-refund" ? { kind: "all-refund" } : { kind: "choose", sessionId: choice } });
-      try { await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.packageCheckoutResolution, details: `attemptId: ${attempt.id}, discoveryToken: ${discoveryToken}, choice: ${choice}, refunds: ${result.refundCount}` }); } catch (error) { /* durable resolution operatorUserId remains authoritative */ console.error("Package checkout resolution audit log failed", error); }
+      const result = await resolveLegacyPackageCheckoutMultiple({
+        stripe: createStripeClient(secret),
+        attempt,
+        discoveryToken,
+        recoveryLeaseToken: leaseToken,
+        operatorUserId: session.user.id,
+        choice:
+          choice === "all-refund" ? { kind: "all-refund" } : { kind: "choose", sessionId: choice },
+      });
+      try {
+        await addAuditLog({
+          userId: session.user.id,
+          action: auditLogActions.admin.packageCheckoutResolution,
+          details: `attemptId: ${attempt.id}, discoveryToken: ${discoveryToken}, choice: ${choice}, refunds: ${result.refundCount}`,
+        });
+      } catch (error) {
+        /* durable resolution operatorUserId remains authoritative */ console.error(
+          "Package checkout resolution audit log failed",
+          error,
+        );
+      }
       return { success: true, message: `Resolution scheduled (${result.refundCount} refunds)` };
     } catch (error) {
-      await reschedulePackageCheckoutIntervention({ id: attempt.id, discoveryToken, leaseToken, notBefore: new Date(), lastError: error instanceof Error ? error.message : "Resolution failed" });
-      return { success: false, message: error instanceof Error ? error.message : "Resolution failed" };
+      await reschedulePackageCheckoutIntervention({
+        id: attempt.id,
+        discoveryToken,
+        leaseToken,
+        notBefore: new Date(),
+        lastError: error instanceof Error ? error.message : "Resolution failed",
+      });
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Resolution failed",
+      };
     }
   });
 }
@@ -78,16 +121,26 @@ export async function resolvePackageCheckoutMultiple(input: unknown): Promise<Ac
 function parseTopUpInterventionInput(input: unknown) {
   if (!input || typeof input !== "object") return null;
   const value = input as Record<string, unknown>;
-  if (typeof value.topUpAttemptId !== "string" ||
-      typeof value.ownerUserId !== "string" ||
-      typeof value.stripeCustomerId !== "string" ||
-      typeof value.billingOfferId !== "string" ||
-      typeof value.expectedRevision !== "number" ||
-      !Number.isSafeInteger(value.expectedRevision) ||
-      typeof value.expectedInterventionAt !== "string") return null;
+  if (
+    typeof value.topUpAttemptId !== "string" ||
+    typeof value.ownerUserId !== "string" ||
+    typeof value.stripeCustomerId !== "string" ||
+    typeof value.billingOfferId !== "string" ||
+    typeof value.expectedRevision !== "number" ||
+    !Number.isSafeInteger(value.expectedRevision) ||
+    typeof value.expectedInterventionAt !== "string"
+  )
+    return null;
   const expectedInterventionAt = new Date(value.expectedInterventionAt);
   if (!Number.isFinite(expectedInterventionAt.getTime())) return null;
-  return { topUpAttemptId: value.topUpAttemptId, ownerUserId: value.ownerUserId, stripeCustomerId: value.stripeCustomerId, billingOfferId: value.billingOfferId, expectedRevision: value.expectedRevision, expectedInterventionAt };
+  return {
+    topUpAttemptId: value.topUpAttemptId,
+    ownerUserId: value.ownerUserId,
+    stripeCustomerId: value.stripeCustomerId,
+    billingOfferId: value.billingOfferId,
+    expectedRevision: value.expectedRevision,
+    expectedInterventionAt,
+  };
 }
 
 export async function resumeTopUpCheckoutRecovery(input: unknown): Promise<ActionResult> {
@@ -97,12 +150,21 @@ export async function resumeTopUpCheckoutRecovery(input: unknown): Promise<Actio
     const result = await startRetryableTransaction(async (tx) => {
       const transition = await resumeTopUpCheckoutIntervention({ ...parsed, prisma: tx });
       if (transition.status === "conflict" || transition.status === "unsafe") return transition;
-      await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.topUpCheckoutInterventionResumed, details: `attemptId: ${parsed.topUpAttemptId}, revision: ${parsed.expectedRevision}->${transition.revision}`, prisma: tx });
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.admin.topUpCheckoutInterventionResumed,
+        details: `attemptId: ${parsed.topUpAttemptId}, revision: ${parsed.expectedRevision}->${transition.revision}`,
+        prisma: tx,
+      });
       return transition;
     });
     return result.status === "resumed"
       ? { success: true, message: "Top-up recovery resumed" }
-      : { success: false, message: result.status === "unsafe" ? result.reason : "Resolution changed; reload and retry" };
+      : {
+          success: false,
+          message:
+            result.status === "unsafe" ? result.reason : "Resolution changed; reload and retry",
+        };
   });
 }
 
@@ -111,19 +173,39 @@ export async function terminalizeTopUpCheckoutRecovery(input: unknown): Promise<
     const parsed = parseTopUpInterventionInput(input);
     if (!parsed) return { success: false, message: "Invalid resolver input" };
     const value = input as Record<string, unknown>;
-    if (typeof value.operatorReason !== "string" || value.operatorReason.trim().length < 10 || typeof value.operatorEvidence !== "string" || value.operatorEvidence.trim().length < 10) {
+    if (
+      typeof value.operatorReason !== "string" ||
+      value.operatorReason.trim().length < 10 ||
+      typeof value.operatorEvidence !== "string" ||
+      value.operatorEvidence.trim().length < 10
+    ) {
       return { success: false, message: "A detailed operator reason and evidence are required" };
     }
     const result = await startRetryableTransaction(async (tx) => {
-      const transition = await terminalizeTopUpCheckoutIntervention({ ...parsed, operatorUserId: session.user.id, operatorReason: value.operatorReason as string, operatorEvidence: value.operatorEvidence as string, prisma: tx });
+      const transition = await terminalizeTopUpCheckoutIntervention({
+        ...parsed,
+        operatorUserId: session.user.id,
+        operatorReason: value.operatorReason as string,
+        operatorEvidence: value.operatorEvidence as string,
+        prisma: tx,
+      });
       if (transition.status === "conflict") return transition;
       if (transition.status === "unsafe") return transition;
-      await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.topUpCheckoutInterventionTerminalized, details: `attemptId: ${parsed.topUpAttemptId}, revision: ${parsed.expectedRevision}->${transition.revision}`, prisma: tx });
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.admin.topUpCheckoutInterventionTerminalized,
+        details: `attemptId: ${parsed.topUpAttemptId}, revision: ${parsed.expectedRevision}->${transition.revision}`,
+        prisma: tx,
+      });
       return transition;
     });
     return result.status === "terminalized"
       ? { success: true, message: "Top-up recovery terminalized" }
-      : { success: false, message: result.status === "unsafe" ? result.reason : "Resolution changed; reload and retry" };
+      : {
+          success: false,
+          message:
+            result.status === "unsafe" ? result.reason : "Resolution changed; reload and retry",
+        };
   });
 }
 
@@ -131,11 +213,7 @@ export async function terminalizeTopUpCheckoutRecovery(input: unknown): Promise<
 // corrections are still possible by repeating the adjustment.
 const MAX_CREDIT_ADJUSTMENT = 100_000;
 
-export async function deleteUser({
-  userId,
-}: {
-  userId: string;
-}): Promise<ActionResult> {
+export async function deleteUser({ userId }: { userId: string }): Promise<ActionResult> {
   return await adminAction(async (session) => {
     // Server Action の引数は型注釈が実行時に消えるため、値を検証してから永続化する。
     if (typeof userId !== "string" || userId.length === 0) {
@@ -153,8 +231,8 @@ export async function deleteUser({
 
     // The intent is committed before any remote work and is deliberately kept
     // when closure fails. A later admin retry resumes the same remote saga.
-    const reservation = await startRetryableTransaction(async (tx) =>
-      await reserveAdminAccountDeletion({ userId, prisma: tx }),
+    const reservation = await startRetryableTransaction(
+      async (tx) => await reserveAdminAccountDeletion({ userId, prisma: tx }),
     );
     if (reservation.status !== "reserved") {
       const message =
@@ -182,7 +260,10 @@ export async function deleteUser({
       return { success: false, message: "Stripe customer ownership could not be verified" };
     }
     if (closure.status === "active-subscription") {
-      return { success: false, message: "Cancel this user's active Stripe subscriptions before deleting the account" };
+      return {
+        success: false,
+        message: "Cancel this user's active Stripe subscriptions before deleting the account",
+      };
     }
 
     // 普通のファイルは先にページ単位で片付ける。Stripe 側はもう閉じているので、
@@ -295,10 +376,7 @@ export async function adjustAiCredits({
     ) {
       return { success: false, message: "Invalid credit amount" };
     }
-    if (
-      typeof adjustmentKey !== "string" ||
-      !/^[0-9a-f-]{36}$/u.test(adjustmentKey)
-    ) {
+    if (typeof adjustmentKey !== "string" || !/^[0-9a-f-]{36}$/u.test(adjustmentKey)) {
       return { success: false, message: "Invalid adjustment key" };
     }
 
@@ -387,9 +465,8 @@ export async function setAiMonthlyUsage({
     if (typeof userId !== "string" || userId.length === 0) {
       return { success: false, message: "Invalid user id" };
     }
-    const normalizedMonthlyUsageUsed = typeof monthlyUsageUsed === "number"
-      ? normalizeUsageUnits(monthlyUsageUsed)
-      : null;
+    const normalizedMonthlyUsageUsed =
+      typeof monthlyUsageUsed === "number" ? normalizeUsageUnits(monthlyUsageUsed) : null;
     if (
       normalizedMonthlyUsageUsed === null ||
       normalizedMonthlyUsageUsed !== monthlyUsageUsed ||
@@ -467,11 +544,7 @@ export async function setAiMonthlyUsage({
 }
 
 // 乗っ取りの疑いなどで、Web とデスクトップアプリの両方からサインアウトさせる。
-export async function revokeUserSessions({
-  userId,
-}: {
-  userId: string;
-}): Promise<ActionResult> {
+export async function revokeUserSessions({ userId }: { userId: string }): Promise<ActionResult> {
   return await adminAction(async (session) => {
     // Server Action の引数は型注釈が実行時に消えるため、値を検証してから永続化する。
     if (typeof userId !== "string" || userId.length === 0) {
@@ -510,10 +583,7 @@ type SubscriptionGrantTermInput =
 const MAX_GRANT_MONTHS = SUBSCRIPTION_GRANT_MAX_YEARS * 12;
 
 // 付与の終了。null は無期限、undefined は入力が不正。
-function resolveSubscriptionGrantEnd(
-  term: unknown,
-  startsAt: Date,
-): Date | null | undefined {
+function resolveSubscriptionGrantEnd(term: unknown, startsAt: Date): Date | null | undefined {
   if (!term || typeof term !== "object") return undefined;
   const value = term as Record<string, unknown>;
   if (value.kind === "indefinite") return null;
@@ -569,10 +639,7 @@ export async function grantSubscription({
       return { success: false, message: "Invalid tier" };
     }
     const trimmedReason = typeof reason === "string" ? reason.trim() : "";
-    if (
-      trimmedReason.length === 0 ||
-      trimmedReason.length > SUBSCRIPTION_GRANT_REASON_MAX_LENGTH
-    ) {
+    if (trimmedReason.length === 0 || trimmedReason.length > SUBSCRIPTION_GRANT_REASON_MAX_LENGTH) {
       return {
         success: false,
         message: `Enter a reason of up to ${SUBSCRIPTION_GRANT_REASON_MAX_LENGTH} characters`,

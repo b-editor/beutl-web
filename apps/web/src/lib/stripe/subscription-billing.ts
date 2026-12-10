@@ -46,14 +46,8 @@ function subscriptionTermsFromPrice(
   requireActive: boolean,
 ): BillingOfferTerms {
   const stripeProductId = getExpandableId(price.product);
-  if (
-    (requireActive && !price.active) ||
-    price.unit_amount === null ||
-    !stripeProductId
-  ) {
-    throw new Error(
-      `Stripe Price ${price.id} is not a valid fixed-price billing offer`,
-    );
+  if ((requireActive && !price.active) || price.unit_amount === null || !stripeProductId) {
+    throw new Error(`Stripe Price ${price.id} is not a valid fixed-price billing offer`);
   }
   // Licensed only: a metered Price is billed by usage reports this app never
   // sends, so it would show a flat amount and invoice something else.
@@ -63,9 +57,7 @@ function subscriptionTermsFromPrice(
     price.recurring.interval_count !== 1 ||
     price.recurring.usage_type !== "licensed"
   ) {
-    throw new Error(
-      `${plan.priceEnvName(tier)} must identify a monthly licensed recurring Price`,
-    );
+    throw new Error(`${plan.priceEnvName(tier)} must identify a monthly licensed recurring Price`);
   }
   return {
     kind: plan.offerKind,
@@ -99,19 +91,16 @@ export async function activateConfiguredSubscriptionOffer(
 ): Promise<SubscriptionOfferRecord> {
   const priceId = plan.currentPriceId(tier);
   if (!priceId) {
-    throw new SubscriptionOfferUnavailableError(
-      `${plan.priceEnvName(tier)} is not set`,
-    );
+    throw new SubscriptionOfferUnavailableError(`${plan.priceEnvName(tier)} is not set`);
   }
   let price: Stripe.Price;
   try {
     price = await stripe.prices.retrieve(priceId);
   } catch (error) {
     if (isStripeResourceMissingError(error)) {
-      throw new SubscriptionOfferUnavailableError(
-        `Stripe Price ${priceId} no longer exists`,
-        { cause: error },
-      );
+      throw new SubscriptionOfferUnavailableError(`Stripe Price ${priceId} no longer exists`, {
+        cause: error,
+      });
     }
     throw error;
   }
@@ -174,10 +163,7 @@ export async function resolvePersistedSubscriptionOffer(
   plan: SubscriptionPlanConfig,
   subscription: Stripe.Subscription,
 ): Promise<SubscriptionOfferRecord | null> {
-  if (
-    subscription.items.data.length !== 1 ||
-    subscription.metadata?.planId !== plan.id
-  ) {
+  if (subscription.items.data.length !== 1 || subscription.metadata?.planId !== plan.id) {
     return null;
   }
   const item = subscription.items.data[0];
@@ -209,10 +195,7 @@ export async function resolveSubscriptionOffer(
   if (proof.ownershipVerified !== true) {
     throw new Error("Stripe subscription ownership must be verified");
   }
-  if (
-    subscription.items.data.length !== 1 ||
-    subscription.metadata?.planId !== plan.id
-  ) {
+  if (subscription.items.data.length !== 1 || subscription.metadata?.planId !== plan.id) {
     return null;
   }
   const stripePriceId = subscription.items.data[0].price.id;
@@ -222,8 +205,7 @@ export async function resolveSubscriptionOffer(
   const persisted = await resolvePersistedSubscriptionOffer(plan, subscription);
   if (
     persisted &&
-    (configured.isCurrent ||
-      persisted.stripeProductId === configured.historicalProductId)
+    (configured.isCurrent || persisted.stripeProductId === configured.historicalProductId)
   ) {
     return persisted;
   }
@@ -280,8 +262,7 @@ export async function describeConfiguredSubscriptionPrices(
   plan: SubscriptionPlanConfig,
   stripe: Stripe,
 ): Promise<ReadonlyMap<string | null, SubscriptionPriceDescription | null>> {
-  const tiers: Array<string | null> =
-    plan.tierIds.length > 0 ? [...plan.tierIds] : [null];
+  const tiers: Array<string | null> = plan.tierIds.length > 0 ? [...plan.tierIds] : [null];
   const entries = await Promise.all(
     tiers.map(async (tier): Promise<[string | null, SubscriptionPriceDescription | null]> => {
       const priceId = plan.currentPriceId(tier);

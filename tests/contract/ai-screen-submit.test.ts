@@ -56,10 +56,16 @@ function browserStorage() {
   return {
     values,
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
-    removeItem: (key: string) => { values.delete(key); },
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
     key: (index: number) => [...values.keys()][index] ?? null,
-    get length() { return values.size; },
+    get length() {
+      return values.size;
+    },
   };
 }
 
@@ -73,9 +79,15 @@ function serialLocks() {
     ): Promise<T> => {
       const previous = tail;
       let release!: () => void;
-      tail = new Promise<void>((resolve) => { release = resolve; });
+      tail = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       await previous;
-      try { return await callback(); } finally { release(); }
+      try {
+        return await callback();
+      } finally {
+        release();
+      }
     },
   };
 }
@@ -101,20 +113,28 @@ describe("what an AI screen will send", () => {
   it("persists only a SHA-256 identity digest, never request plaintext", async () => {
     const prompt = "secret prompt text";
     const digest = await digestAiRequestSignature(prompt);
-    const serialized = serializeAiRecoveryEntries([{
-      digest,
-      key: "key-a",
-      model: "",
-      capability: null,
-      updatedAt: Date.now(),
-    }]);
+    const serialized = serializeAiRecoveryEntries([
+      {
+        digest,
+        key: "key-a",
+        model: "",
+        capability: null,
+        updatedAt: Date.now(),
+      },
+    ]);
     expect(serialized).not.toContain(prompt);
     expect(digest).toMatch(/^[0-9a-f]{64}$/u);
   });
 
   it("restores multiple entries while dropping corrupt and expired records", () => {
     const now = 10_000_000;
-    const valid = { digest: "a".repeat(64), key: "key-a", model: "", capability: null, updatedAt: now };
+    const valid = {
+      digest: "a".repeat(64),
+      key: "key-a",
+      model: "",
+      capability: null,
+      updatedAt: now,
+    };
     const expired = { ...valid, digest: "b".repeat(64), updatedAt: now - 31 * 24 * 60 * 60 * 1000 };
     const raw = JSON.stringify({ version: 1, entries: [valid, expired, { nope: true }] });
     expect(restoreAiRecoveryEntries(raw, now)).toEqual([valid]);
@@ -122,67 +142,108 @@ describe("what an AI screen will send", () => {
 
   it("keeps the screen ready when browser recovery storage cannot be read", () => {
     const valid = {
-      digest: "a".repeat(64), key: "key-a", model: "", capability: null,
+      digest: "a".repeat(64),
+      key: "key-a",
+      model: "",
+      capability: null,
       updatedAt: Date.now(),
     };
-    expect(readAiRecoverySafely(() => JSON.stringify({ version: 1, entries: [valid] })))
-      .toEqual([valid]);
-    expect(readAiRecoverySafely(() => { throw new DOMException("blocked", "SecurityError"); }))
-      .toEqual([]);
+    expect(readAiRecoverySafely(() => JSON.stringify({ version: 1, entries: [valid] }))).toEqual([
+      valid,
+    ]);
+    expect(
+      readAiRecoverySafely(() => {
+        throw new DOMException("blocked", "SecurityError");
+      }),
+    ).toEqual([]);
   });
 
   it("keeps valid image and video capability snapshots", () => {
     const now = 10_000_000;
     const image = {
-      digest: "d".repeat(64), key: "image-key", model: "openai/gpt-image-1",
+      digest: "d".repeat(64),
+      key: "image-key",
+      model: "openai/gpt-image-1",
       capability: {
-        aspectRatios: ["1:1"], backgrounds: ["auto"], seed: true,
+        aspectRatios: ["1:1"],
+        backgrounds: ["auto"],
+        seed: true,
         maxReferenceImages: 2,
-      }, updatedAt: now,
+      },
+      updatedAt: now,
     };
     const video = {
-      digest: "e".repeat(64), key: "video-key", model: "google/veo-3.1",
+      digest: "e".repeat(64),
+      key: "video-key",
+      model: "google/veo-3.1",
       capability: {
-        resolutions: ["720p"], durations: [4, 8], aspectRatios: ["16:9"],
-        generateAudio: true, seed: false, firstFrame: true, lastFrame: false,
-      }, updatedAt: now - 1,
+        resolutions: ["720p"],
+        durations: [4, 8],
+        aspectRatios: ["16:9"],
+        generateAudio: true,
+        seed: false,
+        firstFrame: true,
+        lastFrame: false,
+      },
+      updatedAt: now - 1,
     };
-    expect(restoreAiRecoveryEntries(
-      JSON.stringify({ version: 1, entries: [image, video] }), now,
-    )).toEqual([image, video]);
+    expect(
+      restoreAiRecoveryEntries(JSON.stringify({ version: 1, entries: [image, video] }), now),
+    ).toEqual([image, video]);
   });
 
   it("restores a held video's full options and mandatory-audio override", () => {
     const now = 10_000_000;
     const entry = {
-      digest: "a".repeat(64), key: "video-key", model: "example/video",
+      digest: "a".repeat(64),
+      key: "video-key",
+      model: "example/video",
       capability: {
-        resolutions: ["2K"], durations: [4], aspectRatios: ["16:9"],
-        generateAudio: true, audioRequired: true, seed: false,
-        firstFrame: true, lastFrame: true, referenceToVideo: true,
-        maxInputReferences: 4, maxReferenceBytes: 1_000_000,
+        resolutions: ["2K"],
+        durations: [4],
+        aspectRatios: ["16:9"],
+        generateAudio: true,
+        audioRequired: true,
+        seed: false,
+        firstFrame: true,
+        lastFrame: true,
+        referenceToVideo: true,
+        maxInputReferences: 4,
+        maxReferenceBytes: 1_000_000,
         maxSourceVideoBytes: 10_000_000,
-        minSourceVideoSeconds: null, maxSourceVideoSeconds: 10,
-        maxPromptCharacters: 4000, maxVideoReferences: 1,
-        maxVideoReferenceBytes: 5_000_000, maxAudioReferences: 0,
-        maxAudioReferenceBytes: 0, maxTotalReferences: 5,
-      }, updatedAt: now,
+        minSourceVideoSeconds: null,
+        maxSourceVideoSeconds: 10,
+        maxPromptCharacters: 4000,
+        maxVideoReferences: 1,
+        maxVideoReferenceBytes: 5_000_000,
+        maxAudioReferences: 0,
+        maxAudioReferenceBytes: 0,
+        maxTotalReferences: 5,
+      },
+      updatedAt: now,
     };
-    expect(restoreAiRecoveryEntries(serializeAiRecoveryEntries([entry]), now))
-      .toEqual([entry]);
+    expect(restoreAiRecoveryEntries(serializeAiRecoveryEntries([entry]), now)).toEqual([entry]);
     const malformed = { ...entry, capability: { ...entry.capability, audioRequired: "yes" } };
-    expect(restoreAiRecoveryEntries(serializeAiRecoveryEntries([malformed]), now))
-      .toEqual([{ ...malformed, capability: null }]);
+    expect(restoreAiRecoveryEntries(serializeAiRecoveryEntries([malformed]), now)).toEqual([
+      { ...malformed, capability: null },
+    ]);
   });
 
   it("nulls malformed capabilities and garbage-collects unsafe snapshots", () => {
     const now = 10_000_000;
     const entry = (digest: string, capability: unknown) => ({
-      digest, key: "key", model: "openai/gpt-image-1", capability, updatedAt: now,
+      digest,
+      key: "key",
+      model: "openai/gpt-image-1",
+      capability,
+      updatedAt: now,
     });
     const malformed = entry("f".repeat(64), "image capability");
     const wrongField = entry("0".repeat(64), {
-      aspectRatios: null, backgrounds: ["auto"], seed: true, maxReferenceImages: 1,
+      aspectRatios: null,
+      backgrounds: ["auto"],
+      seed: true,
+      maxReferenceImages: 1,
     });
     const deep = entry("1".repeat(64), {
       aspectRatios: [{ a: { b: { c: { d: { e: { f: { g: true } } } } } } }],
@@ -199,49 +260,73 @@ describe("what an AI screen will send", () => {
   it("keeps only the newest duplicate digest and rejects oversized identity fields", () => {
     const now = 10_000_000;
     const base = {
-      digest: "2".repeat(64), key: "key", model: "", capability: null,
+      digest: "2".repeat(64),
+      key: "key",
+      model: "",
+      capability: null,
       updatedAt: now - 10,
     };
     const newest = { ...base, key: "new-key", updatedAt: now };
     const oversizedKey = {
-      ...base, digest: "3".repeat(64), key: "k".repeat(256), updatedAt: now,
+      ...base,
+      digest: "3".repeat(64),
+      key: "k".repeat(256),
+      updatedAt: now,
     };
     const oversizedModel = {
-      ...base, digest: "4".repeat(64), model: "m".repeat(129), updatedAt: now,
+      ...base,
+      digest: "4".repeat(64),
+      model: "m".repeat(129),
+      updatedAt: now,
     };
-    expect(restoreAiRecoveryEntries(
-      JSON.stringify({ version: 1, entries: [base, newest, oversizedKey, oversizedModel] }), now,
-    )).toEqual([newest]);
+    expect(
+      restoreAiRecoveryEntries(
+        JSON.stringify({ version: 1, entries: [base, newest, oversizedKey, oversizedModel] }),
+        now,
+      ),
+    ).toEqual([newest]);
   });
 
   it("keeps recovery through the server retention boundary but not beyond it", () => {
     const now = 10_000_000;
-    const entry = { digest: "c".repeat(64), key: "key-c", model: "", capability: null,
-      updatedAt: now - 30 * 24 * 60 * 60 * 1000 };
-    const atBoundary = restoreAiRecoveryEntries(
-      serializeAiRecoveryEntries([entry]), now,
-    );
+    const entry = {
+      digest: "c".repeat(64),
+      key: "key-c",
+      model: "",
+      capability: null,
+      updatedAt: now - 30 * 24 * 60 * 60 * 1000,
+    };
+    const atBoundary = restoreAiRecoveryEntries(serializeAiRecoveryEntries([entry]), now);
     expect(atBoundary).toEqual([entry]);
     const beyond = restoreAiRecoveryEntries(
-      serializeAiRecoveryEntries([{ ...entry, updatedAt: entry.updatedAt - 1 }]), now,
+      serializeAiRecoveryEntries([{ ...entry, updatedAt: entry.updatedAt - 1 }]),
+      now,
     );
     expect(beyond).toEqual([]);
   });
 
   it("isolates recovery records by account and operation", () => {
-    expect(aiRecoveryStorageScope("user-a", "image.generate"))
-      .not.toBe(aiRecoveryStorageScope("user-b", "image.generate"));
-    expect(aiRecoveryStorageScope("user-a", "image.generate"))
-      .not.toBe(aiRecoveryStorageScope("user-a", "audio.transcribe"));
+    expect(aiRecoveryStorageScope("user-a", "image.generate")).not.toBe(
+      aiRecoveryStorageScope("user-b", "image.generate"),
+    );
+    expect(aiRecoveryStorageScope("user-a", "image.generate")).not.toBe(
+      aiRecoveryStorageScope("user-a", "audio.transcribe"),
+    );
   });
 
   it("merges interleaved tab writes by digest without losing either key", () => {
     const first = {
-      digest: "a".repeat(64), key: "key-a", model: "", capability: null,
+      digest: "a".repeat(64),
+      key: "key-a",
+      model: "",
+      capability: null,
       updatedAt: 10,
     };
     const second = {
-      digest: "b".repeat(64), key: "key-b", model: "", capability: null,
+      digest: "b".repeat(64),
+      key: "key-b",
+      model: "",
+      capability: null,
       updatedAt: 11,
     };
     const tabOne = mergeAiRecoveryEntries([], [first]);
@@ -253,28 +338,37 @@ describe("what an AI screen will send", () => {
 
   it("lets a newer same-digest mutation win while preserving unrelated entries", () => {
     const original = {
-      digest: "c".repeat(64), key: "old-key", model: "", capability: null,
+      digest: "c".repeat(64),
+      key: "old-key",
+      model: "",
+      capability: null,
       updatedAt: 20,
     };
     const unrelated = {
-      digest: "d".repeat(64), key: "other-key", model: "", capability: null,
+      digest: "d".repeat(64),
+      key: "other-key",
+      model: "",
+      capability: null,
       updatedAt: 21,
     };
     const newer = { ...original, key: "new-key", updatedAt: 22 };
 
-    expect(mergeAiRecoveryEntries([original, unrelated], [newer])).toEqual([
-      newer,
-      unrelated,
-    ]);
+    expect(mergeAiRecoveryEntries([original, unrelated], [newer])).toEqual([newer, unrelated]);
   });
 
   it("removes one digest without erasing a concurrent tab's entry", () => {
     const removed = {
-      digest: "e".repeat(64), key: "remove-me", model: "", capability: null,
+      digest: "e".repeat(64),
+      key: "remove-me",
+      model: "",
+      capability: null,
       updatedAt: 30,
     };
     const concurrent = {
-      digest: "f".repeat(64), key: "keep-me", model: "", capability: null,
+      digest: "f".repeat(64),
+      key: "keep-me",
+      model: "",
+      capability: null,
       updatedAt: 31,
     };
     const latest = mergeAiRecoveryEntries([removed], [concurrent]);
@@ -294,36 +388,59 @@ describe("what an AI screen will send", () => {
     const locks = serialLocks();
     const digest = "f".repeat(64);
     let minted = 0;
-    const entries: Array<{ digest: string; key: string; model: string; capability: unknown; updatedAt: number }> = [];
-    const allocate = () => acquirePersistedEntry({
-      lockName: "beutl.ai.recovery.lock",
-      digest,
-      model: "model-a",
-      capability: null,
-      readEntries: () => entries,
-      writeEntry: (entry) => { entries.push(entry); storage.setItem(entry.digest, JSON.stringify(entry)); return true; },
-      createKey: () => `key-${++minted}`,
-      locks,
-    });
+    const entries: Array<{
+      digest: string;
+      key: string;
+      model: string;
+      capability: unknown;
+      updatedAt: number;
+    }> = [];
+    const allocate = () =>
+      acquirePersistedEntry({
+        lockName: "beutl.ai.recovery.lock",
+        digest,
+        model: "model-a",
+        capability: null,
+        readEntries: () => entries,
+        writeEntry: (entry) => {
+          entries.push(entry);
+          storage.setItem(entry.digest, JSON.stringify(entry));
+          return true;
+        },
+        createKey: () => `key-${++minted}`,
+        locks,
+      });
     const [first, second] = await Promise.all([allocate(), allocate()]);
-      expect(first?.key).toBe("key-1");
-      expect(second?.key).toBe("key-1");
-      expect(minted).toBe(1);
+    expect(first?.key).toBe("key-1");
+    expect(second?.key).toBe("key-1");
+    expect(minted).toBe(1);
   });
 
   it("fails closed for a new digest when persistence or locks are unavailable", async () => {
     const storage = browserStorage();
-    const entries: Array<{ digest: string; key: string; model: string; capability: unknown; updatedAt: number }> = [];
-    await expect(acquirePersistedEntry({
-      lockName: "beutl.ai.recovery.lock",
-      digest: "e".repeat(64),
-      model: "model-a",
-      capability: null,
-      readEntries: () => entries,
-      writeEntry: (entry) => { entries.push(entry); storage.setItem(entry.digest, JSON.stringify(entry)); return true; },
-      createKey: () => "unsafe",
-      locks: undefined,
-    })).resolves.toBeNull();
+    const entries: Array<{
+      digest: string;
+      key: string;
+      model: string;
+      capability: unknown;
+      updatedAt: number;
+    }> = [];
+    await expect(
+      acquirePersistedEntry({
+        lockName: "beutl.ai.recovery.lock",
+        digest: "e".repeat(64),
+        model: "model-a",
+        capability: null,
+        readEntries: () => entries,
+        writeEntry: (entry) => {
+          entries.push(entry);
+          storage.setItem(entry.digest, JSON.stringify(entry));
+          return true;
+        },
+        createKey: () => "unsafe",
+        locks: undefined,
+      }),
+    ).resolves.toBeNull();
     expect(storage.values.size).toBe(0);
   });
 
@@ -344,7 +461,11 @@ describe("what an AI screen will send", () => {
       model: "model",
       capability: null,
       readEntries: () => entries,
-      writeEntry: (entry) => { entries.push(entry); storage.setItem(entry.digest, JSON.stringify(entry)); return true; },
+      writeEntry: (entry) => {
+        entries.push(entry);
+        storage.setItem(entry.digest, JSON.stringify(entry));
+        return true;
+      },
       createKey: () => `key-${++minted}`,
       locks,
     });
@@ -362,22 +483,23 @@ describe("what an AI screen will send", () => {
       capability: null,
       updatedAt: Date.now() - index,
     }));
-    const allocate = (digest: string) => acquirePersistedEntry({
-      // Production uses one account/operation lock for every digest.
-      lockName: "beutl.ai.recovery.scope.lock",
-      digest,
-      model: "model",
-      capability: null,
-      readEntries: () => entries,
-      writeEntry: (entry) => { entries.push(entry); return true; },
-      createKey: () => `key-${digest[0]}`,
-      locks,
-    });
+    const allocate = (digest: string) =>
+      acquirePersistedEntry({
+        // Production uses one account/operation lock for every digest.
+        lockName: "beutl.ai.recovery.scope.lock",
+        digest,
+        model: "model",
+        capability: null,
+        readEntries: () => entries,
+        writeEntry: (entry) => {
+          entries.push(entry);
+          return true;
+        },
+        createKey: () => `key-${digest[0]}`,
+        locks,
+      });
 
-    const outcomes = await Promise.all([
-      allocate("a".repeat(64)),
-      allocate("b".repeat(64)),
-    ]);
+    const outcomes = await Promise.all([allocate("a".repeat(64)), allocate("b".repeat(64))]);
     expect(outcomes.filter(Boolean)).toHaveLength(1);
     expect(entries).toHaveLength(64);
   });
@@ -446,10 +568,8 @@ describe("what an AI screen will send", () => {
   it("says a screen with no usable model is unavailable, not unaffordable", () => {
     // 残高が足りていても、動かせるモデルが無ければ送信は必ず拒否される。購入を
     // 勧めても何も始まらない。
-    expect(blockedReason(accessWith(), ["image.edit.upscale"], true))
-      .toBe("unavailable");
-    expect(blockedReason(accessWith(), ["image.edit.upscale"], false))
-      .toBeNull();
+    expect(blockedReason(accessWith(), ["image.edit.upscale"], true)).toBe("unavailable");
+    expect(blockedReason(accessWith(), ["image.edit.upscale"], false)).toBeNull();
     expect(
       blockedReason(
         accessWith({ availability: { "image.edit.upscale": false } }),
@@ -457,8 +577,7 @@ describe("what an AI screen will send", () => {
         false,
       ),
     ).toBe("balance");
-    expect(blockedReason(accessWith({ canUseAi: false }), [], true))
-      .toBe("plan");
+    expect(blockedReason(accessWith({ canUseAi: false }), [], true)).toBe("plan");
   });
 });
 
@@ -496,9 +615,7 @@ describe("which names a screen holds", () => {
     // 最初の 1 つはブラウザで、人が触るより前に用意する——用意する前に送れると、
     // 空の名前で課金され、その依頼へ戻る道が最初から無い。
     expect(newAiRequestNames().next).toBe("");
-    expect(
-      readyAiRequestNames(newAiRequestNames(), () => "key-a").next,
-    ).toBe("key-a");
+    expect(readyAiRequestNames(newAiRequestNames(), () => "key-a").next).toBe("key-a");
   });
 
   it("mints a name only when one is sent", () => {
@@ -506,8 +623,7 @@ describe("which names a screen holds", () => {
     const next = mint();
     const names = readyAiRequestNames(newAiRequestNames(), next);
 
-    expect(aiRequestNameOf(names, "half-typed"))
-      .toBe(aiRequestNameOf(names, "half-typed-more"));
+    expect(aiRequestNameOf(names, "half-typed")).toBe(aiRequestNameOf(names, "half-typed-more"));
     expect(holdsAiRequestName(names, "half-typed")).toBe(false);
   });
 
@@ -527,10 +643,14 @@ describe("which names a screen holds", () => {
     const next = mint();
     let names = readyAiRequestNames(newAiRequestNames(), next);
     const key = aiRequestNameOf(names, "request");
-    names = reduceAiRequestRecovery(names, {
-      type: "commit",
-      request: "request",
-    }, next);
+    names = reduceAiRequestRecovery(
+      names,
+      {
+        type: "commit",
+        request: "request",
+      },
+      next,
+    );
 
     // aiRequestChanged is recoverable: restore the original body and submit
     // it again under the same key so the already-reserved job is replayed.
@@ -556,18 +676,26 @@ describe("which names a screen holds", () => {
   it("keeps model identity and capability snapshots per outstanding request", () => {
     const next = mint();
     let names = readyAiRequestNames(newAiRequestNames(), next);
-    names = reduceAiRequestRecovery(names, {
-      type: "commit",
-      request: "request-a",
-      model: "removed-model",
-      capability: { seed: false },
-    }, next);
-    names = reduceAiRequestRecovery(names, {
-      type: "commit",
-      request: "request-b",
-      model: "removed-model",
-      capability: { seed: true },
-    }, next);
+    names = reduceAiRequestRecovery(
+      names,
+      {
+        type: "commit",
+        request: "request-a",
+        model: "removed-model",
+        capability: { seed: false },
+      },
+      next,
+    );
+    names = reduceAiRequestRecovery(
+      names,
+      {
+        type: "commit",
+        request: "request-b",
+        model: "removed-model",
+        capability: { seed: true },
+      },
+      next,
+    );
 
     expect(names.heldModels).toEqual({
       "request-a": "removed-model",
@@ -580,11 +708,9 @@ describe("which names a screen holds", () => {
     // While any request is outstanding, the first capability is frozen for the
     // model. The second request therefore cannot accidentally use a refreshed
     // catalog and produce a third signature.
-    expect(mergeHeldRequestCapabilities(
-      {},
-      names.heldCapabilities,
-      names.heldModels,
-    )).toEqual({ "removed-model": { seed: false } });
+    expect(mergeHeldRequestCapabilities({}, names.heldCapabilities, names.heldModels)).toEqual({
+      "removed-model": { seed: false },
+    });
 
     const bKey = aiRequestNameOf(names, "request-b");
     names = reduceAiRequestRecovery(names, { type: "settle", keeps: false });
@@ -623,19 +749,11 @@ describe("how a request is signed", () => {
     expect(requestSignature([made(1)])).toBe(requestSignature([made(2)]));
     // ブラウザが名乗る種類も見ない。サーバーは中身から見直すので、image/jpg と
     // image/jpeg は同じものになる。
-    expect(
-      requestSignature([
-        new File(["same"], "a.jpg", { type: "image/jpg" }),
-      ]),
-    ).toBe(
-      requestSignature([
-        new File(["same"], "a.jpg", { type: "image/jpeg" }),
-      ]),
+    expect(requestSignature([new File(["same"], "a.jpg", { type: "image/jpg" })])).toBe(
+      requestSignature([new File(["same"], "a.jpg", { type: "image/jpeg" })]),
     );
     expect(requestSignature([made(1)])).not.toBe(
-      requestSignature([
-        new File(["same bytes"], "other.wav", { type: "audio/wav" }),
-      ]),
+      requestSignature([new File(["same bytes"], "other.wav", { type: "audio/wav" })]),
     );
   });
 });
@@ -646,9 +764,7 @@ describe("what a screen reads before it names a request", () => {
     // が三つの名前になり、同じ依頼が三度課金される。
     expect(seedValue("1")).toBe(seedValue("01"));
     expect(seedValue("1")).toBe(seedValue("1.0"));
-    expect(requestSignature([seedValue("1")])).toBe(
-      requestSignature([seedValue(" 1 ")]),
-    );
+    expect(requestSignature([seedValue("1")])).toBe(requestSignature([seedValue(" 1 ")]));
     // 種のない依頼と、種の欄が空の依頼は同じもの——サーバーはどちらでも seed を
     // 載せない。
     expect(seedValue("")).toBeNull();
@@ -673,15 +789,19 @@ describe("what a screen reads before it names a request", () => {
     const other = new File(["bbbb"], "same.png", { type: "image/png" });
 
     expect(requestSignature([one])).toBe(requestSignature([other]));
-    expect(await fileFingerprint(one, 1024)).not.toBe(
-      await fileFingerprint(other, 1024),
-    );
+    expect(await fileFingerprint(one, 1024)).not.toBe(await fileFingerprint(other, 1024));
   });
 });
 
 describe("which model a screen names", () => {
   const offered = [
-    { id: "model-x", displayName: "Model X", costTier: null, available: true, provider: "openrouter" },
+    {
+      id: "model-x",
+      displayName: "Model X",
+      costTier: null,
+      available: true,
+      provider: "openrouter",
+    },
   ] as const;
 
   it("keeps a model the catalog dropped while its request is uncollected", () => {
@@ -697,12 +817,36 @@ describe("which model a screen names", () => {
 
   it("preserves a removed model only while its paid request is outstanding", () => {
     expect(correctedModelId([], "model-gone", true)).toBe("model-gone");
-    expect(correctedModelId([
-      { id: "model-b", displayName: "B", costTier: null, available: true, provider: "openrouter" },
-    ], "model-gone", true)).toBe("model-gone");
-    expect(correctedModelId([
-      { id: "model-b", displayName: "B", costTier: null, available: true, provider: "openrouter" },
-    ], "model-gone", false)).toBe("model-b");
+    expect(
+      correctedModelId(
+        [
+          {
+            id: "model-b",
+            displayName: "B",
+            costTier: null,
+            available: true,
+            provider: "openrouter",
+          },
+        ],
+        "model-gone",
+        true,
+      ),
+    ).toBe("model-gone");
+    expect(
+      correctedModelId(
+        [
+          {
+            id: "model-b",
+            displayName: "B",
+            costTier: null,
+            available: true,
+            provider: "openrouter",
+          },
+        ],
+        "model-gone",
+        false,
+      ),
+    ).toBe("model-b");
   });
 
   it("does not let a held model bless a different request", () => {
@@ -733,9 +877,7 @@ describe("which model a screen names", () => {
     expect(correctedModelId([], "model-a", true)).toBe("model-a");
     expect(correctedModelId(catalog, "model-a", true)).toBe("model-a");
     expect(
-      modelsWithHeldRequests(catalog, heldAiRequestModels(names)).map(
-        (entry) => entry.id,
-      ),
+      modelsWithHeldRequests(catalog, heldAiRequestModels(names)).map((entry) => entry.id),
     ).toEqual(["model-b", "model-a"]);
     expect(correctedModelId(catalog, "model-a", true)).toBe("model-a");
     // Merely selecting A is not a new paid run: its fields must first restore
@@ -747,13 +889,16 @@ describe("which model a screen names", () => {
   });
 
   it("freezes capability snapshots for removed held models", () => {
-    const snapshots: Record<string, {
-      aspectRatios?: string[];
-      seed?: boolean;
-      generateAudio?: boolean;
-      firstFrame?: boolean;
-      lastFrame?: boolean;
-    }> = {};
+    const snapshots: Record<
+      string,
+      {
+        aspectRatios?: string[];
+        seed?: boolean;
+        generateAudio?: boolean;
+        firstFrame?: boolean;
+        lastFrame?: boolean;
+      }
+    > = {};
     const first = mergeHeldModelCapabilities(
       {
         "model-a": {
@@ -769,34 +914,22 @@ describe("which model a screen names", () => {
     );
     expect(first["model-a"]?.aspectRatios).toEqual(["1:1"]);
     expect(first["model-a"]?.seed).toBe(false);
-    const afterRemoval = mergeHeldModelCapabilities(
-      {},
-      snapshots,
-      ["model-a"],
-    );
+    const afterRemoval = mergeHeldModelCapabilities({}, snapshots, ["model-a"]);
     expect(afterRemoval["model-a"]?.generateAudio).toBe(false);
     expect(afterRemoval["model-a"]?.firstFrame).toBe(false);
     expect(afterRemoval["model-a"]?.lastFrame).toBe(true);
     expect(afterRemoval["model-a"]?.seed).toBe(false);
-    const afterMutation = mergeHeldModelCapabilities(
-      { "model-a": { seed: true } },
-      snapshots,
-      ["model-a"],
-    );
+    const afterMutation = mergeHeldModelCapabilities({ "model-a": { seed: true } }, snapshots, [
+      "model-a",
+    ]);
     expect(afterMutation["model-a"]?.seed).toBe(false);
-    const afterSettle = mergeHeldModelCapabilities(
-      { "model-b": { seed: true } },
-      snapshots,
-      [],
-    );
+    const afterSettle = mergeHeldModelCapabilities({ "model-b": { seed: true } }, snapshots, []);
     expect(afterSettle["model-a"]).toBeUndefined();
   });
 
   it("freezes an absent capability before it appears for a held request", () => {
     const snapshots: Record<string, { seed?: boolean } | null> = {};
-    expect(
-      mergeHeldModelCapabilities({}, snapshots, [], ["model-a"])["model-a"],
-    ).toBeUndefined();
+    expect(mergeHeldModelCapabilities({}, snapshots, [], ["model-a"])["model-a"]).toBeUndefined();
 
     // The original request used unrestricted fallback semantics. Once it is
     // held, a provider recovery that publishes restrictions must not change it.
@@ -847,11 +980,7 @@ describe("how a video frame is signed", () => {
     const other = new File(["same frame"], "frame-c3d4.png", { type: "image/png" });
 
     const signatureOf = async (frame: File) =>
-      requestSignature([
-        "a prompt",
-        frame !== null,
-        await fileFingerprint(frame, 1024),
-      ]);
+      requestSignature(["a prompt", frame !== null, await fileFingerprint(frame, 1024)]);
 
     expect(await signatureOf(one)).toBe(await signatureOf(other));
     expect(await signatureOf(one)).not.toBe(
@@ -874,12 +1003,8 @@ describe("what an AI screen may put in one body", () => {
     expect(transcribe).toBeGreaterThan(MAX_AI_TRANSCRIPTION_UPLOAD_BYTES);
     // 1 回の依頼が運べる絵の枚数ぶん——フレームなら始まりと終わりで 2 枚、参照
     // 画像ならその上限。少なく見ると、送れるはずの依頼が届く前に断られる。
-    expect(video).toBeGreaterThan(
-      MAX_AI_VIDEO_PICTURES * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-    );
-    expect(video).toBeLessThan(
-      (MAX_AI_VIDEO_PICTURES + 1) * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-    );
+    expect(video).toBeGreaterThan(MAX_AI_VIDEO_PICTURES * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES);
+    expect(video).toBeLessThan((MAX_AI_VIDEO_PICTURES + 1) * MAX_AI_VIDEO_FRAME_UPLOAD_BYTES);
   });
 
   it("leaves screens it does not name alone", () => {
@@ -894,9 +1019,7 @@ describe("what an AI screen may put in one body", () => {
     // 前回の文字起こしを丸ごと連れてくるので、そのぶんを見ておかないと、
     // 正しい大きさの音声が届く前に断られる。
     const transcribe = aiScreenUploadLimit("/ja/dashboard/ai/transcribe");
-    expect(transcribe).toBeGreaterThan(
-      MAX_AI_TRANSCRIPTION_UPLOAD_BYTES + MAX_AI_RESULT_BYTES,
-    );
+    expect(transcribe).toBeGreaterThan(MAX_AI_TRANSCRIPTION_UPLOAD_BYTES + MAX_AI_RESULT_BYTES);
     // 持ち帰らない画面まで広げはしない。
     expect(aiScreenUploadLimit("/ja/dashboard/ai/edit")).toBeLessThan(
       MAX_AI_IMAGE_UPLOAD_BYTES + MAX_AI_RESULT_BYTES,
@@ -938,7 +1061,13 @@ describe("which request a screen is looking at", () => {
     // 同じ task の依頼が 2 つ未回収で残ることがある。いま選んでいる 1 つだけを
     // 残すと、もう一方のモデルへ戻れず、その名前が指す支払い済みの結果に届かない。
     const offered = [
-      { id: "model-x", displayName: "Model X", costTier: null, available: true, provider: "openrouter" },
+      {
+        id: "model-x",
+        displayName: "Model X",
+        costTier: null,
+        available: true,
+        provider: "openrouter",
+      },
     ] as const;
     const kept = ["model-a", "model-b"].reduce(
       keepModelForHeldRequest,
@@ -963,23 +1092,25 @@ describe("what the AI upload guard refuses", () => {
   it("refuses a body larger than the screen it names", () => {
     const over = String(MAX_AI_IMAGE_UPLOAD_BYTES * 4);
     expect(
-      refuseOversizedAiUpload(requestOf("/ja/dashboard/ai/edit", {
-        "content-length": over,
-      }))?.status,
+      refuseOversizedAiUpload(
+        requestOf("/ja/dashboard/ai/edit", {
+          "content-length": over,
+        }),
+      )?.status,
     ).toBe(413);
     expect(
-      refuseOversizedAiUpload(requestOf("/ja/dashboard/ai/edit", {
-        "content-length": "1024",
-      })),
+      refuseOversizedAiUpload(
+        requestOf("/ja/dashboard/ai/edit", {
+          "content-length": "1024",
+        }),
+      ),
     ).toBeNull();
   });
 
   it("accepts a body whose length was stripped by the outer streaming guard", () => {
     // Worker は実バイト数を制限したストリームを渡し、宣言値は削除する。
     // Middleware で 411 にすると、小さな Server Action まで到達できない。
-    expect(
-      refuseOversizedAiUpload(requestOf("/ja/dashboard/ai/edit", {})),
-    ).toBeNull();
+    expect(refuseOversizedAiUpload(requestOf("/ja/dashboard/ai/edit", {}))).toBeNull();
   });
 
   it("says nothing about a path it does not know", () => {
@@ -987,10 +1118,12 @@ describe("what the AI upload guard refuses", () => {
     // AI の Action は AI 以外のパスへも POST できる——ここは境界ではなく、
     // 間違って大きなものを選んだ普通の利用者のための入口の狭めでしかない。
     expect(
-      refuseOversizedAiUpload(requestOf("/ja/dashboard", {
-        "content-length": String(MAX_AI_IMAGE_UPLOAD_BYTES * 4),
-        "next-action": "abcdef0123456789",
-      })),
+      refuseOversizedAiUpload(
+        requestOf("/ja/dashboard", {
+          "content-length": String(MAX_AI_IMAGE_UPLOAD_BYTES * 4),
+          "next-action": "abcdef0123456789",
+        }),
+      ),
     ).toBeNull();
   });
 

@@ -1,13 +1,6 @@
 import { getTranslation } from "@beutl/i18n";
 import Link from "next/link";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@beutl/ui/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
 import { requireAdmin } from "@/lib/auth-guard";
 import { formatNumber, formatSignedNumber, formatTimestamp } from "@/lib/format";
 import { firstSearchParam } from "@/lib/search-params";
@@ -98,7 +91,9 @@ export default async function Page(props: {
         <HelpPopover lang={lang} title={t("admin:ai.usage.title")}>
           <p>{t("admin:ai.usage.description")}</p>
           {stats.map((stat) => (
-            <p key={stat.label}><span className="font-medium">{stat.label}:</span> {stat.hint}</p>
+            <p key={stat.label}>
+              <span className="font-medium">{stat.label}:</span> {stat.hint}
+            </p>
           ))}
         </HelpPopover>
       </div>
@@ -149,32 +144,22 @@ export default async function Page(props: {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">
-            {t("admin:ai.usage.byStatus")}
-          </h2>
+          <h2 className="text-lg font-semibold">{t("admin:ai.usage.byStatus")}</h2>
           {report.statusCounts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("admin:common.empty")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("admin:common.empty")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("admin:ai.usage.status")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("admin:ai.usage.jobCount")}
-                  </TableHead>
+                  <TableHead className="text-right">{t("admin:ai.usage.jobCount")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {report.statusCounts.map((row) => (
                   <TableRow key={row.status}>
-                    <TableCell className="font-mono text-xs">
-                      {row.status}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatNumber(row.jobCount, lang)}
-                    </TableCell>
+                    <TableCell className="font-mono text-xs">{row.status}</TableCell>
+                    <TableCell className="text-right">{formatNumber(row.jobCount, lang)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -185,20 +170,14 @@ export default async function Page(props: {
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{t("admin:ai.usage.byKind")}</h2>
           {report.kindUsage.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("admin:common.empty")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("admin:common.empty")}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("admin:ai.usage.kind")}</TableHead>
-                  <TableHead className="text-right">
-                    {t("admin:ai.usage.jobCount")}
-                  </TableHead>
-                  <TableHead className="text-right">
-                    {t("admin:ai.usage.reservedUnits")}
-                  </TableHead>
+                  <TableHead className="text-right">{t("admin:ai.usage.jobCount")}</TableHead>
+                  <TableHead className="text-right">{t("admin:ai.usage.reservedUnits")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -209,9 +188,7 @@ export default async function Page(props: {
                         defaultValue: row.kind,
                       })}
                     </TableCell>
-                    <TableCell className="text-right">
-                      {formatNumber(row.jobCount, lang)}
-                    </TableCell>
+                    <TableCell className="text-right">{formatNumber(row.jobCount, lang)}</TableCell>
                     <TableCell className="text-right">
                       {formatNumber(row.reservedUnits, lang)}
                     </TableCell>
@@ -228,36 +205,25 @@ export default async function Page(props: {
           {t("admin:ai.usage.topUsers", { count: TOP_USER_LIMIT })}
         </h2>
         {report.topUsers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("admin:common.empty")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("admin:common.empty")}</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("admin:users.email")}</TableHead>
-                <TableHead className="text-right">
-                  {t("admin:ai.usage.jobCount")}
-                </TableHead>
-                <TableHead className="text-right">
-                  {t("admin:ai.usage.reservedUnits")}
-                </TableHead>
+                <TableHead className="text-right">{t("admin:ai.usage.jobCount")}</TableHead>
+                <TableHead className="text-right">{t("admin:ai.usage.reservedUnits")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {report.topUsers.map((user) => (
                 <TableRow key={user.userId}>
                   <TableCell>
-                    <Link
-                      className="hover:underline"
-                      href={`/${lang}/admin/users/${user.userId}`}
-                    >
+                    <Link className="hover:underline" href={`/${lang}/admin/users/${user.userId}`}>
                       {user.email ?? user.name ?? user.userId}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-right">
-                    {formatNumber(user.jobCount, lang)}
-                  </TableCell>
+                  <TableCell className="text-right">{formatNumber(user.jobCount, lang)}</TableCell>
                   <TableCell className="text-right">
                     {formatNumber(user.reservedUnits, lang)}
                   </TableCell>

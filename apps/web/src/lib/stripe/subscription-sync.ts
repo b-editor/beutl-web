@@ -6,10 +6,7 @@
 // so a user who just canceled cannot tell that it registered. Reading Stripe
 // directly when the user returns from the portal closes that window.
 import { getSubscriptionPeriod } from "./ai-billing";
-import {
-  getScheduledCancellationTime,
-  isCancellationScheduled,
-} from "./cancellation";
+import { getScheduledCancellationTime, isCancellationScheduled } from "./cancellation";
 import { createStripe } from "./config";
 import { isStripeResourceMissingError } from "./errors";
 import {
@@ -19,11 +16,7 @@ import {
 } from "./ownership";
 import { resolveSubscriptionOffer } from "./subscription-billing";
 import { subscriptionPlanConfig } from "./subscription-plans";
-import {
-  findCustomerByUserId,
-  getSubscription,
-  reconcileSubscriptionObservation,
-} from "@beutl/db";
+import { findCustomerByUserId, getSubscription, reconcileSubscriptionObservation } from "@beutl/db";
 import type { SubscriptionPlanId } from "@beutl/core";
 import type Stripe from "stripe";
 
@@ -42,12 +35,14 @@ function isOwnedByUser(
   if (!customerId || getExpandableId(subscription.customer) !== customerId) {
     return false;
   }
-  return getStripeCustomerOwnershipProof({
-    customerId,
-    metadata: subscription.metadata,
-    ownership,
-    userId,
-  }) !== "mismatch";
+  return (
+    getStripeCustomerOwnershipProof({
+      customerId,
+      metadata: subscription.metadata,
+      ownership,
+      userId,
+    }) !== "mismatch"
+  );
 }
 
 // Reconciles the stored subscription of one plan with Stripe for a single
@@ -73,9 +68,7 @@ export async function syncSubscriptionFromStripe(
   const observedAt = new Date();
   let subscription: Stripe.Subscription;
   try {
-    subscription = await stripe.subscriptions.retrieve(
-      stored.stripeSubscriptionId,
-    );
+    subscription = await stripe.subscriptions.retrieve(stored.stripeSubscriptionId);
   } catch (error) {
     if (isStripeResourceMissingError(error)) {
       // Stripe only returns resource_missing after the subscription has been
@@ -106,14 +99,7 @@ export async function syncSubscriptionFromStripe(
     throw error;
   }
 
-  if (
-    !isOwnedByUser(
-      subscription,
-      customer.stripeId,
-      userId,
-      customer.ownership,
-    )
-  ) {
+  if (!isOwnedByUser(subscription, customer.stripeId, userId, customer.ownership)) {
     console.warn("Ignoring an unowned subscription during portal sync", {
       stripeSubscriptionId: subscription.id,
       userId,
@@ -134,10 +120,9 @@ export async function syncSubscriptionFromStripe(
     (stored.tier ?? null) === (tier ?? null) &&
     stored.cancelAtPeriodEnd === cancelAtPeriodEnd &&
     stored.cancelAt?.getTime() === cancelAt?.getTime() &&
-    stored.currentPeriodStart?.getTime() ===
-      period.currentPeriodStart?.getTime() &&
-    stored.currentPeriodEnd?.getTime() === period.currentPeriodEnd?.getTime()
-    && stored.billingOfferId === (billingOffer?.id ?? null)
+    stored.currentPeriodStart?.getTime() === period.currentPeriodStart?.getTime() &&
+    stored.currentPeriodEnd?.getTime() === period.currentPeriodEnd?.getTime() &&
+    stored.billingOfferId === (billingOffer?.id ?? null)
   ) {
     return false;
   }

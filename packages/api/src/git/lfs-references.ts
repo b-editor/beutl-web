@@ -20,7 +20,10 @@ export function lfsPointerOid(blob: Uint8Array): string | null {
  * An unreadable ref or object throws instead of returning a partial set, since
  * a missed pointer would make a referenced object look collectable.
  */
-export async function referencedLfsOids(bucket: GitObjectBucket, repoId: string): Promise<Set<string>> {
+export async function referencedLfsOids(
+  bucket: GitObjectBucket,
+  repoId: string,
+): Promise<Set<string>> {
   return (await reachableHistory(readGitRepository(bucket, repoId))).lfs;
 }
 
@@ -36,17 +39,24 @@ export async function reachableHistory(
   const { store, prefix, fs, repo } = repository;
   await fs.detectLooseObjects(repo.gitdir);
   const lfs = new Set<string>();
-  const objects = await collectGitObjects(reader, await refTips(store, `${prefix}${repo.gitdir}/`), {
-    async onBlob(oid, size) {
-      if (size > 1024) return;
-      const pointer = lfsPointerOid(await reader.read(oid, 1024));
-      if (pointer) lfs.add(pointer);
+  const objects = await collectGitObjects(
+    reader,
+    await refTips(store, `${prefix}${repo.gitdir}/`),
+    {
+      async onBlob(oid, size) {
+        if (size > 1024) return;
+        const pointer = lfsPointerOid(await reader.read(oid, 1024));
+        if (pointer) lfs.add(pointer);
+      },
     },
-  });
+  );
   return { objects, lfs };
 }
 
 /** The objects every loose and packed ref names. */
-async function refTips(store: Pick<ObjectStore, "get" | "list">, gitdir: string): Promise<string[]> {
+async function refTips(
+  store: Pick<ObjectStore, "get" | "list">,
+  gitdir: string,
+): Promise<string[]> {
   return [...(await readRefs(store, gitdir)).values()];
 }

@@ -1,11 +1,4 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createHmac } from "node:crypto";
 import {
   AiProviderError,
@@ -129,24 +122,29 @@ describe("OpenRouter client contract", () => {
   });
 
   it("returns the actual image charge reported by OpenRouter", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      jsonResponse({
-        created: 1,
-        data: [{ b64_json: "AQID", media_type: "image/png" }],
-        usage: {
-          prompt_tokens: 1,
-          completion_tokens: 1,
-          total_tokens: 2,
-          cost: 0.04321,
-        },
-      }),
-    ));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          created: 1,
+          data: [{ b64_json: "AQID", media_type: "image/png" }],
+          usage: {
+            prompt_tokens: 1,
+            completion_tokens: 1,
+            total_tokens: 2,
+            cost: 0.04321,
+          },
+        }),
+      ),
+    );
 
-    await expect(generateImage({
-      prompt: "a lighthouse",
-      aspectRatio: "1:1",
-      model: "openai/gpt-image-1",
-    })).resolves.toMatchObject({ providerCostUsd: 0.04321 });
+    await expect(
+      generateImage({
+        prompt: "a lighthouse",
+        aspectRatio: "1:1",
+        model: "openai/gpt-image-1",
+      }),
+    ).resolves.toMatchObject({ providerCostUsd: 0.04321 });
   });
 
   it("sends a transparent background, a seed and a reference image only when asked", async () => {
@@ -163,9 +161,7 @@ describe("OpenRouter client contract", () => {
       aspectRatio: "16:9",
       background: "transparent",
       seed: 7,
-      referenceImages: [
-        { bytes: Uint8Array.from([1, 2, 3]).buffer, mimeType: "image/png" },
-      ],
+      referenceImages: [{ bytes: Uint8Array.from([1, 2, 3]).buffer, mimeType: "image/png" }],
       model: "openai/gpt-image-1",
     });
 
@@ -177,9 +173,7 @@ describe("OpenRouter client contract", () => {
       output_format: "png",
       background: "transparent",
       seed: 7,
-      input_references: [
-        { type: "image_url", image_url: { url: "data:image/png;base64,AQID" } },
-      ],
+      input_references: [{ type: "image_url", image_url: { url: "data:image/png;base64,AQID" } }],
     });
   });
 
@@ -199,9 +193,7 @@ describe("OpenRouter client contract", () => {
       model: "openai/gpt-image-1",
     });
 
-    expect((await sentRequest(fetchMock)).body).not.toHaveProperty(
-      "background",
-    );
+    expect((await sentRequest(fetchMock)).body).not.toHaveProperty("background");
   });
 
   it("aborts a provider request after the configured timeout", async () => {
@@ -209,11 +201,9 @@ describe("OpenRouter client contract", () => {
     const fetchMock = vi.fn().mockImplementation(
       (request: Request) =>
         new Promise<Response>((_resolve, reject) => {
-          request.signal.addEventListener(
-            "abort",
-            () => reject(request.signal.reason),
-            { once: true },
-          );
+          request.signal.addEventListener("abort", () => reject(request.signal.reason), {
+            once: true,
+          });
         }),
     );
     vi.stubGlobal("fetch", fetchMock);
@@ -251,8 +241,9 @@ describe("OpenRouter client contract", () => {
   it("resolves the request timeout used by polling leases", () => {
     expect(getOpenRouterRequestTimeoutMilliseconds(undefined)).toBe(120_000);
     expect(getOpenRouterRequestTimeoutMilliseconds("185000")).toBe(185_000);
-    expect(() => getOpenRouterRequestTimeoutMilliseconds("invalid"))
-      .toThrow("must be a positive integer");
+    expect(() => getOpenRouterRequestTimeoutMilliseconds("invalid")).toThrow(
+      "must be a positive integer",
+    );
   });
 
   it("verifies the raw OpenRouter webhook body and enforces timestamp tolerance", async () => {
@@ -278,9 +269,7 @@ describe("OpenRouter client contract", () => {
     ).resolves.toBe(true);
     await expect(
       verifyOpenRouterWebhookSignature({
-        rawBody: new TextEncoder().encode(
-          '{"type":"video.generation.completed","spacing":false}',
-        ),
+        rawBody: new TextEncoder().encode('{"type":"video.generation.completed","spacing":false}'),
         signatureHeader,
         now,
         secret,
@@ -290,20 +279,16 @@ describe("OpenRouter client contract", () => {
       verifyOpenRouterWebhookSignature({
         rawBody,
         signatureHeader,
-        now: new Date(
-          now.getTime() +
-            (OPENROUTER_WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS + 1) * 1_000,
-        ),
+        now: new Date(now.getTime() + (OPENROUTER_WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS + 1) * 1_000),
         secret,
       }),
     ).resolves.toBe(false);
   });
 
   it("stops a chunked provider JSON response before unbounded parsing", async () => {
-    const oversized = oversizedChunkedResponse(
-      MAX_OPENROUTER_JSON_RESPONSE_BYTES,
-      { "content-type": "application/json" },
-    );
+    const oversized = oversizedChunkedResponse(MAX_OPENROUTER_JSON_RESPONSE_BYTES, {
+      "content-type": "application/json",
+    });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(oversized.response));
 
     await expect(
@@ -336,25 +321,34 @@ describe("OpenRouter client contract", () => {
 
   it("preserves unknown execution when a response stream is interrupted", async () => {
     const cause = new TypeError("connection reset");
-    const response = new Response(new ReadableStream({
-      start(controller) { controller.error(cause); },
-    }));
-    await expect(readBoundedResponseText(response, 100, "OpenRouter response"))
-      .rejects.toMatchObject({ name: "AiProviderError", execution: "unknown", cause });
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(cause);
+        },
+      }),
+    );
+    await expect(
+      readBoundedResponseText(response, 100, "OpenRouter response"),
+    ).rejects.toMatchObject({ name: "AiProviderError", execution: "unknown", cause });
   });
 
   it("preserves an existing provider error from the response stream", async () => {
     const error = new AiProviderError("request rejected", { httpStatus: 402 });
-    const response = new Response(new ReadableStream({
-      start(controller) { controller.error(error); },
-    }));
-    await expect(readBoundedResponseText(response, 100, "OpenRouter response"))
-      .rejects.toBe(error);
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(error);
+        },
+      }),
+    );
+    await expect(readBoundedResponseText(response, 100, "OpenRouter response")).rejects.toBe(error);
   });
 
   it("keeps invalid UTF-8 classified as a definite provider failure", async () => {
-    await expect(readBoundedResponseText(new Response(Uint8Array.of(0xff)), 1, "OpenRouter response"))
-      .rejects.toMatchObject({ name: "AiProviderError", execution: "definite_failure" });
+    await expect(
+      readBoundedResponseText(new Response(Uint8Array.of(0xff)), 1, "OpenRouter response"),
+    ).rejects.toMatchObject({ name: "AiProviderError", execution: "definite_failure" });
   });
 
   it("sends image edits as base64 input references", async () => {
@@ -472,9 +466,7 @@ describe("OpenRouter client contract", () => {
   // Named in the comment on transcribeAudio: when this fails, the SDK has
   // learned to repeat a multipart field and transcription can move onto it.
   it("openRouterMultipartFieldsAreRepeated", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ text: "hello" }));
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ text: "hello" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await createOpenRouterClient().stt.createTranscriptionMultipart({
@@ -535,16 +527,11 @@ describe("OpenRouter client contract", () => {
     });
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(
-      "https://openrouter.ai/api/v1/audio/transcriptions",
-    );
+    expect(url).toBe("https://openrouter.ai/api/v1/audio/transcriptions");
     const body = init.body as FormData;
     expect(body.get("model")).toBe("openai/whisper-large-v3-turbo");
     expect(body.get("response_format")).toBe("verbose_json");
-    expect(body.getAll("timestamp_granularities[]")).toEqual([
-      "segment",
-      "word",
-    ]);
+    expect(body.getAll("timestamp_granularities[]")).toEqual(["segment", "word"]);
     expect(body.get("language")).toBe("ja");
     expect(body.get("file")).toBeInstanceOf(File);
   });
@@ -641,10 +628,9 @@ describe("OpenRouter client contract", () => {
   });
 
   it("stops a generated video stream at the byte cap", async () => {
-    const oversized = oversizedChunkedResponse(
-      MAX_AI_GENERATED_VIDEO_BYTES,
-      { "content-type": "video/mp4" },
-    );
+    const oversized = oversizedChunkedResponse(MAX_AI_GENERATED_VIDEO_BYTES, {
+      "content-type": "video/mp4",
+    });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(oversized.response));
 
     await expect(downloadVideoContent("video-large")).rejects.toBeInstanceOf(
@@ -662,8 +648,9 @@ describe("OpenRouter client contract", () => {
     });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
 
-    await expect(downloadVideoContent("video-large-declared"))
-      .rejects.toBeInstanceOf(InvalidAiProviderOutputError);
+    await expect(downloadVideoContent("video-large-declared")).rejects.toBeInstanceOf(
+      InvalidAiProviderOutputError,
+    );
   });
 
   it("wraps malformed provider responses as provider errors", async () => {

@@ -97,15 +97,15 @@ export async function reconcileStorageMultipartCleanups(
       }
 
       const settlementAt = new Date();
-      if (!await finalizeStorageMultipartCleanup({
-        objectKey: claim.objectKey,
-        uploadId: claim.uploadId,
-        leaseToken: claim.leaseToken,
-        now: settlementAt,
-      })) {
-        throw new Error(
-          `Multipart cleanup ${claim.objectKey} ${claim.uploadId} lost its lease`,
-        );
+      if (
+        !(await finalizeStorageMultipartCleanup({
+          objectKey: claim.objectKey,
+          uploadId: claim.uploadId,
+          leaseToken: claim.leaseToken,
+          now: settlementAt,
+        }))
+      ) {
+        throw new Error(`Multipart cleanup ${claim.objectKey} ${claim.uploadId} lost its lease`);
       }
       settled++;
     } catch (error) {
@@ -116,8 +116,12 @@ export async function reconcileStorageMultipartCleanups(
         leaseToken: claim.leaseToken,
         now,
         error: error instanceof Error ? error.message : String(error),
-        maxAttempts: String(error instanceof Error ? error.message : error).includes("cannot abort") ? 1 : undefined,
-      }).catch((failureError) => console.error("Failed to persist multipart cleanup failure", failureError));
+        maxAttempts: String(error instanceof Error ? error.message : error).includes("cannot abort")
+          ? 1
+          : undefined,
+      }).catch((failureError) =>
+        console.error("Failed to persist multipart cleanup failure", failureError),
+      );
       console.error(
         "Failed to reconcile a multipart cleanup",
         claim.objectKey,
@@ -163,11 +167,7 @@ export async function reconcileUnknownStorageUploadCompletions(
       continue;
     }
     if (object === null) continue;
-    if (
-      typeof object.size !== "number" ||
-      !Number.isSafeInteger(object.size) ||
-      object.size < 0
-    ) {
+    if (typeof object.size !== "number" || !Number.isSafeInteger(object.size) || object.size < 0) {
       errors++;
       console.error("Unknown storage completion has an invalid object size", candidate.id);
       continue;
@@ -201,10 +201,7 @@ export async function reconcileUnknownStorageUploadCompletions(
           sumFileSizeByUserId({ userId: current.userId, prisma }),
           countFilesByUserId({ userId: current.userId, prisma }),
         ]);
-        if (
-          stored + actual > BigInt(quota.quotaBytes) ||
-          files >= quota.fileCountLimit
-        ) {
+        if (stored + actual > BigInt(quota.quotaBytes) || files >= quota.fileCountLimit) {
           // The object exists but the account can no longer hold it: the plan
           // lapsed between the completion and this probe. Leaving the row
           // unknown would keep the object, and its reservation, forever and
@@ -214,7 +211,7 @@ export async function reconcileUnknownStorageUploadCompletions(
           // to cleanup and the row goes away.
           const cleanupAt = new Date();
           if (
-            !await abandonBlockedUnknownStorageUploadCompletion({
+            !(await abandonBlockedUnknownStorageUploadCompletion({
               id: current.id,
               userId: current.userId,
               objectKey: current.objectKey,
@@ -226,7 +223,7 @@ export async function reconcileUnknownStorageUploadCompletions(
                 cleanupAt.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
               ),
               prisma,
-            })
+            }))
           ) {
             return "blocked" as const;
           }
@@ -243,13 +240,15 @@ export async function reconcileUnknownStorageUploadCompletions(
           sha256,
           prisma,
         });
-        if (!await markStorageUploadCompleted({
-          id: current.id,
-          userId: current.userId,
-          fileId: created.id,
-          expected: storageUploadGenerationOf(current),
-          prisma,
-        })) {
+        if (
+          !(await markStorageUploadCompleted({
+            id: current.id,
+            userId: current.userId,
+            fileId: created.id,
+            expected: storageUploadGenerationOf(current),
+            prisma,
+          }))
+        ) {
           throw new Error(`Unknown storage completion ${current.id} changed before receipt`);
         }
         return "finalized" as const;
@@ -274,11 +273,10 @@ export async function abandonStaleStorageUploads(
   await escalateDueStorageUploadCompletions({ now, limit: MAX_PER_RUN }).catch((error) => {
     console.error("Failed to escalate due storage completion retries", error);
   });
-  const unknownRecovery = await reconcileUnknownStorageUploadCompletions()
-    .catch((error) => {
-      console.error("Failed to reconcile unknown storage completions", error);
-      return { inspected: 0, finalized: 0, errors: 1 };
-    });
+  const unknownRecovery = await reconcileUnknownStorageUploadCompletions().catch((error) => {
+    console.error("Failed to reconcile unknown storage completions", error);
+    return { inspected: 0, finalized: 0, errors: 1 };
+  });
   const stale = await listStorageUploadsStartedBefore({
     before: new Date(now.getTime() - ABANDON_AFTER_IDLE_MILLISECONDS),
     now,
@@ -337,9 +335,7 @@ export async function abandonStaleStorageUploads(
         userId: listed.userId,
         now,
         cleanupLeaseToken,
-        cleanupLeaseUntil: new Date(
-          now.getTime() + STORAGE_UPLOAD_CLEANUP_LEASE_MILLISECONDS,
-        ),
+        cleanupLeaseUntil: new Date(now.getTime() + STORAGE_UPLOAD_CLEANUP_LEASE_MILLISECONDS),
         requireExpiredCreationLease: true,
         expected: {
           createdAt: listed.createdAt,
@@ -392,10 +388,7 @@ export async function abandonStaleStorageUploads(
       // cascade with their File row; they are never multipart sweep state.
       continue;
     }
-    if (
-      !upload.abandonedAt ||
-      upload.cleanupLeaseToken !== cleanupLeaseToken
-    ) {
+    if (!upload.abandonedAt || upload.cleanupLeaseToken !== cleanupLeaseToken) {
       // The exact list snapshot was not claimed. A creator may have attached or
       // renewed a remote handle since the list query, so leave the current row
       // for a later sweep.
@@ -417,10 +410,7 @@ export async function abandonStaleStorageUploads(
     // すぐには消さない。これは「まだ現れていない開始」を止めるために置いたもの
     // で、その開始が現れるより先に消すと、止めるつもりだったものが素通りする。
     if (upload.uploadId === "") {
-      if (
-        upload.createdAt.getTime() >
-          now.getTime() - TOMBSTONE_GRACE_MILLISECONDS
-      ) {
+      if (upload.createdAt.getTime() > now.getTime() - TOMBSTONE_GRACE_MILLISECONDS) {
         continue;
       }
 
@@ -430,7 +420,7 @@ export async function abandonStaleStorageUploads(
     }
 
     try {
-      if (!await stillOwnCleanupLease(upload)) continue;
+      if (!(await stillOwnCleanupLease(upload))) continue;
       const bucket = getR2Bucket();
       // A bucket that cannot abandon an upload would leave the row behind for
       // every later run to trip over, so say so once rather than silently.
@@ -458,8 +448,7 @@ export async function abandonStaleStorageUploads(
           expected: claimedUploadExpectation(upload),
           now: settlementAt,
           objectCleanupNotBefore: new Date(
-            settlementAt.getTime() +
-              STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
+            settlementAt.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
           ),
         }).catch((settleError) => {
           console.error("Failed to settle a terminal storage upload", upload.id, settleError);
@@ -476,9 +465,7 @@ export async function abandonStaleStorageUploads(
   return { abandoned, failed };
 }
 
-type ClaimedStorageUpload = NonNullable<
-  Awaited<ReturnType<typeof findStorageUploadByIdAndUserId>>
->;
+type ClaimedStorageUpload = NonNullable<Awaited<ReturnType<typeof findStorageUploadByIdAndUserId>>>;
 
 function storageUploadGenerationOf(upload: ClaimedStorageUpload) {
   return {
@@ -503,9 +490,7 @@ function storageUploadGenerationOf(upload: ClaimedStorageUpload) {
   };
 }
 
-async function stillOwnCleanupLease(
-  expected: ClaimedStorageUpload,
-): Promise<boolean> {
+async function stillOwnCleanupLease(expected: ClaimedStorageUpload): Promise<boolean> {
   const current = await findStorageUploadByIdAndUserId({
     id: expected.id,
     userId: expected.userId,
@@ -522,9 +507,7 @@ async function stillOwnCleanupLease(
   );
 }
 
-async function deleteClaimedUpload(
-  upload: ClaimedStorageUpload,
-): Promise<boolean> {
+async function deleteClaimedUpload(upload: ClaimedStorageUpload): Promise<boolean> {
   if (!upload.abandonedAt) return false;
   return await deleteClaimedStorageUpload({
     id: upload.id,

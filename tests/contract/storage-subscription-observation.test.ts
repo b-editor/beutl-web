@@ -58,11 +58,22 @@ describe("subscription observations for a tiered plan", () => {
   it("ignores an older event and accepts a newer tier change", async () => {
     await reconcileSubscriptionObservation(observation() as never);
     const older = await reconcileSubscriptionObservation(
-      observation({ tier: "1tb", stripeEventId: "evt_0", stripeEventCreatedAt: new Date(59_000), stripeCanonicalObservedAt: new Date(59_500) }) as never,
+      observation({
+        tier: "1tb",
+        stripeEventId: "evt_0",
+        stripeEventCreatedAt: new Date(59_000),
+        stripeCanonicalObservedAt: new Date(59_500),
+      }) as never,
     );
     expect(older.applied).toBe(false);
     const newer = await reconcileSubscriptionObservation(
-      observation({ tier: "1tb", billingOfferId: "offer_1tb", stripeEventId: "evt_2", stripeEventCreatedAt: new Date(61_000), stripeCanonicalObservedAt: new Date(61_500) }) as never,
+      observation({
+        tier: "1tb",
+        billingOfferId: "offer_1tb",
+        stripeEventId: "evt_2",
+        stripeEventCreatedAt: new Date(61_000),
+        stripeCanonicalObservedAt: new Date(61_500),
+      }) as never,
     );
     expect(newer.applied).toBe(true);
     expect(memory.state.subscriptions.get(`${USER_ID}:storage`)?.tier).toBe("1tb");
@@ -70,10 +81,19 @@ describe("subscription observations for a tiered plan", () => {
 
   it("keeps a terminal status over a later reversible one for the same subscription", async () => {
     await reconcileSubscriptionObservation(
-      observation({ status: "canceled", stripeEventId: "evt_cancel", stripeEventCreatedAt: new Date(70_000) }) as never,
+      observation({
+        status: "canceled",
+        stripeEventId: "evt_cancel",
+        stripeEventCreatedAt: new Date(70_000),
+      }) as never,
     );
     const revived = await reconcileSubscriptionObservation(
-      observation({ status: "active", stripeEventId: "evt_late", stripeEventCreatedAt: new Date(80_000), stripeCanonicalObservedAt: new Date(80_500) }) as never,
+      observation({
+        status: "active",
+        stripeEventId: "evt_late",
+        stripeEventCreatedAt: new Date(80_000),
+        stripeCanonicalObservedAt: new Date(80_500),
+      }) as never,
     );
     expect(revived.applied).toBe(false);
     expect(memory.state.subscriptions.get(`${USER_ID}:storage`)?.status).toBe("canceled");
@@ -82,10 +102,17 @@ describe("subscription observations for a tiered plan", () => {
   it("never swaps in another subscription when replacement is not allowed", async () => {
     await reconcileSubscriptionObservation(observation() as never);
     const result = await reconcileSubscriptionObservation(
-      observation({ stripeSubscriptionId: "sub_other", stripeEventId: "evt_other", stripeEventCreatedAt: new Date(90_000), replaceExistingSubscription: false }) as never,
+      observation({
+        stripeSubscriptionId: "sub_other",
+        stripeEventId: "evt_other",
+        stripeEventCreatedAt: new Date(90_000),
+        replaceExistingSubscription: false,
+      }) as never,
     );
     expect(result.applied).toBe(false);
-    expect(memory.state.subscriptions.get(`${USER_ID}:storage`)?.stripeSubscriptionId).toBe("sub_storage");
+    expect(memory.state.subscriptions.get(`${USER_ID}:storage`)?.stripeSubscriptionId).toBe(
+      "sub_storage",
+    );
     const missing = await reconcileSubscriptionObservation(
       observation({ userId: "nobody", replaceExistingSubscription: false }) as never,
     );
@@ -111,7 +138,10 @@ describe("subscription observations for a tiered plan", () => {
           where.stripeSubscriptionId === "sub_storage" ? { id: "hold" } : null,
       },
     };
-    expect((await getSubscription({ userId: USER_ID, planId: "storage", prisma: held as never }))?.entitlementHeld).toBe(true);
+    expect(
+      (await getSubscription({ userId: USER_ID, planId: "storage", prisma: held as never }))
+        ?.entitlementHeld,
+    ).toBe(true);
     const proHeld = {
       ...memory.prisma,
       subscriptionEntitlementHold: {
@@ -119,7 +149,10 @@ describe("subscription observations for a tiered plan", () => {
           where.stripeSubscriptionId === "sub_pro" ? { id: "hold" } : null,
       },
     };
-    expect((await getSubscription({ userId: USER_ID, planId: "storage", prisma: proHeld as never }))?.entitlementHeld).toBe(false);
+    expect(
+      (await getSubscription({ userId: USER_ID, planId: "storage", prisma: proHeld as never }))
+        ?.entitlementHeld,
+    ).toBe(false);
   });
 
   it("exposes the shared ordering helpers unchanged", () => {
@@ -132,8 +165,22 @@ describe("subscription observations for a tiered plan", () => {
     expect(rank).toBe("0000000000001000:0000000000002000:0000000000003000:sub_a");
     expect(
       compareSubscriptionObservation(
-        { stripeEventCreatedAt: new Date(2), stripeCanonicalObservedAt: new Date(2), stripeEventId: "b", stripeObservationRank: rank, stripeSubscriptionId: "sub_a", status: "active" },
-        { stripeEventCreatedAt: new Date(1), stripeCanonicalObservedAt: new Date(1), stripeEventId: "a", stripeObservationRank: rank, stripeSubscriptionId: "sub_a", status: "active" },
+        {
+          stripeEventCreatedAt: new Date(2),
+          stripeCanonicalObservedAt: new Date(2),
+          stripeEventId: "b",
+          stripeObservationRank: rank,
+          stripeSubscriptionId: "sub_a",
+          status: "active",
+        },
+        {
+          stripeEventCreatedAt: new Date(1),
+          stripeCanonicalObservedAt: new Date(1),
+          stripeEventId: "a",
+          stripeObservationRank: rank,
+          stripeSubscriptionId: "sub_a",
+          status: "active",
+        },
       ),
     ).toBeGreaterThan(0);
   });

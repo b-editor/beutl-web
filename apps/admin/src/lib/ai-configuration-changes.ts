@@ -11,10 +11,7 @@ import {
   validateAiOperationModelInput,
   type AiOperationModelInput,
 } from "./ai-operation-model-changes";
-import {
-  validateAiSettingChanges,
-  type AiSettingChange,
-} from "./ai-setting-changes";
+import { validateAiSettingChanges, type AiSettingChange } from "./ai-setting-changes";
 
 // One save for the whole AI configuration.
 //
@@ -55,22 +52,27 @@ export function matchesAiOperationModelSnapshot(
   actual: readonly AiOperationModelSnapshot[],
   expected: readonly AiOperationModelSnapshot[],
 ): boolean {
-  return actual.length === expected.length && actual.every((row, index) => {
-    const snapshot = expected[index];
-    return snapshot !== undefined &&
-      row.modelId === snapshot.modelId &&
-      (row.provider ?? "openrouter") === (snapshot.provider ?? "openrouter") &&
-      (row.usagePercent ?? 100) === (snapshot.usagePercent ?? 100) &&
-      (row.videoAudioRequired ?? null) === (snapshot.videoAudioRequired ?? null) &&
-      (row.imageSizeMode ?? "aspect_ratio") === (snapshot.imageSizeMode ?? "aspect_ratio") &&
-      (row.imageOutputTokenProfile ?? "legacy") ===
-        (snapshot.imageOutputTokenProfile ?? "legacy") &&
-      row.priceUnits === snapshot.priceUnits &&
-      row.displayName === snapshot.displayName &&
-      row.enabled === snapshot.enabled &&
-      row.sortOrder === snapshot.sortOrder &&
-      row.updatedAt === snapshot.updatedAt;
-  });
+  return (
+    actual.length === expected.length &&
+    actual.every((row, index) => {
+      const snapshot = expected[index];
+      return (
+        snapshot !== undefined &&
+        row.modelId === snapshot.modelId &&
+        (row.provider ?? "openrouter") === (snapshot.provider ?? "openrouter") &&
+        (row.usagePercent ?? 100) === (snapshot.usagePercent ?? 100) &&
+        (row.videoAudioRequired ?? null) === (snapshot.videoAudioRequired ?? null) &&
+        (row.imageSizeMode ?? "aspect_ratio") === (snapshot.imageSizeMode ?? "aspect_ratio") &&
+        (row.imageOutputTokenProfile ?? "legacy") ===
+          (snapshot.imageOutputTokenProfile ?? "legacy") &&
+        row.priceUnits === snapshot.priceUnits &&
+        row.displayName === snapshot.displayName &&
+        row.enabled === snapshot.enabled &&
+        row.sortOrder === snapshot.sortOrder &&
+        row.updatedAt === snapshot.updatedAt
+      );
+    })
+  );
 }
 
 type AiConfigurationChanges = {
@@ -99,9 +101,7 @@ export function validateAiConfigurationChanges(
     currentSettingValueOf: (key: string) => string;
     // What an operation this save does not touch can run on, which for one with
     // no rows is already its built-in model.
-    storedModelsOf: (
-      operation: string,
-    ) => {
+    storedModelsOf: (operation: string) => {
       modelId: string;
       provider: string;
       priceUnits: number;
@@ -109,9 +109,7 @@ export function validateAiConfigurationChanges(
     }[];
     // What one runs on once this save leaves it with no rows, which the stored
     // state cannot answer because those rows are the ones going away.
-    builtInModelsOf: (
-      operation: string,
-    ) => {
+    builtInModelsOf: (operation: string) => {
       modelId: string;
       provider: string;
       priceUnits: number;
@@ -132,10 +130,7 @@ export function validateAiConfigurationChanges(
   }
   const { settings, models } = input as Record<string, unknown>;
 
-  const validatedSettings = validateAiSettingChanges(
-    settings ?? [],
-    currentSettingValueOf,
-  );
+  const validatedSettings = validateAiSettingChanges(settings ?? [], currentSettingValueOf);
   if (!validatedSettings.ok) {
     return { ok: false, message: validatedSettings.message };
   }
@@ -232,13 +227,9 @@ export function validateAiConfigurationChanges(
       }
       validatedExpected.push({
         modelId: value.modelId,
-        ...(value.provider === undefined
-          ? {}
-          : { provider: value.provider as string }),
+        ...(value.provider === undefined ? {} : { provider: value.provider as string }),
         priceUnits: value.priceUnits,
-        ...(value.usagePercent === undefined
-          ? {}
-          : { usagePercent: value.usagePercent as number }),
+        ...(value.usagePercent === undefined ? {} : { usagePercent: value.usagePercent as number }),
         ...(value.videoAudioRequired === undefined
           ? {}
           : { videoAudioRequired: value.videoAudioRequired as boolean | null }),

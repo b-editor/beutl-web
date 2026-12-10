@@ -33,16 +33,12 @@ describe("subscription grant periods", () => {
 
   it("renews the allowance monthly from the day the grant started", () => {
     const term = grant("2026-01-15T09:30:00.000Z");
-    expect(
-      subscriptionGrantPeriodAt(term, new Date("2026-03-20T00:00:00.000Z")),
-    ).toEqual({
+    expect(subscriptionGrantPeriodAt(term, new Date("2026-03-20T00:00:00.000Z"))).toEqual({
       start: new Date("2026-03-15T09:30:00.000Z"),
       end: new Date("2026-04-15T09:30:00.000Z"),
     });
     // Before the anchor time on the anchor day, the previous period still runs.
-    expect(
-      subscriptionGrantPeriodAt(term, new Date("2026-03-15T09:29:59.999Z")),
-    ).toEqual({
+    expect(subscriptionGrantPeriodAt(term, new Date("2026-03-15T09:29:59.999Z"))).toEqual({
       start: new Date("2026-02-15T09:30:00.000Z"),
       end: new Date("2026-03-15T09:30:00.000Z"),
     });
@@ -50,9 +46,7 @@ describe("subscription grant periods", () => {
 
   it("clamps to the end of a short month and returns to the anchor day", () => {
     const term = grant("2026-01-31T00:00:00.000Z");
-    expect(
-      subscriptionGrantPeriodAt(term, new Date("2026-03-01T00:00:00.000Z")),
-    ).toEqual({
+    expect(subscriptionGrantPeriodAt(term, new Date("2026-03-01T00:00:00.000Z"))).toEqual({
       start: new Date("2026-02-28T00:00:00.000Z"),
       end: new Date("2026-03-31T00:00:00.000Z"),
     });
@@ -63,15 +57,11 @@ describe("subscription grant periods", () => {
 
   it("cuts the last period at the end of the grant", () => {
     const term = grant("2026-01-15T00:00:00.000Z", "2026-03-01T00:00:00.000Z");
-    expect(
-      subscriptionGrantPeriodAt(term, new Date("2026-02-20T00:00:00.000Z")),
-    ).toEqual({
+    expect(subscriptionGrantPeriodAt(term, new Date("2026-02-20T00:00:00.000Z"))).toEqual({
       start: new Date("2026-02-15T00:00:00.000Z"),
       end: new Date("2026-03-01T00:00:00.000Z"),
     });
-    expect(
-      subscriptionGrantPeriodAt(term, new Date("2026-03-01T00:00:00.000Z")),
-    ).toBeNull();
+    expect(subscriptionGrantPeriodAt(term, new Date("2026-03-01T00:00:00.000Z"))).toBeNull();
   });
 
   it("is in effect neither before it starts nor after it is revoked", () => {
@@ -94,15 +84,9 @@ describe("subscription grant periods", () => {
 
   it("reports a grant that has not started as scheduled, not active", () => {
     const term = grant("2026-05-01T00:00:00.000Z", "2026-06-01T00:00:00.000Z");
-    expect(subscriptionGrantStatus(term, new Date("2026-04-30T00:00:00.000Z"))).toBe(
-      "scheduled",
-    );
-    expect(subscriptionGrantStatus(term, new Date("2026-05-01T00:00:00.000Z"))).toBe(
-      "active",
-    );
-    expect(subscriptionGrantStatus(term, new Date("2026-06-01T00:00:00.000Z"))).toBe(
-      "expired",
-    );
+    expect(subscriptionGrantStatus(term, new Date("2026-04-30T00:00:00.000Z"))).toBe("scheduled");
+    expect(subscriptionGrantStatus(term, new Date("2026-05-01T00:00:00.000Z"))).toBe("active");
+    expect(subscriptionGrantStatus(term, new Date("2026-06-01T00:00:00.000Z"))).toBe("expired");
   });
 
   it("entitles through the shared rule without a Stripe Price", () => {
@@ -126,13 +110,7 @@ describe("subscription grant periods", () => {
     expect(isActiveSubscription(state, "storage", now)).toBe(true);
     expect(isActiveSubscription(state, "pro", now)).toBe(false);
     // A Stripe row without a known Price still grants nothing.
-    expect(
-      isActiveSubscription(
-        { ...state!, source: undefined },
-        "storage",
-        now,
-      ),
-    ).toBe(false);
+    expect(isActiveSubscription({ ...state!, source: undefined }, "storage", now)).toBe(false);
   });
 });
 
@@ -145,10 +123,7 @@ describe("subscription grants", () => {
     setDbProvider(async () => memory.prisma as never);
   });
 
-  function storeSubscription(
-    planId: "pro" | "storage",
-    overrides: Record<string, unknown> = {},
-  ) {
+  function storeSubscription(planId: "pro" | "storage", overrides: Record<string, unknown> = {}) {
     memory.state.subscriptions.set(`${USER_ID}:${planId}`, {
       userId: USER_ID,
       stripeSubscriptionId: `sub_${planId}`,
@@ -376,11 +351,7 @@ describe("subscription grants", () => {
     }
 
     const grants = await listSubscriptionGrantsByUserId({ userId: USER_ID, limit: 2 });
-    expect(grants.map((item) => item.id)).toEqual([
-      "revoked--1",
-      "revoked--2",
-      "old-pro",
-    ]);
+    expect(grants.map((item) => item.id)).toEqual(["revoked--1", "revoked--2", "old-pro"]);
   });
 
   it("refuses to revoke another user's grant", async () => {

@@ -65,21 +65,27 @@ function imageEndpoints(
   };
 }
 
-const GPT_IMAGE_ENDPOINTS = imageEndpoints("openai/gpt-image-1", [
-  { billable: "input_image", unit: "token", cost_usd: 0.00001 },
-  { billable: "input_text", unit: "token", cost_usd: 0.000005 },
-  { billable: "output_image", unit: "token", cost_usd: 0.00004 },
-], {
-  input_references: { type: "range", min: 0, max: 16 },
-  background: { type: "enum", values: ["auto", "transparent"] },
-});
+const GPT_IMAGE_ENDPOINTS = imageEndpoints(
+  "openai/gpt-image-1",
+  [
+    { billable: "input_image", unit: "token", cost_usd: 0.00001 },
+    { billable: "input_text", unit: "token", cost_usd: 0.000005 },
+    { billable: "output_image", unit: "token", cost_usd: 0.00004 },
+  ],
+  {
+    input_references: { type: "range", min: 0, max: 16 },
+    background: { type: "enum", values: ["auto", "transparent"] },
+  },
+);
 
-const SEEDREAM_ENDPOINTS = imageEndpoints("bytedance-seed/seedream-4.5", [
-  { billable: "output_image", unit: "image", cost_usd: 0.04 },
-], {
-  input_references: { type: "range", min: 0, max: 1 },
-  resolution: { type: "enum", values: ["1K", "2K", "4K"] },
-});
+const SEEDREAM_ENDPOINTS = imageEndpoints(
+  "bytedance-seed/seedream-4.5",
+  [{ billable: "output_image", unit: "image", cost_usd: 0.04 }],
+  {
+    input_references: { type: "range", min: 0, max: 1 },
+    resolution: { type: "enum", values: ["1K", "2K", "4K"] },
+  },
+);
 
 const WHISPER_MODEL = modelPayload("openai/whisper-large-v3-turbo", {
   prompt: "0.00000333",
@@ -166,11 +172,7 @@ function stubFetch(
 ) {
   const mock = vi.fn(async (input: RequestInfo | URL) =>
     handler(
-      typeof input === "string"
-        ? input
-        : input instanceof Request
-          ? input.url
-          : String(input),
+      typeof input === "string" ? input : input instanceof Request ? input.url : String(input),
     ),
   );
   vi.stubGlobal("fetch", mock);
@@ -258,11 +260,9 @@ describe("AI provider cost estimates", () => {
     // The bulk model list is 800 KB and reports zero for video, so it is never
     // used for this.
     expect(urls.some((url) => url.includes("output_modalities"))).toBe(false);
-    expect(
-      urls.some((url) =>
-        url.includes("/images/models/openai/gpt-image-1/endpoints"),
-      ),
-    ).toBe(true);
+    expect(urls.some((url) => url.includes("/images/models/openai/gpt-image-1/endpoints"))).toBe(
+      true,
+    );
     expect(urls.some((url) => url.endsWith("/videos/models"))).toBe(true);
     // Five operations share gpt-image-1. Pricing still uses one coalesced
     // lookup, while generation loads the model's reference capability once.
@@ -272,67 +272,78 @@ describe("AI provider cost estimates", () => {
   it.each([
     [0, 0.06336],
     [2, 0.08448],
-  ])("caps generation cost to a model limit of %i references", async (
-    maxReferenceImages,
-    expectedCost,
-  ) => {
-    const modelId = `vendor/reference-limit-${maxReferenceImages}`;
-    const supportedParameters = maxReferenceImages === 0
-      ? {}
-      : {
-          input_references: {
-            type: "range",
-            min: 0,
-            max: maxReferenceImages,
-          },
-        };
-    const endpoints = imageEndpoints(modelId, [
-      { billable: "input_image", unit: "token", cost_usd: 0.00001 },
-      { billable: "output_image", unit: "token", cost_usd: 0.00004 },
-    ], supportedParameters);
-    stubFetch((url) =>
-      url.includes(`/images/models/vendor/reference-limit-${maxReferenceImages}/endpoints`)
-        ? jsonResponse(endpoints)
-        : jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404)
-    );
+  ])(
+    "caps generation cost to a model limit of %i references",
+    async (maxReferenceImages, expectedCost) => {
+      const modelId = `vendor/reference-limit-${maxReferenceImages}`;
+      const supportedParameters =
+        maxReferenceImages === 0
+          ? {}
+          : {
+              input_references: {
+                type: "range",
+                min: 0,
+                max: maxReferenceImages,
+              },
+            };
+      const endpoints = imageEndpoints(
+        modelId,
+        [
+          { billable: "input_image", unit: "token", cost_usd: 0.00001 },
+          { billable: "output_image", unit: "token", cost_usd: 0.00004 },
+        ],
+        supportedParameters,
+      );
+      stubFetch((url) =>
+        url.includes(`/images/models/vendor/reference-limit-${maxReferenceImages}/endpoints`)
+          ? jsonResponse(endpoints)
+          : jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404),
+      );
 
-    const result = await loadAiCostEstimates({
-      modelsOf: (operation) =>
-        operation === "image.generate" ? [onOpenRouter(modelId)] : [],
-    });
+      const result = await loadAiCostEstimates({
+        modelsOf: (operation) => (operation === "image.generate" ? [onOpenRouter(modelId)] : []),
+      });
 
-    const estimate = result.entries[0]?.estimate;
-    expect(estimate?.status).toBe("estimated");
-    if (estimate?.status === "estimated") {
-      expect(estimate.usdMin).toBeCloseTo(expectedCost, 8);
-      expect(estimate.usdMax).toBeCloseTo(expectedCost, 8);
-    }
-  });
+      const estimate = result.entries[0]?.estimate;
+      expect(estimate?.status).toBe("estimated");
+      if (estimate?.status === "estimated") {
+        expect(estimate.usdMin).toBeCloseTo(expectedCost, 8);
+        expect(estimate.usdMax).toBeCloseTo(expectedCost, 8);
+      }
+    },
+  );
 
   it("correlates each image pricing endpoint with its own reference limit", async () => {
     const modelId = "vendor/heterogeneous-reference-limits";
-    const cheapFour = imageEndpoints(modelId, [
-      { billable: "input_image", unit: "token", cost_usd: 0.00001 },
-      { billable: "output_image", unit: "token", cost_usd: 0.00004 },
-    ], {
-      input_references: { type: "range", min: 0, max: 4 },
-    }).endpoints[0];
-    const expensiveOne = imageEndpoints(modelId, [
-      { billable: "input_image", unit: "token", cost_usd: 0.0001 },
-      { billable: "output_image", unit: "token", cost_usd: 0.00004 },
-    ], {
-      input_references: { type: "range", min: 0, max: 1 },
-    }).endpoints[0];
+    const cheapFour = imageEndpoints(
+      modelId,
+      [
+        { billable: "input_image", unit: "token", cost_usd: 0.00001 },
+        { billable: "output_image", unit: "token", cost_usd: 0.00004 },
+      ],
+      {
+        input_references: { type: "range", min: 0, max: 4 },
+      },
+    ).endpoints[0];
+    const expensiveOne = imageEndpoints(
+      modelId,
+      [
+        { billable: "input_image", unit: "token", cost_usd: 0.0001 },
+        { billable: "output_image", unit: "token", cost_usd: 0.00004 },
+      ],
+      {
+        input_references: { type: "range", min: 0, max: 1 },
+      },
+    ).endpoints[0];
     const response = { id: modelId, endpoints: [cheapFour, expensiveOne] };
     stubFetch((url) =>
       url.includes("/images/models/vendor/heterogeneous-reference-limits/endpoints")
         ? jsonResponse(response)
-        : jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404)
+        : jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404),
     );
 
     const result = await loadAiCostEstimates({
-      modelsOf: (operation) =>
-        operation === "image.generate" ? [onOpenRouter(modelId)] : [],
+      modelsOf: (operation) => (operation === "image.generate" ? [onOpenRouter(modelId)] : []),
     });
 
     const estimate = result.entries[0]?.estimate;
@@ -369,64 +380,67 @@ describe("AI provider cost estimates", () => {
         resolution: { type: "enum", values: ["1K", "2K"] },
       },
     ],
-    [
-      "image.edit.restyle",
-      { input_references: { type: "range", min: 0, max: 1 } },
-      {},
-    ],
-  ])("excludes expensive endpoints that cannot serve %s", async (
-    operation,
-    supportedParameters,
-    unsupportedParameters,
-  ) => {
-    const modelId = `vendor/${operation.replaceAll(".", "-")}`;
-    const supported = imageEndpoints(modelId, [
-      { billable: "input_image", unit: "token", cost_usd: 0.00001 },
-      { billable: "output_image", unit: "token", cost_usd: 0.00004 },
-    ], supportedParameters).endpoints[0];
-    const unsupportedExpensive = imageEndpoints(modelId, [
-      { billable: "input_image", unit: "token", cost_usd: 0.001 },
-      { billable: "output_image", unit: "token", cost_usd: 0.004 },
-    ], unsupportedParameters).endpoints[0];
-    const response = {
-      id: modelId,
-      endpoints: [supported, unsupportedExpensive],
-    };
-    stubFetch((url) =>
-      url.includes(`/images/models/vendor/${modelId.split("/")[1]}/endpoints`)
-        ? jsonResponse(response)
-        : jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404)
-    );
+    ["image.edit.restyle", { input_references: { type: "range", min: 0, max: 1 } }, {}],
+  ])(
+    "excludes expensive endpoints that cannot serve %s",
+    async (operation, supportedParameters, unsupportedParameters) => {
+      const modelId = `vendor/${operation.replaceAll(".", "-")}`;
+      const supported = imageEndpoints(
+        modelId,
+        [
+          { billable: "input_image", unit: "token", cost_usd: 0.00001 },
+          { billable: "output_image", unit: "token", cost_usd: 0.00004 },
+        ],
+        supportedParameters,
+      ).endpoints[0];
+      const unsupportedExpensive = imageEndpoints(
+        modelId,
+        [
+          { billable: "input_image", unit: "token", cost_usd: 0.001 },
+          { billable: "output_image", unit: "token", cost_usd: 0.004 },
+        ],
+        unsupportedParameters,
+      ).endpoints[0];
+      const response = {
+        id: modelId,
+        endpoints: [supported, unsupportedExpensive],
+      };
+      stubFetch((url) =>
+        url.includes(`/images/models/vendor/${modelId.split("/")[1]}/endpoints`)
+          ? jsonResponse(response)
+          : jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404),
+      );
 
-    const result = await loadAiCostEstimates({
-      modelsOf: (candidate) =>
-        candidate === operation ? [onOpenRouter(modelId)] : [],
-    });
+      const result = await loadAiCostEstimates({
+        modelsOf: (candidate) => (candidate === operation ? [onOpenRouter(modelId)] : []),
+      });
 
-    const estimate = result.entries[0]?.estimate;
-    expect(estimate?.status).toBe("estimated");
-    if (estimate?.status === "estimated") {
-      expect(estimate.usdMin).toBeCloseTo(0.07392, 8);
-      expect(estimate.usdMax).toBeCloseTo(0.07392, 8);
-    }
-  });
+      const estimate = result.entries[0]?.estimate;
+      expect(estimate?.status).toBe("estimated");
+      if (estimate?.status === "estimated") {
+        expect(estimate.usdMin).toBeCloseTo(0.07392, 8);
+        expect(estimate.usdMax).toBeCloseTo(0.07392, 8);
+      }
+    },
+  );
 
   it("keeps conservative reference pricing when capability lookup fails", async () => {
     const modelId = "vendor/capability-outage";
-    const endpoints = imageEndpoints(modelId, [
-      { billable: "input_image", unit: "token", cost_usd: 0.00001 },
-      { billable: "output_image", unit: "token", cost_usd: 0.00004 },
-    ], {
-      input_references: { type: "range", min: 0, max: 1 },
-    });
+    const endpoints = imageEndpoints(
+      modelId,
+      [
+        { billable: "input_image", unit: "token", cost_usd: 0.00001 },
+        { billable: "output_image", unit: "token", cost_usd: 0.00004 },
+      ],
+      {
+        input_references: { type: "range", min: 0, max: 1 },
+      },
+    );
     let endpointCalls = 0;
     vi.spyOn(console, "error").mockImplementation(() => {});
     stubFetch((url) => {
       if (!url.includes("/images/models/vendor/capability-outage/endpoints")) {
-        return jsonResponse(
-          { error: { code: 404, message: "Resource not found" } },
-          404,
-        );
+        return jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404);
       }
       endpointCalls++;
       return endpointCalls === 1
@@ -435,8 +449,7 @@ describe("AI provider cost estimates", () => {
     });
 
     const result = await loadAiCostEstimates({
-      modelsOf: (operation) =>
-        operation === "image.generate" ? [onOpenRouter(modelId)] : [],
+      modelsOf: (operation) => (operation === "image.generate" ? [onOpenRouter(modelId)] : []),
     });
 
     expect(endpointCalls).toBe(2);
@@ -463,23 +476,22 @@ describe("AI provider cost estimates", () => {
     const modelId = "vendor/model:free";
     const mock = stubFetch((url) =>
       decodeURIComponent(new URL(url).pathname).endsWith(`/model/${modelId}`)
-        ? jsonResponse(modelPayload(modelId, {
-            prompt: "0.0000004",
-            completion: "0.0000016",
-          }))
+        ? jsonResponse(
+            modelPayload(modelId, {
+              prompt: "0.0000004",
+              completion: "0.0000016",
+            }),
+          )
         : jsonResponse({ error: { code: 404, message: "Resource not found" } }, 404),
     );
 
     const result = await loadAiCostEstimates({
-      modelsOf: (operation) =>
-        operation === "subtitle.translate" ? [onOpenRouter(modelId)] : [],
+      modelsOf: (operation) => (operation === "subtitle.translate" ? [onOpenRouter(modelId)] : []),
     });
 
     expect(result.entries[0]?.estimate.status).toBe("estimated");
     const requestUrl = (mock.mock.calls[0]![0] as Request).url;
-    expect(decodeURIComponent(new URL(requestUrl).pathname)).toContain(
-      `/model/${modelId}`,
-    );
+    expect(decodeURIComponent(new URL(requestUrl).pathname)).toContain(`/model/${modelId}`);
   });
 
   it("reuses a cached price list until it is forced to refetch", async () => {
@@ -540,9 +552,7 @@ describe("AI provider cost estimates", () => {
             : DEFAULT_MODELS[operation],
         ),
       ],
-    }).then(
-      (result) => new Map(result.entries.map((e) => [e.operation, e])),
-    );
+    }).then((result) => new Map(result.entries.map((e) => [e.operation, e])));
 
     // The same figure means per-second for one provider and per-hour for
     // another; guessing would be wrong by orders of magnitude.
@@ -586,23 +596,23 @@ describe("AI provider cost estimates", () => {
     stubFetch((url) =>
       url.endsWith("/videos/models")
         ? jsonResponse({
-            data: [{
-              ...VIDEO_MODELS.data[0],
-              id: "vendor/silent-video",
-              canonical_slug: "vendor/silent-video",
-              name: "Silent video",
-              generate_audio: false,
-              pricing_skus: { duration_seconds_without_audio: "0.20" },
-            }],
+            data: [
+              {
+                ...VIDEO_MODELS.data[0],
+                id: "vendor/silent-video",
+                canonical_slug: "vendor/silent-video",
+                name: "Silent video",
+                generate_audio: false,
+                pricing_skus: { duration_seconds_without_audio: "0.20" },
+              },
+            ],
           })
         : jsonResponse(routeFor(url) ?? {}),
     );
 
     const result = await loadAiCostEstimates({
       modelsOf: (operation) =>
-        operation === "video.generate"
-          ? [onOpenRouter("vendor/silent-video")]
-          : [],
+        operation === "video.generate" ? [onOpenRouter("vendor/silent-video")] : [],
     });
 
     expect(result.entries[0]?.estimate).toMatchObject({
@@ -646,12 +656,12 @@ describe("video SKU resolution", () => {
       duration_seconds_1080p_with_audio: "0.40",
     };
 
-    expect(
-      estimateVideoCost({ pricingSkus, resolution: "720p", withAudio: true }),
-    ).toMatchObject({ usdMin: 0.15 });
-    expect(
-      estimateVideoCost({ pricingSkus, resolution: "1080p", withAudio: true }),
-    ).toMatchObject({ usdMin: 0.4 });
+    expect(estimateVideoCost({ pricingSkus, resolution: "720p", withAudio: true })).toMatchObject({
+      usdMin: 0.15,
+    });
+    expect(estimateVideoCost({ pricingSkus, resolution: "1080p", withAudio: true })).toMatchObject({
+      usdMin: 0.4,
+    });
   });
 
   it("converts a cents-denominated SKU", () => {
@@ -722,11 +732,13 @@ describe("video SKU resolution", () => {
   });
 
   it.each(["2K", "2k"])("sizes %s video tokens at 2560 by 1440 pixels", (resolution) => {
-    expect(estimateVideoCost({
-      pricingSkus: { video_tokens: "0.000012" },
-      resolution,
-      withAudio: true,
-    })).toMatchObject({
+    expect(
+      estimateVideoCost({
+        pricingSkus: { video_tokens: "0.000012" },
+        resolution,
+        withAudio: true,
+      }),
+    ).toMatchObject({
       status: "estimated",
       usdMin: 1.0368,
       usdMax: 1.0368,
@@ -769,9 +781,10 @@ describe("translation cost", () => {
   // side alone is roughly half the real cost, and it is what the operator sets
   // the unit price against, so it has to read as unknown rather than as cheap.
   it("reports an unknown cost when the model publishes no completion rate", () => {
-    expect(
-      estimateTranslationCost({ promptPriceUsd: 0.0000004, completionPriceUsd: 0 }),
-    ).toEqual({ status: "unknown", reason: "zero_price_reported" });
+    expect(estimateTranslationCost({ promptPriceUsd: 0.0000004, completionPriceUsd: 0 })).toEqual({
+      status: "unknown",
+      reason: "zero_price_reported",
+    });
   });
 
   it("estimates once both rates are known", () => {

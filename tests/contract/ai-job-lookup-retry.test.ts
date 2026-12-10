@@ -23,31 +23,37 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("../../apps/web/.open-next/worker.js", () => ({
   default: { fetch: mocks.next },
-  DOQueueHandler: class {}, DOShardedTagCache: class {}, BucketCachePurge: class {},
+  DOQueueHandler: class {},
+  DOShardedTagCache: class {},
+  BucketCachePurge: class {},
 }));
 vi.mock("@prisma/client", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@prisma/client")>(),
-  PrismaClient: class { constructor() { return mocks.db; } },
+  ...(await importOriginal<typeof import("@prisma/client")>()),
+  PrismaClient: class {
+    constructor() {
+      return mocks.db;
+    }
+  },
 }));
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>()),
   generateImage: vi.fn(),
 }));
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>()),
   createVideoJob: vi.fn(),
 }));
 // Capabilities and rate cards are live lookups; fixed answers keep these tests offline.
 vi.mock("../../packages/api/src/ai/image-model-capabilities", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>()),
   loadAiImageModelCapabilities: mocks.loadAiImageModelCapabilities,
 }));
 vi.mock("../../packages/api/src/ai/video-model-capabilities", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/video-model-capabilities")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/video-model-capabilities")>()),
   loadAiVideoModelCapabilities: vi.fn(async () => new Map()),
 }));
 vi.mock("../../packages/api/src/ai/usage-cost", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/usage-cost")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/usage-cost")>()),
   quoteAiUsageReservation: vi.fn(async () => ({
     providerCostUsd: 0.24,
     estimatedProviderCostUsd: 0.2,
@@ -74,7 +80,9 @@ const bucket = {
 };
 const env = {
   BEUTL_DATABASE_HYPERDRIVE: { connectionString: "postgres://ai-retry-test" },
-  JWT_SECRET, JWT_ISSUER: "", JWT_AUDIENCE: "",
+  JWT_SECRET,
+  JWT_ISSUER: "",
+  JWT_AUDIENCE: "",
   PUBLIC_ORIGIN: ORIGIN,
   BEUTL_R2_BUCKET: bucket,
 };
@@ -99,7 +107,10 @@ beforeEach(async () => {
   }
   mocks.loadAiImageModelCapabilities.mockResolvedValue(new Map());
   vi.mocked(generateImage).mockResolvedValue({ b64Json: PNG_BASE64, mediaType: "image/png" });
-  vi.mocked(createVideoJob).mockResolvedValue({ id: "provider-video-retry", status: "pending" } as never);
+  vi.mocked(createVideoJob).mockResolvedValue({
+    id: "provider-video-retry",
+    status: "pending",
+  } as never);
   await upsertSubscription({
     userId: USER_ID,
     stripeSubscriptionId: "sub_ai_retry",
@@ -109,9 +120,17 @@ beforeEach(async () => {
     currentPeriodStart: new Date(Date.now() - 86_400_000),
     currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
   });
-  for (const [operation, modelId] of [["image.generate", "dear/model"], ["video.generate", "dear/video"]]) {
+  for (const [operation, modelId] of [
+    ["image.generate", "dear/model"],
+    ["video.generate", "dear/video"],
+  ]) {
     await upsertAiOperationModel({
-      operation, modelId, displayName: null, sortOrder: 0, enabled: true, updatedBy: "admin",
+      operation,
+      modelId,
+      displayName: null,
+      sortOrder: 0,
+      enabled: true,
+      updatedBy: "admin",
     });
   }
 });
@@ -122,13 +141,22 @@ afterEach(() => {
 const makeApp = () => new Hono().basePath("/api/v3").route("/", v3);
 
 async function authorization(userId = USER_ID) {
-  return `Bearer ${await sign({
-    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": userId,
-    exp: Math.floor(Date.now() / 1000) + 300,
-  }, JWT_SECRET, "HS256")}`;
+  return `Bearer ${await sign(
+    {
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": userId,
+      exp: Math.floor(Date.now() / 1000) + 300,
+    },
+    JWT_SECRET,
+    "HS256",
+  )}`;
 }
 
-async function headersOf({ userId = USER_ID, key, accept, anonymous }: {
+async function headersOf({
+  userId = USER_ID,
+  key,
+  accept,
+  anonymous,
+}: {
   userId?: string;
   key?: string;
   accept?: string;
@@ -172,7 +200,13 @@ async function seedJob({
   file?: { name: string; mimeType: string };
 }) {
   const created = await createAiJob({
-    userId, kind, provider: "openrouter", status, inputParams, usageUnits: 20, model,
+    userId,
+    kind,
+    provider: "openrouter",
+    status,
+    inputParams,
+    usageUnits: 20,
+    model,
     ...(key
       ? { idempotencyKeyHash: await sha256Hex(key), requestFingerprint: "f".repeat(64) }
       : {}),
@@ -181,8 +215,12 @@ async function seedJob({
   if (status === "failed") job.error = "AI image generation failed";
   if (file) {
     const stored = await createFile({
-      userId, name: file.name, objectKey: `ai/test/${job.id}`, size: 4,
-      mimeType: file.mimeType, visibility: "PRIVATE",
+      userId,
+      name: file.name,
+      objectKey: `ai/test/${job.id}`,
+      size: 4,
+      mimeType: file.mimeType,
+      visibility: "PRIVATE",
     });
     job.resultFileId = stored.id;
   }
@@ -195,17 +233,24 @@ describe("GET /api/v3/ai/jobs/by-idempotency-key", () => {
       { kind: "video", status: "queued", inputParams: video, expected: "running" },
       { kind: "image", status: "running", inputParams: image, expected: "running" },
       {
-        kind: "image", status: "succeeded", inputParams: image, expected: "succeeded",
+        kind: "image",
+        status: "succeeded",
+        inputParams: image,
+        expected: "succeeded",
         file: { name: "ai-image.png", mimeType: "image/png" },
       },
       { kind: "image", status: "failed", inputParams: image, expected: "failed" },
       {
-        kind: "stt", status: "succeeded", expected: "succeeded",
+        kind: "stt",
+        status: "succeeded",
+        expected: "succeeded",
         inputParams: { filename: "voice.wav", durationSeconds: 30 },
         file: { name: "transcription.json", mimeType: "application/json" },
       },
       {
-        kind: "translation", status: "succeeded", expected: "succeeded",
+        kind: "translation",
+        status: "succeeded",
+        expected: "succeeded",
         inputParams: { targetLanguage: "ja", segmentCount: 2, characterCount: 20 },
         file: { name: "translation.json", mimeType: "application/json" },
       },
@@ -234,19 +279,31 @@ describe("GET /api/v3/ai/jobs/by-idempotency-key", () => {
   });
 
   it("answers aiRequestWasDeleted for a deleted job", async () => {
-    const job = await seedJob({ kind: "image", status: "succeeded", inputParams: image, key: "deleted-key" });
+    const job = await seedJob({
+      kind: "image",
+      status: "succeeded",
+      inputParams: image,
+      key: "deleted-key",
+    });
     expect((await call("DELETE", `/api/v3/ai/jobs/${job.id}`)).status).toBe(200);
 
-    expect(await errorOf(await call("GET", LOOKUP, { key: "deleted-key" })))
-      .toEqual([409, "aiRequestWasDeleted"]);
+    expect(await errorOf(await call("GET", LOOKUP, { key: "deleted-key" }))).toEqual([
+      409,
+      "aiRequestWasDeleted",
+    ]);
   });
 
   it("refuses a missing or malformed key and an anonymous caller", async () => {
     for (const key of [undefined, "", "has space", "k".repeat(256)]) {
-      expect(await errorOf(await call("GET", LOOKUP, { key }))).toEqual([400, "invalidRequestBody"]);
+      expect(await errorOf(await call("GET", LOOKUP, { key }))).toEqual([
+        400,
+        "invalidRequestBody",
+      ]);
     }
-    expect(await errorOf(await call("GET", LOOKUP, { key: "any-key", anonymous: true })))
-      .toEqual([401, "authenticationIsRequired"]);
+    expect(await errorOf(await call("GET", LOOKUP, { key: "any-key", anonymous: true }))).toEqual([
+      401,
+      "authenticationIsRequired",
+    ]);
   });
 });
 
@@ -270,7 +327,11 @@ describe("POST /api/v3/ai/jobs/:id/retry", () => {
       [expect.objectContaining({ ...image, model: "dear/model" })],
     ]);
     expect(memory.state.aiJobs.get(body.jobId)).toMatchObject({
-      kind: "image", status: "succeeded", provider: "openrouter", model: "dear/model", inputParams: image,
+      kind: "image",
+      status: "succeeded",
+      provider: "openrouter",
+      model: "dear/model",
+      inputParams: image,
     });
     expect(usage()).toHaveLength(1);
   });
@@ -283,17 +344,28 @@ describe("POST /api/v3/ai/jobs/:id/retry", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body).toEqual({
-      jobId: expect.any(String), status: "running",
-      fileId: null, url: null, fileName: null, contentType: null, error: null,
+      jobId: expect.any(String),
+      status: "running",
+      fileId: null,
+      url: null,
+      fileName: null,
+      contentType: null,
+      error: null,
     });
     const [[submitted]] = vi.mocked(createVideoJob).mock.calls;
     expect(submitted).toMatchObject({
-      ...video, aspectRatio: "16:9", generateAudio: true, model: "dear/video",
+      ...video,
+      aspectRatio: "16:9",
+      generateAudio: true,
+      model: "dear/video",
     });
-    expect(new URL(submitted.callbackUrl!).pathname)
-      .toBe(`/api/v3/ai/videos/${body.jobId}/openrouter-callback`);
+    expect(new URL(submitted.callbackUrl!).pathname).toBe(
+      `/api/v3/ai/videos/${body.jobId}/openrouter-callback`,
+    );
     expect(memory.state.aiJobs.get(body.jobId)).toMatchObject({
-      kind: "video", model: "dear/video", providerJobId: "provider-video-retry",
+      kind: "video",
+      model: "dear/video",
+      providerJobId: "provider-video-retry",
     });
     expect(usage()).toHaveLength(1);
   });
@@ -325,25 +397,47 @@ describe("POST /api/v3/ai/jobs/:id/retry", () => {
     expect(generateImage).toHaveBeenCalledOnce();
     expect(usage()).toHaveLength(1);
     expect((await call("DELETE", `/api/v3/ai/jobs/${first.jobId}`)).status).toBe(200);
-    expect(await errorOf(await retry(job.id, { key: "source-deleted" })))
-      .toEqual([409, "aiRequestWasDeleted"]);
+    expect(await errorOf(await retry(job.id, { key: "source-deleted" }))).toEqual([
+      409,
+      "aiRequestWasDeleted",
+    ]);
   });
 
   it.each([
-    ["its model is disabled", async () => {
-      await upsertAiOperationModel({
-        operation: "image.generate", modelId: "dear/model", displayName: null,
-        sortOrder: 0, enabled: false, updatedBy: "admin",
-      });
-    }],
-    ["its model's capabilities narrow", async () => {
-      mocks.loadAiImageModelCapabilities.mockResolvedValue(new Map([
-        [aiCapabilityKey("openrouter", "dear/model"), {
-          modelId: "dear/model", aspectRatios: ["1:1"], backgrounds: ["auto"], seed: false,
-          inputReferences: false, maxReferenceImages: 0, resolution: false,
-        }],
-      ]));
-    }],
+    [
+      "its model is disabled",
+      async () => {
+        await upsertAiOperationModel({
+          operation: "image.generate",
+          modelId: "dear/model",
+          displayName: null,
+          sortOrder: 0,
+          enabled: false,
+          updatedBy: "admin",
+        });
+      },
+    ],
+    [
+      "its model's capabilities narrow",
+      async () => {
+        mocks.loadAiImageModelCapabilities.mockResolvedValue(
+          new Map([
+            [
+              aiCapabilityKey("openrouter", "dear/model"),
+              {
+                modelId: "dear/model",
+                aspectRatios: ["1:1"],
+                backgrounds: ["auto"],
+                seed: false,
+                inputReferences: false,
+                maxReferenceImages: 0,
+                resolution: false,
+              },
+            ],
+          ]),
+        );
+      },
+    ],
   ])("returns the first retry after %s", async (_, change) => {
     const job = await seedJob({ kind: "image", inputParams: image, model: "dear/model" });
     const first = await (await retry(job.id, { key: "settings-changed" })).json();
@@ -360,34 +454,61 @@ describe("POST /api/v3/ai/jobs/:id/retry", () => {
   it("answers aiRequestChanged for a key already used for another job", async () => {
     const first = await seedJob({ kind: "image", inputParams: image, model: "dear/model" });
     const other = await seedJob({
-      kind: "image", inputParams: { ...image, prompt: "a grey wolf" }, model: "dear/model",
+      kind: "image",
+      inputParams: { ...image, prompt: "a grey wolf" },
+      model: "dear/model",
     });
     expect((await retry(first.id, { key: "shared-key" })).status).toBe(200);
 
-    expect(await errorOf(await retry(other.id, { key: "shared-key" })))
-      .toEqual([409, "aiRequestChanged"]);
+    expect(await errorOf(await retry(other.id, { key: "shared-key" }))).toEqual([
+      409,
+      "aiRequestChanged",
+    ]);
     expect(generateImage).toHaveBeenCalledOnce();
     expect(usage()).toHaveLength(1);
   });
 
   it.each([
-    ["a running job", { kind: "image", status: "running", inputParams: image }, 409, "aiJobIsActive"],
+    [
+      "a running job",
+      { kind: "image", status: "running", inputParams: image },
+      409,
+      "aiJobIsActive",
+    ],
     [
       "an image guided by references",
       { kind: "image", inputParams: { ...image, references: [{ filename: "guide.png" }] } },
-      400, "invalidRequestBody",
+      400,
+      "invalidRequestBody",
     ],
     [
       "a video made from frames",
-      { kind: "video", inputParams: { ...video, firstFrame: { filename: "first.png", mimeType: "image/png" } } },
-      400, "invalidRequestBody",
+      {
+        kind: "video",
+        inputParams: { ...video, firstFrame: { filename: "first.png", mimeType: "image/png" } },
+      },
+      400,
+      "invalidRequestBody",
     ],
-    ["a transcription", { kind: "stt", inputParams: { filename: "voice.wav", durationSeconds: 30 } }, 400, "invalidRequestBody"],
-    ["another user's job", { kind: "image", inputParams: image, userId: OTHER_USER_ID }, 404, "aiJobNotFound"],
+    [
+      "a transcription",
+      { kind: "stt", inputParams: { filename: "voice.wav", durationSeconds: 30 } },
+      400,
+      "invalidRequestBody",
+    ],
+    [
+      "another user's job",
+      { kind: "image", inputParams: image, userId: OTHER_USER_ID },
+      404,
+      "aiJobNotFound",
+    ],
   ] as const)("refuses %s before reserving", async (_, seed, status, errorCode) => {
     const job = await seedJob({ model: "dear/model", ...seed });
 
-    expect(await errorOf(await retry(job.id, { key: crypto.randomUUID() }))).toEqual([status, errorCode]);
+    expect(await errorOf(await retry(job.id, { key: crypto.randomUUID() }))).toEqual([
+      status,
+      errorCode,
+    ]);
     expect(usage()).toHaveLength(0);
     expect(generateImage).not.toHaveBeenCalled();
     expect(createVideoJob).not.toHaveBeenCalled();
@@ -398,36 +519,61 @@ describe("POST /api/v3/ai/jobs/:id/retry", () => {
     job.deletedAt = new Date();
 
     for (const id of [job.id, crypto.randomUUID()]) {
-      expect(await errorOf(await retry(id, { key: crypto.randomUUID() }))).toEqual([404, "aiJobNotFound"]);
+      expect(await errorOf(await retry(id, { key: crypto.randomUUID() }))).toEqual([
+        404,
+        "aiJobNotFound",
+      ]);
     }
     expect(usage()).toHaveLength(0);
   });
 
   it("refuses a model that no longer takes the request or was disabled", async () => {
     const job = await seedJob({ kind: "image", inputParams: image, model: "dear/model" });
-    mocks.loadAiImageModelCapabilities.mockResolvedValueOnce(new Map([
-      [aiCapabilityKey("openrouter", "dear/model"), {
-        modelId: "dear/model", aspectRatios: ["1:1"], backgrounds: ["auto"], seed: true,
-        inputReferences: false, maxReferenceImages: 0, resolution: false,
-      }],
-    ]));
-    expect(await errorOf(await retry(job.id, { key: "narrowed-model" })))
-      .toEqual([400, "aiModelDoesNotSupportRequest"]);
+    mocks.loadAiImageModelCapabilities.mockResolvedValueOnce(
+      new Map([
+        [
+          aiCapabilityKey("openrouter", "dear/model"),
+          {
+            modelId: "dear/model",
+            aspectRatios: ["1:1"],
+            backgrounds: ["auto"],
+            seed: true,
+            inputReferences: false,
+            maxReferenceImages: 0,
+            resolution: false,
+          },
+        ],
+      ]),
+    );
+    expect(await errorOf(await retry(job.id, { key: "narrowed-model" }))).toEqual([
+      400,
+      "aiModelDoesNotSupportRequest",
+    ]);
 
     await upsertAiOperationModel({
-      operation: "image.generate", modelId: "dear/model", displayName: null,
-      sortOrder: 0, enabled: false, updatedBy: "admin",
+      operation: "image.generate",
+      modelId: "dear/model",
+      displayName: null,
+      sortOrder: 0,
+      enabled: false,
+      updatedBy: "admin",
     });
-    expect(await errorOf(await retry(job.id, { key: "disabled-model" })))
-      .toEqual([400, "aiModelUnavailable"]);
+    expect(await errorOf(await retry(job.id, { key: "disabled-model" }))).toEqual([
+      400,
+      "aiModelUnavailable",
+    ]);
     expect(usage()).toHaveLength(0);
     expect(generateImage).not.toHaveBeenCalled();
   });
 
   it("passes a reservation refusal through", async () => {
     await upsertSubscription({
-      userId: USER_ID, stripeSubscriptionId: "sub_ai_retry", status: "canceled", planId: "pro",
-      billingOfferId: "offer_pro_test", currentPeriodStart: new Date(Date.now() - 86_400_000),
+      userId: USER_ID,
+      stripeSubscriptionId: "sub_ai_retry",
+      status: "canceled",
+      planId: "pro",
+      billingOfferId: "offer_pro_test",
+      currentPeriodStart: new Date(Date.now() - 86_400_000),
       currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
     });
     const job = await seedJob({ kind: "image", inputParams: image, model: "dear/model" });
@@ -443,10 +589,15 @@ describe("POST /api/v3/ai/jobs/:id/retry", () => {
     );
     const job = await seedJob({ kind: "image", inputParams: image, model: "dear/model" });
 
-    expect(await errorOf(await retry(job.id, { key: "provider-fails" }))).toEqual([500, "aiProviderError"]);
+    expect(await errorOf(await retry(job.id, { key: "provider-fails" }))).toEqual([
+      500,
+      "aiProviderError",
+    ]);
     const retried = [...memory.state.aiJobs.values()].find((entry) => entry.id !== job.id);
     expect(retried).toMatchObject({ status: "failed" });
-    expect(memory.state.creditTransactions.filter((entry) => entry.kind === "refund")).toHaveLength(1);
+    expect(memory.state.creditTransactions.filter((entry) => entry.kind === "refund")).toHaveLength(
+      1,
+    );
   });
 
   it("streams the previews and the result when asked for events", async () => {
@@ -470,10 +621,14 @@ describe("POST /api/v3/ai/jobs/:id/retry", () => {
     for (const key of [undefined, "has space"]) {
       expect(await errorOf(await retry(job.id, { key }))).toEqual([400, "invalidRequestBody"]);
     }
-    expect(await errorOf(await retry("not-a-uuid", { key: "valid-key" })))
-      .toEqual([400, "invalidRequestBody"]);
-    expect(await errorOf(await retry(job.id, { key: "valid-key", anonymous: true })))
-      .toEqual([401, "authenticationIsRequired"]);
+    expect(await errorOf(await retry("not-a-uuid", { key: "valid-key" }))).toEqual([
+      400,
+      "invalidRequestBody",
+    ]);
+    expect(await errorOf(await retry(job.id, { key: "valid-key", anonymous: true }))).toEqual([
+      401,
+      "authenticationIsRequired",
+    ]);
     expect(usage()).toHaveLength(0);
   });
 });
@@ -484,8 +639,13 @@ describe("the job lookup and retry in the Web Worker and the Next.js v3 route", 
 
   beforeAll(async () => {
     const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-    vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({ getCloudflareContext: mocks.context }));
-    next = await import("../../apps/web/src/app/api/v3/[[...route]]/route") as unknown as Record<string, Handler>;
+    vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+      getCloudflareContext: mocks.context,
+    }));
+    next = (await import("../../apps/web/src/app/api/v3/[[...route]]/route")) as unknown as Record<
+      string,
+      Handler
+    >;
   });
 
   async function both(method: string, path: string, options?: Parameters<typeof headersOf>[0]) {
@@ -495,10 +655,18 @@ describe("the job lookup and retry in the Web Worker and the Next.js v3 route", 
     const route = await next[method](request());
     return { worker, route };
   }
-  const snapshot = async (response: Response) => ({ status: response.status, body: await response.text() });
+  const snapshot = async (response: Response) => ({
+    status: response.status,
+    body: await response.text(),
+  });
 
   it("serves the lookup and the refusals identically", async () => {
-    const done = await seedJob({ kind: "image", status: "succeeded", inputParams: image, key: "done-key" });
+    const done = await seedJob({
+      kind: "image",
+      status: "succeeded",
+      inputParams: image,
+      key: "done-key",
+    });
     const active = await seedJob({ kind: "video", status: "running", inputParams: video });
     for (const [method, path, options, status] of [
       ["GET", LOOKUP, { key: "done-key" }, 200],
@@ -519,7 +687,9 @@ describe("the job lookup and retry in the Web Worker and the Next.js v3 route", 
   it("answers a repeated retry key on the other entry point with the same job", async () => {
     const job = await seedJob({ kind: "image", inputParams: image, model: "dear/model" });
 
-    const { worker, route } = await both("POST", `/api/v3/ai/jobs/${job.id}/retry`, { key: "both-key" });
+    const { worker, route } = await both("POST", `/api/v3/ai/jobs/${job.id}/retry`, {
+      key: "both-key",
+    });
 
     const result = await snapshot(worker);
     expect(result.status).toBe(200);

@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  Loader2,
-  MoreVertical,
-  Plus,
-  Trash,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, MoreVertical, Plus, Trash } from "lucide-react";
 import { Button } from "@beutl/ui/ui/button";
 import {
   DropdownMenu,
@@ -30,10 +23,7 @@ import type { Package } from "./types";
 import { useMatchMedia } from "@/hooks/use-match-media";
 import { useTranslation } from "@beutl/ui/i18n-client";
 
-export function ScreenshotForm({
-  pkg,
-  lang,
-}: { pkg: Package; lang: string }) {
+export function ScreenshotForm({ pkg, lang }: { pkg: Package; lang: string }) {
   const [screenshots, moveOptimisticScreenshot] = useOptimistic<
     Package["PackageScreenshot"],
     { delta: number; item: Package["PackageScreenshot"][number] }
@@ -117,22 +107,13 @@ export function ScreenshotForm({
 
   return (
     <>
-      <h3 className="font-bold text-xl mt-6 border-b pb-2">
-        {t("developer:screenshots.title")}
-      </h3>
+      <h3 className="font-bold text-xl mt-6 border-b pb-2">{t("developer:screenshots.title")}</h3>
       <Carousel className="mt-4" opts={{ active: maxLg }}>
         <CarouselContent className="max-lg:overflow-x-scroll max-lg:hidden-scrollbar">
           {screenshots.map((item) => (
-            <CarouselItem
-              className="max-w-max min-w-max group relative"
-              key={item.file.id}
-            >
+            <CarouselItem className="max-w-max min-w-max group relative" key={item.file.id}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="rounded h-80 aspect-auto"
-                alt="Screenshot"
-                src={item.url}
-              />
+              <img className="rounded h-80 aspect-auto" alt="Screenshot" src={item.url} />
               <div className="absolute top-2 right-2">
                 <DropdownMenu>
                   <DropdownMenuTrigger
@@ -165,17 +146,9 @@ export function ScreenshotForm({
             </CarouselItem>
           ))}
           <CarouselItem className="w-min max-w-min min-w-min">
-            <Button
-              variant="secondary"
-              className="rounded w-80 h-80"
-              onClick={handleAddClick}
-            >
+            <Button variant="secondary" className="rounded w-80 h-80" onClick={handleAddClick}>
               <div className="flex gap-2 items-center justify-center h-full">
-                {adding ? (
-                  <Loader2 className="w-8 h-8" />
-                ) : (
-                  <Plus className="w-8 h-8" />
-                )}
+                {adding ? <Loader2 className="w-8 h-8" /> : <Plus className="w-8 h-8" />}
                 {t("developer:common.add")}
               </div>
             </Button>

@@ -8,8 +8,13 @@ const TOKEN_PATTERN = /^bgt_[A-Za-z0-9_-]{43}$/u;
 
 export function generateGitAccessToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return TOKEN_PREFIX + btoa(String.fromCharCode(...bytes))
-    .replace(/\+/gu, "-").replace(/\//gu, "_").replace(/=+$/u, "");
+  return (
+    TOKEN_PREFIX +
+    btoa(String.fromCharCode(...bytes))
+      .replace(/\+/gu, "-")
+      .replace(/\//gu, "_")
+      .replace(/=+$/u, "")
+  );
 }
 
 export async function hashGitAccessToken(token: string): Promise<string> {
@@ -28,8 +33,9 @@ export function gitAccessTokenFrom(authorization: string | null): string | null 
   let token = match[2];
   if (match[1].toLowerCase() === "basic") {
     let decoded: string;
-    try { decoded = new TextDecoder().decode(Uint8Array.from(atob(token), (c) => c.charCodeAt(0))); }
-    catch {
+    try {
+      decoded = new TextDecoder().decode(Uint8Array.from(atob(token), (c) => c.charCodeAt(0)));
+    } catch {
       // Malformed Basic credentials are no credentials.
       return null;
     }

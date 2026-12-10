@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  type MouseEvent,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { remToPx } from "@/lib/client-utils";
 import { useRouter } from "next/navigation";
@@ -54,9 +48,9 @@ export default function FeaturesToc({ lang }: { lang: string }) {
   const router = useRouter();
 
   const onscroll = useCallback(() => {
-    const elms: [number, Element][] = Array.from(
-      document.querySelectorAll(".features-header"),
-    ).map((i) => [i.getBoundingClientRect().top, i]);
+    const elms: [number, Element][] = Array.from(document.querySelectorAll(".features-header")).map(
+      (i) => [i.getBoundingClientRect().top, i],
+    );
 
     const top = remToPx(3.5 + 4) + window.innerHeight / 2;
 

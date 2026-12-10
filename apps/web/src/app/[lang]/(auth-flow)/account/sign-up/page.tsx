@@ -4,17 +4,13 @@ import { localRedirect, resolveSafeReturnUrl } from "@beutl/next/local-redirect"
 import { headers } from "next/headers";
 import { AuthLegalLinks } from "@/components/auth/legal-links";
 
-export default async function Page(
-  props: {
-    searchParams: Promise<{ returnUrl?: string; email?: string }>;
-    params: Promise<{ lang: string }>;
-  }
-) {
+export default async function Page(props: {
+  searchParams: Promise<{ returnUrl?: string; email?: string }>;
+  params: Promise<{ lang: string }>;
+}) {
   const params = await props.params;
 
-  const {
-    lang
-  } = params;
+  const { lang } = params;
 
   const searchParams = await props.searchParams;
 
@@ -32,11 +28,7 @@ export default async function Page(
       email={email}
       lang={lang}
       legalLinks={
-        <AuthLegalLinks
-          lang={lang}
-          agreement
-          className="absolute top-full right-0 translate-y-4"
-        />
+        <AuthLegalLinks lang={lang} agreement className="absolute top-full right-0 translate-y-4" />
       }
     />
   );

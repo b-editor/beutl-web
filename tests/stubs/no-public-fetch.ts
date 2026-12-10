@@ -13,8 +13,7 @@ const LIVE_TEST = /[\\/]tests[\\/]integration[\\/]|[.-]live\.test\.ts$/;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 function publicTarget(input: RequestInfo | URL): string | null {
-  const raw =
-    typeof input === "object" && "url" in input ? input.url : String(input);
+  const raw = typeof input === "object" && "url" in input ? input.url : String(input);
   let url: URL;
   try {
     // A browser-like environment resolves a relative URL against the page.

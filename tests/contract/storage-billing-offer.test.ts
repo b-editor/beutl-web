@@ -18,17 +18,17 @@ describe("storage billing offers", () => {
     const billingOffer = {
       findUnique: async ({ where }: any) => {
         if (where.stripePriceId) {
-          return [...offers.values()].find(
-            (offer) => offer.stripePriceId === where.stripePriceId,
-          ) ?? null;
+          return (
+            [...offers.values()].find((offer) => offer.stripePriceId === where.stripePriceId) ??
+            null
+          );
         }
         return offers.get(where.id) ?? null;
       },
       findMany: async ({ where }: any) =>
         [...offers.values()].filter(
           (offer) =>
-            offer.kind === where.kind &&
-            (where.tier === undefined || offer.tier === where.tier),
+            offer.kind === where.kind && (where.tier === undefined || offer.tier === where.tier),
         ),
       findFirst: async ({ where }: any) =>
         [...offers.values()].find(
@@ -73,8 +73,7 @@ describe("storage billing offers", () => {
     };
     const prisma = {
       billingOffer,
-      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
-        await callback(prisma),
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) => await callback(prisma),
     };
     setDbProvider(async () => prisma as never);
   });
@@ -110,12 +109,22 @@ describe("storage billing offers", () => {
   it("keeps one enabled offer per tier", async () => {
     await activateBillingOffer({ terms: storageTerms("price_100_v1", "100gb") });
     await activateBillingOffer({ terms: storageTerms("price_200_v1", "200gb") });
-    expect((await findCheckoutBillingOffer({ kind: "storage", tier: "100gb" }))?.stripePriceId).toBe("price_100_v1");
-    expect((await findCheckoutBillingOffer({ kind: "storage", tier: "200gb" }))?.stripePriceId).toBe("price_200_v1");
+    expect(
+      (await findCheckoutBillingOffer({ kind: "storage", tier: "100gb" }))?.stripePriceId,
+    ).toBe("price_100_v1");
+    expect(
+      (await findCheckoutBillingOffer({ kind: "storage", tier: "200gb" }))?.stripePriceId,
+    ).toBe("price_200_v1");
 
-    await activateBillingOffer({ terms: storageTerms("price_100_v2", "100gb", { unitAmount: 600 }) });
-    expect((await findCheckoutBillingOffer({ kind: "storage", tier: "100gb" }))?.stripePriceId).toBe("price_100_v2");
-    expect((await findCheckoutBillingOffer({ kind: "storage", tier: "200gb" }))?.stripePriceId).toBe("price_200_v1");
+    await activateBillingOffer({
+      terms: storageTerms("price_100_v2", "100gb", { unitAmount: 600 }),
+    });
+    expect(
+      (await findCheckoutBillingOffer({ kind: "storage", tier: "100gb" }))?.stripePriceId,
+    ).toBe("price_100_v2");
+    expect(
+      (await findCheckoutBillingOffer({ kind: "storage", tier: "200gb" }))?.stripePriceId,
+    ).toBe("price_200_v1");
   });
 
   it("never disables a Pro offer when a storage offer rotates", async () => {
@@ -123,13 +132,15 @@ describe("storage billing offers", () => {
     await activateBillingOffer({ terms: storageTerms("price_1tb", "1tb") });
     expect((await findCheckoutBillingOffer({ kind: "pro" }))?.stripePriceId).toBe("price_pro");
     await activateBillingOffer({ terms: proTerms("price_pro_v2") });
-    expect((await findCheckoutBillingOffer({ kind: "storage", tier: "1tb" }))?.stripePriceId).toBe("price_1tb");
+    expect((await findCheckoutBillingOffer({ kind: "storage", tier: "1tb" }))?.stripePriceId).toBe(
+      "price_1tb",
+    );
   });
 
   it("rejects malformed storage terms", async () => {
-    await expect(
-      activateBillingOffer({ terms: storageTerms("p1", null) }),
-    ).rejects.toThrow(/known tier/);
+    await expect(activateBillingOffer({ terms: storageTerms("p1", null) })).rejects.toThrow(
+      /known tier/,
+    );
     await expect(
       activateBillingOffer({ terms: storageTerms("p2", "100gb", { creditAmount: 5 }) }),
     ).rejects.toThrow();
@@ -152,7 +163,9 @@ describe("storage billing offers", () => {
   it("refuses a storage price re-recorded under another tier", async () => {
     await activateBillingOffer({ terms: storageTerms("price_shared", "100gb") });
     await expect(
-      activateBillingOffer({ terms: storageTerms("price_shared", "200gb", { stripeProductId: "prod_100gb" }) }),
+      activateBillingOffer({
+        terms: storageTerms("price_shared", "200gb", { stripeProductId: "prod_100gb" }),
+      }),
     ).rejects.toThrow(/conflicts/);
   });
 });

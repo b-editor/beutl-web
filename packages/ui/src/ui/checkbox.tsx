@@ -1,8 +1,5 @@
 import * as React from "react";
-import {
-  Checkbox as CheckboxPrimitive,
-  CheckboxIndicator,
-} from "@ui-sdk/react/checkbox";
+import { Checkbox as CheckboxPrimitive, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Check } from "lucide-react";
 
 import { cn } from "@beutl/core";

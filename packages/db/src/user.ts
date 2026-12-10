@@ -17,7 +17,7 @@ export async function findUserForLibrary({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.user.findUnique({
     where: {
       id: userId,
@@ -35,7 +35,7 @@ export async function existsUserByEmail({
   email: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return !!(await db.user.findFirst({
     where: {
       email: email,
@@ -57,7 +57,7 @@ export async function updateUserEmail({
   expectedEmail?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   await db.user.update({
     where: {
       id: userId,
@@ -66,7 +66,7 @@ export async function updateUserEmail({
     data: {
       email: email,
       emailVerified: true,
-    }
+    },
   });
 }
 
@@ -77,7 +77,7 @@ export async function findEmailByUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return db.user.findFirst({
     where: {
       id: userId,
@@ -95,7 +95,7 @@ export async function getEmailVerifiedByUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return (
     await db.user.findFirst({
       where: {
@@ -115,11 +115,11 @@ export async function deleteUserById({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   await db.user.delete({
     where: {
       id: userId,
-    }
+    },
   });
 }
 
@@ -195,7 +195,7 @@ export async function listUserLabels({
   if (userIds.length === 0) {
     return [];
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const users = await db.user.findMany({
     where: {
       id: {
@@ -278,7 +278,7 @@ export async function countUsers({
 }: {
   prisma?: PrismaTransaction;
 } = {}) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.user.count();
 }
 
@@ -318,9 +318,7 @@ async function enqueueObjectCleanupBatch(
       leaseToken: null,
       state: "cleanup",
       notBefore: dedicatedKeys.has(objectKey)
-        ? new Date(
-            now.getTime() + DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS,
-          )
+        ? new Date(now.getTime() + DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS)
         : now,
     })),
     skipDuplicates: true,
@@ -347,9 +345,7 @@ async function enqueueObjectCleanupBatch(
 // them would outgrow the statement and time limits, as it would for a folder.
 export const ACCOUNT_STORAGE_DRAIN_BATCH = 500;
 
-type AccountStorageDrainResult =
-  | { kind: "drained"; fileCount: number }
-  | { kind: "notAuthorized" };
+type AccountStorageDrainResult = { kind: "drained"; fileCount: number } | { kind: "notAuthorized" };
 
 /** Retire the account's plain storage files before the User cascade, a page
  * at a time, each page in its own transaction with its own outbox rows.
@@ -422,7 +418,7 @@ export async function enqueueUserStorageCleanups({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   const files = await db.file.findMany({
     where: { userId },
     select: { objectKey: true },
@@ -461,9 +457,7 @@ export async function enqueueUserStorageCleanups({
       cleanupLeaseToken: true,
     },
   } as never);
-  const uploads = rawUploads as Array<
-    (typeof rawUploads)[number] & StorageUploadCompletionFields
-  >;
+  const uploads = rawUploads as Array<(typeof rawUploads)[number] & StorageUploadCompletionFields>;
   const frozenUploads: typeof uploads = [];
   for (const upload of uploads) {
     if (upload.completedFileId !== null) continue;
@@ -506,7 +500,8 @@ export async function enqueueUserStorageCleanups({
     handles: frozenUploads.flatMap((upload) =>
       upload.uploadId && upload.uploadId.length > 0
         ? [{ objectKey: upload.objectKey, uploadId: upload.uploadId }]
-        : []),
+        : [],
+    ),
     notBefore: now,
     prisma: db,
   });

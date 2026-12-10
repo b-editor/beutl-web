@@ -9,10 +9,7 @@ import {
   failAiJobAndRefundUsage,
 } from "../../ai/credits";
 import { loadAiModelCatalog } from "../../ai/model-catalog";
-import {
-  isVideoInputMediaId,
-  readVideoInputMedia,
-} from "../../ai/video-input-media";
+import { isVideoInputMediaId, readVideoInputMedia } from "../../ai/video-input-media";
 import {
   isVideoModelUsable,
   loadAiVideoModelCapabilities,
@@ -53,15 +50,8 @@ import {
   MAX_AI_VIDEO_REFERENCES_TOTAL_BYTES,
 } from "@beutl/core";
 import { inspectGeneratedVideo } from "../../ai/video-validation";
-import {
-  validateAiInputImage,
-  type AiInputImageMimeType,
-} from "../../ai/input-image-validation";
-import {
-  attachProviderJobIdToQueuedAiJob,
-  getAiJobById,
-  getAiJobByProviderJobId,
-} from "@beutl/db";
+import { validateAiInputImage, type AiInputImageMimeType } from "../../ai/input-image-validation";
+import { attachProviderJobIdToQueuedAiJob, getAiJobById, getAiJobByProviderJobId } from "@beutl/db";
 import { AI_JOB_FAILURE_MESSAGES } from "../../ai/job-errors";
 import {
   callbackNonceMatches,
@@ -70,10 +60,7 @@ import {
   getAiRequestIdentity,
   sha256Hex,
 } from "../../ai/request-integrity";
-import {
-  isTerminalAiJobStatus,
-  publicAiJobPayload,
-} from "../../ai/job-response";
+import { isTerminalAiJobStatus, publicAiJobPayload } from "../../ai/job-response";
 import {
   AI_MAX_SEED,
   AI_MIN_SEED,
@@ -86,32 +73,34 @@ import {
 // generateAudio defaults to true so an existing client keeps the behaviour it
 // has today, and so the figure the admin console estimates — which has always
 // assumed audio — keeps matching what is actually requested.
-const createSchema = z.object({
-  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-  durationSeconds: z
-    .number()
-    .refine(isAiVideoDurationSeconds),
-  resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
-  aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
-  generateAudio: z.boolean().default(true),
-  seed: z.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
-  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-}).strict();
+const createSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+    durationSeconds: z.number().refine(isAiVideoDurationSeconds),
+    resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
+    aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
+    generateAudio: z.boolean().default(true),
+    seed: z.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
+    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+  })
+  .strict();
 
-const createFramesSchema = z.object({
-  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-  // Multipart carries strings, so the length arrives as one.
-  durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
-  resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
-  aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
-  // Multipart carries strings, so the flag arrives as one.
-  generateAudio: z
-    .enum(["true", "false"])
-    .default("true")
-    .transform((value) => value === "true"),
-  seed: z.coerce.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
-  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-}).strict();
+const createFramesSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+    // Multipart carries strings, so the length arrives as one.
+    durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
+    resolution: z.enum(AI_VIDEO_RESOLUTIONS).default("720p"),
+    aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).default("16:9"),
+    // Multipart carries strings, so the flag arrives as one.
+    generateAudio: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    seed: z.coerce.number().int().min(AI_MIN_SEED).max(AI_MAX_SEED).optional(),
+    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+  })
+  .strict();
 
 /**
  * Whether the source clip is one the chosen model will take.
@@ -132,10 +121,7 @@ function sourceVideoOutsideModelRange(
   source: { bytes?: number; durationSeconds: number },
 ): boolean {
   if (!capabilities) return false;
-  if (
-    source.bytes !== undefined &&
-    source.bytes > capabilities.maxSourceVideoBytes
-  ) {
+  if (source.bytes !== undefined && source.bytes > capabilities.maxSourceVideoBytes) {
     return true;
   }
   if (
@@ -167,9 +153,7 @@ async function videoUploadPreflight(
   const entitlements = await getEntitlements(userId);
   const recoverableDenial = { errorCode: "aiRequestInProgress", status: 409 } as const;
   if (!entitlements.canUseAi) {
-    return keyState === "none"
-      ? recoverableDenial
-      : { errorCode: "aiPlanRequired", status: 402 };
+    return keyState === "none" ? recoverableDenial : { errorCode: "aiPlanRequired", status: 402 };
   }
   if (Object.keys(entitlements.modelAvailability[operation] ?? {}).length === 0) {
     return keyState === "none"
@@ -212,9 +196,7 @@ async function claimCallbackProviderJob({
   providerJobId: string;
 }): Promise<{ ok: true; job: AiJobRow } | { ok: false; status: 409 | 500 }> {
   if (job.providerJobId !== null) {
-    return job.providerJobId === providerJobId
-      ? { ok: true, job }
-      : { ok: false, status: 409 };
+    return job.providerJobId === providerJobId ? { ok: true, job } : { ok: false, status: 409 };
   }
 
   try {
@@ -252,13 +234,11 @@ async function claimCallbackProviderJob({
     }
     if (
       (providerOwner && providerOwner.id !== jobId) ||
-      (latestJob?.providerJobId !== null &&
-        latestJob?.providerJobId !== providerJobId)
+      (latestJob?.providerJobId !== null && latestJob?.providerJobId !== providerJobId)
     ) {
       return { ok: false, status: 409 };
     }
-    if (!latestJob || latestJob.providerJobId !== providerJobId ||
-        providerOwner?.id !== jobId) {
+    if (!latestJob || latestJob.providerJobId !== providerJobId || providerOwner?.id !== jobId) {
       console.error(
         `Failed to attach ${provider} callback provider job to AI job ${jobId}`,
         attachmentError,
@@ -292,11 +272,13 @@ function videoReferenceKindOf(declared: string): VideoReferenceKind | null {
 
 // The same request with the source sent inline instead of named. Multipart, so
 // every scalar arrives as a string and the length has to be coerced.
-const uploadedSourceVideoSchema = z.object({
-  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-  durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds).optional(),
-  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-}).strict();
+const uploadedSourceVideoSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+    durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds).optional(),
+    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+  })
+  .strict();
 
 /**
  * The size of the largest file in a set, or 0 for an empty one.
@@ -315,20 +297,21 @@ function largestBytesOf(files: readonly File[]): number {
 /** Video editing accepts uploaded media in multipart requests. */
 function isMultipartRequest(request: Request): boolean {
   const contentType = request.headers.get("content-type") ?? "";
-  return contentType.split(";", 1)[0]!.trim().toLowerCase() ===
-    "multipart/form-data";
+  return contentType.split(";", 1)[0]!.trim().toLowerCase() === "multipart/form-data";
 }
 
 // Motion control uploads both the character picture and its source video.
-const motionSchema = z.object({
-  prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
-  durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
-  // Whether the result follows the character picture's shape or the reference
-  // video's. The provider allows a longer result for the latter.
-  orientation: z.enum(["image", "video"]).default("video"),
-  quality: z.enum(["standard", "pro"]).default("standard"),
-  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-}).strict();
+const motionSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(MAX_AI_PROMPT_LENGTH),
+    durationSeconds: z.coerce.number().refine(isAiVideoDurationSeconds),
+    // Whether the result follows the character picture's shape or the reference
+    // video's. The provider allows a longer result for the latter.
+    orientation: z.enum(["image", "video"]).default("video"),
+    quality: z.enum(["standard", "pro"]).default("standard"),
+    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+  })
+  .strict();
 
 const supportedFrameImageTypes = new Set<AiInputImageMimeType>([
   "image/png",
@@ -419,15 +402,12 @@ export function videoCallbackUrl(
   let callbackUrl: URL;
   try {
     const origin = process.env.PUBLIC_ORIGIN || new URL(request.url).origin;
-    callbackUrl = new URL(
-      `/api/v3/ai/videos/${encodeURIComponent(jobId)}/${path}`,
-      origin,
-    );
+    callbackUrl = new URL(`/api/v3/ai/videos/${encodeURIComponent(jobId)}/${path}`, origin);
   } catch (cause) {
-    throw new AiVideoSubmissionError(
-      "AI video callback URL could not be constructed",
-      { outcome: "definite_failure", cause },
-    );
+    throw new AiVideoSubmissionError("AI video callback URL could not be constructed", {
+      outcome: "definite_failure",
+      cause,
+    });
   }
   if (callbackUrl.protocol !== "https:") return undefined;
   callbackUrl.searchParams.set("nonce", callbackNonce);
@@ -436,10 +416,7 @@ export function videoCallbackUrl(
 
 async function readOpenRouterWebhookBody(request: Request): Promise<Uint8Array> {
   const contentLength = Number(request.headers.get("content-length"));
-  if (
-    Number.isFinite(contentLength) &&
-    contentLength > MAX_OPENROUTER_WEBHOOK_BODY_BYTES
-  ) {
+  if (Number.isFinite(contentLength) && contentLength > MAX_OPENROUTER_WEBHOOK_BODY_BYTES) {
     throw new OpenRouterWebhookBodyTooLargeError();
   }
   if (!request.body) return new Uint8Array();
@@ -473,9 +450,7 @@ function arrayBufferToBase64(value: ArrayBuffer): string {
   const chunkSize = 0x8000;
   let binary = "";
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(
-      ...bytes.subarray(offset, offset + chunkSize),
-    );
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
   }
   return btoa(binary);
 }
@@ -498,10 +473,7 @@ function toVideoFrameImage(
 // contain what it shows. The type travels beside the data because a hosted URL
 // does not announce it, and a provider handed an untyped reference treats it as
 // an image and warns.
-function toVideoInputReference(
-  bytes: ArrayBuffer,
-  mimeType: string,
-): VideoInputReference {
+function toVideoInputReference(bytes: ArrayBuffer, mimeType: string): VideoInputReference {
   return {
     type: "image_url",
     image_url: {
@@ -582,10 +554,7 @@ const app = new Hono()
     // 取れるかを問う。予約のあとに拒否されると、返金されたプロバイダー障害と
     // 見分けがつかなくなる。
     const catalog = await loadAiModelCatalog();
-    const selectedModel = catalog.resolve(
-      "video.generate",
-      parsedBody.data.model,
-    );
+    const selectedModel = catalog.resolve("video.generate", parsedBody.data.model);
     if (!selectedModel) {
       return c.json(await apiErrorResponse("aiModelUnavailable"), {
         status: 400,
@@ -679,7 +648,10 @@ const app = new Hono()
       return c.json(await publicAiJobPayload(current ?? job, c.req.raw));
     } catch (err) {
       const handling = await settleVideoSubmissionFailure({
-        userId, jobId: job.id, provider: selectedModel.provider, error: err,
+        userId,
+        jobId: job.id,
+        provider: selectedModel.provider,
+        error: err,
       });
       if (handling === "refund") {
         return c.json(await apiErrorResponse(aiProviderFailureCode(err)), { status: 500 });
@@ -732,7 +704,10 @@ const app = new Hono()
     // declares. They are counted and sized separately because a model
     // publishes a separate allowance for each — MiniMax H3 takes nine
     // pictures, three clips and one sound.
-    if (references.reduce((sum, file) => sum + file.size, 0) > MAX_AI_VIDEO_INPUT_REFERENCES_TOTAL_BYTES) {
+    if (
+      references.reduce((sum, file) => sum + file.size, 0) >
+      MAX_AI_VIDEO_INPUT_REFERENCES_TOTAL_BYTES
+    ) {
       return c.json(await apiErrorResponse("fileIsTooLarge"), { status: 413 });
     }
     const classified = references.map((file) => ({
@@ -817,10 +792,8 @@ const app = new Hono()
     });
     if (
       !fields.success ||
-      (!wantsReferences &&
-        (!(firstFrame instanceof File) || firstFrame.size === 0)) ||
-      (lastFrame !== undefined &&
-        (!(lastFrame instanceof File) || lastFrame.size === 0))
+      (!wantsReferences && (!(firstFrame instanceof File) || firstFrame.size === 0)) ||
+      (lastFrame !== undefined && (!(lastFrame instanceof File) || lastFrame.size === 0))
     ) {
       return c.json(await apiErrorResponse("invalidRequestBody"), {
         status: 400,
@@ -830,13 +803,10 @@ const app = new Hono()
     // A PNG can expand to the full decode limit while it is inspected. Keep
     // the two validations sequential so two maximum-size frames never retain
     // their decompressed scanlines at the same time in a Worker isolate.
-    const firstFrameImage = firstFrame instanceof File
-      ? await validateAiInputImage(
-          firstFrame,
-          supportedFrameImageTypes,
-          requestSignal,
-        )
-      : null;
+    const firstFrameImage =
+      firstFrame instanceof File
+        ? await validateAiInputImage(firstFrame, supportedFrameImageTypes, requestSignal)
+        : null;
     if (firstFrame instanceof File && !firstFrameImage) {
       return c.json(await apiErrorResponse("invalidRequestBody"), {
         status: 400,
@@ -884,13 +854,10 @@ const app = new Hono()
       }
       requestSignal.throwIfAborted();
     }
-    const lastFrameImage = lastFrame instanceof File
-      ? await validateAiInputImage(
-          lastFrame,
-          supportedFrameImageTypes,
-          requestSignal,
-        )
-      : null;
+    const lastFrameImage =
+      lastFrame instanceof File
+        ? await validateAiInputImage(lastFrame, supportedFrameImageTypes, requestSignal)
+        : null;
     if (lastFrame instanceof File && !lastFrameImage) {
       return c.json(await apiErrorResponse("invalidRequestBody"), {
         status: 400,
@@ -898,16 +865,12 @@ const app = new Hono()
     }
     requestSignal.throwIfAborted();
 
-    const { prompt, durationSeconds, resolution, aspectRatio, generateAudio, seed } =
-      fields.data;
-    const [firstFrameSha256, lastFrameSha256, referenceSha256s] =
-      await Promise.all([
-        firstFrameImage ? sha256Hex(firstFrameImage.bytes) : null,
-        lastFrameImage ? sha256Hex(lastFrameImage.bytes) : null,
-        Promise.all(
-          referenceImages.map((reference) => sha256Hex(reference.bytes)),
-        ),
-      ]);
+    const { prompt, durationSeconds, resolution, aspectRatio, generateAudio, seed } = fields.data;
+    const [firstFrameSha256, lastFrameSha256, referenceSha256s] = await Promise.all([
+      firstFrameImage ? sha256Hex(firstFrameImage.bytes) : null,
+      lastFrameImage ? sha256Hex(lastFrameImage.bytes) : null,
+      Promise.all(referenceImages.map((reference) => sha256Hex(reference.bytes))),
+    ]);
     requestSignal.throwIfAborted();
     const commonFingerprintInput = {
       ...(fields.data.model ? { model: fields.data.model } : {}),
@@ -923,12 +886,13 @@ const app = new Hono()
       : null;
     // The pictures are part of what was asked for, so a retry that swaps one is
     // a different request rather than a replay of this one.
-    const referenceFingerprint = referenceImages.length > 0
-      ? referenceImages.map((reference, index) => ({
-          contentType: reference.mimeType,
-          sha256: referenceSha256s[index],
-        }))
-      : null;
+    const referenceFingerprint =
+      referenceImages.length > 0
+        ? referenceImages.map((reference, index) => ({
+            contentType: reference.mimeType,
+            sha256: referenceSha256s[index],
+          }))
+        : null;
     const lastFrameFingerprint = lastFrameImage
       ? {
           contentType: lastFrameImage.mimeType,
@@ -946,9 +910,7 @@ const app = new Hono()
               lastFrame: lastFrameFingerprint,
             }
           : {}),
-        ...(referenceFingerprint
-          ? { inputReferences: referenceFingerprint }
-          : {}),
+        ...(referenceFingerprint ? { inputReferences: referenceFingerprint } : {}),
       },
     });
     // Dashboard Server Actions originally used the text-to-video operation
@@ -973,9 +935,7 @@ const app = new Hono()
         status: 400,
       });
     }
-    const compatibleRequestFingerprints = [
-      legacyRequestIdentity.requestFingerprint,
-    ];
+    const compatibleRequestFingerprints = [legacyRequestIdentity.requestFingerprint];
 
     const replay = await findReplayableAiJob({
       userId,
@@ -1047,24 +1007,14 @@ const app = new Hono()
     let inputReferences: VideoInputReference[];
     try {
       frameImages = firstFrameImage
-        ? [
-            toVideoFrameImage(
-              firstFrameImage.bytes,
-              firstFrameImage.mimeType,
-              "first_frame",
-            ),
-          ]
+        ? [toVideoFrameImage(firstFrameImage.bytes, firstFrameImage.mimeType, "first_frame")]
         : [];
       inputReferences = referenceImages.map((reference) =>
         toVideoInputReference(reference.bytes, reference.mimeType),
       );
       if (lastFrame instanceof File && lastFrameImage) {
         frameImages.push(
-          toVideoFrameImage(
-            lastFrameImage.bytes,
-            lastFrameImage.mimeType,
-            "last_frame",
-          ),
+          toVideoFrameImage(lastFrameImage.bytes, lastFrameImage.mimeType, "last_frame"),
         );
       }
     } catch (cause) {
@@ -1170,7 +1120,10 @@ const app = new Hono()
       return c.json(await publicAiJobPayload(current ?? job, c.req.raw));
     } catch (err) {
       const handling = await settleVideoSubmissionFailure({
-        userId, jobId: job.id, provider: selectedModel.provider, error: err,
+        userId,
+        jobId: job.id,
+        provider: selectedModel.provider,
+        error: err,
       });
       if (handling === "refund") {
         return c.json(await apiErrorResponse(aiProviderFailureCode(err)), { status: 500 });
@@ -1198,18 +1151,13 @@ const app = new Hono()
 
     let payload: unknown;
     try {
-      payload = JSON.parse(
-        new TextDecoder("utf-8", { fatal: true }).decode(rawBody),
-      ) as unknown;
+      payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBody)) as unknown;
     } catch {
       // A callback body that is not UTF-8 JSON is rejected.
       return new Response(null, { status: 400 });
     }
     const event = openRouterVideoWebhookSchema.safeParse(payload);
-    if (
-      !event.success ||
-      webhookStatusByType[event.data.type] !== event.data.data.status
-    ) {
+    if (!event.success || webhookStatusByType[event.data.type] !== event.data.data.status) {
       return new Response(null, { status: 400 });
     }
 
@@ -1240,10 +1188,7 @@ const app = new Hono()
     // The nonce binds the signed terminal callback to this local job. The
     // provider-ID uniqueness constraint and queued-state compare-and-set above
     // prevent a callback from taking ownership from another job.
-    if (
-      currentJob.status !== "succeeded" &&
-      currentJob.status !== "failed"
-    ) {
+    if (currentJob.status !== "succeeded" && currentJob.status !== "failed") {
       try {
         await synchronizeAiVideoJob({ job: currentJob });
       } catch (error) {
@@ -1308,8 +1253,7 @@ const app = new Hono()
     }
     const fields = uploadedSourceVideoSchema.safeParse({
       prompt: body["prompt"],
-      ...(typeof body["durationSeconds"] === "string" &&
-      body["durationSeconds"].length > 0
+      ...(typeof body["durationSeconds"] === "string" && body["durationSeconds"].length > 0
         ? { durationSeconds: body["durationSeconds"] }
         : {}),
       ...(typeof body["model"] === "string" && body["model"].length > 0
@@ -1364,9 +1308,7 @@ const app = new Hono()
         ...(requestedModel ? { model: requestedModel } : {}),
         prompt,
         sourceVideoSha256: await sha256Hex(sourceVideo.bytes),
-        ...(requestedDuration === undefined
-          ? {}
-          : { durationSeconds: requestedDuration }),
+        ...(requestedDuration === undefined ? {} : { durationSeconds: requestedDuration }),
       },
     });
     if (!requestIdentity) {
@@ -1388,9 +1330,7 @@ const app = new Hono()
       return c.json(await apiErrorResponse("aiRequestWasDeleted"), { status: 409 });
     }
 
-    const durationSeconds = mode === "edit"
-      ? Math.ceil(sourceDurationSeconds)
-      : requestedDuration!;
+    const durationSeconds = mode === "edit" ? Math.ceil(sourceDurationSeconds) : requestedDuration!;
 
     const catalog = await loadAiModelCatalog();
     const selectedModel = catalog.resolve(operation, requestedModel);
@@ -1413,7 +1353,8 @@ const app = new Hono()
     if (
       (selectedCapabilities !== undefined &&
         (prompt.length > selectedCapabilities.maxPromptCharacters ||
-          (mode === "extend" && selectedCapabilities.durations.length > 0 &&
+          (mode === "extend" &&
+            selectedCapabilities.durations.length > 0 &&
             !selectedCapabilities.durations.includes(durationSeconds)))) ||
       sourceVideoOutsideModelRange(selectedCapabilities, {
         bytes: sourceVideo.bytes.byteLength,
@@ -1485,7 +1426,10 @@ const app = new Hono()
       return c.json(await publicAiJobPayload(current ?? job, c.req.raw));
     } catch (err) {
       const handling = await settleVideoSubmissionFailure({
-        userId, jobId: job.id, provider: selectedModel.provider, error: err,
+        userId,
+        jobId: job.id,
+        provider: selectedModel.provider,
+        error: err,
       });
       if (handling === "refund") {
         return c.json(await apiErrorResponse(aiProviderFailureCode(err)), { status: 500 });
@@ -1540,9 +1484,7 @@ const app = new Hono()
     ) {
       return c.json(
         await apiErrorResponse(
-          characterImage instanceof File
-            ? "fileIsTooLarge"
-            : "invalidRequestBody",
+          characterImage instanceof File ? "fileIsTooLarge" : "invalidRequestBody",
         ),
         { status: characterImage instanceof File ? 413 : 400 },
       );
@@ -1601,8 +1543,7 @@ const app = new Hono()
     }
     requestSignal.throwIfAborted();
 
-    const { prompt, durationSeconds, orientation, quality } =
-      fields.data;
+    const { prompt, durationSeconds, orientation, quality } = fields.data;
     const characterSha256 = await sha256Hex(validatedImage.bytes);
     const requestIdentity = await getAiRequestIdentity({
       request: c.req.raw,
@@ -1726,11 +1667,7 @@ const app = new Hono()
         generateAudio: motionCapabilities?.generateAudio ?? true,
         // The character travels as the one picture a motion request carries.
         frameImages: [
-          toVideoFrameImage(
-            validatedImage.bytes,
-            validatedImage.mimeType,
-            "first_frame",
-          ),
+          toVideoFrameImage(validatedImage.bytes, validatedImage.mimeType, "first_frame"),
         ],
         mode: "motion",
         sourceVideo,
@@ -1748,7 +1685,10 @@ const app = new Hono()
       return c.json(await publicAiJobPayload(current ?? job, c.req.raw));
     } catch (err) {
       const handling = await settleVideoSubmissionFailure({
-        userId, jobId: job.id, provider: selectedModel.provider, error: err,
+        userId,
+        jobId: job.id,
+        provider: selectedModel.provider,
+        error: err,
       });
       if (handling === "refund") {
         return c.json(await apiErrorResponse(aiProviderFailureCode(err)), { status: 500 });
@@ -1786,18 +1726,13 @@ const app = new Hono()
 
     let payload: unknown;
     try {
-      payload = JSON.parse(
-        new TextDecoder("utf-8", { fatal: true }).decode(rawBody),
-      ) as unknown;
+      payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBody)) as unknown;
     } catch {
       // A callback body that is not UTF-8 JSON is rejected.
       return new Response(null, { status: 400 });
     }
     const event = gatewayVideoWebhookSchema.safeParse(payload);
-    if (
-      !event.success ||
-      gatewayWebhookStatusByType[event.data.type] !== event.data.data.status
-    ) {
+    if (!event.success || gatewayWebhookStatusByType[event.data.type] !== event.data.data.status) {
       return new Response(null, { status: 400 });
     }
 
@@ -1879,10 +1814,7 @@ const app = new Hono()
     try {
       media = await readVideoInputMedia({ jobId, mediaId, nonce: c.req.query("nonce") ?? null });
     } catch (error) {
-      console.error(
-        `Failed to read AI video input media for job ${jobId}`,
-        error,
-      );
+      console.error(`Failed to read AI video input media for job ${jobId}`, error);
       return new Response(null, { status: 500 });
     }
     if (!media) return new Response(null, { status: 404 });
@@ -1915,12 +1847,11 @@ const app = new Hono()
     }
 
     try {
-      const current =
-        isTerminalAiJobStatus(job.status)
+      const current = isTerminalAiJobStatus(job.status)
+        ? job
+        : !job.providerJobId
           ? job
-          : !job.providerJobId
-            ? job
-            : await synchronizeAiVideoJob({ job });
+          : await synchronizeAiVideoJob({ job });
       if (!current) {
         return c.json(await apiErrorResponse("aiJobNotFound"), {
           status: 404,

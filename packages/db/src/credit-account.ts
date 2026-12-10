@@ -1,13 +1,7 @@
 import { getDb } from "./provider";
 import { normalizeUsageUnits } from "@beutl/core";
-import {
-  decimalNumberRows,
-  decimalNumbers,
-} from "./decimal";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { decimalNumberRows, decimalNumbers } from "./decimal";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
 export class AiUsageLimitExceededError extends Error {
   constructor() {
@@ -66,17 +60,8 @@ export const AI_USAGE_ESTIMATE_FINAL_KIND = "usage_estimate_final";
 export const AI_USAGE_ACTUAL_CORRECTION_KIND = "usage_actual_correction";
 const MAX_REVERSAL_CAS_ATTEMPTS = 8;
 
-const TERMINAL_REFUND_STATUSES = new Set([
-  "succeeded",
-  "failed",
-  "canceled",
-]);
-const TERMINAL_DISPUTE_STATUSES = new Set([
-  "lost",
-  "won",
-  "prevented",
-  "warning_closed",
-]);
+const TERMINAL_REFUND_STATUSES = new Set(["succeeded", "failed", "canceled"]);
+const TERMINAL_DISPUTE_STATUSES = new Set(["lost", "won", "prevented", "warning_closed"]);
 
 function assertPositiveInteger(value: number, name: string): void {
   if (!Number.isInteger(value) || value <= 0) {
@@ -90,16 +75,9 @@ function assertNonNegativeInteger(value: number, name: string): void {
   }
 }
 
-function normalizeUsageAmount(
-  value: number,
-  name: string,
-  allowZero: boolean,
-): number {
+function normalizeUsageAmount(value: number, name: string, allowZero: boolean): number {
   const normalized = normalizeUsageUnits(value);
-  if (
-    normalized === null ||
-    (allowZero ? normalized < 0 : normalized <= 0)
-  ) {
+  if (normalized === null || (allowZero ? normalized < 0 : normalized <= 0)) {
     throw new RangeError(
       `${name} must be ${allowZero ? "non-negative" : "positive"} and within the supported usage-unit range`,
     );
@@ -127,14 +105,9 @@ function assertValidDate(value: Date, name: string): void {
   }
 }
 
-function reversalProgressionRank(
-  reversalKind: StripeCreditReversalKind,
-  status: string,
-): number {
+function reversalProgressionRank(reversalKind: StripeCreditReversalKind, status: string): number {
   const terminalStatuses =
-    reversalKind === "refund"
-      ? TERMINAL_REFUND_STATUSES
-      : TERMINAL_DISPUTE_STATUSES;
+    reversalKind === "refund" ? TERMINAL_REFUND_STATUSES : TERMINAL_DISPUTE_STATUSES;
   return terminalStatuses.has(status) ? 100 : 10;
 }
 
@@ -160,8 +133,7 @@ function compareReversalObservation(
     return 1;
   }
   const createdDifference =
-    incoming.stripeEventCreatedAt.getTime() -
-    stored.stripeEventCreatedAt.getTime();
+    incoming.stripeEventCreatedAt.getTime() - stored.stripeEventCreatedAt.getTime();
   if (createdDifference !== 0) {
     return createdDifference;
   }
@@ -177,10 +149,7 @@ function normalizeCurrency(currency: string): string {
   return currency.toLowerCase();
 }
 
-function assertStripePaymentDetails(
-  details: StripePaymentDetails,
-  name: string,
-): void {
+function assertStripePaymentDetails(details: StripePaymentDetails, name: string): void {
   assertPositiveInteger(details.amount, `${name}.amount`);
   normalizeCurrency(details.currency);
 }
@@ -193,21 +162,13 @@ function datesEqual(left: Date | null, right: Date | null): boolean {
 // insert has already aborted everything and nothing can be read back here —
 // can still recognize that the write it lost was applied by the winner.
 export function isUniqueConstraintViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "P2002"
-  );
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
 
 // Exported because a reader that shows a stored counter has to decide whether
 // it still belongs to the current cycle, and answering that differently from
 // the writer is how a previous period's consumption gets written back.
-export function usagePeriodsEqual(
-  left: UsagePeriod,
-  right: UsagePeriod,
-): boolean {
+export function usagePeriodsEqual(left: UsagePeriod, right: UsagePeriod): boolean {
   // The period start identifies a billing cycle while its end can be adjusted
   // in-place by Stripe. Fall back to the end for legacy rows whose start was
   // not recorded yet.
@@ -229,33 +190,37 @@ async function getAccountForUsagePeriod({
   usagePeriod: UsagePeriod;
   prisma: PrismaTransaction;
 }) {
-  const account = decimalNumbers(await prisma.creditAccount.upsert({
-    where: {
-      userId,
-    },
-    create: {
-      userId,
-      usagePeriodStart: usagePeriod.start,
-      usagePeriodEnd: usagePeriod.end,
-    },
-    update: {},
-  }));
+  const account = decimalNumbers(
+    await prisma.creditAccount.upsert({
+      where: {
+        userId,
+      },
+      create: {
+        userId,
+        usagePeriodStart: usagePeriod.start,
+        usagePeriodEnd: usagePeriod.end,
+      },
+      update: {},
+    }),
+  );
 
   const storedPeriod = {
     start: account.usagePeriodStart,
     end: account.usagePeriodEnd,
   };
   if (!usagePeriodsEqual(storedPeriod, usagePeriod)) {
-    return decimalNumbers(await prisma.creditAccount.update({
-      where: {
-        userId,
-      },
-      data: {
-        monthlyUsageUsed: 0,
-        usagePeriodStart: usagePeriod.start,
-        usagePeriodEnd: usagePeriod.end,
-      },
-    }));
+    return decimalNumbers(
+      await prisma.creditAccount.update({
+        where: {
+          userId,
+        },
+        data: {
+          monthlyUsageUsed: 0,
+          usagePeriodStart: usagePeriod.start,
+          usagePeriodEnd: usagePeriod.end,
+        },
+      }),
+    );
   }
 
   // Refresh period metadata without resetting usage when Stripe only adjusted
@@ -264,15 +229,17 @@ async function getAccountForUsagePeriod({
     !datesEqual(account.usagePeriodStart, usagePeriod.start) ||
     !datesEqual(account.usagePeriodEnd, usagePeriod.end)
   ) {
-    return decimalNumbers(await prisma.creditAccount.update({
-      where: {
-        userId,
-      },
-      data: {
-        usagePeriodStart: usagePeriod.start,
-        usagePeriodEnd: usagePeriod.end,
-      },
-    }));
+    return decimalNumbers(
+      await prisma.creditAccount.update({
+        where: {
+          userId,
+        },
+        data: {
+          usagePeriodStart: usagePeriod.start,
+          usagePeriodEnd: usagePeriod.end,
+        },
+      }),
+    );
   }
 
   return account;
@@ -285,16 +252,18 @@ export async function getCreditAccount({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
-  return decimalNumbers(await db.creditAccount.upsert({
-    where: {
-      userId,
-    },
-    create: {
-      userId,
-    },
-    update: {},
-  }));
+  const db = prisma ?? (await getDb());
+  return decimalNumbers(
+    await db.creditAccount.upsert({
+      where: {
+        userId,
+      },
+      create: {
+        userId,
+      },
+      update: {},
+    }),
+  );
 }
 
 export async function getMonthlyUsageAccount({
@@ -335,9 +304,7 @@ async function attachStripePaymentDetails({
   }
   const purchase = decimalNumbers(storedPurchase);
   if (purchase.kind !== "purchase") {
-    throw new Error(
-      `Stripe payment ${stripePaymentId} is not linked to a credit purchase`,
-    );
+    throw new Error(`Stripe payment ${stripePaymentId} is not linked to a credit purchase`);
   }
   if (
     (purchase.stripePaymentAmount !== null &&
@@ -353,16 +320,18 @@ async function attachStripePaymentDetails({
     purchase.stripeCurrency === null ||
     purchase.stripeSourcePaymentId === null
   ) {
-    return decimalNumbers(await prisma.creditTransaction.update({
-      where: {
-        id: purchase.id,
-      },
-      data: {
-        stripePaymentAmount: stripePayment.amount,
-        stripeCurrency: currency,
-        stripeSourcePaymentId: stripePaymentId,
-      },
-    }));
+    return decimalNumbers(
+      await prisma.creditTransaction.update({
+        where: {
+          id: purchase.id,
+        },
+        data: {
+          stripePaymentAmount: stripePayment.amount,
+          stripeCurrency: currency,
+          stripeSourcePaymentId: stripePaymentId,
+        },
+      }),
+    );
   }
   return purchase;
 }
@@ -410,9 +379,7 @@ async function applyPurchaseReversalTarget({
     purchase.stripePaymentAmount <= 0 ||
     purchase.stripeCurrency === null
   ) {
-    throw new Error(
-      `Stripe payment ${stripePaymentId} is missing valid credit purchase details`,
-    );
+    throw new Error(`Stripe payment ${stripePaymentId} is missing valid credit purchase details`);
   }
 
   const reversals = await prisma.stripeCreditReversal.findMany({
@@ -425,41 +392,30 @@ async function applyPurchaseReversalTarget({
       return total;
     }
     if (reversal.stripeCurrency !== purchase.stripeCurrency) {
-      throw new Error(
-        `Stripe reversal ${reversal.stripeReversalId} has a mismatched currency`,
-      );
+      throw new Error(`Stripe reversal ${reversal.stripeReversalId} has a mismatched currency`);
     }
     return total + reversal.stripeAmount;
   }, 0);
-  const cappedStripeAmount = Math.min(
-    activeStripeAmount,
-    purchase.stripePaymentAmount,
-  );
+  const cappedStripeAmount = Math.min(activeStripeAmount, purchase.stripePaymentAmount);
   const targetReversedCredits = Math.min(
     purchase.creditAmount,
-    Math.ceil(
-      (cappedStripeAmount * purchase.creditAmount) /
-        purchase.stripePaymentAmount,
-    ),
+    Math.ceil((cappedStripeAmount * purchase.creditAmount) / purchase.stripePaymentAmount),
   );
 
-  const adjustments = decimalNumberRows(await prisma.creditTransaction.findMany({
-    where: {
-      stripeSourcePaymentId: stripePaymentId,
-      kind: PURCHASE_REVERSAL_TRANSACTION_KIND,
-    },
-  }));
+  const adjustments = decimalNumberRows(
+    await prisma.creditTransaction.findMany({
+      where: {
+        stripeSourcePaymentId: stripePaymentId,
+        kind: PURCHASE_REVERSAL_TRANSACTION_KIND,
+      },
+    }),
+  );
   const currentReversedCredits = -adjustments.reduce(
     (total, adjustment) => total + adjustment.creditAmount,
     0,
   );
-  if (
-    currentReversedCredits < 0 ||
-    currentReversedCredits > purchase.creditAmount
-  ) {
-    throw new Error(
-      `Stripe payment ${stripePaymentId} has an invalid reversal ledger balance`,
-    );
+  if (currentReversedCredits < 0 || currentReversedCredits > purchase.creditAmount) {
+    throw new Error(`Stripe payment ${stripePaymentId} has an invalid reversal ledger balance`);
   }
 
   const account = await getCreditAccount({ userId: purchase.userId, prisma });
@@ -469,37 +425,38 @@ async function applyPurchaseReversalTarget({
   let debtAmount = 0;
 
   if (reversalDelta > 0) {
-    const creditsConsumed = Math.min(
-      account.purchasedCredits,
-      reversalDelta,
-    );
+    const creditsConsumed = Math.min(account.purchasedCredits, reversalDelta);
     const debtAdded = reversalDelta - creditsConsumed;
     creditAmount = -reversalDelta;
     debtAmount = debtAdded;
-    updated = decimalNumbers(await prisma.creditAccount.update({
-      where: {
-        userId: purchase.userId,
-      },
-      data: {
-        purchasedCredits: account.purchasedCredits - creditsConsumed,
-        purchasedCreditDebt: account.purchasedCreditDebt + debtAdded,
-      },
-    }));
+    updated = decimalNumbers(
+      await prisma.creditAccount.update({
+        where: {
+          userId: purchase.userId,
+        },
+        data: {
+          purchasedCredits: account.purchasedCredits - creditsConsumed,
+          purchasedCreditDebt: account.purchasedCreditDebt + debtAdded,
+        },
+      }),
+    );
   } else if (reversalDelta < 0) {
     const restoredAmount = -reversalDelta;
     const debtPaid = Math.min(account.purchasedCreditDebt, restoredAmount);
     const creditsRestored = restoredAmount - debtPaid;
     creditAmount = restoredAmount;
     debtAmount = debtPaid === 0 ? 0 : -debtPaid;
-    updated = decimalNumbers(await prisma.creditAccount.update({
-      where: {
-        userId: purchase.userId,
-      },
-      data: {
-        purchasedCredits: account.purchasedCredits + creditsRestored,
-        purchasedCreditDebt: account.purchasedCreditDebt - debtPaid,
-      },
-    }));
+    updated = decimalNumbers(
+      await prisma.creditAccount.update({
+        where: {
+          userId: purchase.userId,
+        },
+        data: {
+          purchasedCredits: account.purchasedCredits + creditsRestored,
+          purchasedCreditDebt: account.purchasedCreditDebt - debtPaid,
+        },
+      }),
+    );
   }
 
   await prisma.creditTransaction.create({
@@ -584,14 +541,11 @@ export async function addPurchasedCredits({
         existing.userId !== userId ||
         existing.kind !== "purchase" ||
         existing.creditAmount !== amount ||
-        (billingOfferId !== undefined &&
-          existing.billingOfferId !== billingOfferId) ||
+        (billingOfferId !== undefined && existing.billingOfferId !== billingOfferId) ||
         (topUpCheckoutAttemptId !== undefined &&
           existing.topUpCheckoutAttemptId !== topUpCheckoutAttemptId)
       ) {
-        throw new Error(
-          `Stripe payment ${stripePaymentId} conflicts with an existing transaction`,
-        );
+        throw new Error(`Stripe payment ${stripePaymentId} conflicts with an existing transaction`);
       }
       if (stripePayment) {
         await attachStripePaymentDetails({
@@ -601,24 +555,26 @@ export async function addPurchasedCredits({
         });
       }
       return (
-        await applyPendingPurchaseReversals({
+        (await applyPendingPurchaseReversals({
           stripePaymentId,
           prisma: tx,
-        })
-      ) ?? account;
+        })) ?? account
+      );
     }
 
     const debtPaid = Math.min(account.purchasedCreditDebt, amount);
     const creditsAdded = amount - debtPaid;
-    const updated = decimalNumbers(await tx.creditAccount.update({
-      where: {
-        userId,
-      },
-      data: {
-        purchasedCredits: account.purchasedCredits + creditsAdded,
-        purchasedCreditDebt: account.purchasedCreditDebt - debtPaid,
-      },
-    }));
+    const updated = decimalNumbers(
+      await tx.creditAccount.update({
+        where: {
+          userId,
+        },
+        data: {
+          purchasedCredits: account.purchasedCredits + creditsAdded,
+          purchasedCreditDebt: account.purchasedCreditDebt - debtPaid,
+        },
+      }),
+    );
 
     await tx.creditTransaction.create({
       data: {
@@ -628,9 +584,7 @@ export async function addPurchasedCredits({
         kind: "purchase",
         stripePaymentId,
         stripePaymentAmount: stripePayment?.amount,
-        stripeCurrency: stripePayment
-          ? normalizeCurrency(stripePayment.currency)
-          : undefined,
+        stripeCurrency: stripePayment ? normalizeCurrency(stripePayment.currency) : undefined,
         stripeSourcePaymentId: stripePaymentId,
         billingOfferId,
         topUpCheckoutAttemptId,
@@ -638,11 +592,11 @@ export async function addPurchasedCredits({
     });
 
     return (
-      await applyPendingPurchaseReversals({
+      (await applyPendingPurchaseReversals({
         stripePaymentId,
         prisma: tx,
-      })
-    ) ?? updated;
+      })) ?? updated
+    );
   };
 
   if (prisma) {
@@ -679,9 +633,7 @@ export async function reconcilePurchasedCreditReversal({
   const normalizedReversalCurrency = normalizeCurrency(reversalCurrency);
   const progressionRank = reversalProgressionRank(reversalKind, status);
   if (paymentCurrency !== normalizedReversalCurrency) {
-    throw new Error(
-      `Stripe ${reversalKind} ${reversalId} currency does not match its payment`,
-    );
+    throw new Error(`Stripe ${reversalKind} ${reversalId} currency does not match its payment`);
   }
 
   const run = async (tx: PrismaTransaction) => {
@@ -707,9 +659,7 @@ export async function reconcilePurchasedCreditReversal({
       update: {},
     });
     if (existing.stripePaymentId !== stripePaymentId) {
-      throw new Error(
-        `Stripe ${reversalKind} ${reversalId} conflicts with its recorded payment`,
-      );
+      throw new Error(`Stripe ${reversalKind} ${reversalId} conflicts with its recorded payment`);
     }
 
     const comparison = compareReversalObservation(
@@ -832,15 +782,12 @@ export async function consumeUsage({
     });
     if (storedExistingUsage) {
       const existingUsage = decimalNumbers(storedExistingUsage);
-      const existingAmount =
-        exactUsageAmount(
-          existingUsage.usageAmount - existingUsage.creditAmount,
-          "existingAmount",
-        );
+      const existingAmount = exactUsageAmount(
+        existingUsage.usageAmount - existingUsage.creditAmount,
+        "existingAmount",
+      );
       if (existingAmount !== chargeAmount) {
-        throw new Error(
-          `AI job ${aiJobId} already has a different usage charge`,
-        );
+        throw new Error(`AI job ${aiJobId} already has a different usage charge`);
       }
       return account;
     }
@@ -850,29 +797,28 @@ export async function consumeUsage({
       "monthlyRemaining",
     );
     const monthlyUsed = Math.min(monthlyRemaining, chargeAmount);
-    const purchasedUsed = exactUsageAmount(
-      chargeAmount - monthlyUsed,
-      "purchasedUsed",
-    );
+    const purchasedUsed = exactUsageAmount(chargeAmount - monthlyUsed, "purchasedUsed");
     if (account.purchasedCredits < purchasedUsed) {
       throw new AiUsageLimitExceededError();
     }
 
-    const updated = decimalNumbers(await tx.creditAccount.update({
-      where: {
-        userId,
-      },
-      data: {
-        monthlyUsageUsed: exactUsageAmount(
-          account.monthlyUsageUsed + monthlyUsed,
-          "monthlyUsageUsed",
-        ),
-        purchasedCredits: exactUsageAmount(
-          account.purchasedCredits - purchasedUsed,
-          "purchasedCredits",
-        ),
-      },
-    }));
+    const updated = decimalNumbers(
+      await tx.creditAccount.update({
+        where: {
+          userId,
+        },
+        data: {
+          monthlyUsageUsed: exactUsageAmount(
+            account.monthlyUsageUsed + monthlyUsed,
+            "monthlyUsageUsed",
+          ),
+          purchasedCredits: exactUsageAmount(
+            account.purchasedCredits - purchasedUsed,
+            "purchasedCredits",
+          ),
+        },
+      }),
+    );
 
     await tx.creditTransaction.create({
       data: {
@@ -924,19 +870,14 @@ export async function settleUsage({
   allowActualCorrection?: boolean;
   prisma?: PrismaTransaction;
 }) {
-  const settledAmount = normalizeUsageAmount(
-    actualAmount,
-    "actualAmount",
-    true,
-  );
+  const settledAmount = normalizeUsageAmount(actualAmount, "actualAmount", true);
   assertNonNegativeInteger(monthlyUsageLimit, "monthlyUsageLimit");
   if (estimatedProviderCost && finalEstimatedProviderCost) {
     throw new RangeError("An AI usage estimate cannot be both pending and final");
   }
   if (
     providerCostUsdMicros !== null &&
-    (!Number.isSafeInteger(providerCostUsdMicros) ||
-      providerCostUsdMicros < 0)
+    (!Number.isSafeInteger(providerCostUsdMicros) || providerCostUsdMicros < 0)
   ) {
     throw new RangeError("providerCostUsdMicros must be null or non-negative");
   }
@@ -950,15 +891,24 @@ export async function settleUsage({
       throw new Error(`AI job ${aiJobId} must succeed before usage is settled`);
     }
     const correctingEstimate = job.usageSettledAt !== null;
-    const estimateMarker = correctingEstimate && allowActualCorrection
-      ? await tx.creditTransaction.findFirst({
-          where: { userId, aiJobId, kind: AI_USAGE_ESTIMATE_PENDING_KIND },
-          select: { id: true },
-        })
-      : null;
-    if (correctingEstimate && !(allowActualCorrection && estimateMarker &&
-      job.kind === "video" && job.provider === "vercel-gateway" &&
-      job.providerCostUsdMicros === null && job.usageUnitUsdMicros !== null)) {
+    const estimateMarker =
+      correctingEstimate && allowActualCorrection
+        ? await tx.creditTransaction.findFirst({
+            where: { userId, aiJobId, kind: AI_USAGE_ESTIMATE_PENDING_KIND },
+            select: { id: true },
+          })
+        : null;
+    if (
+      correctingEstimate &&
+      !(
+        allowActualCorrection &&
+        estimateMarker &&
+        job.kind === "video" &&
+        job.provider === "vercel-gateway" &&
+        job.providerCostUsdMicros === null &&
+        job.usageUnitUsdMicros !== null
+      )
+    ) {
       return await getAccountForUsagePeriod({
         userId,
         usagePeriod: currentUsagePeriod,
@@ -972,11 +922,12 @@ export async function settleUsage({
     const existing = await tx.creditTransaction.findFirst({
       where: { userId, aiJobId, kind: transactionKind },
     });
-    if (existing) return await getAccountForUsagePeriod({
-      userId,
-      usagePeriod: currentUsagePeriod,
-      prisma: tx,
-    });
+    if (existing)
+      return await getAccountForUsagePeriod({
+        userId,
+        usagePeriod: currentUsagePeriod,
+        prisma: tx,
+      });
 
     const storedUsage = await tx.creditTransaction.findFirst({
       where: { userId, aiJobId, kind: "usage" },
@@ -986,9 +937,11 @@ export async function settleUsage({
     }
     const usage = decimalNumbers(storedUsage);
     const priorSettlement = correctingEstimate
-      ? await tx.creditTransaction.findFirst({
-          where: { userId, aiJobId, kind: AI_USAGE_SETTLEMENT_KIND },
-        }).then((row) => row ? decimalNumbers(row) : null)
+      ? await tx.creditTransaction
+          .findFirst({
+            where: { userId, aiJobId, kind: AI_USAGE_SETTLEMENT_KIND },
+          })
+          .then((row) => (row ? decimalNumbers(row) : null))
       : null;
     const reservedAmount = exactUsageAmount(
       usage.usageAmount - usage.creditAmount,
@@ -1000,11 +953,13 @@ export async function settleUsage({
     const previousAmount = correctingEstimate
       ? exactUsageAmount(decimalNumbers(job).usageUnits, "previousAmount")
       : reservedAmount;
-    if (correctingEstimate && exactUsageAmount(
-      reservedAmount + (priorSettlement?.usageAmount ?? 0) -
-        (priorSettlement?.creditAmount ?? 0),
-      "priorLedgerAmount",
-    ) !== previousAmount) {
+    if (
+      correctingEstimate &&
+      exactUsageAmount(
+        reservedAmount + (priorSettlement?.usageAmount ?? 0) - (priorSettlement?.creditAmount ?? 0),
+        "priorLedgerAmount",
+      ) !== previousAmount
+    ) {
       throw new Error(`AI job ${aiJobId} settled usage does not match its ledger`);
     }
 
@@ -1018,10 +973,7 @@ export async function settleUsage({
       end: usage.usagePeriodEnd,
     };
     const samePeriod = usagePeriodsEqual(currentUsagePeriod, transactionPeriod);
-    const delta = exactUsageAmount(
-      settledAmount - previousAmount,
-      "settlementDelta",
-    );
+    const delta = exactUsageAmount(settledAmount - previousAmount, "settlementDelta");
     let usageAmount = 0;
     let creditAmount = 0;
     let debtAmount = 0;
@@ -1033,36 +985,33 @@ export async function settleUsage({
       const refund = exactUsageAmount(-delta, "refund");
       // consumeUsage spends allowance first, so settlement restores purchased
       // credits first and only then the allowance portion.
-      const reservedPurchased = exactUsageAmount(Math.max(
-        -(usage.creditAmount + (priorSettlement?.creditAmount ?? 0)),
-        0,
-      ), "reservedPurchased");
+      const reservedPurchased = exactUsageAmount(
+        Math.max(-(usage.creditAmount + (priorSettlement?.creditAmount ?? 0)), 0),
+        "reservedPurchased",
+      );
       const purchasedRestored = exactUsageAmount(
         Math.min(reservedPurchased, refund),
         "purchasedRestored",
       );
-      const monthlyWanted = exactUsageAmount(
-        refund - purchasedRestored,
-        "monthlyWanted",
-      );
+      const monthlyWanted = exactUsageAmount(refund - purchasedRestored, "monthlyWanted");
       // Lowering the counter replaces its baseline: this reservation can no
       // longer be assumed to be represented in it. Increases do not remove it.
       // Include equal timestamps conservatively: ledger timestamps alone cannot
       // order a reset and reservation recorded within the same millisecond.
-      const adjustedSinceReservation = samePeriod && monthlyWanted > 0
-        ? await tx.creditTransaction.findFirst({
-            where: {
-              userId,
-              kind: ADMIN_USAGE_ADJUSTMENT_KIND,
-              usageAmount: { lt: 0 },
-              createdAt: { gte: usage.createdAt },
-            },
-            select: { id: true },
-          })
-        : null;
-      const monthlyRestored = samePeriod && !adjustedSinceReservation
-        ? Math.min(monthlyUsageUsed, monthlyWanted)
-        : 0;
+      const adjustedSinceReservation =
+        samePeriod && monthlyWanted > 0
+          ? await tx.creditTransaction.findFirst({
+              where: {
+                userId,
+                kind: ADMIN_USAGE_ADJUSTMENT_KIND,
+                usageAmount: { lt: 0 },
+                createdAt: { gte: usage.createdAt },
+              },
+              select: { id: true },
+            })
+          : null;
+      const monthlyRestored =
+        samePeriod && !adjustedSinceReservation ? Math.min(monthlyUsageUsed, monthlyWanted) : 0;
       const debtPaid = Math.min(purchasedCreditDebt, purchasedRestored);
       purchasedCreditDebt -= debtPaid;
       purchasedCredits += purchasedRestored - debtPaid;
@@ -1074,9 +1023,7 @@ export async function settleUsage({
       creditAmount = purchasedRestored;
       debtAmount = debtPaid === 0 ? 0 : -debtPaid;
     } else if (delta > 0) {
-      const monthlyRemaining = samePeriod
-        ? Math.max(monthlyUsageLimit - monthlyUsageUsed, 0)
-        : 0;
+      const monthlyRemaining = samePeriod ? Math.max(monthlyUsageLimit - monthlyUsageUsed, 0) : 0;
       const monthlyAdded = Math.min(monthlyRemaining, delta);
       const purchasedWanted = delta - monthlyAdded;
       const purchasedAdded = Math.min(purchasedCredits, purchasedWanted);
@@ -1093,22 +1040,21 @@ export async function settleUsage({
 
     monthlyUsageUsed = exactUsageAmount(monthlyUsageUsed, "monthlyUsageUsed");
     purchasedCredits = exactUsageAmount(purchasedCredits, "purchasedCredits");
-    purchasedCreditDebt = exactUsageAmount(
-      purchasedCreditDebt,
-      "purchasedCreditDebt",
-    );
+    purchasedCreditDebt = exactUsageAmount(purchasedCreditDebt, "purchasedCreditDebt");
     usageAmount = exactUsageAmount(usageAmount, "usageAmount");
     creditAmount = exactUsageAmount(creditAmount, "creditAmount");
     debtAmount = exactUsageAmount(debtAmount, "debtAmount");
 
-    const updated = decimalNumbers(await tx.creditAccount.update({
-      where: { userId },
-      data: {
-        monthlyUsageUsed,
-        purchasedCredits,
-        purchasedCreditDebt,
-      },
-    }));
+    const updated = decimalNumbers(
+      await tx.creditAccount.update({
+        where: { userId },
+        data: {
+          monthlyUsageUsed,
+          purchasedCredits,
+          purchasedCreditDebt,
+        },
+      }),
+    );
     if (delta !== 0 || (correctingEstimate && providerCostUsdMicros === null)) {
       await tx.creditTransaction.create({
         data: {
@@ -1129,9 +1075,12 @@ export async function settleUsage({
         ? AI_USAGE_ESTIMATE_FINAL_KIND
         : null;
     if (!correctingEstimate && estimateKind) {
-      if (providerCostUsdMicros !== null || job.usageUnitUsdMicros === null ||
-          job.reservedUsageUnits === null ||
-          (estimatedProviderCost && (job.kind !== "video" || job.provider !== "vercel-gateway"))) {
+      if (
+        providerCostUsdMicros !== null ||
+        job.usageUnitUsdMicros === null ||
+        job.reservedUsageUnits === null ||
+        (estimatedProviderCost && (job.kind !== "video" || job.provider !== "vercel-gateway"))
+      ) {
         throw new Error("Only an actual-cost job without provider cost may be marked as estimated");
       }
       await tx.creditTransaction.create({
@@ -1183,7 +1132,7 @@ export async function findAdminCreditAdjustment({
   adjustmentKey: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const adjustment = await db.creditTransaction.findUnique({
     where: {
       adminAdjustmentKey: adjustmentKey,
@@ -1249,15 +1198,17 @@ export async function adjustPurchasedCreditsByAdmin({
       debtDelta = 0;
     }
 
-    const updated = decimalNumbers(await tx.creditAccount.update({
-      where: {
-        userId,
-      },
-      data: {
-        purchasedCredits: account.purchasedCredits + creditsDelta,
-        purchasedCreditDebt: account.purchasedCreditDebt + debtDelta,
-      },
-    }));
+    const updated = decimalNumbers(
+      await tx.creditAccount.update({
+        where: {
+          userId,
+        },
+        data: {
+          purchasedCredits: account.purchasedCredits + creditsDelta,
+          purchasedCreditDebt: account.purchasedCreditDebt + debtDelta,
+        },
+      }),
+    );
 
     await tx.creditTransaction.create({
       data: {
@@ -1318,13 +1269,10 @@ export async function setMonthlyUsageUsedByAdmin({
     "monthlyUsageUsed",
     true,
   );
-  const normalizedExpectedUsage = expectedMonthlyUsageUsed === undefined
-    ? undefined
-    : normalizeUsageAmount(
-        expectedMonthlyUsageUsed,
-        "expectedMonthlyUsageUsed",
-        true,
-      );
+  const normalizedExpectedUsage =
+    expectedMonthlyUsageUsed === undefined
+      ? undefined
+      : normalizeUsageAmount(expectedMonthlyUsageUsed, "expectedMonthlyUsageUsed", true);
   assertNonNegativeInteger(monthlyUsageLimit, "monthlyUsageLimit");
   if (normalizedMonthlyUsageUsed > monthlyUsageLimit) {
     throw new CreditAdjustmentRejectedError(
@@ -1356,14 +1304,16 @@ export async function setMonthlyUsageUsedByAdmin({
       return account;
     }
 
-    const updated = decimalNumbers(await tx.creditAccount.update({
-      where: {
-        userId,
-      },
-      data: {
-        monthlyUsageUsed: normalizedMonthlyUsageUsed,
-      },
-    }));
+    const updated = decimalNumbers(
+      await tx.creditAccount.update({
+        where: {
+          userId,
+        },
+        data: {
+          monthlyUsageUsed: normalizedMonthlyUsageUsed,
+        },
+      }),
+    );
 
     await tx.creditTransaction.create({
       data: {
@@ -1436,31 +1386,30 @@ export async function refundUsage({
       ? Math.min(account.monthlyUsageUsed, monthlyReserved)
       : 0;
     const purchasedRestored = Math.max(-usage.creditAmount, 0);
-    const debtPaid = Math.min(
-      account.purchasedCreditDebt,
-      purchasedRestored,
-    );
+    const debtPaid = Math.min(account.purchasedCreditDebt, purchasedRestored);
     const creditsRestored = purchasedRestored - debtPaid;
 
-    const updated = decimalNumbers(await tx.creditAccount.update({
-      where: {
-        userId,
-      },
-      data: {
-        monthlyUsageUsed: exactUsageAmount(
-          account.monthlyUsageUsed - monthlyRestored,
-          "monthlyUsageUsed",
-        ),
-        purchasedCredits: exactUsageAmount(
-          account.purchasedCredits + creditsRestored,
-          "purchasedCredits",
-        ),
-        purchasedCreditDebt: exactUsageAmount(
-          account.purchasedCreditDebt - debtPaid,
-          "purchasedCreditDebt",
-        ),
-      },
-    }));
+    const updated = decimalNumbers(
+      await tx.creditAccount.update({
+        where: {
+          userId,
+        },
+        data: {
+          monthlyUsageUsed: exactUsageAmount(
+            account.monthlyUsageUsed - monthlyRestored,
+            "monthlyUsageUsed",
+          ),
+          purchasedCredits: exactUsageAmount(
+            account.purchasedCredits + creditsRestored,
+            "purchasedCredits",
+          ),
+          purchasedCreditDebt: exactUsageAmount(
+            account.purchasedCreditDebt - debtPaid,
+            "purchasedCreditDebt",
+          ),
+        },
+      }),
+    );
 
     await tx.creditTransaction.create({
       data: {

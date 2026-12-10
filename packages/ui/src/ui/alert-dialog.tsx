@@ -46,10 +46,7 @@ function AlertDialogContent({
   );
 }
 
-function AlertDialogHeader({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-header"
@@ -59,17 +56,11 @@ function AlertDialogHeader({
   );
 }
 
-function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
+      className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
       {...props}
     />
   );
@@ -80,19 +71,14 @@ function AlertDialogTitle({
   ...props
 }: StyledPartProps<React.ComponentProps<typeof AlertDialogTitlePrimitive>>) {
   return (
-    <AlertDialogTitlePrimitive
-      className={cn("text-lg font-semibold", className)}
-      {...props}
-    />
+    <AlertDialogTitlePrimitive className={cn("text-lg font-semibold", className)} {...props} />
   );
 }
 
 function AlertDialogDescription({
   className,
   ...props
-}: StyledPartProps<
-  React.ComponentProps<typeof AlertDialogDescriptionPrimitive>
->) {
+}: StyledPartProps<React.ComponentProps<typeof AlertDialogDescriptionPrimitive>>) {
   return (
     <AlertDialogDescriptionPrimitive
       className={cn("text-sm text-muted-foreground", className)}
@@ -108,13 +94,7 @@ function AlertDialogAction({
   value = "confirm",
   ...props
 }: StyledPartProps<React.ComponentProps<typeof AlertDialogClose>>) {
-  return (
-    <AlertDialogClose
-      value={value}
-      className={cn(buttonVariants(), className)}
-      {...props}
-    />
-  );
+  return <AlertDialogClose value={value} className={cn(buttonVariants(), className)} {...props} />;
 }
 
 function AlertDialogCancel({

@@ -38,43 +38,68 @@ export type StorageWriteSource = {
   mimeType: string;
   size: number;
   sha256?: string;
-} & ({ stream: () => ReadableStream<Uint8Array> | Promise<ReadableStream<Uint8Array>>; bytes?: () => Promise<ArrayBuffer> }
-  | { bytes: () => Promise<ArrayBuffer>; stream?: () => ReadableStream<Uint8Array> | Promise<ReadableStream<Uint8Array>> });
+} & (
+  | {
+      stream: () => ReadableStream<Uint8Array> | Promise<ReadableStream<Uint8Array>>;
+      bytes?: () => Promise<ArrayBuffer>;
+    }
+  | {
+      bytes: () => Promise<ArrayBuffer>;
+      stream?: () => ReadableStream<Uint8Array> | Promise<ReadableStream<Uint8Array>>;
+    }
+);
 
 async function sourceHash(source: StorageWriteSource, bytes?: ArrayBuffer): Promise<string> {
   if (source.sha256) {
     if (!/^[0-9a-f]{64}$/u.test(source.sha256)) throw new Error("Invalid storage source checksum");
     return source.sha256;
   }
-  if (!source.stream) return createHash("sha256").update(new Uint8Array(bytes ?? await source.bytes!())).digest("hex");
-  const reader = (await source.stream()).getReader(), hash = createHash("sha256");
+  if (!source.stream)
+    return createHash("sha256")
+      .update(new Uint8Array(bytes ?? (await source.bytes!())))
+      .digest("hex");
+  const reader = (await source.stream()).getReader(),
+    hash = createHash("sha256");
   let length = 0;
   try {
     for (;;) {
-      const next = await reader.read(); if (next.done) break;
+      const next = await reader.read();
+      if (next.done) break;
       length += next.value.byteLength;
       if (length > source.size) throw new Error("Storage source exceeds its declared size");
       hash.update(next.value);
     }
     if (length !== source.size) throw new Error("Storage source is shorter than its declared size");
     return hash.digest("hex");
-  } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
 }
 
-async function sourceBody(source: StorageWriteSource): Promise<ArrayBuffer | ReadableStream<Uint8Array>> {
+async function sourceBody(
+  source: StorageWriteSource,
+): Promise<ArrayBuffer | ReadableStream<Uint8Array>> {
   if (!source.stream) return source.bytes!();
   let length = 0;
-  const counted = (await source.stream()).pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      length += chunk.byteLength;
-      if (length > source.size) throw new Error("Storage source exceeds its declared size");
-      controller.enqueue(chunk);
-    },
-    flush() { if (length !== source.size) throw new Error("Storage source is shorter than its declared size"); },
-  }));
-  const Fixed = (globalThis as unknown as {
-    FixedLengthStream?: new (length: number) => ReadableWritablePair<Uint8Array, Uint8Array>;
-  }).FixedLengthStream;
+  const counted = (await source.stream()).pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        length += chunk.byteLength;
+        if (length > source.size) throw new Error("Storage source exceeds its declared size");
+        controller.enqueue(chunk);
+      },
+      flush() {
+        if (length !== source.size)
+          throw new Error("Storage source is shorter than its declared size");
+      },
+    }),
+  );
+  const Fixed = (
+    globalThis as unknown as {
+      FixedLengthStream?: new (length: number) => ReadableWritablePair<Uint8Array, Uint8Array>;
+    }
+  ).FixedLengthStream;
   return Fixed ? counted.pipeThrough(new Fixed(source.size)) : counted;
 }
 
@@ -268,7 +293,8 @@ export function createStorageOperations(execution?: {
       name: file.name,
       mimeType: file.type,
       size: file.size,
-      stream: () => file.slice ? blobStream({ size: file.size, slice: file.slice.bind(file) }) : file.stream(),
+      stream: () =>
+        file.slice ? blobStream({ size: file.size, slice: file.slice.bind(file) }) : file.stream(),
       sha256: file.sha256,
     };
   }
@@ -384,11 +410,20 @@ export function createStorageOperations(execution?: {
           const object = await bucket.get?.(result.objectKey);
           if (!object) throw new Error("AI result source was not found");
           if (object.size !== undefined && object.size !== size) {
-            await object.body?.cancel(); throw new Error("AI result source size changed");
+            await object.body?.cancel();
+            throw new Error("AI result source size changed");
           }
           if (object.body) return object.body;
-          const bytes = await readAiOutputBytes({ objectKey: result.objectKey, maximumBytes: size });
-          return new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(bytes)); controller.close(); } });
+          const bytes = await readAiOutputBytes({
+            objectKey: result.objectKey,
+            maximumBytes: size,
+          });
+          return new ReadableStream({
+            start(controller) {
+              controller.enqueue(new Uint8Array(bytes));
+              controller.close();
+            },
+          });
         },
       },
       userId,
@@ -463,9 +498,19 @@ export function createStorageOperations(execution?: {
       hashHex = await sourceHash(source, bytes);
     } catch (error) {
       await releaseDedicatedStorageReservation({
-        id: reservation.reservation.id, userId, objectKey, leaseToken,
-        expectedLeaseUntil: leaseUntil, now: new Date(),
-      }).catch((releaseError) => console.error("Failed to release a dedicated storage reservation", reservation.reservation.id, releaseError));
+        id: reservation.reservation.id,
+        userId,
+        objectKey,
+        leaseToken,
+        expectedLeaseUntil: leaseUntil,
+        now: new Date(),
+      }).catch((releaseError) =>
+        console.error(
+          "Failed to release a dedicated storage reservation",
+          reservation.reservation.id,
+          releaseError,
+        ),
+      );
       throw error;
     }
     const bucket = getR2Bucket();
@@ -494,8 +539,13 @@ export function createStorageOperations(execution?: {
       // therefore never reaches R2, and a crash after put leaves both the row and
       // its cleanup outbox durable for reconciliation.
       const providerPut = Promise.resolve()
-        .then(async () => bucket.put(objectKey, bytes ?? await sourceBody(source),
-          source.stream ? { contentLength: source.size } : undefined))
+        .then(async () =>
+          bucket.put(
+            objectKey,
+            bytes ?? (await sourceBody(source)),
+            source.stream ? { contentLength: source.size } : undefined,
+          ),
+        )
         .then(
           () => ({ kind: "stored" as const }),
           (error: unknown) => ({ kind: "failed" as const, error }),
@@ -509,12 +559,13 @@ export function createStorageOperations(execution?: {
       });
       const observeLateProviderResult = () => {
         const lateCleanup = providerPut.then(async () => {
-          const persist = () => recordLateDedicatedStorageWriteResult({
-            id: reservation.reservation.id,
-            userId,
-            objectKey,
-            now: new Date(),
-          });
+          const persist = () =>
+            recordLateDedicatedStorageWriteResult({
+              id: reservation.reservation.id,
+              userId,
+              objectKey,
+              now: new Date(),
+            });
           try {
             // The Web response may already have disconnected its shared client.
             // Let that runtime own a fresh scope for this deferred transaction.
@@ -683,7 +734,11 @@ export function createStorageOperations(execution?: {
           visibility,
           folderId,
         }).catch((commitError) => {
-          console.error("Failed to recover a dedicated storage reservation", reservation.reservation.id, commitError);
+          console.error(
+            "Failed to recover a dedicated storage reservation",
+            reservation.reservation.id,
+            commitError,
+          );
           return null;
         });
         if (recovered?.kind === "created") return recovered;

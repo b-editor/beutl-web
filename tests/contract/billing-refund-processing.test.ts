@@ -1,8 +1,4 @@
-import {
-  recordBillingRefundState,
-  scheduleBillingRefundAttempt,
-  setDbProvider,
-} from "@beutl/db";
+import { recordBillingRefundState, scheduleBillingRefundAttempt, setDbProvider } from "@beutl/db";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   BILLING_REFUND_BASE_RETRY_MS,
@@ -116,8 +112,7 @@ describe("durable billing refund processing", () => {
         }),
       }),
       {
-        idempotencyKey:
-          `beutl:billing-refund:${attempt!.id}:0:2000`,
+        idempotencyKey: `beutl:billing-refund:${attempt!.id}:0:2000`,
       },
     );
     expect(database.state.billingRefundAttempts.get(attempt!.id)).toMatchObject({
@@ -160,12 +155,10 @@ describe("durable billing refund processing", () => {
       metadata: { billingRefundAttemptId: attempt!.id },
     };
     refundCreate.mockResolvedValue(remainder);
-    refundList
-      .mockResolvedValueOnce({ data: partials, has_more: false })
-      .mockResolvedValueOnce({
-        data: [remainder, ...partials],
-        has_more: false,
-      });
+    refundList.mockResolvedValueOnce({ data: partials, has_more: false }).mockResolvedValueOnce({
+      data: [remainder, ...partials],
+      has_more: false,
+    });
 
     await expect(processBillingRefunds({ stripe, now })).resolves.toMatchObject({
       refunded: 1,
@@ -198,11 +191,8 @@ describe("durable billing refund processing", () => {
 
     const first = await processBillingRefunds({ stripe, now });
     expect(first).toMatchObject({ errors: 1, pending: 1 });
-    const retryAt = database.state.billingRefundAttempts.get(attempt!.id)!
-      .notBefore!;
-    expect(retryAt).toEqual(
-      new Date(now.getTime() + BILLING_REFUND_BASE_RETRY_MS),
-    );
+    const retryAt = database.state.billingRefundAttempts.get(attempt!.id)!.notBefore!;
+    expect(retryAt).toEqual(new Date(now.getTime() + BILLING_REFUND_BASE_RETRY_MS));
 
     const second = await processBillingRefunds({ stripe, now: retryAt });
     expect(second).toMatchObject({ refunded: 1, errors: 0 });
@@ -214,14 +204,16 @@ describe("durable billing refund processing", () => {
     async (status) => {
       const attempt = await schedule();
       refundList.mockResolvedValue({
-        data: [{
-          id: "re_failed",
-          payment_intent: "pi_1",
-          amount: 2_000,
-          currency: "usd",
-          status,
-          metadata: { billingRefundAttemptId: attempt!.id },
-        }],
+        data: [
+          {
+            id: "re_failed",
+            payment_intent: "pi_1",
+            amount: 2_000,
+            currency: "usd",
+            status,
+            metadata: { billingRefundAttemptId: attempt!.id },
+          },
+        ],
         has_more: false,
       });
 
@@ -257,16 +249,16 @@ describe("durable billing refund processing", () => {
 
   it("fully refunds a payment that appears after the first settlement scan", async () => {
     const placeholder = await schedule(null);
-    invoicePaymentList
-      .mockResolvedValueOnce({ data: [], has_more: false })
-      .mockResolvedValueOnce({
-        data: [{
+    invoicePaymentList.mockResolvedValueOnce({ data: [], has_more: false }).mockResolvedValueOnce({
+      data: [
+        {
           id: "ip_late",
           amount_paid: 2_000,
           payment: { type: "payment_intent", payment_intent: "pi_late" },
-        }],
-        has_more: false,
-      });
+        },
+      ],
+      has_more: false,
+    });
     invoiceRetrieve.mockResolvedValueOnce({
       id: "in_1",
       customer: "cus_old",
@@ -279,20 +271,14 @@ describe("durable billing refund processing", () => {
       pending: 1,
       errors: 0,
     });
-    const retryAt = database.state.billingRefundAttempts.get(placeholder!.id)!
-      .notBefore!;
-    expect(retryAt).toEqual(
-      new Date(now.getTime() + BILLING_REFUND_BASE_RETRY_MS),
-    );
+    const retryAt = database.state.billingRefundAttempts.get(placeholder!.id)!.notBefore!;
+    expect(retryAt).toEqual(new Date(now.getTime() + BILLING_REFUND_BASE_RETRY_MS));
     expect(database.state.billingRefundAttempts.get(placeholder!.id)).toMatchObject({
       status: "required",
-      lastError:
-        "Invoice in_1 remains open with 0 paid units and no settled PaymentIntent",
+      lastError: "Invoice in_1 remains open with 0 paid units and no settled PaymentIntent",
     });
 
-    await expect(
-      processBillingRefunds({ stripe, now: retryAt }),
-    ).resolves.toMatchObject({
+    await expect(processBillingRefunds({ stripe, now: retryAt })).resolves.toMatchObject({
       noRefundRequired: 1,
       errors: 0,
     });
@@ -325,24 +311,19 @@ describe("durable billing refund processing", () => {
       metadata: { billingRefundAttemptId: discovered!.id },
     };
     refundCreate.mockResolvedValue(succeededRefund);
-    refundList
-      .mockResolvedValueOnce({ data: [], has_more: false })
-      .mockResolvedValueOnce({
-        data: [succeededRefund],
-        has_more: false,
-      });
+    refundList.mockResolvedValueOnce({ data: [], has_more: false }).mockResolvedValueOnce({
+      data: [succeededRefund],
+      has_more: false,
+    });
 
-    await expect(
-      processBillingRefunds({ stripe, now: retryAt }),
-    ).resolves.toMatchObject({
+    await expect(processBillingRefunds({ stripe, now: retryAt })).resolves.toMatchObject({
       refunded: 1,
       errors: 0,
     });
     expect(refundCreate).toHaveBeenCalledWith(
       expect.objectContaining({ payment_intent: "pi_late", amount: 2_000 }),
       expect.objectContaining({
-        idempotencyKey:
-          `beutl:billing-refund:${discovered!.id}:0:2000`,
+        idempotencyKey: `beutl:billing-refund:${discovered!.id}:0:2000`,
       }),
     );
     expect(database.state.billingRefundAttempts.get(discovered!.id)).toMatchObject({
@@ -368,8 +349,7 @@ describe("durable billing refund processing", () => {
       const result = await processBillingRefunds({ stripe, now: processAt });
       if (index < BILLING_REFUND_MAX_ATTEMPTS - 1) {
         expect(result).toMatchObject({ pending: 1, interventionRequired: 0 });
-        processAt = database.state.billingRefundAttempts.get(attempt!.id)!
-          .notBefore!;
+        processAt = database.state.billingRefundAttempts.get(attempt!.id)!.notBefore!;
       } else {
         expect(result).toMatchObject({ pending: 0, interventionRequired: 1 });
       }
@@ -380,8 +360,7 @@ describe("durable billing refund processing", () => {
       interventionAt: processAt,
       notBefore: null,
       leaseToken: null,
-      lastError:
-        "Invoice in_1 remains open with 0 paid units and no settled PaymentIntent",
+      lastError: "Invoice in_1 remains open with 0 paid units and no settled PaymentIntent",
     });
   });
 

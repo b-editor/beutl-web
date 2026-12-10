@@ -1,10 +1,7 @@
 import { getTranslation, type Translator } from "@beutl/i18n";
 import { HelpPopover } from "@/components/admin/help-popover";
 import { formatNumber } from "@/lib/format";
-import type {
-  AiUsageDistribution,
-  AiUsageHistogramBucket,
-} from "@/lib/ai-usage-distribution";
+import type { AiUsageDistribution, AiUsageHistogramBucket } from "@/lib/ai-usage-distribution";
 
 function percentOf(count: number, total: number): number | null {
   if (total <= 0) return null;
@@ -28,17 +25,13 @@ function AllowanceGauge({
   tone: "primary" | "muted";
 }) {
   const share =
-    monthlyUsageLimit > 0
-      ? Math.min(Math.round((value / monthlyUsageLimit) * 100), 100)
-      : 0;
+    monthlyUsageLimit > 0 ? Math.min(Math.round((value / monthlyUsageLimit) * 100), 100) : 0;
   return (
     <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="text-xl font-bold tabular-nums">
         {formatNumber(value, lang)}
-        <span className="ml-2 text-sm font-normal text-muted-foreground">
-          {share}%
-        </span>
+        <span className="ml-2 text-sm font-normal text-muted-foreground">{share}%</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div
@@ -116,10 +109,7 @@ function Histogram({
   distribution: AiUsageDistribution;
 }) {
   const total = distribution.measuredCount;
-  const largest = Math.max(
-    ...distribution.histogram.map((entry) => entry.count),
-    1,
-  );
+  const largest = Math.max(...distribution.histogram.map((entry) => entry.count), 1);
   return (
     <div className="flex flex-col gap-2">
       {distribution.histogram.map((entry) => {
@@ -166,25 +156,29 @@ export async function AiUsageDistributionSection({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center gap-1">
-        <h2 className="text-lg font-semibold">
-          {t("admin:ai.usage.distribution.title")}
-        </h2>
+        <h2 className="text-lg font-semibold">{t("admin:ai.usage.distribution.title")}</h2>
         <HelpPopover lang={lang} title={t("admin:ai.usage.distribution.title")}>
-          <p>{t("admin:ai.usage.distribution.description", {
-            limit: formatNumber(monthlyUsageLimit, lang),
-          })}</p>
-          <p>{t("admin:ai.usage.distribution.scope", {
-            measured: formatNumber(measuredCount, lang),
-            accounts: formatNumber(accountCount, lang),
-            stale: formatNumber(distribution.staleCount, lang),
-            withoutPeriod: formatNumber(distribution.withoutPeriodCount, lang),
-          })}</p>
+          <p>
+            {t("admin:ai.usage.distribution.description", {
+              limit: formatNumber(monthlyUsageLimit, lang),
+            })}
+          </p>
+          <p>
+            {t("admin:ai.usage.distribution.scope", {
+              measured: formatNumber(measuredCount, lang),
+              accounts: formatNumber(accountCount, lang),
+              stale: formatNumber(distribution.staleCount, lang),
+              withoutPeriod: formatNumber(distribution.withoutPeriodCount, lang),
+            })}
+          </p>
           <p>{t("admin:ai.usage.distribution.censoredNote")}</p>
           <p>{t("admin:ai.usage.distribution.midPeriodNote")}</p>
           {distribution.purchasedCreditHolders > 0 && (
-            <p>{t("admin:ai.usage.distribution.purchasedNote", {
-              holders: formatNumber(distribution.purchasedCreditHolders, lang),
-            })}</p>
+            <p>
+              {t("admin:ai.usage.distribution.purchasedNote", {
+                holders: formatNumber(distribution.purchasedCreditHolders, lang),
+              })}
+            </p>
           )}
         </HelpPopover>
       </div>
@@ -240,10 +234,7 @@ export async function AiUsageDistributionSection({
               {t("admin:ai.usage.distribution.projected", {
                 p50: formatNumber(distribution.projected.p50, lang),
                 p90: formatNumber(distribution.projected.p90, lang),
-                sampleSize: formatNumber(
-                  distribution.projected.sampleSize,
-                  lang,
-                ),
+                sampleSize: formatNumber(distribution.projected.sampleSize, lang),
               })}
             </p>
           )}
@@ -253,10 +244,12 @@ export async function AiUsageDistributionSection({
       <div className="flex flex-col gap-1 text-xs text-muted-foreground">
         {measuredCount > 0 && (
           <>
-            <p>{t("admin:ai.usage.distribution.scopeSummary", {
-              measured: formatNumber(measuredCount, lang),
-              accounts: formatNumber(accountCount, lang),
-            })}</p>
+            <p>
+              {t("admin:ai.usage.distribution.scopeSummary", {
+                measured: formatNumber(measuredCount, lang),
+                accounts: formatNumber(accountCount, lang),
+              })}
+            </p>
             <p>{t("admin:ai.usage.distribution.censoredSummary")}</p>
             <p>{t("admin:ai.usage.distribution.midPeriodSummary")}</p>
           </>

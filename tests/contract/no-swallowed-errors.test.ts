@@ -99,17 +99,14 @@ function swallowedErrors(file: string, source: string): number[] {
     (ts.getLeadingCommentRanges(source, position)?.length ?? 0) > 0 ||
     (ts.getTrailingCommentRanges(source, position)?.length ?? 0) > 0;
   const hasComment = (node: TypeScript.Node): boolean =>
-    commentAt(node.getFullStart()) ||
-    node.getChildren(sourceFile).some(hasComment);
+    commentAt(node.getFullStart()) || node.getChildren(sourceFile).some(hasComment);
   const statementOf = (node: TypeScript.Node) => {
     let current = node;
     while (!ts.isStatement(current) && current.parent) current = current.parent;
     return current;
   };
   const record = (node: TypeScript.Node) => {
-    found.push(
-      sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
-    );
+    found.push(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
   };
 
   const visit = (node: TypeScript.Node) => {
@@ -159,7 +156,14 @@ describe("error handling", () => {
     const files = execFileSync(
       "git",
       // Without :(glob), * also matches "/", so these reach every depth under src.
-      ["ls-files", "--", "apps/*/src/*.ts", "apps/*/src/*.tsx", "packages/*/src/*.ts", "packages/*/src/*.tsx"],
+      [
+        "ls-files",
+        "--",
+        "apps/*/src/*.ts",
+        "apps/*/src/*.tsx",
+        "packages/*/src/*.ts",
+        "packages/*/src/*.tsx",
+      ],
       { cwd: root, encoding: "utf8" },
     )
       .split("\n")
@@ -178,7 +182,10 @@ describe("error handling", () => {
   it.each([
     ["an unused binding", "try { f(); } catch (error) { return null; }"],
     ["no binding", "try { f(); } catch { return null; }"],
-    ["a log without the error", 'try { f(); } catch (error) { console.error("failed"); return null; }'],
+    [
+      "a log without the error",
+      'try { f(); } catch (error) { console.error("failed"); return null; }',
+    ],
     ["a shadowed binding", "try { f(); } catch (error) { [1].forEach((error) => use(error)); }"],
     ["a redeclared binding", "try { f(); } catch (error) { { const error = 1; use(error); } }"],
     ["a property that shares the name", "try { f(); } catch (error) { use(result.error); }"],
@@ -199,7 +206,10 @@ describe("error handling", () => {
     ["a reason inside", "try { f(); } catch {\n  // The store is optional.\n  return null;\n}"],
     ["a promise handler using its parameter", "p.catch((error) => report(error));"],
     ["a reason above the statement", "// The result is optional.\np.catch(() => null);"],
-    ["a reason before .catch in a chain", "p\n  .then(f)\n  // The result is optional.\n  .catch(() => null);"],
+    [
+      "a reason before .catch in a chain",
+      "p\n  .then(f)\n  // The result is optional.\n  .catch(() => null);",
+    ],
     ["a cancelled stream", "await reader.cancel().catch(() => undefined);"],
   ])("accepts a catch with %s", (_, code) => {
     expect(swallowedErrors("fixture.ts", code)).toEqual([]);

@@ -8,13 +8,7 @@ import { Button } from "@beutl/ui/ui/button";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
 import { Textarea } from "@beutl/ui/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -147,9 +141,7 @@ export function SubscriptionGrantForm({
     failed: "admin:users.grants.failed",
   });
   const [planValue, setPlanValue] = useState(planOptions[0]?.value ?? "");
-  const [termValue, setTermValue] = useState(
-    String(SUBSCRIPTION_GRANT_MONTH_OPTIONS[0]),
-  );
+  const [termValue, setTermValue] = useState(String(SUBSCRIPTION_GRANT_MONTH_OPTIONS[0]));
   const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("");
 
@@ -183,14 +175,8 @@ export function SubscriptionGrantForm({
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="subscription-grant-plan">
-            {t("admin:users.grants.plan")}
-          </Label>
-          <Select
-            value={planValue}
-            onValueChange={setPlanValue}
-            disabled={isPending}
-          >
+          <Label htmlFor="subscription-grant-plan">{t("admin:users.grants.plan")}</Label>
+          <Select value={planValue} onValueChange={setPlanValue} disabled={isPending}>
             <SelectTrigger id="subscription-grant-plan" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -204,14 +190,8 @@ export function SubscriptionGrantForm({
           </Select>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="subscription-grant-term">
-            {t("admin:users.grants.term")}
-          </Label>
-          <Select
-            value={termValue}
-            onValueChange={setTermValue}
-            disabled={isPending}
-          >
+          <Label htmlFor="subscription-grant-term">{t("admin:users.grants.term")}</Label>
+          <Select value={termValue} onValueChange={setTermValue} disabled={isPending}>
             <SelectTrigger id="subscription-grant-term" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -221,9 +201,7 @@ export function SubscriptionGrantForm({
                   {t("admin:users.grants.termMonths", { count: months })}
                 </SelectItem>
               ))}
-              <SelectItem value={TERM_UNTIL}>
-                {t("admin:users.grants.termUntil")}
-              </SelectItem>
+              <SelectItem value={TERM_UNTIL}>{t("admin:users.grants.termUntil")}</SelectItem>
               <SelectItem value={TERM_INDEFINITE}>
                 {t("admin:users.grants.termIndefinite")}
               </SelectItem>
@@ -234,9 +212,7 @@ export function SubscriptionGrantForm({
 
       {termValue === TERM_UNTIL && (
         <div className="flex flex-col gap-2">
-          <Label htmlFor="subscription-grant-end-date">
-            {t("admin:users.grants.endDate")}
-          </Label>
+          <Label htmlFor="subscription-grant-end-date">{t("admin:users.grants.endDate")}</Label>
           <Input
             id="subscription-grant-end-date"
             type="date"
@@ -245,16 +221,12 @@ export function SubscriptionGrantForm({
             disabled={isPending}
             onChange={(e) => setEndDate(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
-            {t("admin:users.grants.endDateHint")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("admin:users.grants.endDateHint")}</p>
         </div>
       )}
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="subscription-grant-reason">
-          {t("admin:users.grants.reason")}
-        </Label>
+        <Label htmlFor="subscription-grant-reason">{t("admin:users.grants.reason")}</Label>
         <Textarea
           id="subscription-grant-reason"
           rows={2}
@@ -329,9 +301,7 @@ export function RevokeSubscriptionGrantButton({
         ...RAW,
       })}
       disabled={isPending}
-      onConfirm={() =>
-        run(() => revokeGrantedSubscription({ userId, grantId }))
-      }
+      onConfirm={() => run(() => revokeGrantedSubscription({ userId, grantId }))}
     />
   );
 }

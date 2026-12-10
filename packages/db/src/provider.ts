@@ -18,7 +18,8 @@ type DbProvider = () => Promise<PrismaClient>;
 
 function providerScope(): AsyncLocalStorage<DbProvider> {
   const global = globalThis as Record<string, unknown>;
-  return (global[SCOPE_KEY] ??= new AsyncLocalStorage<DbProvider>()) as AsyncLocalStorage<DbProvider>;
+  return (global[SCOPE_KEY] ??=
+    new AsyncLocalStorage<DbProvider>()) as AsyncLocalStorage<DbProvider>;
 }
 
 /** Bind a provider to one invocation without changing concurrent requests. */
@@ -31,13 +32,10 @@ export function setDbProvider(fn: () => Promise<PrismaClient>): void {
 }
 
 function getDbProvider(): DbProvider {
-  const provider = (providerScope().getStore() ?? (globalThis as Record<string, unknown>)[GLOBAL_KEY]) as
-    | DbProvider
-    | undefined;
+  const provider = (providerScope().getStore() ??
+    (globalThis as Record<string, unknown>)[GLOBAL_KEY]) as DbProvider | undefined;
   if (!provider) {
-    throw new Error(
-      "Db provider is not set. Call setDbProvider() before using @beutl/db.",
-    );
+    throw new Error("Db provider is not set. Call setDbProvider() before using @beutl/db.");
   }
   return provider;
 }
@@ -46,10 +44,7 @@ function getDbProvider(): DbProvider {
 export function runWithSharedDb<T>(callback: () => Promise<T>): Promise<T> {
   const provider = getDbProvider();
   let client: Promise<PrismaClient> | undefined;
-  return runWithDbProvider(
-    () => client ??= Promise.resolve().then(provider),
-    callback,
-  );
+  return runWithDbProvider(() => (client ??= Promise.resolve().then(provider)), callback);
 }
 
 export async function getDb(): Promise<PrismaClient> {

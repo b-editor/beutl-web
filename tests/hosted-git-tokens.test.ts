@@ -2,8 +2,16 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { runWithDbProvider } from "@beutl/db";
 import { findGitAccess } from "../packages/api/src/git/access-tokens";
-import { generateGitAccessToken, gitAccessTokenFrom, hashGitAccessToken } from "../packages/api/src/git/tokens";
-import { basicCredential, gitAccessTokenDelegate, gitAccessTokenFixture } from "./stubs/git-access-tokens";
+import {
+  generateGitAccessToken,
+  gitAccessTokenFrom,
+  hashGitAccessToken,
+} from "../packages/api/src/git/tokens";
+import {
+  basicCredential,
+  gitAccessTokenDelegate,
+  gitAccessTokenFixture,
+} from "./stubs/git-access-tokens";
 
 const basic = (value: string) => `Basic ${Buffer.from(value).toString("base64")}`;
 
@@ -45,11 +53,23 @@ describe("Git access token credentials", () => {
     const repoId = "12345678-1234-1234-1234-123456789abc";
     const read = await gitAccessTokenFixture({ repoId, scope: "read" });
     const unknown = await gitAccessTokenFixture({ repoId });
-    const db = { gitAccessToken: gitAccessTokenDelegate([read.row, { ...unknown.row, scope: "admin" as never }]) };
-    await runWithDbProvider(async () => db as never, async () => {
-      expect(await findGitAccess(basicCredential(read.token), repoId)).toEqual({ ownerId: "owner", scope: "read", active: true });
-      expect(await findGitAccess(basicCredential(unknown.token), repoId)).toBeNull();
-    });
+    const db = {
+      gitAccessToken: gitAccessTokenDelegate([
+        read.row,
+        { ...unknown.row, scope: "admin" as never },
+      ]),
+    };
+    await runWithDbProvider(
+      async () => db as never,
+      async () => {
+        expect(await findGitAccess(basicCredential(read.token), repoId)).toEqual({
+          ownerId: "owner",
+          scope: "read",
+          active: true,
+        });
+        expect(await findGitAccess(basicCredential(unknown.token), repoId)).toBeNull();
+      },
+    );
   });
 
   it("authorizes even when recording the last use fails", async () => {
@@ -58,10 +78,20 @@ describe("Git access token credentials", () => {
     const delegate = gitAccessTokenDelegate([write.row]);
     delegate.updateMany.mockRejectedValueOnce(new Error("restart transaction"));
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    await runWithDbProvider(async () => ({ gitAccessToken: delegate }) as never, async () => {
-      expect(await findGitAccess(basicCredential(write.token), repoId)).toEqual({ ownerId: "owner", scope: "write", active: true });
-    });
-    expect(error).toHaveBeenCalledWith("Git access token last-use update failed", expect.objectContaining({ tokenId: write.row.id }));
+    await runWithDbProvider(
+      async () => ({ gitAccessToken: delegate }) as never,
+      async () => {
+        expect(await findGitAccess(basicCredential(write.token), repoId)).toEqual({
+          ownerId: "owner",
+          scope: "write",
+          active: true,
+        });
+      },
+    );
+    expect(error).toHaveBeenCalledWith(
+      "Git access token last-use update failed",
+      expect.objectContaining({ tokenId: write.row.id }),
+    );
     error.mockRestore();
   });
 
@@ -72,10 +102,15 @@ describe("Git access token credentials", () => {
     const gate = Promise.withResolvers<{ count: number }>();
     delegate.updateMany.mockReturnValueOnce(gate.promise);
     const background: Promise<unknown>[] = [];
-    await runWithDbProvider(async () => ({ gitAccessToken: delegate }) as never, async () => {
-      const access = await findGitAccess(basicCredential(write.token), repoId, (promise) => { background.push(promise); });
-      expect(access).toEqual({ ownerId: "owner", scope: "write", active: true });
-    });
+    await runWithDbProvider(
+      async () => ({ gitAccessToken: delegate }) as never,
+      async () => {
+        const access = await findGitAccess(basicCredential(write.token), repoId, (promise) => {
+          background.push(promise);
+        });
+        expect(access).toEqual({ ownerId: "owner", scope: "write", active: true });
+      },
+    );
     expect(background).toHaveLength(1);
     gate.resolve({ count: 1 });
     await background[0];

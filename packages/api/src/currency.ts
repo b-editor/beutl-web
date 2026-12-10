@@ -17,17 +17,15 @@ async function getCountry(ipAddress: string) {
   return json?.country || null;
 }
 
-export async function guessCurrency(
-  request?: Request,
-): Promise<string | null> {
+export async function guessCurrency(request?: Request): Promise<string | null> {
   if (process.env.NODE_ENV === "development") return "JPY";
-  const ipAddress =
-    (request?.headers.get("cf-connecting-ip") ||
-      request?.headers.get("x-real-ip") ||
-      request?.headers.get("X-Forwarded-For")?.split(",")[0])?.trim();
+  const ipAddress = (
+    request?.headers.get("cf-connecting-ip") ||
+    request?.headers.get("x-real-ip") ||
+    request?.headers.get("X-Forwarded-For")?.split(",")[0]
+  )?.trim();
   if (!ipAddress) return null;
-  const country =
-    request?.headers.get("CF-IPCountry") || (await getCountry(ipAddress));
+  const country = request?.headers.get("CF-IPCountry") || (await getCountry(ipAddress));
   if (!country) return null;
   const currency = countryToCurrency[country as keyof typeof countryToCurrency];
   return currency ?? null;

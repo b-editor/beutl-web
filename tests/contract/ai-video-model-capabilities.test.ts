@@ -2,24 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const listVideoModels = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return { ...actual, listVideoModels };
 });
 
 // Every registered provider is asked, and the Gateway's list is a real HTTP
 // GET. Left alone it would put the network in the middle of these assertions.
 const listGatewayVideoModels = vi.hoisted(() => vi.fn());
-vi.mock(
-  "../../packages/api/src/ai/providers/vercel-gateway/models",
-  async (importOriginal) => {
-    const actual = await importOriginal<
+vi.mock("../../packages/api/src/ai/providers/vercel-gateway/models", async (importOriginal) => {
+  const actual =
+    await importOriginal<
       typeof import("../../packages/api/src/ai/providers/vercel-gateway/models")
     >();
-    return { ...actual, listGatewayVideoModels };
-  },
-);
+  return { ...actual, listGatewayVideoModels };
+});
 
 import {
   AI_MAX_VIDEO_INPUT_REFERENCES,
@@ -33,7 +30,10 @@ import {
   MAX_AI_VIDEO_INPUT_VIDEOS_TOTAL_BYTES,
 } from "@beutl/core";
 import { aiCapabilityKey } from "../../packages/api/src/ai/providers/types";
-import { buildAiSourceVideoScreenOptions, buildAiVideoScreenOptions } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/video-options";
+import {
+  buildAiSourceVideoScreenOptions,
+  buildAiVideoScreenOptions,
+} from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/video-options";
 import type { AiAccess } from "../../apps/web/src/lib/ai-screen";
 import {
   clearAiVideoModelCapabilitiesCache,
@@ -68,9 +68,7 @@ function providerModel(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function capabilities(
-  overrides: Partial<AiVideoModelCapabilities> = {},
-): AiVideoModelCapabilities {
+function capabilities(overrides: Partial<AiVideoModelCapabilities> = {}): AiVideoModelCapabilities {
   return {
     modelId: "google/veo-3.1",
     resolutions: ["720p", "1080p"],
@@ -230,9 +228,7 @@ describe("what a video model accepts", () => {
     ]);
 
     expect((await capabilityOf("vendor/shared"))?.durations).toEqual([4]);
-    expect(
-      (await capabilityOf("vendor/shared", "vercel-gateway"))?.durations,
-    ).toEqual([8]);
+    expect((await capabilityOf("vendor/shared", "vercel-gateway"))?.durations).toEqual([8]);
   });
 
   it("rules out a model the Gateway runs through another endpoint", async () => {
@@ -247,25 +243,23 @@ describe("what a video model accepts", () => {
     listGatewayVideoModels.mockImplementation(() =>
       readGatewayList((async () =>
         Response.json({
-          data: [{
-            id: modelId,
-            type: "language",
-            modalities: { input: ["text", "video"], output: ["text", "video"] },
-          }],
-        })) as unknown as typeof fetch)
+          data: [
+            {
+              id: modelId,
+              type: "language",
+              modalities: { input: ["text", "video"], output: ["text", "video"] },
+            },
+          ],
+        })) as unknown as typeof fetch),
     );
     listVideoModels.mockResolvedValue([providerModel({ id: modelId })]);
 
     const known = await loadAiVideoModelCapabilities();
     const onGateway = { modelId, provider: "vercel-gateway" };
-    for (const operation of [
-      "video.generate",
-      "video.edit",
-      "video.extend",
-      "video.motion",
-    ]) {
-      expect(unusableVideoModelsFor(operation, [onGateway], known), operation)
-        .toEqual(new Set([modelId]));
+    for (const operation of ["video.generate", "video.edit", "video.extend", "video.motion"]) {
+      expect(unusableVideoModelsFor(operation, [onGateway], known), operation).toEqual(
+        new Set([modelId]),
+      );
     }
     // Refused before usage is reserved, not by the provider afterwards.
     const request = {
@@ -273,24 +267,18 @@ describe("what a video model accepts", () => {
       durationSeconds: 4,
       aspectRatio: "16:9",
     };
-    expect(
-      unsupportedVideoRequestReason(videoCapabilityOf(known, onGateway), request),
-    ).toBe("resolution");
+    expect(unsupportedVideoRequestReason(videoCapabilityOf(known, onGateway), request)).toBe(
+      "resolution",
+    );
     // The administrator's audio setting describes the model, not the endpoint.
     expect(
-      isVideoModelUsable(
-        videoCapabilityOf(known, { ...onGateway, videoAudioRequired: true }),
-      ),
+      isVideoModelUsable(videoCapabilityOf(known, { ...onGateway, videoAudioRequired: true })),
     ).toBe(false);
 
     const onOpenRouter = { modelId, provider: "openrouter" };
-    expect(unusableVideoModelsFor("video.generate", [onOpenRouter], known))
-      .toEqual(new Set());
+    expect(unusableVideoModelsFor("video.generate", [onOpenRouter], known)).toEqual(new Set());
     expect(
-      unsupportedVideoRequestReason(
-        videoCapabilityOf(known, onOpenRouter),
-        request,
-      ),
+      unsupportedVideoRequestReason(videoCapabilityOf(known, onOpenRouter), request),
     ).toBeNull();
   });
 
@@ -312,17 +300,18 @@ describe("what a video model accepts", () => {
     // An outage in the capability list must not take video generation offline:
     // callers read a missing entry as "no restriction known".
     await expect(loadAiVideoModelCapabilities()).resolves.toEqual(new Map());
-    expect(unsupportedVideoRequestReason(undefined, {
-      resolution: "1080p",
-      durationSeconds: 4,
-    })).toBeNull();
+    expect(
+      unsupportedVideoRequestReason(undefined, {
+        resolution: "1080p",
+        durationSeconds: 4,
+      }),
+    ).toBeNull();
     expect(errorLog).not.toHaveBeenCalled();
     // The warning names which provider went quiet; with several registered,
     // "the video model list failed" would not say whose.
-    expect(warningLog).toHaveBeenCalledWith(
-      "Failed to read openrouter video model capabilities",
-      { message: "provider is down" },
-    );
+    expect(warningLog).toHaveBeenCalledWith("Failed to read openrouter video model capabilities", {
+      message: "provider is down",
+    });
     // One provider going quiet must not be reported as another's.
     expect(warningLog).toHaveBeenCalledWith(
       "Failed to read vercel-gateway video model capabilities",
@@ -348,27 +337,18 @@ describe("refusing a request the model would reject", () => {
   it("names the parameter the model does not take", () => {
     // MiniMax H3 renders only at 2K and refuses anything under five seconds,
     // which is the shape of the failure this exists for.
-    expect(
-      unsupportedVideoRequestReason(capabilities({ resolutions: [] }), request),
-    ).toBe("resolution");
-    expect(
-      unsupportedVideoRequestReason(
-        capabilities({ durations: [6, 8] }),
-        request,
-      ),
-    ).toBe("duration");
-    expect(
-      unsupportedVideoRequestReason(
-        capabilities({ aspectRatios: ["9:16"] }),
-        request,
-      ),
-    ).toBe("aspectRatio");
-    expect(
-      unsupportedVideoRequestReason(
-        capabilities({ generateAudio: false }),
-        request,
-      ),
-    ).toBe("generateAudio");
+    expect(unsupportedVideoRequestReason(capabilities({ resolutions: [] }), request)).toBe(
+      "resolution",
+    );
+    expect(unsupportedVideoRequestReason(capabilities({ durations: [6, 8] }), request)).toBe(
+      "duration",
+    );
+    expect(unsupportedVideoRequestReason(capabilities({ aspectRatios: ["9:16"] }), request)).toBe(
+      "aspectRatio",
+    );
+    expect(unsupportedVideoRequestReason(capabilities({ generateAudio: false }), request)).toBe(
+      "generateAudio",
+    );
     expect(
       unsupportedVideoRequestReason(capabilities({ seed: false }), {
         ...request,
@@ -410,24 +390,34 @@ describe("refusing a request the model would reject", () => {
 
   it("rejects disabling audio on an always-on model before reserving usage", () => {
     const alwaysOn = capabilities({ generateAudio: true, audioRequired: true });
-    expect(unsupportedVideoRequestReason(alwaysOn, { ...request, generateAudio: false }))
-      .toBe("generateAudio");
-    expect(unsupportedVideoRequestReason(alwaysOn, { ...request, generateAudio: true }))
-      .toBeNull();
-    expect(unsupportedVideoRequestReason(alwaysOn, { ...request, generateAudio: undefined }))
-      .toBeNull();
+    expect(unsupportedVideoRequestReason(alwaysOn, { ...request, generateAudio: false })).toBe(
+      "generateAudio",
+    );
+    expect(unsupportedVideoRequestReason(alwaysOn, { ...request, generateAudio: true })).toBeNull();
+    expect(
+      unsupportedVideoRequestReason(alwaysOn, { ...request, generateAudio: undefined }),
+    ).toBeNull();
   });
 
   it("shows an always-on audio model as non-optional in the generation screen", () => {
     const modelId = "minimax/minimax-h3";
-    const model = { id: modelId, provider: "vercel-gateway", available: true, videoAudioRequired: true };
+    const model = {
+      id: modelId,
+      provider: "vercel-gateway",
+      available: true,
+      videoAudioRequired: true,
+    };
     const access = { models: { "video.generate": [model] } } as unknown as AiAccess;
     const supported = capabilities({ modelId, resolutions: ["2K"], durations: [4] });
-    const options = buildAiVideoScreenOptions(access, new Map([
-      [aiCapabilityKey("vercel-gateway", modelId), supported],
-    ]));
+    const options = buildAiVideoScreenOptions(
+      access,
+      new Map([[aiCapabilityKey("vercel-gateway", modelId), supported]]),
+    );
 
-    expect(options.modelOptions[modelId]).toMatchObject({ generateAudio: true, audioRequired: true });
+    expect(options.modelOptions[modelId]).toMatchObject({
+      generateAudio: true,
+      audioRequired: true,
+    });
   });
 
   it("keeps an administrator's audio requirement when provider metadata is unavailable", () => {
@@ -435,35 +425,41 @@ describe("refusing a request the model would reject", () => {
     const chosen = { modelId, provider: "vercel-gateway", videoAudioRequired: true };
     const supported = videoCapabilityOf(new Map(), chosen);
     expect(supported?.audioRequired).toBe(true);
-    expect(unsupportedVideoRequestReason(supported, {
-      resolution: "720p",
-      durationSeconds: 4,
-      generateAudio: false,
-    })).toBe("generateAudio");
+    expect(
+      unsupportedVideoRequestReason(supported, {
+        resolution: "720p",
+        durationSeconds: 4,
+        generateAudio: false,
+      }),
+    ).toBe("generateAudio");
   });
 
   it.each(
-    (["video.edit", "video.extend", "video.motion"] as const).flatMap(
-      (operation) => [true, false].map((videoAudioRequired) => [operation, videoAudioRequired] as const),
+    (["video.edit", "video.extend", "video.motion"] as const).flatMap((operation) =>
+      [true, false].map((videoAudioRequired) => [operation, videoAudioRequired] as const),
     ),
   )(
     "keeps %s usable with audioRequired=%s during a provider catalog outage",
     (operation, videoAudioRequired) => {
       const modelId = "example/source-video-model";
       const model = {
-        id: modelId, provider: "vercel-gateway", available: true,
+        id: modelId,
+        provider: "vercel-gateway",
+        available: true,
         videoAudioRequired,
       };
       const chosen = { modelId, provider: model.provider, videoAudioRequired };
       const supported = videoCapabilityOf(new Map(), chosen);
       expect(isVideoModelUsable(supported, operation)).toBe(true);
       expect(unusableVideoModelsFor(operation, [chosen], new Map())).toEqual(new Set());
-      expect(unsupportedVideoRequestReason(supported, {
-        resolution: "720p",
-        durationSeconds: 4,
-        generateAudio: videoAudioRequired,
-        inputReferences: 1,
-      })).toBeNull();
+      expect(
+        unsupportedVideoRequestReason(supported, {
+          resolution: "720p",
+          durationSeconds: 4,
+          generateAudio: videoAudioRequired,
+          inputReferences: 1,
+        }),
+      ).toBeNull();
       const access = { models: { [operation]: [model] } } as unknown as AiAccess;
       const screen = buildAiSourceVideoScreenOptions(access, new Map());
       expect(screen[operation].models).toHaveLength(1);
@@ -483,10 +479,10 @@ describe("refusing a request the model would reject", () => {
       }),
     ).toBe("inputReferences");
     expect(
-      unsupportedVideoRequestReason(
-        capabilities({ referenceToVideo: true }),
-        { ...request, inputReferences: true },
-      ),
+      unsupportedVideoRequestReason(capabilities({ referenceToVideo: true }), {
+        ...request,
+        inputReferences: true,
+      }),
     ).toBeNull();
   });
 
@@ -577,15 +573,15 @@ describe("how many references of each kind a model takes", () => {
       maxAudioReferences: 0,
     });
 
-    expect(
-      unsupportedVideoRequestReason(veo, { ...request, audioReferences: 1 }),
-    ).toBe("audioReferenceCount");
-    expect(
-      unsupportedVideoRequestReason(veo, { ...request, videoReferences: 2 }),
-    ).toBe("videoReferenceCount");
-    expect(
-      unsupportedVideoRequestReason(veo, { ...request, inputReferences: 4 }),
-    ).toBe("inputReferenceCount");
+    expect(unsupportedVideoRequestReason(veo, { ...request, audioReferences: 1 })).toBe(
+      "audioReferenceCount",
+    );
+    expect(unsupportedVideoRequestReason(veo, { ...request, videoReferences: 2 })).toBe(
+      "videoReferenceCount",
+    );
+    expect(unsupportedVideoRequestReason(veo, { ...request, inputReferences: 4 })).toBe(
+      "inputReferenceCount",
+    );
   });
 
   it("still refuses every kind on a model that takes no references", () => {
@@ -612,11 +608,7 @@ describe("whether a registered model can serve anything", () => {
   });
 
   it("keeps a model with one workable combination", () => {
-    expect(
-      isVideoModelUsable(
-        capabilities({ resolutions: ["720p"], durations: [4] }),
-      ),
-    ).toBe(true);
+    expect(isVideoModelUsable(capabilities({ resolutions: ["720p"], durations: [4] }))).toBe(true);
   });
 
   it("keeps a model that renders only at 2K", () => {
@@ -658,23 +650,19 @@ describe("which registered models an operation cannot use", () => {
     durations: [5, 10],
   });
   const motionRef = { modelId: motionOnly.modelId, provider: "openrouter" };
-  const known = new Map([
-    [aiCapabilityKey(motionRef.provider, motionRef.modelId), motionOnly],
-  ]);
+  const known = new Map([[aiCapabilityKey(motionRef.provider, motionRef.modelId), motionOnly]]);
 
   it("keeps the motion model for the operation that needs it", () => {
     // The regression this exists for: the console asked the generation
     // question about every registered row, so the one model video.motion can
     // run on was reported as certain to fail and told to be replaced.
-    expect(
-      unusableVideoModelsFor("video.motion", [motionRef], known),
-    ).toEqual(new Set());
+    expect(unusableVideoModelsFor("video.motion", [motionRef], known)).toEqual(new Set());
   });
 
   it("still refuses it for a plain generation", () => {
-    expect(
-      unusableVideoModelsFor("video.generate", [motionRef], known),
-    ).toEqual(new Set([motionOnly.modelId]));
+    expect(unusableVideoModelsFor("video.generate", [motionRef], known)).toEqual(
+      new Set([motionOnly.modelId]),
+    );
   });
 
   it("asks each source-video mode about its own capability", () => {
@@ -685,19 +673,13 @@ describe("which registered models an operation cannot use", () => {
       motionControl: false,
     });
     const grokRef = { modelId: grok.modelId, provider: "openrouter" };
-    const listed = new Map([
-      [aiCapabilityKey(grokRef.provider, grokRef.modelId), grok],
-    ]);
+    const listed = new Map([[aiCapabilityKey(grokRef.provider, grokRef.modelId), grok]]);
 
-    expect(unusableVideoModelsFor("video.edit", [grokRef], listed)).toEqual(
-      new Set(),
+    expect(unusableVideoModelsFor("video.edit", [grokRef], listed)).toEqual(new Set());
+    expect(unusableVideoModelsFor("video.extend", [grokRef], listed)).toEqual(new Set());
+    expect(unusableVideoModelsFor("video.motion", [grokRef], listed)).toEqual(
+      new Set([grok.modelId]),
     );
-    expect(
-      unusableVideoModelsFor("video.extend", [grokRef], listed),
-    ).toEqual(new Set());
-    expect(
-      unusableVideoModelsFor("video.motion", [grokRef], listed),
-    ).toEqual(new Set([grok.modelId]));
   });
 
   it("leaves alone a model the provider does not list", () => {

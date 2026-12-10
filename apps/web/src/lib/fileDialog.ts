@@ -1,6 +1,7 @@
-export function showOpenFileDialog(
-  { accept, multiple }: { accept?: string; multiple?: boolean } = {},
-) {
+export function showOpenFileDialog({
+  accept,
+  multiple,
+}: { accept?: string; multiple?: boolean } = {}) {
   return new Promise<FileList | null>((resolve) => {
     const input = document.createElement("input");
     input.type = "file";

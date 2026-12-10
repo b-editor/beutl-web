@@ -44,9 +44,7 @@ describe("buildNuspec", () => {
   // A C0 control has no XML 1.0 representation, so NuGet's reader would reject the
   // nuspec at install time instead of the upload failing here.
   it("rejects metadata holding a character XML 1.0 cannot represent", () => {
-    expect(() =>
-      buildNuspec({ ...OPTIONS, title: `A${String.fromCharCode(0x0c)}B` }),
-    ).toThrow();
+    expect(() => buildNuspec({ ...OPTIONS, title: `A${String.fromCharCode(0x0c)}B` })).toThrow();
 
     expect(() =>
       buildNuspec({ ...OPTIONS, description: `A${String.fromCharCode(0xd800)}B` }),
@@ -163,9 +161,9 @@ describe("sanitizePayloadPath", () => {
 
 describe("materialReferenceUri", () => {
   it("reaches a bundled material from a root template", () => {
-    expect(
-      materialReferenceUri("templates/title.json", "materials/logo.png", "pkg"),
-    ).toBe("../../materials/pkg/logo.png");
+    expect(materialReferenceUri("templates/title.json", "materials/logo.png", "pkg")).toBe(
+      "../../materials/pkg/logo.png",
+    );
   });
 
   it("reaches a bundled material from a nested template", () => {
@@ -177,15 +175,15 @@ describe("materialReferenceUri", () => {
   // A raw `#` would make the rest of the name a fragment, so the installed
   // template could not resolve the material.
   it("percent-encodes characters a URI reads as syntax", () => {
-    expect(
-      materialReferenceUri("templates/title.json", "materials/logo#dark.png", "pkg"),
-    ).toBe("../../materials/pkg/logo%23dark.png");
+    expect(materialReferenceUri("templates/title.json", "materials/logo#dark.png", "pkg")).toBe(
+      "../../materials/pkg/logo%23dark.png",
+    );
   });
 
   it("keeps the parent segments unescaped", () => {
-    expect(
-      materialReferenceUri("templates/title.json", "materials/a b.png", "pkg"),
-    ).toBe("../../materials/pkg/a%20b.png");
+    expect(materialReferenceUri("templates/title.json", "materials/a b.png", "pkg")).toBe(
+      "../../materials/pkg/a%20b.png",
+    );
   });
 });
 
@@ -237,9 +235,7 @@ describe("rewriteTemplateReferences", () => {
 
     const rewritten = rewriteTemplateReferences(json, "templates/title.json", materials, "pkg");
 
-    expect(rewritten).toBe(
-      '{"id":9007199254740993,"source":"../../materials/pkg/logo.png"}',
-    );
+    expect(rewritten).toBe('{"id":9007199254740993,"source":"../../materials/pkg/logo.png"}');
   });
 
   // Token replacement only reads string literals, so a document broken outside a string

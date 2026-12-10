@@ -14,8 +14,7 @@ import {
 import { getLanguage } from "@beutl/next/language";
 import { revalidatePath } from "next/cache";
 
-const emptyStringToUndefined = (z: Zod) =>
-  z.literal("").transform(() => undefined);
+const emptyStringToUndefined = (z: Zod) => z.literal("").transform(() => undefined);
 const profileSchema = (z: Zod) =>
   z.object({
     displayName: z.string().max(50),
@@ -23,11 +22,7 @@ const profileSchema = (z: Zod) =>
     bio: z.string().max(150).optional().or(z.literal("")),
     x: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
     github: z.string().optional().or(emptyStringToUndefined(z)),
-    youtube: z
-      .string()
-      .startsWith("@")
-      .optional()
-      .or(emptyStringToUndefined(z)),
+    youtube: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
     custom: z.string().url().optional().or(emptyStringToUndefined(z)),
   });
 
@@ -45,16 +40,11 @@ export type State = {
   message?: string | null;
 };
 
-export async function updateProfile(
-  state: State,
-  formData: FormData,
-): Promise<State> {
+export async function updateProfile(state: State, formData: FormData): Promise<State> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t, z } = await getTranslation(lang);
-    const validated = profileSchema(z).safeParse(
-      Object.fromEntries(formData.entries()),
-    );
+    const validated = profileSchema(z).safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       return {
         errors: validated.error.flatten().fieldErrors,
@@ -63,8 +53,7 @@ export async function updateProfile(
       };
     }
 
-    const { displayName, userName, bio, x, github, youtube, custom } =
-      validated.data;
+    const { displayName, userName, bio, x, github, youtube, custom } = validated.data;
 
     try {
       const validationError = await startRetryableTransaction(async (prisma) => {
@@ -72,7 +61,10 @@ export async function updateProfile(
         // with the stored identity inside this transaction, not a client claim.
         const current = await getProfileByUserId(session.user.id, prisma);
         if (userName !== current?.userName) {
-          const name = z.string().regex(/^[a-zA-Z0-9_-]+$/).safeParse(userName);
+          const name = z
+            .string()
+            .regex(/^[a-zA-Z0-9_-]+$/)
+            .safeParse(userName);
           if (!name.success) {
             return {
               success: false,
@@ -85,12 +77,19 @@ export async function updateProfile(
         await upsertProfile({ userId: session.user.id, displayName, userName, bio, prisma });
         const values: Record<string, string | undefined> = { x, github, youtube, custom };
         const providers = await getSocialProviders(Object.keys(values), prisma);
-        await Promise.all(providers.map((provider) => {
-          const value = values[provider.provider];
-          return value
-            ? upsertSocialProfile({ userId: session.user.id, providerId: provider.id, value, prisma })
-            : deleteSocialProfiles({ userId: session.user.id, providerId: provider.id, prisma });
-        }));
+        await Promise.all(
+          providers.map((provider) => {
+            const value = values[provider.provider];
+            return value
+              ? upsertSocialProfile({
+                  userId: session.user.id,
+                  providerId: provider.id,
+                  value,
+                  prisma,
+                })
+              : deleteSocialProfiles({ userId: session.user.id, providerId: provider.id, prisma });
+          }),
+        );
         return null;
       });
       if (validationError) return validationError;

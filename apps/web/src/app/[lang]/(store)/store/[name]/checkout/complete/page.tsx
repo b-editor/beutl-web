@@ -33,23 +33,18 @@ async function retrieveOwnedPaymentIntent({
   expectation: PackagePurchaseExpectation;
 }): Promise<Stripe.PaymentIntent | null> {
   if (checkoutSessionId) {
-    const checkoutSession = await stripe.checkout.sessions.retrieve(
-      checkoutSessionId,
-      { expand: ["payment_intent"] },
-    );
+    const checkoutSession = await stripe.checkout.sessions.retrieve(checkoutSessionId, {
+      expand: ["payment_intent"],
+    });
     if (!isOwnedPackageCheckoutSession(checkoutSession, expectation)) {
       return null;
     }
     const paymentIntent = checkoutSession.payment_intent;
-    return typeof paymentIntent === "string" || paymentIntent === null
-      ? null
-      : paymentIntent;
+    return typeof paymentIntent === "string" || paymentIntent === null ? null : paymentIntent;
   }
   if (paymentIntentId) {
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-    return isOwnedPackagePaymentIntent(paymentIntent, expectation)
-      ? paymentIntent
-      : null;
+    return isOwnedPackagePaymentIntent(paymentIntent, expectation) ? paymentIntent : null;
   }
   return null;
 }
@@ -96,12 +91,7 @@ export default async function Page(props: {
     <div className="max-w-5xl mx-auto py-10 lg:py-6 px-2 bg-card lg:rounded-lg border text-card-foreground lg:my-4">
       <div className="max-sm:relative flex max-md:flex-col gap-2">
         <div className="md:flex-1 mx-3 min-w-0">
-          <PackageDetails
-            pkg={pkg}
-            price={intent.amount}
-            currency={intent.currency}
-            lang={lang}
-          />
+          <PackageDetails pkg={pkg} price={intent.amount} currency={intent.currency} lang={lang} />
         </div>
         <div className="border max-md:h-[1px] md:w-[1px]" />
         <div className="md:flex-1 mx-2 max-md:mt-4">

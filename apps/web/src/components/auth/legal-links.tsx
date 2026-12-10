@@ -23,7 +23,10 @@ export async function AuthLegalLinks({
         {t("auth:legalNotice.between")}
         {lang === "ja" && <br />}
         <span className={lang === "ja" ? "whitespace-nowrap" : undefined}>
-          <Link className="text-foreground underline underline-offset-4" href={`/${lang}/docs/privacy`}>
+          <Link
+            className="text-foreground underline underline-offset-4"
+            href={`/${lang}/docs/privacy`}
+          >
             {t("privacy")}
           </Link>
           {t("auth:legalNotice.suffix")}

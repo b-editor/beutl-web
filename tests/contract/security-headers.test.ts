@@ -9,7 +9,10 @@ import {
 // CSP 文字列をディレクティブ単位に分ける。同一ポリシー内で同名ディレクティブを
 // 二度書くと最初の一度しか採用されないため、「一度しか出現しないこと」自体が契約。
 function directivesOf(csp: string): string[] {
-  return csp.split(";").map((d) => d.trim()).filter(Boolean);
+  return csp
+    .split(";")
+    .map((d) => d.trim())
+    .filter(Boolean);
 }
 
 function directive(csp: string, name: string): string {
@@ -38,9 +41,7 @@ describe("contentSecurityPolicy", () => {
     // blob: は動画/音声のプレビューとメタデータ取得 (ai-video-duration.ts が
     // video 要素に createObjectURL を渡す) 用。
     expect(directive(csp, "media-src")).toBe("media-src 'self' blob:");
-    expect(directive(csp, "connect-src")).toBe(
-      "connect-src 'self' https://cloudflareinsights.com",
-    );
+    expect(directive(csp, "connect-src")).toBe("connect-src 'self' https://cloudflareinsights.com");
     expect(directive(csp, "object-src")).toBe("object-src 'none'");
     expect(directive(csp, "frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(directive(csp, "base-uri")).toBe("base-uri 'self'");
@@ -80,16 +81,12 @@ describe("contentSecurityPolicy", () => {
   it("adds eval only for the dev bundle, without duplicating script-src", () => {
     const dev = contentSecurityPolicy({ NODE_ENV: "development" });
 
-    expect(directive(dev, "script-src")).toBe(
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-    );
+    expect(directive(dev, "script-src")).toBe("script-src 'self' 'unsafe-inline' 'unsafe-eval'");
   });
 
   it("emits each directive at most once", () => {
     for (const NODE_ENV of ["production", "development"] as const) {
-      const names = directivesOf(contentSecurityPolicy({ NODE_ENV })).map(
-        (d) => d.split(" ")[0],
-      );
+      const names = directivesOf(contentSecurityPolicy({ NODE_ENV })).map((d) => d.split(" ")[0]);
       expect(new Set(names).size).toBe(names.length);
     }
   });
@@ -99,16 +96,12 @@ describe("securityHeaders", () => {
   it("sets the response headers every page should carry", () => {
     const headers = securityHeaders({ NODE_ENV: "production" });
 
-    expect(headers["Strict-Transport-Security"]).toBe(
-      "max-age=31536000; includeSubDomains",
-    );
+    expect(headers["Strict-Transport-Security"]).toBe("max-age=31536000; includeSubDomains");
     expect(headers["X-Content-Type-Options"]).toBe("nosniff");
     expect(headers["X-Frame-Options"]).toBe("DENY");
     expect(headers["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["Cross-Origin-Opener-Policy"]).toBe("same-origin");
-    expect(headers["Permissions-Policy"]).toBe(
-      "camera=(), microphone=(), geolocation=()",
-    );
+    expect(headers["Permissions-Policy"]).toBe("camera=(), microphone=(), geolocation=()");
   });
 });
 
@@ -139,9 +132,7 @@ describe("applySecurityHeaders", () => {
       }),
     );
 
-    expect(response.headers.get("Content-Security-Policy")).toBe(
-      "default-src 'none'; sandbox",
-    );
+    expect(response.headers.get("Content-Security-Policy")).toBe("default-src 'none'; sandbox");
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     // 既存値を尊重しながら、その他のヘッダーはすべて付く。
     expect(response.headers.get("Strict-Transport-Security")).toBe(
@@ -155,7 +146,10 @@ describe("applySecurityHeaders", () => {
 
 describe("wiring", () => {
   it("exposes the module from @beutl/next", async () => {
-    const source = await readFile(new URL("../../packages/next/package.json", import.meta.url), "utf8");
+    const source = await readFile(
+      new URL("../../packages/next/package.json", import.meta.url),
+      "utf8",
+    );
     expect(source).toContain('"./security-headers"');
   });
 

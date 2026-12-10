@@ -318,47 +318,56 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       await db.passkey.delete({ where: { id: passkey.id } });
     }
   });
-  it.each([false, true])("enforces native consent for POST parameters even with query parameters (%s)", async (withQuery) => {
-    await registered();
-    const request = await authorize();
-    const passkey = await db.passkey.create({
-      data: {
-        userId: "owner",
-        publicKey: "test",
-        credentialID: randomUUID(),
-        counter: 0,
-        deviceType: "singleDevice",
-        backedUp: false,
-      },
-    });
-    await db.session.update({ where: { id: sessionId }, data: { passkeyVerifiedAt: null } });
-    const post = (params: URLSearchParams) => auth.handler(new Request(
-      `${origin}/api/auth/oauth2/authorize${withQuery ? `?${request.params}` : ""}`,
-      {
-        method: "POST",
-        headers: { cookie, origin, "Content-Type": "application/x-www-form-urlencoded" },
-        body: params,
-      },
-    ));
-    try {
-      const withoutConsent = new URLSearchParams(request.params);
-      withoutConsent.delete("prompt");
-      const rejected = await post(withoutConsent);
-      expect(rejected.status).toBe(400);
-      expect(await rejected.json()).toMatchObject({ error: "invalid_request" });
+  it.each([false, true])(
+    "enforces native consent for POST parameters even with query parameters (%s)",
+    async (withQuery) => {
+      await registered();
+      const request = await authorize();
+      const passkey = await db.passkey.create({
+        data: {
+          userId: "owner",
+          publicKey: "test",
+          credentialID: randomUUID(),
+          counter: 0,
+          deviceType: "singleDevice",
+          backedUp: false,
+        },
+      });
+      await db.session.update({ where: { id: sessionId }, data: { passkeyVerifiedAt: null } });
+      const post = (params: URLSearchParams) =>
+        auth.handler(
+          new Request(
+            `${origin}/api/auth/oauth2/authorize${withQuery ? `?${request.params}` : ""}`,
+            {
+              method: "POST",
+              headers: { cookie, origin, "Content-Type": "application/x-www-form-urlencoded" },
+              body: params,
+            },
+          ),
+        );
+      try {
+        const withoutConsent = new URLSearchParams(request.params);
+        withoutConsent.delete("prompt");
+        const rejected = await post(withoutConsent);
+        expect(rejected.status).toBe(400);
+        expect(await rejected.json()).toMatchObject({ error: "invalid_request" });
 
-      const response = await post(request.params);
-      expect(response.status, await response.clone().text()).toBe(302);
-      const location = new URL(response.headers.get("location")!, origin);
-      expect(location.pathname).toBe("/account/native-auth/handler");
-      const posted = { ...request, query: location.search.slice(1) };
-      await expect(consent(posted)).rejects.toMatchObject({ status: "FORBIDDEN" });
-      await db.session.update({ where: { id: sessionId }, data: { passkeyVerifiedAt: new Date() } });
-      expect(new URL((await consent(posted)).url).searchParams.has("code")).toBe(true);
-    } finally {
-      await db.passkey.delete({ where: { id: passkey.id } });
-    }
-  });
+        const response = await post(request.params);
+        expect(response.status, await response.clone().text()).toBe(302);
+        const location = new URL(response.headers.get("location")!, origin);
+        expect(location.pathname).toBe("/account/native-auth/handler");
+        const posted = { ...request, query: location.search.slice(1) };
+        await expect(consent(posted)).rejects.toMatchObject({ status: "FORBIDDEN" });
+        await db.session.update({
+          where: { id: sessionId },
+          data: { passkeyVerifiedAt: new Date() },
+        });
+        expect(new URL((await consent(posted)).url).searchParams.has("code")).toBe(true);
+      } finally {
+        await db.passkey.delete({ where: { id: passkey.id } });
+      }
+    },
+  );
   it("rotates refresh tokens and disconnects only the selected device", async () => {
     const registration = await registered();
     const otherDevice = await registered();
@@ -415,9 +424,9 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     // The saved response is for the device that holds the key, and asking with another key costs no one a grant.
     const withAnotherKey = await refreshWith(device.tokens, otherDevice.key);
     expect(withAnotherKey.status).toBe(400);
-    await expect(
-      verifyNativeOAuthRequest(resourceRequest(tokens, device.key)),
-    ).resolves.toBe("owner");
+    await expect(verifyNativeOAuthRequest(resourceRequest(tokens, device.key))).resolves.toBe(
+      "owner",
+    );
     await expect(
       verifyNativeOAuthRequest(resourceRequest(otherDevice.tokens, otherDevice.key)),
     ).resolves.toBe("owner");
@@ -451,7 +460,10 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
         for (const error_description of ["invalid refresh token", "session not found"]) {
           const rejected = await refreshWith(device.tokens, device.key);
           expect(rejected.status).toBe(400);
-          expect(await rejected.json()).toMatchObject({ error: "invalid_grant", error_description });
+          expect(await rejected.json()).toMatchObject({
+            error: "invalid_grant",
+            error_description,
+          });
         }
         logged = warn.mock.calls.filter(([message]) => message === "OAuth token request rejected");
       } finally {

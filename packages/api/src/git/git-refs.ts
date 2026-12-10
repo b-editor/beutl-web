@@ -5,23 +5,31 @@ import type { ObjectStore } from "./git-object-store";
  * isomorphic-git reports a ref listing failure as an empty list, so refs are
  * read from the store, which throws instead.
  */
-export async function readRefs(store: Pick<ObjectStore, "get" | "list">, gitdir: string): Promise<Map<string, string>> {
+export async function readRefs(
+  store: Pick<ObjectStore, "get" | "list">,
+  gitdir: string,
+): Promise<Map<string, string>> {
   return (await readRefSnapshot(store, gitdir)).refs;
 }
 
-export async function readRefSnapshot(store: Pick<ObjectStore, "get" | "list">, gitdir: string,
-  { refKeys, hasPackedRefs }: { refKeys?: string[]; hasPackedRefs?: boolean } = {}) {
+export async function readRefSnapshot(
+  store: Pick<ObjectStore, "get" | "list">,
+  gitdir: string,
+  { refKeys, hasPackedRefs }: { refKeys?: string[]; hasPackedRefs?: boolean } = {},
+) {
   const refs = new Map<string, string>();
   // Each read is a round trip to the bucket, so they all go out at once.
   const [keys, packed] = await Promise.all([
     refKeys ?? store.list(`${gitdir}refs/`).then(({ objects }) => objects.map(({ key }) => key)),
     hasPackedRefs === false ? null : store.get(`${gitdir}packed-refs`),
   ]);
-  const loose = await Promise.all(keys.map(async (key) => {
-    const content = await store.get(key);
-    if (!content) throw new Error(`Git ref ${key} disappeared while it was read`);
-    return [key, new TextDecoder().decode(content).trim()] as const;
-  }));
+  const loose = await Promise.all(
+    keys.map(async (key) => {
+      const content = await store.get(key);
+      if (!content) throw new Error(`Git ref ${key} disappeared while it was read`);
+      return [key, new TextDecoder().decode(content).trim()] as const;
+    }),
+  );
   for (const [key, value] of loose) {
     // A symbolic ref names another ref, which the listing includes too.
     if (value.startsWith("ref: ")) continue;
@@ -36,7 +44,8 @@ export async function readRefSnapshot(store: Pick<ObjectStore, "get" | "list">, 
       continue;
     }
     if (text === "" || text.startsWith("#")) {
-      packedRefs.push({ text }); previousName = undefined;
+      packedRefs.push({ text });
+      previousName = undefined;
       continue;
     }
     const entry = /^([0-9a-f]{40}) (refs\/\S+)$/u.exec(text);
@@ -45,7 +54,8 @@ export async function readRefSnapshot(store: Pick<ObjectStore, "get" | "list">, 
     // A loose ref supersedes its packed entry.
     const [, oid, name] = entry;
     if (!refs.has(name)) refs.set(name, oid);
-    packedRefs.push({ text, name }); previousName = name;
+    packedRefs.push({ text, name });
+    previousName = name;
   }
   return { refs, packedRefs };
 }

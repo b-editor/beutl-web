@@ -10,8 +10,12 @@ function controllableBody() {
   let controller!: ReadableStreamDefaultController<Uint8Array>;
   const state = { cancelled: false };
   const stream = new ReadableStream<Uint8Array>({
-    start(c) { controller = c; },
-    cancel() { state.cancelled = true; },
+    start(c) {
+      controller = c;
+    },
+    cancel() {
+      state.cancelled = true;
+    },
   });
   return {
     stream,
@@ -25,25 +29,37 @@ function controllableBody() {
 function pulledBody(chunks: string[]) {
   const state = { cancelled: false, drained: false };
   let render!: () => void;
-  const rendering = new Promise<void>((resolve) => { render = resolve; });
+  const rendering = new Promise<void>((resolve) => {
+    render = resolve;
+  });
   let next = 0;
-  const stream = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      await rendering;
-      if (next < chunks.length) controller.enqueue(encoder.encode(chunks[next++]));
-      else {
-        state.drained = true;
-        controller.close();
-      }
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        await rendering;
+        if (next < chunks.length) controller.enqueue(encoder.encode(chunks[next++]));
+        else {
+          state.drained = true;
+          controller.close();
+        }
+      },
+      cancel() {
+        state.cancelled = true;
+      },
     },
-    cancel() { state.cancelled = true; },
-  }, { highWaterMark: 0 });
+    { highWaterMark: 0 },
+  );
   return { stream, state, render };
 }
 
 function context() {
   const pending: Promise<unknown>[] = [];
-  return { pending, waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } };
+  return {
+    pending,
+    waitUntil: (promise: Promise<unknown>) => {
+      pending.push(promise);
+    },
+  };
 }
 
 async function respond(
@@ -61,7 +77,10 @@ async function respond(
     async (request) => {
       forwarded = request;
       heldBeforeResponse = ctx.pending.length;
-      return new Response(body, { status: 200, headers: { "content-type": type, "x-render": "1" } });
+      return new Response(body, {
+        status: 200,
+        headers: { "content-type": type, "x-render": "1" },
+      });
     },
   );
   return { visitor, ctx, forwarded, response, heldBeforeResponse };
@@ -69,7 +88,9 @@ async function respond(
 
 function settled(promises: Promise<unknown>[]) {
   let done = false;
-  void Promise.all(promises).then(() => { done = true; });
+  void Promise.all(promises).then(() => {
+    done = true;
+  });
   return () => done;
 }
 
@@ -78,7 +99,10 @@ describe("page renders after a client disconnect", () => {
     "finishes a %s render that the visitor left, without cancelling it",
     async (type) => {
       const body = controllableBody();
-      const { visitor, ctx, forwarded, response, heldBeforeResponse } = await respond(type, body.stream);
+      const { visitor, ctx, forwarded, response, heldBeforeResponse } = await respond(
+        type,
+        body.stream,
+      );
       // The invocation is held before the render answers, not only once it has.
       expect(heldBeforeResponse).toBe(1);
       body.push("<shell>");
@@ -101,7 +125,10 @@ describe("page renders after a client disconnect", () => {
     },
   );
 
-  it.each([["before", true], ["after", false]])(
+  it.each([
+    ["before", true],
+    ["after", false],
+  ])(
     "finishes a render whose body nobody reads or cancels once the visitor left %s it began",
     async (_when, leftFirst) => {
       // A navigation the client router aborted: the runtime may drop the
@@ -140,7 +167,11 @@ describe("page renders after a client disconnect", () => {
 
   it("passes the disconnect to a page-path response that is not a render", async () => {
     const body = controllableBody();
-    const { visitor, ctx, forwarded, response } = await respond("image/png", body.stream, "/_next/image");
+    const { visitor, ctx, forwarded, response } = await respond(
+      "image/png",
+      body.stream,
+      "/_next/image",
+    );
     await Promise.all(ctx.pending);
     expect(forwarded.signal.aborted).toBe(false);
     visitor.abort();
@@ -166,7 +197,9 @@ describe("page renders after a client disconnect", () => {
 
   it("gives /api/* the visitor's signal before any headers", async () => {
     const visitor = new AbortController();
-    const request = new Request(`${ORIGIN}/api/repositories/demo/content?ref=main&path=a.bin`, { signal: visitor.signal });
+    const request = new Request(`${ORIGIN}/api/repositories/demo/content?ref=main&path=a.bin`, {
+      signal: visitor.signal,
+    });
     const ctx = context();
     let abortedWhileFetching = false;
     await keepRenderingAfterDisconnect(request, ctx, async (forwarded) => {
@@ -182,26 +215,33 @@ describe("page renders after a client disconnect", () => {
   it("settles an aborted API fetch when OpenNext finishes without writing headers", async () => {
     const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
     const fromAdapter = createRequire(fromWeb.resolve("@opennextjs/cloudflare"));
-    const { default: adapter } = await import(fromAdapter.resolve("@opennextjs/aws/overrides/wrappers/cloudflare-node.js"));
+    const { default: adapter } = await import(
+      fromAdapter.resolve("@opennextjs/aws/overrides/wrappers/cloudflare-node.js")
+    );
     const started = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
     // Exercise the installed adapter: its response promise is resolved only
     // by writeHeaders, which a disconnected Next route never reaches.
-    const fetch = await adapter.wrapper(async () => {
-      started.resolve();
-      await resume.promise;
-    }, { convertFrom: async () => ({}) });
+    const fetch = await adapter.wrapper(
+      async () => {
+        started.resolve();
+        await resume.promise;
+      },
+      { convertFrom: async () => ({}) },
+    );
     const visitor = new AbortController();
     const ctx = context();
     const result = keepRenderingAfterDisconnect(
-      new Request(`${ORIGIN}/api/contents/image`, { signal: visitor.signal }), ctx,
+      new Request(`${ORIGIN}/api/contents/image`, { signal: visitor.signal }),
+      ctx,
       (request) => fetch(request, {}, ctx, request.signal),
     );
     await started.promise;
     visitor.abort();
     resume.resolve();
     await Promise.all(ctx.pending);
-    const response = await Promise.race([result,
+    const response = await Promise.race([
+      result,
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 100)),
     ]);
     expect(response?.status).toBe(499);
@@ -209,7 +249,11 @@ describe("page renders after a client disconnect", () => {
 
   it("preserves API streaming and cancellation after headers arrive", async () => {
     const body = controllableBody();
-    const { visitor, forwarded, response, ctx } = await respond("image/png", body.stream, "/api/contents/image");
+    const { visitor, forwarded, response, ctx } = await respond(
+      "image/png",
+      body.stream,
+      "/api/contents/image",
+    );
     expect(response.status).toBe(200);
     expect(ctx.pending).toHaveLength(0);
     body.push("bytes");
@@ -233,9 +277,11 @@ describe("page renders after a client disconnect", () => {
 
   it("releases the held invocation when the render throws", async () => {
     const ctx = context();
-    await expect(keepRenderingAfterDisconnect(new Request(`${ORIGIN}/ja`), ctx, async () => {
-      throw new Error("render failed");
-    })).rejects.toThrow("render failed");
+    await expect(
+      keepRenderingAfterDisconnect(new Request(`${ORIGIN}/ja`), ctx, async () => {
+        throw new Error("render failed");
+      }),
+    ).rejects.toThrow("render failed");
     await Promise.all(ctx.pending);
   });
 });

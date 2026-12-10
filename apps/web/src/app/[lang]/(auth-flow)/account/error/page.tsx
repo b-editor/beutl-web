@@ -4,9 +4,7 @@ import Link from "next/link";
 import { getTranslation } from "@beutl/i18n";
 import { AuthLogo } from "@/components/auth/auth-logo";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: { params: Promise<{ lang: string }> }) {
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);
 
@@ -19,9 +17,7 @@ export default async function Page(props: {
             <CardTitle>{t("auth:signInError")}</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <p className="text-muted-foreground">
-              {t("auth:signInErrorDescription")}
-            </p>
+            <p className="text-muted-foreground">{t("auth:signInErrorDescription")}</p>
             <Button className="w-full" render={<Link href={`/${lang}/account/sign-in`} />}>
               {t("auth:backToSignIn")}
             </Button>

@@ -1,8 +1,27 @@
 import { Hono, type Context } from "hono";
-import { compareNugetVersions, fullNugetVersion, isValidNugetVersion, normalizeNugetId, normalizeNugetVersion } from "@beutl/core";
+import {
+  compareNugetVersions,
+  fullNugetVersion,
+  isValidNugetVersion,
+  normalizeNugetId,
+  normalizeNugetVersion,
+} from "@beutl/core";
 import { getDb, packageNameFilter } from "@beutl/db";
-import { catalogMetadata, catalogReleaseSelect, classifyNugetReleases, searchNugetPackages, sortNugetReleases } from "../catalog";
-import { nugetOrigin, registrationItem, registrationUrl, searchItem, serviceIndex, type NugetEnv } from "../protocol";
+import {
+  catalogMetadata,
+  catalogReleaseSelect,
+  classifyNugetReleases,
+  searchNugetPackages,
+  sortNugetReleases,
+} from "../catalog";
+import {
+  nugetOrigin,
+  registrationItem,
+  registrationUrl,
+  searchItem,
+  serviceIndex,
+  type NugetEnv,
+} from "../protocol";
 
 const routes = new Hono<NugetEnv>();
 
@@ -40,22 +59,41 @@ routes.get("/autocomplete", async (c) => {
   const id = c.req.query("id");
   const options = searchOptions(c);
   if (id) {
-    const pkg = await (await getDb()).package.findFirst({
+    const pkg = await (
+      await getDb()
+    ).package.findFirst({
       where: { name: packageNameFilter(normalizeNugetId(id)), published: true },
-      select: { name: true, Release: {
-        where: { published: true, nugetListed: true, fileId: { not: null }, nugetMetadataInvalid: false }, select: catalogReleaseSelect,
-      } },
+      select: {
+        name: true,
+        Release: {
+          where: {
+            published: true,
+            nugetListed: true,
+            fileId: { not: null },
+            nugetMetadataInvalid: false,
+          },
+          select: catalogReleaseSelect,
+        },
+      },
     });
     const data = [];
     for (const release of sortNugetReleases(pkg?.Release ?? []).reverse()) {
-      if (!release.nugetListed || (!options.prerelease && normalizeNugetVersion(release.version).includes("-"))) continue;
+      if (
+        !release.nugetListed ||
+        (!options.prerelease && normalizeNugetVersion(release.version).includes("-"))
+      )
+        continue;
       const metadata = await catalogMetadata(pkg!, release, options.semVer2);
       if (metadata) data.push(fullNugetVersion(metadata.version));
     }
     // NuGet's id form enumerates all matching versions; skip/take apply to q.
     return c.json({ data });
   }
-  const { totalHits, packages } = await searchNugetPackages({ ...options, filterReadable: true, idOnly: true });
+  const { totalHits, packages } = await searchNugetPackages({
+    ...options,
+    filterReadable: true,
+    idOnly: true,
+  });
   return c.json({ totalHits, data: packages.map((pkg) => pkg.name) });
 });
 
@@ -63,15 +101,25 @@ const REGISTRATION_PAGE_SIZE = 64;
 
 function registrationRoutes(semVer2: boolean) {
   const registration = new Hono<NugetEnv>();
-  const releaseWhere = { published: true, fileId: { not: null }, nugetMetadataInvalid: false, ...(!semVer2 ? { nugetSemVer2: false } : {}) };
+  const releaseWhere = {
+    published: true,
+    fileId: { not: null },
+    nugetMetadataInvalid: false,
+    ...(!semVer2 ? { nugetSemVer2: false } : {}),
+  };
 
   async function registrationPackage(id: string, classify = false) {
     const db = await getDb();
     const pkg = await db.package.findFirst({
       where: { name: packageNameFilter(normalizeNugetId(id)), published: true },
-      select: { id: true, name: true, Release: {
-        where: releaseWhere, select: { id: true, version: true },
-      } },
+      select: {
+        id: true,
+        name: true,
+        Release: {
+          where: releaseWhere,
+          select: { id: true, version: true },
+        },
+      },
     });
     if (!pkg || !classify) return pkg;
     const excluded = await classifyNugetReleases({ ...releaseWhere, packageId: pkg.id }, semVer2);
@@ -82,18 +130,33 @@ function registrationRoutes(semVer2: boolean) {
   function pageDescriptor(id: string, releases: { version: string }[], origin: string) {
     const lower = normalizeNugetVersion(releases[0].version);
     const upper = normalizeNugetVersion(releases[releases.length - 1].version);
-    return { "@id": registrationUrl(id, origin, undefined, semVer2).replace(/index\.json$/u, `page/${lower}/${upper}.json`),
-      parent: registrationUrl(id, origin, undefined, semVer2), count: releases.length, lower, upper };
+    return {
+      "@id": registrationUrl(id, origin, undefined, semVer2).replace(
+        /index\.json$/u,
+        `page/${lower}/${upper}.json`,
+      ),
+      parent: registrationUrl(id, origin, undefined, semVer2),
+      count: releases.length,
+      lower,
+      upper,
+    };
   }
 
-  async function registrationPage(pkg: { name: string }, versions: { id: string; version: string }[], origin: string) {
+  async function registrationPage(
+    pkg: { name: string },
+    versions: { id: string; version: string }[],
+    origin: string,
+  ) {
     const db = await getDb();
     const items = [];
     // New publications can expand a range already advertised to a client.
     // Keep serving that range, fetching metadata in bounded batches.
     for (let offset = 0; offset < versions.length; offset += REGISTRATION_PAGE_SIZE) {
       const releases = await db.release.findMany({
-        where: { id: { in: versions.slice(offset, offset + REGISTRATION_PAGE_SIZE).map((r) => r.id) }, ...releaseWhere },
+        where: {
+          id: { in: versions.slice(offset, offset + REGISTRATION_PAGE_SIZE).map((r) => r.id) },
+          ...releaseWhere,
+        },
         select: catalogReleaseSelect,
       });
       for (const release of sortNugetReleases(releases).reverse()) {
@@ -101,7 +164,16 @@ function registrationRoutes(semVer2: boolean) {
         if (item) items.push(item);
       }
     }
-    return items.length ? { ...pageDescriptor(pkg.name, items.map((item) => item.catalogEntry), origin), items } : null;
+    return items.length
+      ? {
+          ...pageDescriptor(
+            pkg.name,
+            items.map((item) => item.catalogEntry),
+            origin,
+          ),
+          items,
+        }
+      : null;
   }
 
   registration.get("/:id/index.json", async (c) => {
@@ -112,13 +184,23 @@ function registrationRoutes(semVer2: boolean) {
     if (releases.length <= REGISTRATION_PAGE_SIZE) {
       const page = await registrationPage(pkg, releases, origin);
       if (!page) return c.notFound();
-      return c.json({ "@id": registrationUrl(pkg.name, origin, undefined, semVer2), count: 1, items: [page] });
+      return c.json({
+        "@id": registrationUrl(pkg.name, origin, undefined, semVer2),
+        count: 1,
+        items: [page],
+      });
     }
     const items = [];
     for (let offset = 0; offset < releases.length; offset += REGISTRATION_PAGE_SIZE) {
-      items.push(pageDescriptor(pkg.name, releases.slice(offset, offset + REGISTRATION_PAGE_SIZE), origin));
+      items.push(
+        pageDescriptor(pkg.name, releases.slice(offset, offset + REGISTRATION_PAGE_SIZE), origin),
+      );
     }
-    return c.json({ "@id": registrationUrl(pkg.name, origin, undefined, semVer2), count: items.length, items });
+    return c.json({
+      "@id": registrationUrl(pkg.name, origin, undefined, semVer2),
+      count: items.length,
+      items,
+    });
   });
 
   registration.get("/:id/page/:lower/:upper", async (c) => {
@@ -126,8 +208,13 @@ function registrationRoutes(semVer2: boolean) {
     if (!pkg) return c.notFound();
     const lower = normalizeNugetVersion(c.req.param("lower"));
     const upper = normalizeNugetVersion(c.req.param("upper").replace(/\.json$/u, ""));
-    const releases = sortNugetReleases(pkg.Release).reverse().filter((r) =>
-      compareNugetVersions(r.version, lower) >= 0 && compareNugetVersions(r.version, upper) <= 0);
+    const releases = sortNugetReleases(pkg.Release)
+      .reverse()
+      .filter(
+        (r) =>
+          compareNugetVersions(r.version, lower) >= 0 &&
+          compareNugetVersions(r.version, upper) <= 0,
+      );
     if (!releases.length) return c.notFound();
     const page = await registrationPage(pkg, releases, nugetOrigin(c));
     return page ? c.json(page) : c.notFound();
@@ -137,9 +224,14 @@ function registrationRoutes(semVer2: boolean) {
     const pkg = await registrationPackage(c.req.param("id"));
     const version = normalizeNugetVersion(c.req.param("version").replace(/\.json$/u, ""));
     const candidate = pkg?.Release.find((r) => normalizeNugetVersion(r.version) === version);
-    const release = candidate && await (await getDb()).release.findFirst({
-      where: { id: candidate.id, ...releaseWhere }, select: catalogReleaseSelect,
-    });
+    const release =
+      candidate &&
+      (await (
+        await getDb()
+      ).release.findFirst({
+        where: { id: candidate.id, ...releaseWhere },
+        select: catalogReleaseSelect,
+      }));
     if (!pkg || !release) return c.notFound();
 
     const origin = nugetOrigin(c);

@@ -7,7 +7,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function PreviewPage({ params }: {
+export default async function PreviewPage({
+  params,
+}: {
   params: Promise<{ lang: string; room: string; session: string }>;
 }) {
   const { lang, room, session } = await params;

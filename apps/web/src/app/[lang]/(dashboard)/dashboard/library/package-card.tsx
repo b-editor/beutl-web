@@ -29,12 +29,8 @@ export function LibraryPackageCard({
           <div>
             <div className="flex w-full gap-2">
               <div className="flex-3 min-w-0">
-                <h3 className="text-xl font-semibold truncate">
-                  {item.displayName || item.name}
-                </h3>
-                <span className="text-muted-foreground truncate block">
-                  {item.userName}
-                </span>
+                <h3 className="text-xl font-semibold truncate">{item.displayName || item.name}</h3>
+                <span className="text-muted-foreground truncate block">{item.userName}</span>
               </div>
               {item.iconFileUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -56,19 +52,11 @@ export function LibraryPackageCard({
           <div className="overflow-x-clip relative h-6">
             <div className="flex gap-2 absolute">
               <Badge variant="secondary" className="text-nowrap">
-                {item.price
-                  ? formatAmount(item.price.price, item.price.currency, lang)
-                  : freeLabel}
+                {item.price ? formatAmount(item.price.price, item.price.currency, lang) : freeLabel}
               </Badge>
-              {tags.length > 0 && (
-                <Separator orientation="vertical" className="h-auto my-1" />
-              )}
+              {tags.length > 0 && <Separator orientation="vertical" className="h-auto my-1" />}
               {tags.map((tag) => (
-                <Badge
-                  variant="outline"
-                  className="border-input text-nowrap"
-                  key={tag}
-                >
+                <Badge variant="outline" className="border-input text-nowrap" key={tag}>
                   {tag}
                 </Badge>
               ))}

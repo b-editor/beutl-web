@@ -1,9 +1,5 @@
 import { authOrSignIn } from "@/lib/auth-guard";
-import {
-  getDb,
-  getProfileByUserId,
-  getSocialProfilesByUserId,
-} from "@beutl/db";
+import { getDb, getProfileByUserId, getSocialProfilesByUserId } from "@beutl/db";
 import { Form } from "./components";
 import { getTranslation } from "@beutl/i18n";
 

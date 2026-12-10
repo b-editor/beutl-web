@@ -12,9 +12,7 @@ const VALID_WEBM_BASE64 =
   "GkXfowEAAAAAAAAQQoKFd2VibQBCh4ECQoWBAhhTgGcBAAAAAAABzBFNm3QBAAAAAAAAjE27AQAAAAAAABJTq4QVSalmU6yIAAAAAAAAAJhNuwEAAAAAAAASU6uEFlSua1OsiAAAAAAAAAEF7JoBAAAAAAAAElOrhBBDp3BTrIj//////////027AQAAAAAAABJTq4QcU7trU6yIAAAAAAAAAaTsmgEAAAAAAAASU6uEElTDZ1OsiP//////////FUmpZgEAAAAAAABhKtexgw9CQESJiECPQAAAAAAATYClR1N0cmVhbWVyIG1hdHJvc2thbXV4IHZlcnNpb24gMS4yNC4yAFdBmUdTdHJlYW1lciBNYXRyb3NrYSBtdXhlcgBEYYgLN5mX8f9P8BZUrmsBAAAAAAAAX64BAAAAAAAAVteBAYOBAXPFiLyT4Ui+l+tYI+ODhDuaygBTboZWaWRlbwDgAQAAAAAAACOwgRC6gRCagQJVsAEAAAAAAAAQVbmBAVWxgQZVuoEGVbuBBoaGVl9WUDgAH0O2dQEAAAAAAAAo54EAo6OBAACAEAIAnQEqEAAQAABHCIWFiJmEiAICAAwNYAD+/6tQgBxTu2sBAAAAAAAAHLsBAAAAAAAAE7OBALcBAAAAAAAAB/eBAfGCAXA=";
 
 function join(...parts: Uint8Array[]): Uint8Array {
-  const result = new Uint8Array(
-    parts.reduce((length, part) => length + part.byteLength, 0),
-  );
+  const result = new Uint8Array(parts.reduce((length, part) => length + part.byteLength, 0));
   let offset = 0;
   for (const part of parts) {
     result.set(part, offset);
@@ -48,12 +46,7 @@ export function validMp4Bytes(): Uint8Array {
 }
 
 function metadataOnlyMp4Bytes(): Uint8Array {
-  const fileType = isoBox(
-    "ftyp",
-    text("isom"),
-    uint32(1),
-    text("mp42"),
-  );
+  const fileType = isoBox("ftyp", text("isom"), uint32(1), text("mp42"));
   const handler = new Uint8Array(12);
   handler.set(text("vide"), 8);
   const media = isoBox(
@@ -92,35 +85,15 @@ function float64(value: number): Uint8Array {
 }
 
 function vp8Keyframe(): Uint8Array {
-  return Uint8Array.from([
-    0x10, 0, 0, 0x9d, 0x01, 0x2a, 1, 0, 1, 0, 0xaa,
-  ]);
+  return Uint8Array.from([0x10, 0, 0, 0x9d, 0x01, 0x2a, 1, 0, 1, 0, 0xaa]);
 }
 
 function vp9Keyframe(): Uint8Array {
-  return Uint8Array.from([
-    0x82,
-    0x49,
-    0x83,
-    0x42,
-    0x20,
-    0,
-    0,
-    0,
-    0,
-  ]);
+  return Uint8Array.from([0x82, 0x49, 0x83, 0x42, 0x20, 0, 0, 0, 0]);
 }
 
 function av1Keyframe(): Uint8Array {
-  return Uint8Array.from([
-    0x0a,
-    0x02,
-    0x18,
-    0,
-    0x32,
-    0x01,
-    0x80,
-  ]);
+  return Uint8Array.from([0x0a, 0x02, 0x18, 0, 0x32, 0x01, 0x80]);
 }
 
 function webmWithSample({
@@ -136,16 +109,10 @@ function webmWithSample({
   duration?: number;
   clusterTimestamp?: number;
 } = {}): Uint8Array {
-  const header = ebmlElement(
-    [0x1a, 0x45, 0xdf, 0xa3],
-    ebmlElement([0x42, 0x82], text("webm")),
-  );
+  const header = ebmlElement([0x1a, 0x45, 0xdf, 0xa3], ebmlElement([0x42, 0x82], text("webm")));
   const info = ebmlElement(
     [0x15, 0x49, 0xa9, 0x66],
-    ebmlElement(
-      [0x2a, 0xd7, 0xb1],
-      Uint8Array.from([0x3b, 0x9a, 0xca, 0]),
-    ),
+    ebmlElement([0x2a, 0xd7, 0xb1], Uint8Array.from([0x3b, 0x9a, 0xca, 0])),
     ebmlElement([0x44, 0x89], float64(duration)),
   );
   const trackEntry = ebmlElement(
@@ -164,19 +131,13 @@ function webmWithSample({
   const cluster = ebmlElement(
     [0x1f, 0x43, 0xb6, 0x75],
     ebmlElement([0xe7], Uint8Array.from([clusterTimestamp])),
-    ebmlElement(
-      [0xa3],
-      Uint8Array.from([0x81, 0, 0, 0x80]),
-      sample,
-    ),
+    ebmlElement([0xa3], Uint8Array.from([0x81, 0, 0, 0x80]), sample),
   );
   const segmentData = join(info, tracks, ...extraSegmentElements, cluster);
-  const segment = segmentData.byteLength <= 0x7e
-    ? ebmlElement([0x18, 0x53, 0x80, 0x67], segmentData)
-    : join(
-      Uint8Array.from([0x18, 0x53, 0x80, 0x67, 0xff]),
-      segmentData,
-    );
+  const segment =
+    segmentData.byteLength <= 0x7e
+      ? ebmlElement([0x18, 0x53, 0x80, 0x67], segmentData)
+      : join(Uint8Array.from([0x18, 0x53, 0x80, 0x67, 0xff]), segmentData);
   return join(header, segment);
 }
 
@@ -189,109 +150,100 @@ describe("generated video container validation", () => {
     // An edit is charged for as many seconds as its source runs, and an
     // uploaded source has no record anywhere else. Both fixtures declare one
     // second, so this is the number a request would be billed on.
-    expect(
-      inspectGeneratedVideo(validMp4Bytes().buffer, "video/mp4")
-        .durationSeconds,
-    ).toBe(1);
-    expect(
-      inspectGeneratedVideo(validWebmBytes().buffer, "video/webm")
-        .durationSeconds,
-    ).toBe(1);
+    expect(inspectGeneratedVideo(validMp4Bytes().buffer, "video/mp4").durationSeconds).toBe(1);
+    expect(inspectGeneratedVideo(validWebmBytes().buffer, "video/webm").durationSeconds).toBe(1);
   });
 
   it("accepts an MP4 video track with codec configuration and a referenced sample", () => {
-    expect(inspectGeneratedVideo(validMp4Bytes().buffer, "video/mp4"))
-      .toMatchObject({
-        mimeType: "video/mp4",
-        extension: "mp4",
-        // Read from the container, not from whoever sent it: a request priced
-        // against a source video is charged on this.
-        durationSeconds: expect.any(Number),
-      });
+    expect(inspectGeneratedVideo(validMp4Bytes().buffer, "video/mp4")).toMatchObject({
+      mimeType: "video/mp4",
+      extension: "mp4",
+      // Read from the container, not from whoever sent it: a request priced
+      // against a source video is charged on this.
+      durationSeconds: expect.any(Number),
+    });
   });
 
   it("accepts a WebM video track with a valid VP8 keyframe in a cluster", () => {
-    expect(inspectGeneratedVideo(validWebmBytes().buffer, "video/webm"))
-      .toMatchObject({
-        mimeType: "video/webm",
-        extension: "webm",
-        durationSeconds: expect.any(Number),
-      });
+    expect(inspectGeneratedVideo(validWebmBytes().buffer, "video/webm")).toMatchObject({
+      mimeType: "video/webm",
+      extension: "webm",
+      durationSeconds: expect.any(Number),
+    });
   });
 
   it("rejects a WebM document type with an embedded NUL", () => {
     const bytes = validWebmBytes();
     const documentType = bytes.findIndex(
-      (byte, index) => byte === 0x77 &&
+      (byte, index) =>
+        byte === 0x77 &&
         bytes[index + 1] === 0x65 &&
         bytes[index + 2] === 0x62 &&
         bytes[index + 3] === 0x6d,
     );
     bytes[documentType + 2] = 0;
 
-    expect(() => inspectGeneratedVideo(bytes.buffer, "video/webm"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(bytes.buffer, "video/webm")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects MP4 metadata and media bytes without a decodable sample table", () => {
-    expect(() =>
-      inspectGeneratedVideo(metadataOnlyMp4Bytes().buffer, "video/mp4")
-    ).toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(metadataOnlyMp4Bytes().buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects an MP4 whose sample table points outside media data", () => {
     const bytes = validMp4Bytes();
     const chunkOffset = bytes.findIndex(
-      (byte, index) => byte === 0x73 &&
+      (byte, index) =>
+        byte === 0x73 &&
         bytes[index + 1] === 0x74 &&
         bytes[index + 2] === 0x63 &&
         bytes[index + 3] === 0x6f,
     );
     new DataView(bytes.buffer).setUint32(chunkOffset + 12, bytes.byteLength);
 
-    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects an MP4 with an empty-looking referenced sample", () => {
     const bytes = validMp4Bytes();
     const mediaDataType = bytes.findIndex(
-      (byte, index) => byte === 0x6d &&
+      (byte, index) =>
+        byte === 0x6d &&
         bytes[index + 1] === 0x64 &&
         bytes[index + 2] === 0x61 &&
         bytes[index + 3] === 0x74,
     );
     const mediaDataStart = mediaDataType + 4;
-    const mediaDataEnd = mediaDataType - 4 +
-      new DataView(bytes.buffer).getUint32(mediaDataType - 4);
+    const mediaDataEnd =
+      mediaDataType - 4 + new DataView(bytes.buffer).getUint32(mediaDataType - 4);
     bytes.fill(0, mediaDataStart, mediaDataEnd);
 
-    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects truncated MP4 boxes", () => {
     const truncated = validMp4Bytes().slice(0, -1);
 
-    expect(() => inspectGeneratedVideo(truncated.buffer, "video/mp4"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(truncated.buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("bounds MP4 parsing work for files made of tiny boxes", () => {
-    const fileType = isoBox(
-      "ftyp",
-      text("isom"),
-      uint32(1),
-      text("mp42"),
-    );
-    const tinyBoxes = Array.from(
-      { length: MAX_AI_VIDEO_PARSE_ITEMS },
-      () => isoBox("free"),
-    );
+    const fileType = isoBox("ftyp", text("isom"), uint32(1), text("mp42"));
+    const tinyBoxes = Array.from({ length: MAX_AI_VIDEO_PARSE_ITEMS }, () => isoBox("free"));
 
-    expect(() =>
-      inspectGeneratedVideo(join(fileType, ...tinyBoxes).buffer, "video/mp4")
-    ).toThrow("parsing work limit");
+    expect(() => inspectGeneratedVideo(join(fileType, ...tinyBoxes).buffer, "video/mp4")).toThrow(
+      "parsing work limit",
+    );
   });
 
   it("rejects a WebM cluster containing only a fake block payload", () => {
@@ -299,51 +251,56 @@ describe("generated video container validation", () => {
       inspectGeneratedVideo(
         webmWithSample({ sample: Uint8Array.from([1, 2, 3, 4]) }).buffer,
         "video/webm",
-      )
+      ),
     ).toThrow(InvalidGeneratedVideoError);
   });
 
   it("rejects an MP4 whose referenced AVC sample is random non-zero data", () => {
     const bytes = validMp4Bytes();
     const mediaDataType = bytes.findIndex(
-      (byte, index) => byte === 0x6d &&
+      (byte, index) =>
+        byte === 0x6d &&
         bytes[index + 1] === 0x64 &&
         bytes[index + 2] === 0x61 &&
         bytes[index + 3] === 0x74,
     );
     const mediaDataStart = mediaDataType + 4;
-    const mediaDataEnd = mediaDataType - 4 +
-      new DataView(bytes.buffer).getUint32(mediaDataType - 4);
+    const mediaDataEnd =
+      mediaDataType - 4 + new DataView(bytes.buffer).getUint32(mediaDataType - 4);
     for (let offset = mediaDataStart; offset < mediaDataEnd; offset++) {
       bytes[offset] = (offset * 29 + 17) & 0xff;
     }
 
-    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects a one-byte AVC IDR NAL sample", () => {
     const bytes = validMp4Bytes();
     const mediaDataType = bytes.findIndex(
-      (byte, index) => byte === 0x6d &&
+      (byte, index) =>
+        byte === 0x6d &&
         bytes[index + 1] === 0x64 &&
         bytes[index + 2] === 0x61 &&
         bytes[index + 3] === 0x74,
     );
     const mediaDataStart = mediaDataType + 4;
-    const mediaDataEnd = mediaDataType - 4 +
-      new DataView(bytes.buffer).getUint32(mediaDataType - 4);
+    const mediaDataEnd =
+      mediaDataType - 4 + new DataView(bytes.buffer).getUint32(mediaDataType - 4);
     bytes.fill(0, mediaDataStart, mediaDataEnd);
     bytes.set([0, 0, 0, 1, 0x65], mediaDataStart);
 
-    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects an MP4 whose movie duration exceeds the generated-video limit", () => {
     const bytes = validMp4Bytes();
     const movieHeader = bytes.findIndex(
-      (byte, index) => byte === 0x6d &&
+      (byte, index) =>
+        byte === 0x6d &&
         bytes[index + 1] === 0x76 &&
         bytes[index + 2] === 0x68 &&
         bytes[index + 3] === 0x64,
@@ -352,38 +309,38 @@ describe("generated video container validation", () => {
     const timescale = view.getUint32(movieHeader + 16);
     view.setUint32(movieHeader + 20, timescale * 61);
 
-    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects inconsistent MP4 media and sample-table timing", () => {
     const bytes = validMp4Bytes();
     const sampleTiming = bytes.findIndex(
-      (byte, index) => byte === 0x73 &&
+      (byte, index) =>
+        byte === 0x73 &&
         bytes[index + 1] === 0x74 &&
         bytes[index + 2] === 0x74 &&
         bytes[index + 3] === 0x73,
     );
     new DataView(bytes.buffer).setUint32(sampleTiming + 16, 1);
 
-    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(bytes.buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
-  it.each(["V_VP9", "V_AV1"])(
-    "rejects a random %s keyframe payload",
-    (codec) => {
-      expect(() =>
-        inspectGeneratedVideo(
-          webmWithSample({
-            codec,
-            sample: Uint8Array.from([1, 2, 3, 4]),
-          }).buffer,
-          "video/webm",
-        )
-      ).toThrow(InvalidGeneratedVideoError);
-    },
-  );
+  it.each(["V_VP9", "V_AV1"])("rejects a random %s keyframe payload", (codec) => {
+    expect(() =>
+      inspectGeneratedVideo(
+        webmWithSample({
+          codec,
+          sample: Uint8Array.from([1, 2, 3, 4]),
+        }).buffer,
+        "video/webm",
+      ),
+    ).toThrow(InvalidGeneratedVideoError);
+  });
 
   it("accepts a WebM VP9 keyframe with a sync header and matching dimensions", () => {
     expect(
@@ -392,10 +349,10 @@ describe("generated video container validation", () => {
         "video/webm",
       ),
     ).toMatchObject({
-        mimeType: "video/webm",
-        extension: "webm",
-        durationSeconds: expect.any(Number),
-      });
+      mimeType: "video/webm",
+      extension: "webm",
+      durationSeconds: expect.any(Number),
+    });
   });
 
   it("rejects the four-byte VP9 false positive starting with 0x80", () => {
@@ -406,7 +363,7 @@ describe("generated video container validation", () => {
           sample: Uint8Array.from([0x80, 0, 0, 0]),
         }).buffer,
         "video/webm",
-      )
+      ),
     ).toThrow(InvalidGeneratedVideoError);
   });
 
@@ -417,10 +374,10 @@ describe("generated video container validation", () => {
         "video/webm",
       ),
     ).toMatchObject({
-        mimeType: "video/webm",
-        extension: "webm",
-        durationSeconds: expect.any(Number),
-      });
+      mimeType: "video/webm",
+      extension: "webm",
+      durationSeconds: expect.any(Number),
+    });
   });
 
   it("rejects the AV1 false positive starting with a sequence-header OBU", () => {
@@ -431,7 +388,7 @@ describe("generated video container validation", () => {
           sample: Uint8Array.from([0x0a, 0x02, 0x18, 0]),
         }).buffer,
         "video/webm",
-      )
+      ),
     ).toThrow(InvalidGeneratedVideoError);
   });
 
@@ -446,16 +403,14 @@ describe("generated video container validation", () => {
     );
     const truncated = complete.slice(0, clusterOffset);
 
-    expect(() => inspectGeneratedVideo(truncated.buffer, "video/webm"))
-      .toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(truncated.buffer, "video/webm")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 
   it("rejects a WebM duration above the generated-video limit", () => {
     expect(() =>
-      inspectGeneratedVideo(
-        webmWithSample({ duration: 61 }).buffer,
-        "video/webm",
-      )
+      inspectGeneratedVideo(webmWithSample({ duration: 61 }).buffer, "video/webm"),
     ).toThrow(InvalidGeneratedVideoError);
   });
 
@@ -464,27 +419,26 @@ describe("generated video container validation", () => {
       inspectGeneratedVideo(
         webmWithSample({ duration: 1, clusterTimestamp: 2 }).buffer,
         "video/webm",
-      )
+      ),
     ).toThrow(InvalidGeneratedVideoError);
   });
 
   it("bounds WebM parsing work for segments made of tiny elements", () => {
-    const tinyElements = Array.from(
-      { length: MAX_AI_VIDEO_PARSE_ITEMS },
-      () => ebmlElement([0xec]),
+    const tinyElements = Array.from({ length: MAX_AI_VIDEO_PARSE_ITEMS }, () =>
+      ebmlElement([0xec]),
     );
 
     expect(() =>
       inspectGeneratedVideo(
         webmWithSample({ extraSegmentElements: tinyElements }).buffer,
         "video/webm",
-      )
+      ),
     ).toThrow("parsing work limit");
   });
 
   it("rejects a declared container that disagrees with sniffed bytes", () => {
-    expect(() =>
-      inspectGeneratedVideo(validWebmBytes().buffer, "video/mp4")
-    ).toThrow(InvalidGeneratedVideoError);
+    expect(() => inspectGeneratedVideo(validWebmBytes().buffer, "video/mp4")).toThrow(
+      InvalidGeneratedVideoError,
+    );
   });
 });

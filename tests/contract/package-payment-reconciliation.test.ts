@@ -34,9 +34,7 @@ describe("historical package payment reconciliation", () => {
   it("revokes open and lost disputes but not won disputes", () => {
     expect(
       classify({
-        disputes: [
-          { id: "dp_open", status: "under_review", created: 10 },
-        ],
+        disputes: [{ id: "dp_open", status: "under_review", created: 10 }],
       }),
     ).toMatchObject({ rank: 20, sourceId: "dp_open" });
     expect(

@@ -1,7 +1,19 @@
 import type { Context } from "hono";
-import { NUGET_ORIGIN, fullNugetVersion, normalizeNugetId, normalizeNugetVersion, nugetPackageUrl, type NugetMetadata } from "@beutl/core";
+import {
+  NUGET_ORIGIN,
+  fullNugetVersion,
+  normalizeNugetId,
+  normalizeNugetVersion,
+  nugetPackageUrl,
+  type NugetMetadata,
+} from "@beutl/core";
 import type { createStorageOperations } from "../storage/files";
-import { catalogMetadata, sortNugetReleases, type NugetPackage, type CatalogRelease } from "./catalog";
+import {
+  catalogMetadata,
+  sortNugetReleases,
+  type NugetPackage,
+  type CatalogRelease,
+} from "./catalog";
 
 export type NugetEnv = {
   Bindings: {
@@ -33,12 +45,21 @@ export function serviceIndex(origin: string) {
   };
 }
 
-export function registrationUrl(id: string, origin: string, version?: string, semVer2 = true): string {
+export function registrationUrl(
+  id: string,
+  origin: string,
+  version?: string,
+  semVer2 = true,
+): string {
   const leaf = version === undefined ? "index" : normalizeNugetVersion(version);
   return `${origin}/v3/${semVer2 ? "registration" : "registration-semver1"}/${normalizeNugetId(id)}/${leaf}.json`;
 }
 
-export async function searchItem(pkg: Pick<NugetPackage, "name"> & { Release: CatalogRelease[] }, origin: string, semVer2 = true) {
+export async function searchItem(
+  pkg: Pick<NugetPackage, "name"> & { Release: CatalogRelease[] },
+  origin: string,
+  semVer2 = true,
+) {
   const releases: (CatalogRelease & { nugetMetadata: NugetMetadata })[] = [];
   let metadata = null;
   // Every advertised version must be readable by this client, including older
@@ -77,7 +98,12 @@ export async function searchItem(pkg: Pick<NugetPackage, "name"> & { Release: Ca
   };
 }
 
-export async function registrationItem(pkg: Pick<NugetPackage, "name">, release: CatalogRelease, origin: string, semVer2 = true) {
+export async function registrationItem(
+  pkg: Pick<NugetPackage, "name">,
+  release: CatalogRelease,
+  origin: string,
+  semVer2 = true,
+) {
   const version = normalizeNugetVersion(release.version);
   const metadata = await catalogMetadata(pkg, release, semVer2);
   if (!metadata) return null;
@@ -101,7 +127,9 @@ export async function registrationItem(pkg: Pick<NugetPackage, "name">, release:
       tags: metadata.tags,
       projectUrl: metadata.projectUrl,
       licenseUrl: metadata.licenseUrl,
-      ...(metadata.readme ? { readmeUrl: `${origin}/v3/package/${normalizeNugetId(pkg.name)}/${version}/readme` } : {}),
+      ...(metadata.readme
+        ? { readmeUrl: `${origin}/v3/package/${normalizeNugetId(pkg.name)}/${version}/readme` }
+        : {}),
       requireLicenseAcceptance: metadata.requireLicenseAcceptance,
       dependencyGroups: metadata.dependencyGroups.map((group) => ({
         ...(group.targetFramework ? { targetFramework: group.targetFramework } : {}),

@@ -17,7 +17,7 @@ export async function retrieveStorageFoldersByUserId({
   prisma?: PrismaTransaction;
 }): Promise<StorageFolderRecord[]> {
   if (!userId) return [];
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.storageFolder.findMany({
     where: { userId },
     select: { id: true, name: true, parentId: true, createdAt: true },
@@ -44,7 +44,7 @@ export async function findStorageFolderNameByIdAndUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }): Promise<string | null> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const folder = await db.storageFolder.findFirst({
     where: { id: folderId, userId },
     select: { name: true },
@@ -64,7 +64,7 @@ export async function storageFolderBelongsToUser({
   userId: string;
   prisma?: PrismaTransaction;
 }): Promise<boolean> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await folderBelongsToUser(db, folderId, userId);
 }
 

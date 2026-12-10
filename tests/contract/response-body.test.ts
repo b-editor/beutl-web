@@ -24,13 +24,15 @@ describe("bounded response reading", () => {
 
   it("decodes split UTF-8 sequences at the exact byte limit", async () => {
     const bytes = new TextEncoder().encode("日本語");
-    const response = new Response(new ReadableStream({
-      start(controller) {
-        controller.enqueue(bytes.subarray(0, 2));
-        controller.enqueue(bytes.subarray(2));
-        controller.close();
-      },
-    }));
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(bytes.subarray(0, 2));
+          controller.enqueue(bytes.subarray(2));
+          controller.close();
+        },
+      }),
+    );
     await expect(readBoundedResponseText(response, 9, "Report")).resolves.toBe("日本語");
   });
 
@@ -40,20 +42,28 @@ describe("bounded response reading", () => {
       headers: { "content-length": "10" },
     });
     const getReader = vi.spyOn(response.body!, "getReader");
-    await expect(readBoundedResponseText(response, 9, "Report"))
-      .rejects.toMatchObject({ reason: "size_limit", message: "Report exceeds the size limit" });
+    await expect(readBoundedResponseText(response, 9, "Report")).rejects.toMatchObject({
+      reason: "size_limit",
+      message: "Report exceeds the size limit",
+    });
     expect(cancel).toHaveBeenCalledOnce();
     expect(getReader).not.toHaveBeenCalled();
   });
 
   it.each([undefined, "1"])("bounds streamed bytes with Content-Length %s", async (length) => {
     const cancel = vi.fn().mockRejectedValue(new Error("cancel failed"));
-    const response = new Response(new ReadableStream({
-      pull(controller) { controller.enqueue(new Uint8Array(3)); },
-      cancel,
-    }), { headers: length === undefined ? undefined : { "content-length": length } });
-    await expect(readBoundedResponseBytes(response, 5, "Report"))
-      .rejects.toMatchObject({ reason: "size_limit" });
+    const response = new Response(
+      new ReadableStream({
+        pull(controller) {
+          controller.enqueue(new Uint8Array(3));
+        },
+        cancel,
+      }),
+      { headers: length === undefined ? undefined : { "content-length": length } },
+    );
+    await expect(readBoundedResponseBytes(response, 5, "Report")).rejects.toMatchObject({
+      reason: "size_limit",
+    });
     expect(cancel).toHaveBeenCalledOnce();
   });
 
@@ -62,16 +72,23 @@ describe("bounded response reading", () => {
   });
 
   it("rejects invalid UTF-8 instead of replacing bytes", async () => {
-    await expect(readBoundedResponseText(new Response(Uint8Array.of(0xff)), 1, "Report"))
-      .rejects.toMatchObject({ reason: "encoding", message: "Report is not valid UTF-8" });
+    await expect(
+      readBoundedResponseText(new Response(Uint8Array.of(0xff)), 1, "Report"),
+    ).rejects.toMatchObject({ reason: "encoding", message: "Report is not valid UTF-8" });
   });
 
   it("distinguishes an interrupted stream from oversized output", async () => {
     const cause = new TypeError("connection reset");
-    const response = new Response(new ReadableStream({
-      start(controller) { controller.error(cause); },
-    }));
-    await expect(readBoundedResponseBytes(response, 100, "Report"))
-      .rejects.toMatchObject({ reason: "read", cause });
+    const response = new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(cause);
+        },
+      }),
+    );
+    await expect(readBoundedResponseBytes(response, 100, "Report")).rejects.toMatchObject({
+      reason: "read",
+      cause,
+    });
   });
 });

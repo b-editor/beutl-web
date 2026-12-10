@@ -1,10 +1,7 @@
 import Link from "next/link";
 import { getTranslation } from "@beutl/i18n";
 import { formatNumber, formatTimestamp } from "../../../../lib/format";
-import {
-  rankUsage,
-  type DesktopUsageRange,
-} from "../../../../lib/desktop-usage";
+import { rankUsage, type DesktopUsageRange } from "../../../../lib/desktop-usage";
 import type { UsageReportResult } from "../../../../lib/desktop-usage-server";
 import { UsageActivityChart } from "./chart";
 import { DesktopUsageHeader } from "./header";
@@ -21,8 +18,7 @@ export async function DesktopUsageView({
   result: UsageReportResult;
 }) {
   const { t } = await getTranslation(lang);
-  const toolName = (id: string) =>
-    t(`admin:desktopUsage.toolNames.${id}`, { defaultValue: id });
+  const toolName = (id: string) => t(`admin:desktopUsage.toolNames.${id}`, { defaultValue: id });
   const base = `/${lang}/admin/usage`;
 
   const header = await DesktopUsageHeader({ lang, range });
@@ -39,23 +35,17 @@ export async function DesktopUsageView({
 
   const { report } = result;
   const total = (event: string) =>
-    report.rows
-      .filter((row) => row.event === event)
-      .reduce((sum, row) => sum + row.count, 0);
+    report.rows.filter((row) => row.event === event).reduce((sum, row) => sum + row.count, 0);
   const started = report.rows.filter((row) => row.event === "session.started");
   const operations = report.rows.filter((row) => row.event === "operation");
   const tools = [
     ...new Set(
       report.rows
-        .filter(
-          (row) =>
-            row.event.startsWith("tool.") || row.event.startsWith("editor."),
-        )
+        .filter((row) => row.event.startsWith("tool.") || row.event.startsWith("editor."))
         .map((row) => row.tool),
     ),
   ].sort();
-  const tool =
-    requestedTool && tools.includes(requestedTool) ? requestedTool : "";
+  const tool = requestedTool && tools.includes(requestedTool) ? requestedTool : "";
   const features = rankUsage(
     report.rows.filter(
       (row) =>
@@ -80,8 +70,7 @@ export async function DesktopUsageView({
     report.rows
       .filter((row) => row.event === "session.heartbeat")
       .reduce((sum, row) => sum + row.durationMs, 0) / 3_600_000;
-  const number = (value: number) =>
-    formatNumber(Math.round(value * 10) / 10, lang);
+  const number = (value: number) => formatNumber(Math.round(value * 10) / 10, lang);
   const stats = [
     [t("admin:desktopUsage.sessions"), number(total("session.started"))],
     [t("admin:desktopUsage.runningHours"), number(runningHours)],
@@ -101,9 +90,7 @@ export async function DesktopUsageView({
     <section className="rounded-lg border bg-card p-5">
       <h2 className="mb-4 text-lg font-semibold">{heading}</h2>
       {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t("admin:desktopUsage.empty")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("admin:desktopUsage.empty")}</p>
       ) : (
         <ol className="flex flex-col gap-3">
           {entries.slice(0, 30).map((entry) => (
@@ -146,8 +133,7 @@ export async function DesktopUsageView({
     <div className="flex flex-col gap-6">
       {header}
       <p className="text-xs text-muted-foreground">
-        {formatTimestamp(report.since, lang)} —{" "}
-        {formatTimestamp(report.until, lang)} ·{" "}
+        {formatTimestamp(report.since, lang)} — {formatTimestamp(report.until, lang)} ·{" "}
         {t("admin:desktopUsage.buckets")}
       </p>
       {report.rows.length === 0 && (
@@ -164,9 +150,7 @@ export async function DesktopUsageView({
         ))}
       </div>
       <section className="rounded-lg border bg-card p-5">
-        <h2 className="mb-4 text-lg font-semibold">
-          {t("admin:desktopUsage.activity")}
-        </h2>
+        <h2 className="mb-4 text-lg font-semibold">{t("admin:desktopUsage.activity")}</h2>
         <UsageActivityChart
           points={report.activity}
           lang={lang}
@@ -192,9 +176,7 @@ export async function DesktopUsageView({
       </div>
       <section className="rounded-lg border bg-card p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">
-            {t("admin:desktopUsage.features")}
-          </h2>
+          <h2 className="text-lg font-semibold">{t("admin:desktopUsage.features")}</h2>
           <form action={base} className="flex gap-2">
             <input type="hidden" name="range" value={range} />
             <select
@@ -232,17 +214,13 @@ export async function DesktopUsageView({
             </thead>
             <tbody>
               {features.slice(0, 100).map((entry) => {
-                const [name, feature, event] = JSON.parse(
-                  entry.label,
-                ) as string[];
+                const [name, feature, event] = JSON.parse(entry.label) as string[];
                 return (
                   <tr key={entry.label} className="border-b last:border-0">
                     <td className="p-2">{toolName(name)}</td>
                     <td className="p-2 break-all">{feature}</td>
                     <td className="p-2">
-                      {t(
-                        `admin:desktopUsage.events.${event.replaceAll(".", "_")}`,
-                      )}
+                      {t(`admin:desktopUsage.events.${event.replaceAll(".", "_")}`)}
                     </td>
                     <td className="p-2 tabular-nums">{number(entry.count)}</td>
                   </tr>
@@ -252,9 +230,7 @@ export async function DesktopUsageView({
           </table>
         </div>
         {features.length === 0 && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            {t("admin:desktopUsage.empty")}
-          </p>
+          <p className="mt-4 text-sm text-muted-foreground">{t("admin:desktopUsage.empty")}</p>
         )}
         {features.length > 100 && (
           <p className="mt-3 text-xs text-muted-foreground">
@@ -266,9 +242,7 @@ export async function DesktopUsageView({
         )}
       </section>
       <section className="rounded-lg border bg-card p-5">
-        <h2 className="mb-4 text-lg font-semibold">
-          {t("admin:desktopUsage.operations")}
-        </h2>
+        <h2 className="mb-4 text-lg font-semibold">{t("admin:desktopUsage.operations")}</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b text-muted-foreground">
@@ -281,24 +255,22 @@ export async function DesktopUsageView({
               </tr>
             </thead>
             <tbody>
-              {rankUsage(operations, (row) =>
-                JSON.stringify([row.feature, row.outcome]),
-              ).map((entry) => {
-                const [feature, outcome] = JSON.parse(entry.label) as string[];
-                const duration = operations
-                  .filter(
-                    (row) => row.feature === feature && row.outcome === outcome,
-                  )
-                  .reduce((sum, row) => sum + row.durationMs, 0);
-                return (
-                  <tr key={entry.label} className="border-b last:border-0">
-                    <td className="p-2">{feature}</td>
-                    <td className="p-2">{outcome}</td>
-                    <td className="p-2">{number(entry.count)}</td>
-                    <td className="p-2">{number(duration / entry.count)}</td>
-                  </tr>
-                );
-              })}
+              {rankUsage(operations, (row) => JSON.stringify([row.feature, row.outcome])).map(
+                (entry) => {
+                  const [feature, outcome] = JSON.parse(entry.label) as string[];
+                  const duration = operations
+                    .filter((row) => row.feature === feature && row.outcome === outcome)
+                    .reduce((sum, row) => sum + row.durationMs, 0);
+                  return (
+                    <tr key={entry.label} className="border-b last:border-0">
+                      <td className="p-2">{feature}</td>
+                      <td className="p-2">{outcome}</td>
+                      <td className="p-2">{number(entry.count)}</td>
+                      <td className="p-2">{number(duration / entry.count)}</td>
+                    </tr>
+                  );
+                },
+              )}
             </tbody>
           </table>
         </div>

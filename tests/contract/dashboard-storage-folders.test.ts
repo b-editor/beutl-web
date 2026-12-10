@@ -7,8 +7,10 @@ vi.mock("@beutl/i18n", () => ({
   getTranslation: vi.fn(async () => ({ t: (key: string) => key })),
 }));
 vi.mock("@/lib/auth-guard", () => ({
-  authenticated: vi.fn(async (callback: (session: { user: { id: string } }) => unknown) =>
-    await callback({ user: { id: "user-1" } })),
+  authenticated: vi.fn(
+    async (callback: (session: { user: { id: string } }) => unknown) =>
+      await callback({ user: { id: "user-1" } }),
+  ),
   throwIfUnauth: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
 vi.mock("@beutl/db", () => ({
@@ -42,7 +44,12 @@ describe("dashboard storage folders", () => {
     vi.mocked(createStorageFolder).mockResolvedValue({ kind: "created", id: "folder-1" });
     vi.mocked(updateOwnedStorageFolder).mockResolvedValue({ kind: "updated" });
     vi.mocked(updateOwnedStorageFiles).mockResolvedValue({ kind: "updated", count: 2 });
-    vi.mocked(storageFolderSummary).mockResolvedValue({ folder: { id: "folder-1" }, ancestors: [], folderCount: 0, fileCount: 0 } as never);
+    vi.mocked(storageFolderSummary).mockResolvedValue({
+      folder: { id: "folder-1" },
+      ancestors: [],
+      folderCount: 0,
+      fileCount: 0,
+    } as never);
     vi.mocked(deleteStorageFolderTree).mockResolvedValue({
       kind: "deleted",
       fileCount: 2,
@@ -100,7 +107,9 @@ describe("dashboard storage folders", () => {
     await expect(moveFiles(["file-1", "file-2"], null)).resolves.toMatchObject({
       success: true,
     });
-    expect(updateOwnedStorageFiles).toHaveBeenCalledWith("user-1", ["file-1", "file-2"], { parentId: null });
+    expect(updateOwnedStorageFiles).toHaveBeenCalledWith("user-1", ["file-1", "file-2"], {
+      parentId: null,
+    });
   });
 
   it("reports a missing destination or file when moving", async () => {

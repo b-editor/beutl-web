@@ -81,28 +81,28 @@ Create these 20 distinct names with scope `workers`. Use the existing production
 values when migrating so sessions, desktop tokens and download tickets continue
 to work. Shared bindings read one account secret rather than separate copies.
 
-| Secret name in the store | Worker bindings |
-| --- | --- |
-| `BETTER_AUTH_SECRET` | Web and Admin: `BETTER_AUTH_SECRET` |
-| `AUTH_GOOGLE_SECRET` | Web and Admin: `AUTH_GOOGLE_SECRET` |
-| `AUTH_GITHUB_SECRET` | Web and Admin: `AUTH_GITHUB_SECRET` |
-| `AUTH_RESEND_KEY` | Web and Admin: `AUTH_RESEND_KEY` |
-| `AUTH_SECRET` | Web: email-change and account-deletion confirmation-token secret |
-| `GITHUB_PAT` | Web: GitHub API credential |
-| `IPINFO_TOKEN` | Web: currency lookup credential |
-| `JWT_SECRET` | Web and NuGet: desktop JWT signing key |
-| `AI_IMAGE_WORKER_JWT_SECRET` | Web: `AI_IMAGE_WORKER_JWT_SECRET`; Image: `JWT_SECRET` |
-| `NUGET_DOWNLOAD_SECRET` | Web and NuGet: browser download signing key |
-| `STRIPE_SECRET_KEY` | Web: Stripe API key |
-| `ADMIN_STRIPE_SECRET_KEY` | Admin: `STRIPE_SECRET_KEY` (keep its existing restricted key) |
-| `STRIPE_ENDPOINT_SECRET` | Web: Stripe webhook signing key |
-| `OPENROUTER_API_KEY` | Web and Image: `OPENROUTER_API_KEY` |
-| `OPENROUTER_WEBHOOK_SECRET` | Web: video callbacks |
-| `VERCEL_AI_GATEWAY_API_KEY` | Web, Admin and Image |
-| `BEUTL_S3_ACCESS_KEY_ID` | All four, including Web's Git Durable Objects |
-| `BEUTL_S3_SECRET_ACCESS_KEY` | All four, including Web's Git Durable Objects |
-| `GRAFANA_TEMPO_TOKEN` | Admin: usage report |
-| `GRAFANA_LOKI_TOKEN` | Admin: error logs |
+| Secret name in the store     | Worker bindings                                                  |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`         | Web and Admin: `BETTER_AUTH_SECRET`                              |
+| `AUTH_GOOGLE_SECRET`         | Web and Admin: `AUTH_GOOGLE_SECRET`                              |
+| `AUTH_GITHUB_SECRET`         | Web and Admin: `AUTH_GITHUB_SECRET`                              |
+| `AUTH_RESEND_KEY`            | Web and Admin: `AUTH_RESEND_KEY`                                 |
+| `AUTH_SECRET`                | Web: email-change and account-deletion confirmation-token secret |
+| `GITHUB_PAT`                 | Web: GitHub API credential                                       |
+| `IPINFO_TOKEN`               | Web: currency lookup credential                                  |
+| `JWT_SECRET`                 | Web and NuGet: desktop JWT signing key                           |
+| `AI_IMAGE_WORKER_JWT_SECRET` | Web: `AI_IMAGE_WORKER_JWT_SECRET`; Image: `JWT_SECRET`           |
+| `NUGET_DOWNLOAD_SECRET`      | Web and NuGet: browser download signing key                      |
+| `STRIPE_SECRET_KEY`          | Web: Stripe API key                                              |
+| `ADMIN_STRIPE_SECRET_KEY`    | Admin: `STRIPE_SECRET_KEY` (keep its existing restricted key)    |
+| `STRIPE_ENDPOINT_SECRET`     | Web: Stripe webhook signing key                                  |
+| `OPENROUTER_API_KEY`         | Web and Image: `OPENROUTER_API_KEY`                              |
+| `OPENROUTER_WEBHOOK_SECRET`  | Web: video callbacks                                             |
+| `VERCEL_AI_GATEWAY_API_KEY`  | Web, Admin and Image                                             |
+| `BEUTL_S3_ACCESS_KEY_ID`     | All four, including Web's Git Durable Objects                    |
+| `BEUTL_S3_SECRET_ACCESS_KEY` | All four, including Web's Git Durable Objects                    |
+| `GRAFANA_TEMPO_TOKEN`        | Admin: usage report                                              |
+| `GRAFANA_LOKI_TOKEN`         | Admin: error logs                                                |
 
 The private image key must remain different from the desktop `JWT_SECRET`.
 Do not replace Admin's restricted Stripe credential with Web's payment key.
@@ -334,10 +334,10 @@ use the same bucket. The admin Worker takes the same configuration so that
 
 `BEUTL_STORAGE_PROVIDER` selects the implementation:
 
-| Value | Storage | Configuration |
-| --- | --- | --- |
+| Value                     | Storage                                             | Configuration                         |
+| ------------------------- | --------------------------------------------------- | ------------------------------------- |
 | `r2` (default when unset) | Cloudflare R2 through the `BEUTL_R2_BUCKET` binding | `r2_buckets` in each `wrangler.jsonc` |
-| `s3` | Any S3 compatible service over signed HTTPS | `BEUTL_S3_*` vars and secrets below |
+| `s3`                      | Any S3 compatible service over signed HTTPS         | `BEUTL_S3_*` vars and secrets below   |
 
 ### S3 compatible storage
 
@@ -562,10 +562,10 @@ forwarded to the private image Worker. Desktop APIs and scheduled reconciliation
 run in that same Web Worker. All three Workers load the AI model catalog, so
 keep their enabled Gateway configuration aligned:
 
-| Setting | Web/API | Admin | Image edit |
-| --- | --- | --- | --- |
-| `OPENROUTER_API_KEY` | Required for OpenRouter operations and reconciliation | Not needed for public catalog and price reads | Required for OpenRouter edits |
-| `VERCEL_AI_GATEWAY_API_KEY` | Required when Gateway is enabled | Required when Gateway is enabled, including built-in model visibility | Required for Gateway edits |
+| Setting                     | Web/API                                               | Admin                                                                 | Image edit                    |
+| --------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------- |
+| `OPENROUTER_API_KEY`        | Required for OpenRouter operations and reconciliation | Not needed for public catalog and price reads                         | Required for OpenRouter edits |
+| `VERCEL_AI_GATEWAY_API_KEY` | Required when Gateway is enabled                      | Required when Gateway is enabled, including built-in model visibility | Required for Gateway edits    |
 
 Configure `VERCEL_AI_GATEWAY_API_KEY` as a secret on **all three Workers** when
 enabling Gateway, including an upgrade that relies on the built-in
@@ -783,11 +783,11 @@ that context is removed before text is sent to the AI provider.
 The administrator-only `/[lang]/admin/usage` page reads usage summaries from
 Grafana Tempo. Set these on **the admin Worker** (or its local server environment):
 
-| Variable | Value |
-| --- | --- |
-| `GRAFANA_TEMPO_URL` | HTTPS Tempo query base URL, including `/tempo` if required by the stack |
-| `GRAFANA_TEMPO_USER` | Grafana Cloud Traces tenant/user ID |
-| `GRAFANA_TEMPO_TOKEN` | Secret access-policy token with `traces:read` for that stack |
+| Variable              | Value                                                                   |
+| --------------------- | ----------------------------------------------------------------------- |
+| `GRAFANA_TEMPO_URL`   | HTTPS Tempo query base URL, including `/tempo` if required by the stack |
+| `GRAFANA_TEMPO_USER`  | Grafana Cloud Traces tenant/user ID                                     |
+| `GRAFANA_TEMPO_TOKEN` | Secret access-policy token with `traces:read` for that stack            |
 
 Create `GRAFANA_TEMPO_TOKEN` in Secrets Store; its Admin binding is enabled.
 Keep it out of source, public variables and browser bundles. The page checks `requireAdmin` before any
@@ -823,11 +823,11 @@ the detailed usage collector. The published telemetry policy lists this scope.
 The **Error logs** tab (`?tab=errors`) reads the existing Beutl logs from Grafana
 Loki, independently of the Tempo usage report. Set these on the admin Worker:
 
-| Variable | Value |
-| --- | --- |
-| `GRAFANA_LOKI_URL` | HTTPS Loki query base URL, without `/loki/api/v1` (for example `https://logs-prod-xxx.grafana.net`) |
-| `GRAFANA_LOKI_USER` | Grafana Cloud Logs tenant/user ID |
-| `GRAFANA_LOKI_TOKEN` | Secret access-policy token with `logs:read` for that stack |
+| Variable             | Value                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `GRAFANA_LOKI_URL`   | HTTPS Loki query base URL, without `/loki/api/v1` (for example `https://logs-prod-xxx.grafana.net`) |
+| `GRAFANA_LOKI_USER`  | Grafana Cloud Logs tenant/user ID                                                                   |
+| `GRAFANA_LOKI_TOKEN` | Secret access-policy token with `logs:read` for that stack                                          |
 
 Create `GRAFANA_LOKI_TOKEN` in Secrets Store; its Admin binding is enabled.
 The same administrator guard runs

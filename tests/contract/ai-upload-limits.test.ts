@@ -45,8 +45,7 @@ function honoRequestOf(raw: unknown) {
   const holder = {
     raw: raw as Request,
     json: <T>(): Promise<T> => (holder.raw as Request).json() as Promise<T>,
-    parseBody: async () =>
-      Object.fromEntries((await (holder.raw as Request).formData()).entries()),
+    parseBody: async () => Object.fromEntries((await (holder.raw as Request).formData()).entries()),
   };
   return holder;
 }
@@ -58,7 +57,10 @@ describe("reading a request body under a cap", () => {
     // request from the editor came back as an invalid body, and only once the
     // body was read, so the cause was nowhere near the error.
     const request = honoRequestOf(
-      new ForeignRequest("http://localhost/api/v3/user/ai-availability", '{"operation":"image.generate"}'),
+      new ForeignRequest(
+        "http://localhost/api/v3/user/ai-availability",
+        '{"operation":"image.generate"}',
+      ),
     );
 
     await expect(parseJsonWithBodyLimit(request, 1024)).resolves.toEqual({
@@ -110,9 +112,7 @@ describe("reading a request body under a cap", () => {
       new ForeignRequest("http://localhost/api", `{"prompt":"${"a".repeat(64)}"}`),
     );
 
-    const error = await parseJsonWithBodyLimit(request, 16).catch(
-      (reason: unknown) => reason,
-    );
+    const error = await parseJsonWithBodyLimit(request, 16).catch((reason: unknown) => reason);
     expect(isUploadLimitExceeded(error)).toBe(true);
   });
 

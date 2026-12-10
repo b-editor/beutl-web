@@ -17,11 +17,18 @@ export function packageNameFilter(name: string) {
 }
 
 export class PackageIdentityReservedError extends Error {
-  constructor() { super("This package ID was previously published and is permanently reserved."); }
+  constructor() {
+    super("This package ID was previously published and is permanently reserved.");
+  }
 }
 
 export async function assertPackageIdNotReserved(db: PrismaTransaction, name: string) {
-  if (await db.publishedPackageVersion.findFirst({ where: { name: normalizeNugetId(name) }, select: { name: true } })) {
+  if (
+    await db.publishedPackageVersion.findFirst({
+      where: { name: normalizeNugetId(name) },
+      select: { name: true },
+    })
+  ) {
     throw new PackageIdentityReservedError();
   }
 }
@@ -33,7 +40,7 @@ export async function findPackageBasicByName({
   name: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.package.findFirst({
     where: {
       audience: "USER",
@@ -54,7 +61,7 @@ export async function getPackagePublishedByIdOrThrow({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.package.findFirstOrThrow({
     where: {
       id,
@@ -77,7 +84,7 @@ export async function findPackagesForLibraryResponse({
   prisma?: PrismaTransaction;
 }) {
   if (ids.length === 0) return [];
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.package.findMany({
     where: {
       audience: "USER",
@@ -106,21 +113,23 @@ export async function findPackagesForLibraryResponse({
         },
       },
       packagePricing: {
-        where: currency ? {
-          OR: [
-            {
-              currency: {
-                equals: currency,
-                mode: "insensitive",
-              },
-            },
-            {
+        where: currency
+          ? {
+              OR: [
+                {
+                  currency: {
+                    equals: currency,
+                    mode: "insensitive",
+                  },
+                },
+                {
+                  fallback: true,
+                },
+              ],
+            }
+          : {
               fallback: true,
             },
-          ],
-        } : {
-          fallback: true,
-        },
         select: {
           price: true,
           currency: true,
@@ -149,7 +158,7 @@ export async function existsPaidPricingForPackage({
   packageId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.packagePricing.findFirst({
     where: {
       packageId: packageId,
@@ -170,7 +179,7 @@ export async function retrieveDevPackagesByUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.findMany({
     where: {
       userId: userId,
@@ -203,7 +212,7 @@ export async function findPublishedPackageForLibrary({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.findFirst({
     where: {
       audience: "USER",
@@ -240,7 +249,7 @@ export async function findPackagesForBillingHistory({
   if (uniqueIds.length === 0) {
     return new Map();
   }
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   const packages = await db.package.findMany({
     where: {
       id: { in: uniqueIds },
@@ -275,7 +284,7 @@ export async function retrievePublishedPackagesByUserName({
   lang?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.findMany({
     where: {
       audience: "USER",
@@ -308,21 +317,23 @@ export async function retrievePublishedPackagesByUserName({
         },
       },
       packagePricing: {
-        where: currency ? {
-          OR: [
-            {
-              currency: {
-                equals: currency,
-                mode: "insensitive",
-              },
-            },
-            {
+        where: currency
+          ? {
+              OR: [
+                {
+                  currency: {
+                    equals: currency,
+                    mode: "insensitive",
+                  },
+                },
+                {
+                  fallback: true,
+                },
+              ],
+            }
+          : {
               fallback: true,
             },
-          ],
-        } : {
-          fallback: true,
-        },
         select: {
           price: true,
           currency: true,
@@ -346,7 +357,7 @@ export async function retrieveLatestPublishedPackages({
   lang?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.package.findMany({
     where: {
       audience: "USER",
@@ -386,7 +397,7 @@ export async function retrieveDevPackageByName({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.findFirst({
     where: {
       name: packageNameFilter(name),
@@ -489,13 +500,15 @@ export async function existsPackageName({
   name: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   const count = await db.package.count({
     where: {
       name: packageNameFilter(name),
     },
   });
-  return count || await db.publishedPackageVersion.count({ where: { name: normalizeNugetId(name) } });
+  return (
+    count || (await db.publishedPackageVersion.count({ where: { name: normalizeNugetId(name) } }))
+  );
 }
 
 export async function createDevPackage({
@@ -533,15 +546,17 @@ export async function getUserIdFromPackageId({
   packageId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
-  return (await db.package.findFirst({
+  const db = prisma || (await getDb());
+  return (
+    await db.package.findFirst({
       where: {
         id: packageId,
       },
       select: {
         userId: true,
       },
-    }))?.userId;
+    })
+  )?.userId;
 }
 
 export async function getPackageNameFromPackageId({
@@ -551,8 +566,9 @@ export async function getPackageNameFromPackageId({
   packageId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
-  return (await db.package.findFirst({
+  const db = prisma || (await getDb());
+  return (
+    await db.package.findFirst({
       where: {
         id: packageId,
       },
@@ -574,7 +590,7 @@ export async function updateDevPackageDisplay({
   shortDescription: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.update({
     where: {
       id: packageId,
@@ -599,7 +615,7 @@ export async function updateDevPackageDescription({
   description: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.update({
     where: {
       id: packageId,
@@ -623,7 +639,7 @@ export async function updateDevPackagePublished({
   packageId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.update({
     where: {
       id: packageId,
@@ -642,14 +658,21 @@ export async function replaceDevPackageIconFile({
   packageId,
   fileId,
   prisma,
-}: { packageId: string; fileId: string; prisma?: PrismaTransaction }) {
+}: {
+  packageId: string;
+  fileId: string;
+  prisma?: PrismaTransaction;
+}) {
   const run = async (tx: PrismaTransaction) => {
     const pkg = await tx.package.findUniqueOrThrow({
       where: { id: packageId },
       select: { name: true, userId: true, iconFileId: true },
     });
     if (pkg.iconFileId === fileId) return pkg;
-    const replacement = await tx.file.findUnique({ where: { id: fileId }, select: { userId: true } });
+    const replacement = await tx.file.findUnique({
+      where: { id: fileId },
+      select: { userId: true },
+    });
     if (!replacement || replacement.userId !== pkg.userId) {
       throw new Error("Dedicated icon file is not owned by the package user");
     }
@@ -676,7 +699,7 @@ export async function retrieveDevPackageScreenshots({
   packageId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.packageScreenshot.findMany({
     where: {
       packageId: packageId,
@@ -698,7 +721,7 @@ export async function retrieveDevPackageLastScreenshotOrder({
   packageId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.packageScreenshot.findFirst({
     where: {
       packageId: packageId,
@@ -723,7 +746,7 @@ export async function createDevPackageScreenshot({
   order: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   const ownership = await Promise.all([
     db.package.findUnique({ where: { id: packageId }, select: { userId: true } }),
     db.file.findUnique({ where: { id: fileId }, select: { userId: true } }),
@@ -792,7 +815,7 @@ export async function updateDevPackageTags({
   tags: string[];
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.update({
     where: {
       id: packageId,
@@ -812,7 +835,11 @@ export async function deleteDevPackageScreenshotAndFile({
   packageId,
   fileId,
   prisma,
-}: { packageId: string; fileId: string; prisma?: PrismaTransaction }) {
+}: {
+  packageId: string;
+  fileId: string;
+  prisma?: PrismaTransaction;
+}) {
   const run = async (tx: PrismaTransaction) => {
     const relation = await tx.packageScreenshot.findUnique({
       where: { packageId_fileId: { packageId, fileId } },
@@ -927,7 +954,7 @@ export async function updatePackageInterval({
   interval: PaymentInterval | null;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.package.update({
     where: { id: packageId },
     data: { interval },

@@ -34,7 +34,8 @@ export async function submitAiImageEdit(
     return {
       ok: false,
       errorCode,
-      keepIdempotencyKey: errorCode === "aiRequestInterrupted" ||
+      keepIdempotencyKey:
+        errorCode === "aiRequestInterrupted" ||
         errorCode === "aiRequestInProgress" ||
         errorCode === "aiRequestChanged" ||
         errorCode === "aiResultUnavailable",
@@ -44,8 +45,8 @@ export async function submitAiImageEdit(
   const value = outcome.result;
   if (typeof value !== "object" || value === null) return interrupted();
   const data = value as Record<string, unknown>;
-  if (typeof data.jobId !== "string" || !data.jobId ||
-    typeof data.url !== "string" || !data.url) return interrupted();
+  if (typeof data.jobId !== "string" || !data.jobId || typeof data.url !== "string" || !data.url)
+    return interrupted();
   return {
     ok: true,
     jobId: data.jobId,

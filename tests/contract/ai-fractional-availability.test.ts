@@ -15,9 +15,7 @@ const { loadAiCostEstimates } = vi.hoisted(() => ({
   loadAiCostEstimates: vi.fn(),
 }));
 vi.mock("../../packages/api/src/ai/model-pricing", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("../../packages/api/src/ai/model-pricing")
-  >()),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/model-pricing")>()),
   loadAiCostEstimates,
 }));
 

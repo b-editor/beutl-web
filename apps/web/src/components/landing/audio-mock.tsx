@@ -29,8 +29,7 @@ const WAVE_SPEED = 9;
 
 /** `p` is a position along the signal, so scrolling is just advancing it. */
 function waveLevel(p: number) {
-  const envelope =
-    Math.abs(Math.sin(p * 0.5)) * 0.6 + Math.abs(Math.sin(p * 0.17)) * 0.4;
+  const envelope = Math.abs(Math.sin(p * 0.5)) * 0.6 + Math.abs(Math.sin(p * 0.17)) * 0.4;
   return envelope * (0.55 + 0.45 * smoothNoise(p * 0.7 + 11));
 }
 
@@ -75,15 +74,11 @@ function spectrumHeight(level: number) {
  * or hydration would see different attributes. */
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
-const INITIAL_WAVE = Array.from({ length: WAVE_N }, (_, i) =>
-  round2(waveHeight(waveLevel(i))),
-);
+const INITIAL_WAVE = Array.from({ length: WAVE_N }, (_, i) => round2(waveHeight(waveLevel(i))));
 const INITIAL_SPECTRUM = Array.from({ length: SPEC_N }, (_, i) =>
   round2(spectrumHeight(spectrumLevel(i, 0))),
 );
-const INITIAL_SPECTRUM_LEVELS = INITIAL_SPECTRUM.map(
-  (height) => height / SPEC_H,
-);
+const INITIAL_SPECTRUM_LEVELS = INITIAL_SPECTRUM.map((height) => height / SPEC_H);
 
 /**
  * Both visualisers are always playing. Bars are moved by writing attributes on
@@ -121,10 +116,7 @@ export default function AudioMock() {
       {/* One gradient per visualiser, in user space, so the ramp belongs to the
           whole group: a short bar samples only the middle of it while a tall one
           reaches the top. Filling each bar on its own restarts the ramp. */}
-      <svg
-        viewBox={`0 0 ${WAVE_W} ${WAVE_H}`}
-        className="block h-auto w-full max-w-full"
-      >
+      <svg viewBox={`0 0 ${WAVE_W} ${WAVE_H}`} className="block h-auto w-full max-w-full">
         <defs>
           <linearGradient
             id="lp-audio-wave"
@@ -153,10 +145,7 @@ export default function AudioMock() {
           />
         ))}
       </svg>
-      <svg
-        viewBox={`0 0 ${SPEC_W} ${SPEC_H}`}
-        className="mt-[14px] block h-auto w-full max-w-full"
-      >
+      <svg viewBox={`0 0 ${SPEC_W} ${SPEC_H}`} className="mt-[14px] block h-auto w-full max-w-full">
         <defs>
           <linearGradient
             id="lp-audio-spectrum"

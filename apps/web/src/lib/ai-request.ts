@@ -50,9 +50,11 @@ export async function runAiRequest<TResult>(
     // refunded. Any other 5xx can have happened after reservation or provider
     // acceptance, so treating it as terminal would discard the only key that
     // can recover the paid job.
-    if (response.status >= 500 &&
+    if (
+      response.status >= 500 &&
       errorCode !== "aiProviderError" &&
-      errorCode !== "aiProviderBillingUnavailable") {
+      errorCode !== "aiProviderBillingUnavailable"
+    ) {
       return { ok: false, errorCode: "aiRequestInterrupted" };
     }
     return {
@@ -64,12 +66,13 @@ export async function runAiRequest<TResult>(
 }
 
 function errorCodeIn(value: unknown): string | null {
-  const errorCode = typeof value === "object" &&
+  const errorCode =
+    typeof value === "object" &&
     value !== null &&
     "error_code" in value &&
     typeof (value as { error_code: unknown }).error_code === "string"
-    ? (value as { error_code: string }).error_code
-    : null;
+      ? (value as { error_code: string }).error_code
+      : null;
   return errorCode ? errorCode : null;
 }
 

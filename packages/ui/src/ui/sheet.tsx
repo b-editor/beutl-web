@@ -60,10 +60,7 @@ function SheetContent({
   return (
     <>
       <SheetBackdrop />
-      <SheetContentPrimitive
-        className={cn(sheetVariants({ side }), className)}
-        {...props}
-      >
+      <SheetContentPrimitive className={cn(sheetVariants({ side }), className)} {...props}>
         {children}
         <SheetClose
           aria-label="Close"
@@ -78,23 +75,14 @@ function SheetContent({
 
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      className={cn(
-        "flex flex-col space-y-2 text-center sm:text-left",
-        className,
-      )}
-      {...props}
-    />
+    <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />
   );
 }
 
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
-        className,
-      )}
+      className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)}
       {...props}
     />
   );

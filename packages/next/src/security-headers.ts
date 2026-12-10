@@ -96,7 +96,11 @@ export function securityHeaders({
   WEBSOCKET_ORIGIN,
 }: SecurityEnvironment = {}): Readonly<Record<string, string>> {
   return {
-    "Content-Security-Policy": contentSecurityPolicy({ NODE_ENV, STORAGE_ORIGIN, WEBSOCKET_ORIGIN }),
+    "Content-Security-Policy": contentSecurityPolicy({
+      NODE_ENV,
+      STORAGE_ORIGIN,
+      WEBSOCKET_ORIGIN,
+    }),
     // サイトはすべて Cloudflare の HTTPS (カスタムドメイン) で配信され、
     // サブドメイン (admin.beutl.beditor.net) も HTTPS のため includeSubDomains は
     // 安全。preload は HSTS preload リストへの登録 (抜け出すのが難しい) を伴う
@@ -126,9 +130,10 @@ const HEADER_NAMES = [
 
 // 与えられた応答にヘッダーを加える。既に存在する値はそのまま (上書きしない)。
 // 自前でヘッダーを付ける応答 (ダウンロードの strict CSP や 413) も壊さない。
-export function applySecurityHeaders<
-  T extends Response,
->(response: T, env: SecurityEnvironment = process.env): T {
+export function applySecurityHeaders<T extends Response>(
+  response: T,
+  env: SecurityEnvironment = process.env,
+): T {
   const headers = securityHeaders(env);
   for (const name of HEADER_NAMES) {
     if (!response.headers.has(name)) {

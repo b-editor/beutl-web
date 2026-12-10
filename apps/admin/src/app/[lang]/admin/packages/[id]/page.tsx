@@ -28,7 +28,11 @@ export default async function Page(props: {
   const { page } = await props.searchParams;
 
   // リリースのページが範囲外なら最終ページに丸めて取り直す。
-  const { result: pkg, currentPage, totalPages } = await fetchPaginated(
+  const {
+    result: pkg,
+    currentPage,
+    totalPages,
+  } = await fetchPaginated(
     async (releasePage) => {
       const detail = await getPackageDetailForAdmin({ packageId: id, releasePage });
       return { detail, total: detail?._count.Release ?? 0 };
@@ -63,7 +67,12 @@ export default async function Page(props: {
             <Badge variant={pkg.published ? "default" : "secondary"}>
               {t(pkg.published ? "admin:users.publishedValue" : "admin:users.draftValue")}
             </Badge>
-            <PublishToggleButton lang={lang} target="package" id={pkg.id} published={pkg.published} />
+            <PublishToggleButton
+              lang={lang}
+              target="package"
+              id={pkg.id}
+              published={pkg.published}
+            />
           </div>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{t("admin:packages.moderationNote")}</p>
@@ -109,7 +118,11 @@ export default async function Page(props: {
             <dd className="flex flex-wrap gap-1">
               {pkg.tags.length === 0
                 ? "-"
-                : pkg.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}
+                : pkg.tags.map((tag) => (
+                    <Badge key={tag} variant="outline">
+                      {tag}
+                    </Badge>
+                  ))}
             </dd>
           </div>
           <div className="sm:col-span-2">
@@ -192,7 +205,11 @@ export default async function Page(props: {
                     </TableCell>
                     <TableCell>
                       <Badge variant={release.published ? "default" : "secondary"}>
-                        {t(release.published ? "admin:users.publishedValue" : "admin:users.draftValue")}
+                        {t(
+                          release.published
+                            ? "admin:users.publishedValue"
+                            : "admin:users.draftValue",
+                        )}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">

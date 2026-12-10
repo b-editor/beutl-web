@@ -13,7 +13,9 @@ const mocks = vi.hoisted(() => ({
   getSubscription: vi.fn(),
 }));
 
-vi.mock("@beutl/api/ai/entitlements", () => ({ getEntitlementSummary: mocks.getEntitlementSummary }));
+vi.mock("@beutl/api/ai/entitlements", () => ({
+  getEntitlementSummary: mocks.getEntitlementSummary,
+}));
 vi.mock("@beutl/db", () => ({
   getDb: mocks.getDb,
   findCustomerByUserId: mocks.findCustomerByUserId,
@@ -165,7 +167,12 @@ describe("billing page storage plan entries", () => {
       tier: null,
       quotaBytes: GIB,
       fileCountLimit: 10_000,
-      subscription: { status: "canceled", cancelAtPeriodEnd: false, cancelAt: null, currentPeriodEnd: new Date(0) },
+      subscription: {
+        status: "canceled",
+        cancelAtPeriodEnd: false,
+        cancelAt: null,
+        currentPeriodEnd: new Date(0),
+      },
     });
 
     const page = await retrieveBillingPage("user-1");

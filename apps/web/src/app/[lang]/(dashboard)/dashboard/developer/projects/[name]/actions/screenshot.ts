@@ -30,30 +30,28 @@ export async function addScreenshot(formData: FormData): Promise<ActionResult> {
     const id = formData.get("id") as string;
     return await sameUser(id, session.user.id, t, async () => {
       const name = await getPackageNameFromPackageId({ packageId: id });
-      const result = await createDedicatedFile(
-        session.user.id,
-        file,
-        t,
-        async (tx, record) => {
-          const existing = await tx.packageScreenshot.findUnique({
-            where: { packageId_fileId: { packageId: id, fileId: record.id } },
-          });
-          if (existing) return;
-          // Serialize max(order)+1 allocation on the Package row. Cockroach turns concurrent
-          // writers into a retryable transaction conflict before the unique order can diverge.
-          await tx.package.update({
-            where: { id },
-            data: { updatedAt: new Date() },
-          });
-          const lastScreenshot = await retrieveDevPackageLastScreenshotOrder({ packageId: id, prisma: tx });
-          await createDevPackageScreenshot({
-            packageId: id,
-            fileId: record.id,
-            order: (lastScreenshot?.order ?? -1) + 1,
-            prisma: tx,
-          });
-        },
-      );
+      const result = await createDedicatedFile(session.user.id, file, t, async (tx, record) => {
+        const existing = await tx.packageScreenshot.findUnique({
+          where: { packageId_fileId: { packageId: id, fileId: record.id } },
+        });
+        if (existing) return;
+        // Serialize max(order)+1 allocation on the Package row. Cockroach turns concurrent
+        // writers into a retryable transaction conflict before the unique order can diverge.
+        await tx.package.update({
+          where: { id },
+          data: { updatedAt: new Date() },
+        });
+        const lastScreenshot = await retrieveDevPackageLastScreenshotOrder({
+          packageId: id,
+          prisma: tx,
+        });
+        await createDevPackageScreenshot({
+          packageId: id,
+          fileId: record.id,
+          order: (lastScreenshot?.order ?? -1) + 1,
+          prisma: tx,
+        });
+      });
       if (!result.success) {
         return result;
       }
@@ -74,7 +72,11 @@ export async function moveScreenshot({
   delta,
   packageId,
   fileId,
-}: { delta: number; packageId: string; fileId: string }): Promise<ActionResult> {
+}: {
+  delta: number;
+  packageId: string;
+  fileId: string;
+}): Promise<ActionResult> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
@@ -126,7 +128,10 @@ export async function moveScreenshot({
 export async function deleteScreenshot({
   packageId,
   fileId,
-}: { packageId: string; fileId: string }): Promise<ActionResult> {
+}: {
+  packageId: string;
+  fileId: string;
+}): Promise<ActionResult> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);

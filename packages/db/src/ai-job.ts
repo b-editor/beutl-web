@@ -2,16 +2,9 @@ import { Prisma } from "@prisma/client";
 import { normalizeUsageUnits } from "@beutl/core";
 import { getDb } from "./provider";
 import { decimalNumberRows, decimalNumbers } from "./decimal";
-import {
-  startRetryableTransaction,
-  startTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, startTransaction, type PrismaTransaction } from "./transaction";
 import { STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS } from "./storage-multipart-cleanup";
-import {
-  AI_USAGE_ACTUAL_CORRECTION_KIND,
-  AI_USAGE_ESTIMATE_PENDING_KIND,
-} from "./credit-account";
+import { AI_USAGE_ACTUAL_CORRECTION_KIND, AI_USAGE_ESTIMATE_PENDING_KIND } from "./credit-account";
 
 const ACTIVE_AI_JOB_STATUSES = ["queued", "running", "finalizing"];
 const MAX_AI_JOB_HISTORY_PAGE_SIZE = 100;
@@ -31,11 +24,7 @@ export class StorageCleanupBusyError extends Error {
   }
 }
 
-async function findStorageCleanupForMutation(
-  tx: PrismaTransaction,
-  objectKey: string,
-  now: Date,
-) {
+async function findStorageCleanupForMutation(tx: PrismaTransaction, objectKey: string, now: Date) {
   const row = await tx.aiStorageCleanup.findFirst({
     where: { objectKey },
     select: { objectKey: true, leaseToken: true, notBefore: true },
@@ -95,51 +84,45 @@ export async function createAiJob({
   prisma?: PrismaTransaction;
 }) {
   const normalizedUsageUnits = normalizeUsageUnits(usageUnits);
-  const normalizedReservedUsageUnits = reservedUsageUnits === undefined
-    ? undefined
-    : normalizeUsageUnits(reservedUsageUnits);
-  const normalizedEstimatedUsageUnits = estimatedUsageUnits === undefined
-    ? undefined
-    : normalizeUsageUnits(estimatedUsageUnits);
+  const normalizedReservedUsageUnits =
+    reservedUsageUnits === undefined ? undefined : normalizeUsageUnits(reservedUsageUnits);
+  const normalizedEstimatedUsageUnits =
+    estimatedUsageUnits === undefined ? undefined : normalizeUsageUnits(estimatedUsageUnits);
   if (normalizedUsageUnits === null || normalizedUsageUnits <= 0) {
     throw new RangeError("usageUnits must be a positive usage-unit amount");
   }
   if (reservedUsageUnits !== undefined) {
-    if (
-      normalizedReservedUsageUnits == null ||
-      normalizedReservedUsageUnits < 0
-    ) {
+    if (normalizedReservedUsageUnits == null || normalizedReservedUsageUnits < 0) {
       throw new RangeError("reservedUsageUnits must be non-negative");
     }
   }
   if (estimatedUsageUnits !== undefined) {
-    if (
-      normalizedEstimatedUsageUnits == null ||
-      normalizedEstimatedUsageUnits < 0
-    ) {
+    if (normalizedEstimatedUsageUnits == null || normalizedEstimatedUsageUnits < 0) {
       throw new RangeError("estimatedUsageUnits must be non-negative");
     }
   }
-  const db = prisma ?? await getDb();
-  return decimalNumbers(await db.aiJob.create({
-    data: {
-      userId,
-      kind,
-      provider,
-      providerJobId,
-      idempotencyKeyHash,
-      requestFingerprint,
-      callbackNonceHash,
-      status,
-      inputParams: inputParams ?? undefined,
-      usageUnits: normalizedUsageUnits,
-      reservedUsageUnits: normalizedReservedUsageUnits,
-      estimatedUsageUnits: normalizedEstimatedUsageUnits,
-      usageUnitUsdMicros,
-      usagePercent: usagePercent ?? 100,
-      model,
-    },
-  }));
+  const db = prisma ?? (await getDb());
+  return decimalNumbers(
+    await db.aiJob.create({
+      data: {
+        userId,
+        kind,
+        provider,
+        providerJobId,
+        idempotencyKeyHash,
+        requestFingerprint,
+        callbackNonceHash,
+        status,
+        inputParams: inputParams ?? undefined,
+        usageUnits: normalizedUsageUnits,
+        reservedUsageUnits: normalizedReservedUsageUnits,
+        estimatedUsageUnits: normalizedEstimatedUsageUnits,
+        usageUnitUsdMicros,
+        usagePercent: usagePercent ?? 100,
+        model,
+      },
+    }),
+  );
 }
 
 export async function getAiJobByIdempotency({
@@ -151,7 +134,7 @@ export async function getAiJobByIdempotency({
   idempotencyKeyHash: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const job = await db.aiJob.findFirst({
     where: {
       userId,
@@ -177,20 +160,15 @@ export async function updateActiveAiJobToFailed({
   expectedProviderJobId?: string | null;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
       deletedAt: null,
-      ...(expectedProviderJobId === undefined
-        ? {}
-        : { providerJobId: expectedProviderJobId }),
+      ...(expectedProviderJobId === undefined ? {} : { providerJobId: expectedProviderJobId }),
       AND: [
         {
-          OR: [
-            { providerPollLeaseExpiresAt: null },
-            { providerPollLeaseExpiresAt: { lte: now } },
-          ],
+          OR: [{ providerPollLeaseExpiresAt: null }, { providerPollLeaseExpiresAt: { lte: now } }],
         },
         {
           OR: [
@@ -231,7 +209,7 @@ export async function failAiJobOwnedByFinalizer({
   error: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -264,7 +242,7 @@ export async function failAiJobOwnedByProviderPoll({
   error: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -293,7 +271,7 @@ export async function setQueuedAiJobRunning({
   providerJobId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -326,16 +304,14 @@ export async function attachProviderJobIdToQueuedAiJob({
   expectedCallbackNonceHash?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
       kind,
       provider,
       providerJobId: null,
-      ...(expectedCallbackNonceHash
-        ? { callbackNonceHash: expectedCallbackNonceHash }
-        : {}),
+      ...(expectedCallbackNonceHash ? { callbackNonceHash: expectedCallbackNonceHash } : {}),
       status: "queued",
       deletedAt: null,
     },
@@ -355,17 +331,11 @@ export async function attachProviderJobIdToQueuedAiJob({
     return { outcome: "notFound" as const, job: null };
   }
   const job = decimalNumbers(storedJob);
-  if (
-    job.kind !== kind ||
-    job.provider !== provider ||
-    job.providerJobId !== providerJobId
-  ) {
+  if (job.kind !== kind || job.provider !== provider || job.providerJobId !== providerJobId) {
     return { outcome: "conflict" as const, job };
   }
   return {
-    outcome: result.count === 1
-      ? "attached" as const
-      : "alreadyAttached" as const,
+    outcome: result.count === 1 ? ("attached" as const) : ("alreadyAttached" as const),
     job,
   };
 }
@@ -379,7 +349,7 @@ export async function getAiJobByProviderJobId({
   providerJobId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const job = await db.aiJob.findFirst({
     where: { provider, providerJobId, deletedAt: null },
   });
@@ -395,7 +365,7 @@ export async function touchActiveAiJob({
   status: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -423,17 +393,14 @@ export async function claimAiJobForProviderPoll({
   if (leaseExpiresAt.getTime() <= now.getTime()) {
     throw new RangeError("AI provider poll lease must expire in the future");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.aiJob.updateMany({
     where: {
       id: jobId,
       deletedAt: null,
       AND: [
         {
-          OR: [
-            { providerPollLeaseExpiresAt: null },
-            { providerPollLeaseExpiresAt: { lte: now } },
-          ],
+          OR: [{ providerPollLeaseExpiresAt: null }, { providerPollLeaseExpiresAt: { lte: now } }],
         },
         {
           OR: [
@@ -467,7 +434,7 @@ export async function releaseAiJobProviderPoll({
   leaseExpiresAt: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -495,7 +462,7 @@ export async function claimAiJobForFinalization({
   if (leaseExpiresAt.getTime() <= now.getTime()) {
     throw new RangeError("AI finalization lease must expire in the future");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const finalizationToken = crypto.randomUUID();
   const updated = await db.aiJob.updateMany({
     where: {
@@ -538,7 +505,7 @@ export async function renewAiJobFinalizationLease({
   leaseExpiresAt: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -560,7 +527,7 @@ export async function markAiJobSucceeded({
   jobId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -685,7 +652,7 @@ export async function getAiJobById({
   includeDeleted?: boolean;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const job = await db.aiJob.findFirst({
     where: {
       id: jobId,
@@ -707,7 +674,7 @@ export async function getAiJobResultFile({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const job = await db.aiJob.findFirst({
     where: {
       id: jobId,
@@ -733,17 +700,13 @@ export async function listAiJobsByUserId({
   limit: number;
   prisma?: PrismaTransaction;
 }) {
-  if (
-    !Number.isSafeInteger(limit) ||
-    limit < 1 ||
-    limit > MAX_AI_JOB_HISTORY_PAGE_SIZE
-  ) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_AI_JOB_HISTORY_PAGE_SIZE) {
     throw new RangeError(
       `AI job history limit must be between 1 and ${MAX_AI_JOB_HISTORY_PAGE_SIZE}`,
     );
   }
 
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const jobs = await db.aiJob.findMany({
     where: {
       userId,
@@ -771,10 +734,7 @@ export async function listAiJobsByUserId({
 
   return {
     jobs: page,
-    nextCursor:
-      jobs.length > limit && last
-        ? { createdAt: last.createdAt, id: last.id }
-        : null,
+    nextCursor: jobs.length > limit && last ? { createdAt: last.createdAt, id: last.id } : null,
   };
 }
 
@@ -787,7 +747,7 @@ export async function getAiJobByUserId({
   jobId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const job = await db.aiJob.findFirst({
     where: {
       id: jobId,
@@ -825,18 +785,21 @@ export async function prepareAiJobDeletionByUserId({
     }
 
     if (job.deletedAt === null) {
-      const estimatedCostPending = job.kind === "video" &&
-        job.provider === "vercel-gateway" && job.status === "succeeded" &&
-        job.usageSettledAt !== null && job.providerCostUsdMicros === null &&
+      const estimatedCostPending =
+        job.kind === "video" &&
+        job.provider === "vercel-gateway" &&
+        job.status === "succeeded" &&
+        job.usageSettledAt !== null &&
+        job.providerCostUsdMicros === null &&
         job.providerJobId !== null &&
-        await tx.creditTransaction.findFirst({
+        (await tx.creditTransaction.findFirst({
           where: { userId, aiJobId: jobId, kind: AI_USAGE_ESTIMATE_PENDING_KIND },
           select: { id: true },
-        }) &&
-        !await tx.creditTransaction.findFirst({
+        })) &&
+        !(await tx.creditTransaction.findFirst({
           where: { userId, aiJobId: jobId, kind: AI_USAGE_ACTUAL_CORRECTION_KIND },
           select: { id: true },
-        });
+        }));
       const updated = await tx.aiJob.updateMany({
         where: {
           id: jobId,
@@ -860,33 +823,33 @@ export async function prepareAiJobDeletionByUserId({
 
     const outputFile = job.resultFileId
       ? await tx.file.findFirst({
-        where: {
-          id: job.resultFileId,
-          userId,
-        },
-        select: {
-          id: true,
-          objectKey: true,
-          Package: { select: { id: true }, take: 1 },
-          Profile: { select: { userId: true }, take: 1 },
-          PackageScreenshot: {
-            select: { packageId: true, fileId: true },
-            take: 1,
+          where: {
+            id: job.resultFileId,
+            userId,
           },
-          Release: { select: { id: true }, take: 1 },
-        },
-      })
+          select: {
+            id: true,
+            objectKey: true,
+            Package: { select: { id: true }, take: 1 },
+            Profile: { select: { userId: true }, take: 1 },
+            PackageScreenshot: {
+              select: { packageId: true, fileId: true },
+              take: 1,
+            },
+            Release: { select: { id: true }, take: 1 },
+          },
+        })
       : null;
     if (job.resultFileId && !outputFile) {
       throw new Error(`AI job ${jobId} has an invalid output ownership link`);
     }
 
-    const sharedOutput = outputFile && (
-      outputFile.Package.length > 0 ||
-      outputFile.Profile.length > 0 ||
-      outputFile.PackageScreenshot.length > 0 ||
-      outputFile.Release.length > 0
-    );
+    const sharedOutput =
+      outputFile &&
+      (outputFile.Package.length > 0 ||
+        outputFile.Profile.length > 0 ||
+        outputFile.PackageScreenshot.length > 0 ||
+        outputFile.Release.length > 0);
     if (sharedOutput) {
       const cleanupSnapshot = await tx.aiStorageCleanup.findFirst({
         where: { objectKey: outputFile.objectKey },
@@ -898,10 +861,7 @@ export async function prepareAiJobDeletionByUserId({
           notBefore: true,
         },
       });
-      if (
-        cleanupSnapshot?.leaseToken &&
-        cleanupSnapshot.notBefore.getTime() <= Date.now()
-      ) {
+      if (cleanupSnapshot?.leaseToken && cleanupSnapshot.notBefore.getTime() <= Date.now()) {
         // An expired cleanup lease may be taken over only through the same
         // cleanup claimant used by the reclaimer. This path is a cleanup
         // operation too; it must not mutate the row as a normal writer.
@@ -918,11 +878,7 @@ export async function prepareAiJobDeletionByUserId({
         }
         return { outcome: "prepared" as const, outputFile: null };
       }
-      const cleanup = await findStorageCleanupForMutation(
-        tx,
-        outputFile.objectKey,
-        new Date(),
-      );
+      const cleanup = await findStorageCleanupForMutation(tx, outputFile.objectKey, new Date());
       const detached = await tx.aiJob.updateMany({
         where: {
           id: jobId,
@@ -950,11 +906,7 @@ export async function prepareAiJobDeletionByUserId({
 
     if (outputFile) {
       const now = new Date();
-      const existing = await findStorageCleanupForMutation(
-        tx,
-        outputFile.objectKey,
-        now,
-      );
+      const existing = await findStorageCleanupForMutation(tx, outputFile.objectKey, now);
       if (existing) {
         const updated = await tx.aiStorageCleanup.updateMany({
           where: {
@@ -1066,7 +1018,7 @@ export async function registerAiStorageCleanup({
   notBefore: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const existing = await findStorageCleanupForMutation(db, objectKey, new Date());
   if (existing) {
     const updated = await db.aiStorageCleanup.updateMany({
@@ -1092,7 +1044,7 @@ export async function makeAiStorageCleanupDue({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiStorageCleanup.updateMany({
     where: { objectKey, state: "writing", leaseToken: null },
     data: { state: "cleanup", notBefore: now },
@@ -1190,10 +1142,12 @@ export async function claimAiStorageCleanupForDeletion({
         } as never);
         return { claimed: false as const, shouldDeleteObject: false as const };
       }
-      const deferredUntil = new Date(Math.max(
-        notBefore.getTime(),
-        now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
-      ));
+      const deferredUntil = new Date(
+        Math.max(
+          notBefore.getTime(),
+          now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
+        ),
+      );
       await tx.aiStorageCleanup.updateMany({
         where: { objectKey, state, notBefore, leaseToken },
         data: { state: "writing", leaseToken: null, notBefore: deferredUntil },
@@ -1206,12 +1160,13 @@ export async function claimAiStorageCleanupForDeletion({
       select: { notBefore: true },
     });
     if (multipartPending) {
-      const deferredUntil = new Date(Math.max(
-        notBefore.getTime(),
-        now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
-        multipartPending.notBefore.getTime() +
-          STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
-      ));
+      const deferredUntil = new Date(
+        Math.max(
+          notBefore.getTime(),
+          now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
+          multipartPending.notBefore.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
+        ),
+      );
       await tx.aiStorageCleanup.updateMany({
         where: { objectKey, state, notBefore, leaseToken },
         data: {
@@ -1232,9 +1187,7 @@ export async function claimAiStorageCleanupForDeletion({
       },
       data: {
         state: "cleanup",
-        notBefore: new Date(
-          now.getTime() + AI_STORAGE_CLEANUP_LEASE_MILLISECONDS,
-        ),
+        notBefore: new Date(now.getTime() + AI_STORAGE_CLEANUP_LEASE_MILLISECONDS),
         leaseToken: nextLeaseToken,
       },
     });
@@ -1382,7 +1335,7 @@ export async function findCommittedAiOutput({
   objectKey: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const job = await db.aiJob.findFirst({
     where: {
       id: jobId,
@@ -1409,7 +1362,7 @@ export async function deleteAiStorageCleanup({
   objectKey: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   await findStorageCleanupForMutation(db, objectKey, new Date());
   await db.aiStorageCleanup.deleteMany({
     where: { objectKey, leaseToken: null },
@@ -1496,7 +1449,7 @@ export async function listDueAiStorageCleanups({
   limit?: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.aiStorageCleanup.findMany({
     where: { notBefore: { lte: now } },
     orderBy: { notBefore: "asc" },
@@ -1531,7 +1484,7 @@ export async function countActiveAiJobsByUserIdAndKind({
   kind: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.aiJob.count({
     where: {
       userId,
@@ -1553,7 +1506,7 @@ export async function listActiveAiJobsForReconciliation({
   limit?: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const jobs = await db.aiJob.findMany({
     where: {
       deletedAt: null,
@@ -1576,7 +1529,7 @@ export async function listUnsettledGatewayVideoJobsForReconciliation({
   limit?: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const jobs = await db.aiJob.findMany({
     where: {
       provider: "vercel-gateway",
@@ -1612,7 +1565,7 @@ export async function listEstimatedGatewayVideoJobsForReconciliation({
   limit?: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.aiJob.findMany({
     where: {
       provider: "vercel-gateway",
@@ -1652,7 +1605,7 @@ export async function deferEstimatedGatewayVideoCostLookup({
   updatedAt: Date;
   prisma?: PrismaTransaction;
 }): Promise<void> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -1685,7 +1638,7 @@ export async function claimGatewayVideoCostSettlement({
   if (leaseExpiresAt.getTime() <= now.getTime()) {
     throw new RangeError("Gateway video cost lease must expire in the future");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const result = await db.aiJob.updateMany({
     where: {
       id: jobId,
@@ -1696,10 +1649,7 @@ export async function claimGatewayVideoCostSettlement({
       usageSettledAt: null,
       usageUnitUsdMicros: { not: null },
       reservedUsageUnits: { not: null },
-      OR: [
-        { providerPollLeaseExpiresAt: null },
-        { providerPollLeaseExpiresAt: { lte: now } },
-      ],
+      OR: [{ providerPollLeaseExpiresAt: null }, { providerPollLeaseExpiresAt: { lte: now } }],
     },
     data: { providerPollLeaseExpiresAt: leaseExpiresAt },
   });
@@ -1715,7 +1665,7 @@ export async function releaseGatewayVideoCostSettlement({
   leaseExpiresAt: Date;
   prisma?: PrismaTransaction;
 }): Promise<void> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   await db.aiJob.updateMany({
     where: { id: jobId, providerPollLeaseExpiresAt: leaseExpiresAt },
     data: { providerPollLeaseExpiresAt: null },

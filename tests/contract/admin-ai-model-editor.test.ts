@@ -2,38 +2,23 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
 const source = readFileSync(
-  new URL(
-    "../../apps/admin/src/app/[lang]/admin/ai/model-list.tsx",
-    import.meta.url,
-  ),
+  new URL("../../apps/admin/src/app/[lang]/admin/ai/model-list.tsx", import.meta.url),
   "utf8",
 );
 const settingsSource = readFileSync(
-  new URL(
-    "../../apps/admin/src/app/[lang]/admin/ai/settings-form.tsx",
-    import.meta.url,
-  ),
+  new URL("../../apps/admin/src/app/[lang]/admin/ai/settings-form.tsx", import.meta.url),
   "utf8",
 );
 const actionSource = readFileSync(
-  new URL(
-    "../../apps/admin/src/app/[lang]/admin/ai/actions.ts",
-    import.meta.url,
-  ),
+  new URL("../../apps/admin/src/app/[lang]/admin/ai/actions.ts", import.meta.url),
   "utf8",
 );
 const pageSource = readFileSync(
-  new URL(
-    "../../apps/admin/src/app/[lang]/admin/ai/page.tsx",
-    import.meta.url,
-  ),
+  new URL("../../apps/admin/src/app/[lang]/admin/ai/page.tsx", import.meta.url),
   "utf8",
 );
 const economicsPanelSource = readFileSync(
-  new URL(
-    "../../apps/admin/src/app/[lang]/admin/ai/economics-panel.tsx",
-    import.meta.url,
-  ),
+  new URL("../../apps/admin/src/app/[lang]/admin/ai/economics-panel.tsx", import.meta.url),
   "utf8",
 );
 
@@ -46,9 +31,7 @@ describe("admin AI model editor", () => {
   });
 
   it("allows an existing model's provider to be changed", () => {
-    const start = source.indexOf(
-      '<Field label={t("admin:ai.models.provider")}>',
-    );
+    const start = source.indexOf('<Field label={t("admin:ai.models.provider")}>');
     const end = source.indexOf("</Field>", start);
     const providerField = source.slice(start, end);
 
@@ -60,16 +43,12 @@ describe("admin AI model editor", () => {
 
   it("refreshes provider compatibility for an applied draft", () => {
     expect(settingsSource).toContain("savedModels: saved");
-    expect(source).toContain(
-      "savedModel.provider !== model.provider",
-    );
+    expect(source).toContain("savedModel.provider !== model.provider");
     expect(source).toContain("<LookedUpModelCompatibility");
     expect(source).toContain("lookupAiModelCompatibility");
     expect(source).not.toContain("AiOperationEconomicsPanel");
     expect(source).not.toContain("economicsByModel");
-    expect(actionSource).toContain(
-      "isModelUnsupportedForOperation(operation, model)",
-    );
+    expect(actionSource).toContain("isModelUnsupportedForOperation(operation, model)");
     expect(actionSource).toContain("unsupported,");
   });
 
@@ -79,12 +58,8 @@ describe("admin AI model editor", () => {
     expect(pageSource).not.toContain("admin:ai.economics.costNote");
     expect(economicsPanelSource).not.toContain("AiOperationEconomicsPanel");
     expect(economicsPanelSource).not.toContain("admin:ai.economics.preview");
-    expect(economicsPanelSource).not.toContain(
-      "admin:ai.economics.allowanceBuys",
-    );
-    expect(economicsPanelSource).not.toContain(
-      "admin:ai.economics.providerCost",
-    );
+    expect(economicsPanelSource).not.toContain("admin:ai.economics.allowanceBuys");
+    expect(economicsPanelSource).not.toContain("admin:ai.economics.providerCost");
     expect(economicsPanelSource).not.toContain("costRatioPlan");
     expect(economicsPanelSource).not.toContain("costRatioTopUp");
     expect(economicsPanelSource).not.toContain("assumptionsLabel");

@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
 const source = readFileSync(
-  new URL(
-    "../../apps/admin/src/app/[lang]/admin/ai/queries.ts",
-    import.meta.url,
-  ),
+  new URL("../../apps/admin/src/app/[lang]/admin/ai/queries.ts", import.meta.url),
   "utf8",
 );
 
@@ -20,7 +17,7 @@ describe("admin AI queries", () => {
     // What each operation asks of a model, transparent output for background
     // removal included, is covered in ai-image-model-capabilities.test.ts.
     expect(query).toMatch(
-      /isImageModelUsableFor\(\s*imageCapabilityOf\(capabilities, model\),\s*operation,/,
+      /isImageModelUsableFor\(\s*imageCapabilityOf\(capabilities, model\),\s*operation\b/,
     );
   });
 });

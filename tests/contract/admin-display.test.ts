@@ -67,7 +67,10 @@ const rawCallSites: [file: string, key: string][] = [
   ["app/[lang]/admin/storage/migration/page.tsx", "admin:storage.stores.configError"],
   ["app/[lang]/admin/ai/actions.ts", "admin:ai.interventions.messages.unsafe"],
   ["app/[lang]/admin/ai/actions.ts", "admin:ai.interventions.messages.stripeVerificationFailed"],
-  ["app/[lang]/admin/ai/topup-resolution-interventions.tsx", "admin:ai.interventions.topUp.expectedPaymentIntents"],
+  [
+    "app/[lang]/admin/ai/topup-resolution-interventions.tsx",
+    "admin:ai.interventions.topUp.expectedPaymentIntents",
+  ],
   ["components/admin/help-popover.tsx", "admin:common.helpFor"],
 ];
 

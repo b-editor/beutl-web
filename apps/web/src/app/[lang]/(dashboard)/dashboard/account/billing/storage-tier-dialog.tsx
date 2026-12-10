@@ -52,8 +52,7 @@ export function StorageTierDialog({
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<StorageTierId | null>(null);
   const changing = currentTier !== null;
-  const canPick = (tier: StorageTierId) =>
-    tier !== currentTier && prices[tier] !== null;
+  const canPick = (tier: StorageTierId) => tier !== currentTier && prices[tier] !== null;
 
   return (
     <Dialog
@@ -64,11 +63,7 @@ export function StorageTierDialog({
       }}
     >
       <DialogTrigger render={<Button variant={changing ? "outline" : "default"} />}>
-        {t(
-          changing
-            ? "account:storagePlan.changeTier"
-            : "account:storagePlan.choosePlan",
-        )}
+        {t(changing ? "account:storagePlan.changeTier" : "account:storagePlan.choosePlan")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form
@@ -85,9 +80,7 @@ export function StorageTierDialog({
             </DialogTitle>
             <DialogDescription>
               {t(
-                changing
-                  ? "account:storagePlan.changeTierHint"
-                  : "account:storagePlan.description",
+                changing ? "account:storagePlan.changeTierHint" : "account:storagePlan.description",
               )}
             </DialogDescription>
           </DialogHeader>
@@ -106,9 +99,7 @@ export function StorageTierDialog({
                   key={tier}
                   className={[
                     "flex items-center gap-3 rounded-lg border p-4 transition-colors",
-                    disabled
-                      ? "cursor-default opacity-60"
-                      : "cursor-pointer hover:bg-accent",
+                    disabled ? "cursor-default opacity-60" : "cursor-pointer hover:bg-accent",
                     isSelected ? "border-primary bg-accent" : "",
                   ].join(" ")}
                 >
@@ -136,9 +127,7 @@ export function StorageTierDialog({
                     <span className="flex flex-wrap items-center gap-2 font-bold">
                       {t(`account:billing.storageTier.${tier}`)}
                       {isCurrent && (
-                        <Badge variant="secondary">
-                          {t("account:storagePlan.currentTier")}
-                        </Badge>
+                        <Badge variant="secondary">{t("account:storagePlan.currentTier")}</Badge>
                       )}
                     </span>
                     <span className="text-sm text-muted-foreground">
@@ -168,11 +157,7 @@ export function StorageTierDialog({
             })}
           </div>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setOpen(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               {t("cancel")}
             </Button>
             <SubmitButton disabled={selected === null || !canPick(selected)}>

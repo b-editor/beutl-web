@@ -8,12 +8,7 @@ export const AI_USAGE_MIGRATIONS = [
 ];
 const BILLING_MIGRATIONS = new Set(AI_USAGE_MIGRATIONS.slice(1, 3));
 const [UNLOCK_MIGRATION, ACTUAL_COST_MIGRATION] = AI_USAGE_MIGRATIONS;
-const BILLING_TABLES = [
-  "AiOperationModel",
-  "AiJob",
-  "CreditAccount",
-  "CreditTransaction",
-];
+const BILLING_TABLES = ["AiOperationModel", "AiJob", "CreditAccount", "CreditTransaction"];
 
 export function pendingAiUsageMigrations(migrations, history) {
   const applied = new Set();
@@ -25,9 +20,7 @@ export function pendingAiUsageMigrations(migrations, history) {
       );
     }
     if (AI_USAGE_MIGRATIONS.includes(row.migration_name)) {
-      const local = migrations.find(
-        (migration) => migration.name === row.migration_name,
-      );
+      const local = migrations.find((migration) => migration.name === row.migration_name);
       if (!local || local.checksum !== row.checksum) {
         throw new Error(
           `Applied migration ${row.migration_name} is missing or modified; restore its original SQL`,
@@ -36,12 +29,8 @@ export function pendingAiUsageMigrations(migrations, history) {
     }
     applied.add(row.migration_name);
   }
-  const pending = migrations.filter(
-    (migration) => !applied.has(migration.name),
-  );
-  if (
-    pending.some((migration) => !AI_USAGE_MIGRATIONS.includes(migration.name))
-  ) {
+  const pending = migrations.filter((migration) => !applied.has(migration.name));
+  if (pending.some((migration) => !AI_USAGE_MIGRATIONS.includes(migration.name))) {
     throw new Error(
       "Apply prerequisite migrations separately; this command only accepts the AI billing cutover migrations",
     );
@@ -54,17 +43,12 @@ export function pendingAiUsageMigrations(migrations, history) {
 async function readLedgerTotals(client) {
   const totals = {};
   for (const [table, columns] of Object.entries({
-    CreditAccount: [
-      "monthlyUsageUsed",
-      "purchasedCredits",
-      "purchasedCreditDebt",
-    ],
+    CreditAccount: ["monthlyUsageUsed", "purchasedCredits", "purchasedCreditDebt"],
     CreditTransaction: ["creditAmount", "debtAmount", "usageAmount"],
     AiJob: ["usageUnits"],
   })) {
     const sums = columns.map(
-      (column, index) =>
-        `COALESCE(SUM("${column}"), 0)::DECIMAL(38,6)::TEXT AS "units${index}"`,
+      (column, index) => `COALESCE(SUM("${column}"), 0)::DECIMAL(38,6)::TEXT AS "units${index}"`,
     );
     const result = await client.query(
       `SELECT COUNT(*)::TEXT AS "rowCount", ${sums.join(", ")} FROM "${table}"`,

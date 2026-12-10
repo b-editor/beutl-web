@@ -10,7 +10,7 @@ export async function deletePasskey({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   await db.passkey.delete({
     where: {
       credentialID,
@@ -30,7 +30,7 @@ export async function updatePasskeyName({
   name: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   await db.passkey.update({
     where: {
       credentialID,
@@ -49,7 +49,7 @@ export async function getPasskeysByUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.passkey.findMany({
     where: {
       userId,

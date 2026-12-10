@@ -95,9 +95,10 @@ describe("durable top-up fulfillment", () => {
       creditAmount: 500,
     });
 
-    await expect(
-      fulfillOrRefundTopUpPayment(stripe, paymentIntent),
-    ).resolves.toMatchObject({ status: "fulfilled", creditAmount: 500 });
+    await expect(fulfillOrRefundTopUpPayment(stripe, paymentIntent)).resolves.toMatchObject({
+      status: "fulfilled",
+      creditAmount: 500,
+    });
     expect(createRefund).not.toHaveBeenCalled();
   });
 
@@ -131,16 +132,12 @@ describe("durable top-up fulfillment", () => {
       amount_received: 800,
     };
 
-    expect(topUpPaymentMatchesOffer(
-      discountedPayment as never,
-      attempt.billingOffer as never,
-      false,
-    )).toBe(false);
-    expect(topUpPaymentMatchesOffer(
-      discountedPayment as never,
-      attempt.billingOffer as never,
-      true,
-    )).toBe(true);
+    expect(
+      topUpPaymentMatchesOffer(discountedPayment as never, attempt.billingOffer as never, false),
+    ).toBe(false);
+    expect(
+      topUpPaymentMatchesOffer(discountedPayment as never, attempt.billingOffer as never, true),
+    ).toBe(true);
   });
 
   it("waits for canonical recovery instead of refunding its in-flight payment", async () => {
@@ -148,9 +145,9 @@ describe("durable top-up fulfillment", () => {
       status: "recovery-pending",
     });
 
-    await expect(
-      fulfillOrRefundTopUpPayment(stripe, paymentIntent),
-    ).resolves.toEqual({ status: "pending" });
+    await expect(fulfillOrRefundTopUpPayment(stripe, paymentIntent)).resolves.toEqual({
+      status: "pending",
+    });
     expect(createRefund).not.toHaveBeenCalled();
     expect(mocks.requireTopUpRefund).not.toHaveBeenCalled();
   });
@@ -169,9 +166,7 @@ describe("durable top-up fulfillment", () => {
       has_more: false,
     });
 
-    await expect(
-      fulfillOrRefundTopUpPayment(stripe, paymentIntent),
-    ).resolves.toEqual({
+    await expect(fulfillOrRefundTopUpPayment(stripe, paymentIntent)).resolves.toEqual({
       status: "refund-requested",
       refundId: "re_existing",
     });
@@ -191,20 +186,23 @@ describe("durable top-up fulfillment", () => {
       status: "duplicate-refund-required",
     });
     listRefunds.mockReset().mockResolvedValue({
-      data: [{
-        id: "re_partial_duplicate",
-        payment_intent: "pi_delayed",
-        amount: 400,
-        currency: "usd",
-        status: "succeeded",
-        metadata: {},
-      }],
+      data: [
+        {
+          id: "re_partial_duplicate",
+          payment_intent: "pi_delayed",
+          amount: 400,
+          currency: "usd",
+          status: "succeeded",
+          metadata: {},
+        },
+      ],
       has_more: false,
     });
 
-    await expect(
-      fulfillOrRefundTopUpPayment(stripe, paymentIntent),
-    ).resolves.toEqual({ status: "refund-requested", refundId: null });
+    await expect(fulfillOrRefundTopUpPayment(stripe, paymentIntent)).resolves.toEqual({
+      status: "refund-requested",
+      refundId: null,
+    });
     expect(mocks.fulfillTopUpCheckoutAttempt).toHaveBeenCalledWith(
       expect.objectContaining({
         stripeRefundState: { succeededAmount: 400, pendingAmount: 0 },
@@ -219,14 +217,14 @@ describe("durable top-up fulfillment", () => {
       status: "refund-required",
     });
 
-    await expect(
-      fulfillOrRefundTopUpPayment(stripe, paymentIntent),
-    ).resolves.toEqual({ status: "refund-requested", refundId: "re_1" });
+    await expect(fulfillOrRefundTopUpPayment(stripe, paymentIntent)).resolves.toEqual({
+      status: "refund-requested",
+      refundId: "re_1",
+    });
     expect(createRefund).toHaveBeenCalledWith(
       expect.objectContaining({ payment_intent: "pi_delayed", amount: 1_000 }),
       {
-        idempotencyKey:
-          "beutl:ai-top-up-refund:attempt-1:0:1000",
+        idempotencyKey: "beutl:ai-top-up-refund:attempt-1:0:1000",
       },
     );
     expect(mocks.recordTopUpRefund).toHaveBeenLastCalledWith({
@@ -253,9 +251,9 @@ describe("durable top-up fulfillment", () => {
       },
     };
 
-    await expect(
-      fulfillOrRefundTopUpPayment(stripe, legacyPayment),
-    ).resolves.toEqual({ status: "unrecognized" });
+    await expect(fulfillOrRefundTopUpPayment(stripe, legacyPayment)).resolves.toEqual({
+      status: "unrecognized",
+    });
     expect(createRefund).not.toHaveBeenCalled();
     expect(mocks.requireTopUpRefund).not.toHaveBeenCalled();
   });

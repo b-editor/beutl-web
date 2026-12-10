@@ -25,7 +25,10 @@ export type R2BucketLike = {
     options?: { httpMetadata?: { contentType?: string } } & StorageStreamOptions,
   ): Promise<unknown>;
   /** With `range`, the body holds only those bytes (R2's own option). */
-  get?(key: string, options?: StorageGetOptions): Promise<{
+  get?(
+    key: string,
+    options?: StorageGetOptions,
+  ): Promise<{
     body?: ReadableStream<Uint8Array>;
     arrayBuffer?: () => Promise<ArrayBuffer>;
     size?: number;
@@ -52,9 +55,7 @@ export type R2BucketLike = {
       value: ReadableStream<Uint8Array>,
       options?: StorageStreamOptions,
     ): Promise<{ partNumber: number; etag: string }>;
-    complete(
-      parts: { partNumber: number; etag: string }[],
-    ): Promise<{ size: number }>;
+    complete(parts: { partNumber: number; etag: string }[]): Promise<{ size: number }>;
     abort(): Promise<void>;
   };
 };
@@ -74,7 +75,10 @@ async function providerScope(): Promise<ProviderScope> {
 }
 
 /** Bind a bucket to one scheduled invocation without changing concurrent requests. */
-export async function runWithR2BucketProvider<T>(fn: R2BucketProvider, callback: () => Promise<T>): Promise<T> {
+export async function runWithR2BucketProvider<T>(
+  fn: R2BucketProvider,
+  callback: () => Promise<T>,
+): Promise<T> {
   return (await providerScope()).run(fn, callback);
 }
 
@@ -85,9 +89,7 @@ export function setR2BucketProvider(fn: R2BucketProvider): void {
 export function getR2Bucket(): R2BucketLike {
   const global = globalThis as Record<string, unknown>;
   const scope = global[SCOPE_KEY] as { getStore(): R2BucketProvider | undefined } | undefined;
-  const provider = (scope?.getStore() ?? global[GLOBAL_KEY]) as
-    | R2BucketProvider
-    | undefined;
+  const provider = (scope?.getStore() ?? global[GLOBAL_KEY]) as R2BucketProvider | undefined;
   if (!provider) {
     throw new Error(
       "R2 bucket provider is not set. Call setR2BucketProvider() before using AI storage.",

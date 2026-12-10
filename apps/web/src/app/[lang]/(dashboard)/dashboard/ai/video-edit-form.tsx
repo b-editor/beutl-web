@@ -8,13 +8,7 @@ import { Card } from "@beutl/ui/ui/card";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
 import { Textarea } from "@beutl/ui/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Slider } from "@beutl/ui/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@beutl/ui/ui/toggle-group";
 import {
@@ -35,10 +29,7 @@ import {
   formatBytes,
 } from "@beutl/core";
 import { runAiRequest } from "@/lib/ai-request";
-import {
-  buildAiMotionVideoSubmission,
-  buildAiSourceVideoSubmission,
-} from "@/lib/ai-video-submit";
+import { buildAiMotionVideoSubmission, buildAiSourceVideoSubmission } from "@/lib/ai-video-submit";
 import type { AiSourceVideoOperation } from "./video-options";
 import type { AiVideoModelOptions } from "./video-form";
 import {
@@ -110,9 +101,7 @@ function isVideoJobResponse(value: unknown): value is VideoJobResponse {
   return (
     typeof record.jobId === "string" &&
     record.jobId.length > 0 &&
-    (record.status === "running" ||
-      record.status === "succeeded" ||
-      record.status === "failed")
+    (record.status === "running" || record.status === "succeeded" || record.status === "failed")
   );
 }
 
@@ -162,16 +151,15 @@ export function VideoEditForm({
   const [characterImage, setCharacterImage] = useState<File | null>(null);
   const [orientation, setOrientation] = useState<"image" | "video">("video");
   const [quality, setQuality] = useState<"standard" | "pro">("standard");
-  const [modelByMode, setModelByMode] = useState<
-    Partial<Record<AiSourceVideoOperation, string>>
-  >({});
+  const [modelByMode, setModelByMode] = useState<Partial<Record<AiSourceVideoOperation, string>>>(
+    {},
+  );
 
   // One name space for the screen, with the mode inside the signature — the
   // same way image editing holds one name for five tasks. Splitting it per
   // operation would lose an uncollected request the moment the mode changed.
   const names = useAiRequestNames(userId, "video.edit");
-  const operation =
-    MODES.find((entry) => entry.mode === mode)?.operation ?? "video.edit";
+  const operation = MODES.find((entry) => entry.mode === mode)?.operation ?? "video.edit";
   const screen = screens[operation];
 
   // A Server Action keeps running after its browser has reloaded because it has
@@ -186,12 +174,9 @@ export function VideoEditForm({
   const blocked = blockedReason(
     access,
     MODE_OPERATIONS,
-    MODE_OPERATIONS.every(
-      (candidate) => (access.models[candidate] ?? []).length === 0,
-    ),
+    MODE_OPERATIONS.every((candidate) => (access.models[candidate] ?? []).length === 0),
   );
-  const keepsName =
-    (state as { keepIdempotencyKey?: boolean }).keepIdempotencyKey === true;
+  const keepsName = (state as { keepIdempotencyKey?: boolean }).keepIdempotencyKey === true;
   useEffect(() => {
     names.settle(keepsName);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,9 +203,7 @@ export function VideoEditForm({
     heldCapabilities?.[model]?.maxSourceVideoBytes ?? MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
     MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
   );
-  const oversizedSource =
-    sentSourceFile !== null &&
-    sentSourceFile.size > sourceVideoLimit;
+  const oversizedSource = sentSourceFile !== null && sentSourceFile.size > sourceVideoLimit;
   const sourceFiles = useMemo(
     () => (sentSourceFile && !oversizedSource ? [sentSourceFile] : []),
     [sentSourceFile, oversizedSource],
@@ -233,11 +216,13 @@ export function VideoEditForm({
   const invalidSourceDuration = sourceDuration.error !== null;
   const waitForSourceDuration = sourceDuration.reading || invalidSourceDuration;
   const fingerprintedSourceFiles = useMemo(
-    () => waitForSourceDuration ? [] : sourceFiles,
+    () => (waitForSourceDuration ? [] : sourceFiles),
     [sourceFiles, waitForSourceDuration],
   );
-  const { contents: sourceContents, reading: readingSource } =
-    useFileFingerprints(fingerprintedSourceFiles, sourceVideoLimit);
+  const { contents: sourceContents, reading: readingSource } = useFileFingerprints(
+    fingerprintedSourceFiles,
+    sourceVideoLimit,
+  );
 
   const sentCharacterImage = mode === "motion" ? characterImage : null;
   const characterImageLimit = Math.min(
@@ -245,14 +230,15 @@ export function VideoEditForm({
     MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
   );
   const oversizedCharacter =
-    sentCharacterImage !== null &&
-    sentCharacterImage.size > characterImageLimit;
+    sentCharacterImage !== null && sentCharacterImage.size > characterImageLimit;
   const characterImages = useMemo(
     () => (sentCharacterImage && !oversizedCharacter ? [sentCharacterImage] : []),
     [sentCharacterImage, oversizedCharacter],
   );
-  const { contents: characterContents, reading: readingCharacter } =
-    useFileFingerprints(characterImages, characterImageLimit);
+  const { contents: characterContents, reading: readingCharacter } = useFileFingerprints(
+    characterImages,
+    characterImageLimit,
+  );
 
   const oversized = oversizedSource || oversizedCharacter;
   const reading = readingSource || readingCharacter || sourceDuration.reading;
@@ -262,36 +248,36 @@ export function VideoEditForm({
     MAX_AI_PROMPT_LENGTH,
   );
   const promptTooLong =
-    !isAiPromptWithinLimit(trimmedPrompt.length) ||
-    trimmedPrompt.length > promptLimit;
+    !isAiPromptWithinLimit(trimmedPrompt.length) || trimmedPrompt.length > promptLimit;
   // An edit produces something as long as its source, so it names no length.
   // Counting one anyway would split the same request across two names.
   const sentDuration = mode === "edit" ? null : duration;
   const hasSource = sentSourceFile !== null;
 
-  const signature = oversized || invalidSourceDuration
-    ? ""
-    : requestSignature([
-        mode,
-        model,
-        trimmedPrompt,
-        // Preserve the signature of existing local uploads across this change.
-        "upload",
-        sourceContents[0] ?? "",
-        sentDuration,
-        mode === "motion" ? orientation : null,
-        mode === "motion" ? quality : null,
-        sentCharacterImage !== null,
-        sentCharacterImage ? (characterContents[0] ?? "") : "",
-      ]);
+  const signature =
+    oversized || invalidSourceDuration
+      ? ""
+      : requestSignature([
+          mode,
+          model,
+          trimmedPrompt,
+          // Preserve the signature of existing local uploads across this change.
+          "upload",
+          sourceContents[0] ?? "",
+          sentDuration,
+          mode === "motion" ? orientation : null,
+          mode === "motion" ? quality : null,
+          sentCharacterImage !== null,
+          sentCharacterImage ? (characterContents[0] ?? "") : "",
+        ]);
 
   useEffect(() => {
-    if (names.ready && !reading && !oversized && !invalidSourceDuration) void names.ensure(signature);
+    if (names.ready && !reading && !oversized && !invalidSourceDuration)
+      void names.ensure(signature);
   }, [names.ready, names, reading, oversized, invalidSourceDuration, signature]);
 
   const holdsName = !oversized && !invalidSourceDuration && names.holds(signature);
-  const holdsSelectedModel =
-    names.holdsModel(model) || names.hasRestoredModel(model);
+  const holdsSelectedModel = names.holdsModel(model) || names.hasRestoredModel(model);
   useEffect(() => {
     if (reading) return;
     const corrected = correctedModelId(models, model, holdsSelectedModel);
@@ -300,15 +286,9 @@ export function VideoEditForm({
     }
   }, [holdsSelectedModel, model, models, operation, reading]);
 
-  const modelCanSubmit = canSubmitModelRequest(
-    models,
-    model,
-    holdsSelectedModel,
-    holdsName,
-  );
+  const modelCanSubmit = canSubmitModelRequest(models, model, holdsSelectedModel, holdsName);
   const needsCharacter = mode === "motion" && sentCharacterImage === null;
-  const taskUnaffordable =
-    blocked === null && !access.availability[operation];
+  const taskUnaffordable = blocked === null && !access.availability[operation];
   const submitBlocked =
     blocksSubmit(blocked, holdsName) ||
     oversized ||
@@ -327,13 +307,7 @@ export function VideoEditForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      !canSubmit ||
-      promptTooLong ||
-      oversized ||
-      !names.ready ||
-      submittingRef.current
-    ) {
+    if (!canSubmit || promptTooLong || oversized || !names.ready || submittingRef.current) {
       return;
     }
 
@@ -370,17 +344,16 @@ export function VideoEditForm({
               model,
             });
 
-      const outcome = await runAiRequest<VideoJobResponse>(
-        submission.operation,
-        { body: submission.body, idempotencyKey, signal: controller.signal },
-      );
+      const outcome = await runAiRequest<VideoJobResponse>(submission.operation, {
+        body: submission.body,
+        idempotencyKey,
+        signal: controller.signal,
+      });
       if (!outcome.ok) {
         setState({
           success: false,
           message: t(`api-errors:${outcome.errorCode}`),
-          ...(keepsIdempotencyKey(outcome.errorCode)
-            ? { keepIdempotencyKey: true }
-            : {}),
+          ...(keepsIdempotencyKey(outcome.errorCode) ? { keepIdempotencyKey: true } : {}),
         });
         return;
       }
@@ -424,7 +397,11 @@ export function VideoEditForm({
             accept="video/mp4,video/webm"
             onChange={(event) => setSourceFile(event.target.files?.[0] ?? null)}
           />
-          <p className={oversizedSource ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+          <p
+            className={
+              oversizedSource ? "text-xs text-destructive" : "text-xs text-muted-foreground"
+            }
+          >
             {oversizedSource
               ? t("dashboard:ai.sourceVideoTooLarge", { maximum: formatBytes(sourceVideoLimit) })
               : t("dashboard:ai.sourceVideoUploadHint", { maximum: formatBytes(sourceVideoLimit) })}
@@ -455,15 +432,11 @@ export function VideoEditForm({
               <ToggleGroupItem
                 key={entry.mode}
                 value={entry.mode}
-                disabled={
-                  blocked === null && !access.availability[entry.operation]
-                }
+                disabled={blocked === null && !access.availability[entry.operation]}
                 className="justify-start gap-2"
               >
                 <entry.icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">
-                  {t(`dashboard:ai.videoEditModes.${entry.mode}`)}
-                </span>
+                <span className="truncate">{t(`dashboard:ai.videoEditModes.${entry.mode}`)}</span>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
@@ -493,11 +466,7 @@ export function VideoEditForm({
             onChange={(event) => setPrompt(event.target.value)}
           />
           <p
-            className={
-              promptTooLong
-                ? "text-xs text-destructive"
-                : "text-xs text-muted-foreground"
-            }
+            className={promptTooLong ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
           >
             {trimmedPrompt.length} / {promptLimit}
           </p>
@@ -506,22 +475,16 @@ export function VideoEditForm({
         {mode === "motion" && (
           <>
             <div className="flex flex-col space-y-1.5">
-              <Label htmlFor="characterImage">
-                {t("dashboard:ai.characterImage")}
-              </Label>
+              <Label htmlFor="characterImage">{t("dashboard:ai.characterImage")}</Label>
               <Input
                 id="characterImage"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                onChange={(event) =>
-                  setCharacterImage(event.target.files?.[0] ?? null)
-                }
+                onChange={(event) => setCharacterImage(event.target.files?.[0] ?? null)}
               />
               <p
                 className={
-                  oversizedCharacter
-                    ? "text-xs text-destructive"
-                    : "text-xs text-muted-foreground"
+                  oversizedCharacter ? "text-xs text-destructive" : "text-xs text-muted-foreground"
                 }
               >
                 {oversizedCharacter
@@ -533,14 +496,10 @@ export function VideoEditForm({
             </div>
 
             <div className="flex flex-col space-y-1.5">
-              <Label htmlFor="motionOrientation">
-                {t("dashboard:ai.motionOrientation")}
-              </Label>
+              <Label htmlFor="motionOrientation">{t("dashboard:ai.motionOrientation")}</Label>
               <Select
                 value={orientation}
-                onValueChange={(value) =>
-                  setOrientation(value === "image" ? "image" : "video")
-                }
+                onValueChange={(value) => setOrientation(value === "image" ? "image" : "video")}
               >
                 <SelectTrigger id="motionOrientation">
                   <SelectValue />
@@ -557,14 +516,10 @@ export function VideoEditForm({
             </div>
 
             <div className="flex flex-col space-y-1.5">
-              <Label htmlFor="motionQuality">
-                {t("dashboard:ai.motionQuality")}
-              </Label>
+              <Label htmlFor="motionQuality">{t("dashboard:ai.motionQuality")}</Label>
               <Select
                 value={quality}
-                onValueChange={(value) =>
-                  setQuality(value === "pro" ? "pro" : "standard")
-                }
+                onValueChange={(value) => setQuality(value === "pro" ? "pro" : "standard")}
               >
                 <SelectTrigger id="motionQuality">
                   <SelectValue />
@@ -573,9 +528,7 @@ export function VideoEditForm({
                   <SelectItem value="standard">
                     {t("dashboard:ai.motionQualities.standard")}
                   </SelectItem>
-                  <SelectItem value="pro">
-                    {t("dashboard:ai.motionQualities.pro")}
-                  </SelectItem>
+                  <SelectItem value="pro">{t("dashboard:ai.motionQualities.pro")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -586,9 +539,7 @@ export function VideoEditForm({
         {mode !== "edit" && (
           <div className="flex flex-col space-y-1.5">
             <Label htmlFor="videoEditDuration">
-              {mode === "extend"
-                ? t("dashboard:ai.extendDuration")
-                : t("dashboard:ai.duration")}
+              {mode === "extend" ? t("dashboard:ai.extendDuration") : t("dashboard:ai.duration")}
             </Label>
             <Slider
               id="videoEditDuration"
@@ -610,9 +561,7 @@ export function VideoEditForm({
           lang={lang}
           models={models}
           value={model}
-          onChange={(id) =>
-            setModelByMode((current) => ({ ...current, [operation]: id }))
-          }
+          onChange={(id) => setModelByMode((current) => ({ ...current, [operation]: id }))}
         />
 
         {state.message && (
@@ -628,12 +577,7 @@ export function VideoEditForm({
           // 中身を読んでいる間は送らない。読み終える前に送ると、中身の分から
           // ないまま作った名前で課金され、読み終えた時点で名前が変わる。
           disabled={
-            !names.ready ||
-            submitBlocked ||
-            promptTooLong ||
-            oversized ||
-            isPending ||
-            reading
+            !names.ready || submitBlocked || promptTooLong || oversized || isPending || reading
           }
         >
           {t("dashboard:ai.generate")}
@@ -647,9 +591,7 @@ export function VideoEditForm({
     <ResultShimmer label={t("dashboard:ai.processing")} />
   ) : state.success ? (
     <ResultPanel title={t("dashboard:ai.videoQueuedTitle")}>
-      <p className="text-sm text-muted-foreground">
-        {t("dashboard:ai.videoQueued")}
-      </p>
+      <p className="text-sm text-muted-foreground">{t("dashboard:ai.videoQueued")}</p>
       <Button
         variant="outline"
         size="sm"

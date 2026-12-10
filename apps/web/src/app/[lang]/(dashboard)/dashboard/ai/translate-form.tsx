@@ -7,28 +7,13 @@ import { Button } from "@beutl/ui/ui/button";
 import { Card } from "@beutl/ui/ui/card";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Textarea } from "@beutl/ui/ui/textarea";
 import { Shimmer } from "@beutl/ui/ui/skeleton";
 import { ArrowRight, Languages, Plus, Trash2 } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { runAiStream } from "@/lib/ai-event-stream";
-import {
-  MAX_TRANSLATION_CHARACTERS,
-  translationCharacterCount,
-} from "@beutl/core";
+import { MAX_TRANSLATION_CHARACTERS, translationCharacterCount } from "@beutl/core";
 import {
   applyTranslationToCues,
   MAX_GLOSSARY_ENTRIES,
@@ -41,10 +26,7 @@ import {
   type SubtitleCue,
   type TranslatableSegment,
 } from "@/lib/subtitle-format";
-import {
-  clearSubtitleHandoff,
-  loadSubtitleHandoff,
-} from "@/lib/subtitle-handoff";
+import { clearSubtitleHandoff, loadSubtitleHandoff } from "@/lib/subtitle-handoff";
 import {
   AdvancedOptions,
   AiAccessNotice,
@@ -102,10 +84,7 @@ export function TranslateForm({
   const [model, setModel] = useState(() =>
     defaultModelId(access.models["subtitle.translate"] ?? []),
   );
-  const translateModels = useMemo(
-    () => access.models["subtitle.translate"] ?? [],
-    [access.models],
-  );
+  const translateModels = useMemo(() => access.models["subtitle.translate"] ?? [], [access.models]);
   const [sourceLanguage, setSourceLanguage] = useState("");
   const [targetLanguage, setTargetLanguage] = useState("");
   const [importedFrom, setImportedFrom] = useState<string | null>(null);
@@ -163,17 +142,13 @@ export function TranslateForm({
     if (!idempotencyKey) return;
 
     const style = {
-      ...(Object.keys(glossaryEntries).length > 0
-        ? { glossary: glossaryEntries }
-        : {}),
+      ...(Object.keys(glossaryEntries).length > 0 ? { glossary: glossaryEntries } : {}),
       ...(charactersPerLine ? { maxCharactersPerLine: charactersPerLine } : {}),
       ...(lines ? { maxLines: lines } : {}),
     };
     const cues = parsed.cues;
     const body = JSON.stringify({
-      ...(detectedSourceLanguage
-        ? { sourceLanguage: detectedSourceLanguage }
-        : {}),
+      ...(detectedSourceLanguage ? { sourceLanguage: detectedSourceLanguage } : {}),
       targetLanguage,
       segments: parsed.segments.map((segment, index) => {
         const cue = cues?.[index];
@@ -203,22 +178,19 @@ export function TranslateForm({
     setArriving([]);
     const submittedSource = source;
     try {
-      const outcome = await runAiStream<{ segments: TranslatableSegment[] }>(
-        "translations",
-        {
-          body,
-          idempotencyKey,
-          onEvent: (event, data) => {
-            if (event !== "segment") return;
-            const segment = data as TranslatableSegment;
-            setArriving((current) =>
-              current.some((entry) => entry.id === segment.id)
-                ? current
-                : [...current, { id: segment.id, text: segment.text }],
-            );
-          },
+      const outcome = await runAiStream<{ segments: TranslatableSegment[] }>("translations", {
+        body,
+        idempotencyKey,
+        onEvent: (event, data) => {
+          if (event !== "segment") return;
+          const segment = data as TranslatableSegment;
+          setArriving((current) =>
+            current.some((entry) => entry.id === segment.id)
+              ? current
+              : [...current, { id: segment.id, text: segment.text }],
+          );
         },
-      );
+      });
 
       if (outcome.ok) {
         setTranslated(
@@ -256,9 +228,10 @@ export function TranslateForm({
   // subtitle file instead of a bare list of strings.
   const sourceCues: SubtitleCue[] | null = parsed.ok ? parsed.cues : null;
   const sourceCueById = useMemo(
-    () => parsed.ok && sourceCues
-      ? new Map(parsed.segments.map((segment, index) => [segment.id, sourceCues[index]]))
-      : new Map<string, SubtitleCue>(),
+    () =>
+      parsed.ok && sourceCues
+        ? new Map(parsed.segments.map((segment, index) => [segment.id, sourceCues[index]]))
+        : new Map<string, SubtitleCue>(),
     [parsed, sourceCues],
   );
 
@@ -278,14 +251,11 @@ export function TranslateForm({
   const glossaryEntries = useMemo(() => parseGlossary(glossary), [glossary]);
   const translationCharacters = parsed.ok
     ? translationCharacterCount({
-      segments: parsed.segments,
-      style: Object.keys(glossaryEntries).length > 0
-        ? { glossary: glossaryEntries }
-        : undefined,
-    })
+        segments: parsed.segments,
+        style: Object.keys(glossaryEntries).length > 0 ? { glossary: glossaryEntries } : undefined,
+      })
     : 0;
-  const translationTooLong =
-    parsed.ok && translationCharacters > MAX_TRANSLATION_CHARACTERS;
+  const translationTooLong = parsed.ok && translationCharacters > MAX_TRANSLATION_CHARACTERS;
   const signature = requestSignature([
     model,
     detectedSourceLanguage,
@@ -296,11 +266,11 @@ export function TranslateForm({
     // ので、数えないと、時刻だけ違う依頼が同じ名前で送られて断られる。
     ...(parsed.ok
       ? parsed.segments.flatMap((segment, index) => [
-        segment.id,
-        segment.text,
-        sourceCues?.[index]?.start ?? null,
-        sourceCues?.[index]?.end ?? null,
-      ])
+          segment.id,
+          segment.text,
+          sourceCues?.[index]?.start ?? null,
+          sourceCues?.[index]?.end ?? null,
+        ])
       : [source]),
     // 語彙集は並べ替えてから数える。サーバーは指紋を取るときに鍵を並べ替える
     // ので、行を入れ替えただけでは同じ依頼——数える順を揃えないと、別の名前で
@@ -314,22 +284,14 @@ export function TranslateForm({
   }, [names.ready, names, signature]);
   const holdsSelectedModel = names.holdsModel(model) || names.hasRestoredModel(model);
   useEffect(() => {
-    const corrected = correctedModelId(
-      translateModels,
-      model,
-      holdsSelectedModel,
-    );
+    const corrected = correctedModelId(translateModels, model, holdsSelectedModel);
     if (corrected !== model) setModel(corrected);
   }, [holdsSelectedModel, model, translateModels]);
   const holdsName = names.holds(signature);
-  const submitBlocked = blocksSubmit(blocked, holdsName) ||
+  const submitBlocked =
+    blocksSubmit(blocked, holdsName) ||
     translationTooLong ||
-    !canSubmitModelRequest(
-      translateModels,
-      model,
-      holdsSelectedModel,
-      holdsName,
-    );
+    !canSubmitModelRequest(translateModels, model, holdsSelectedModel, holdsName);
   const models = names.modelsWithHeld(translateModels);
   const contextsJson = useMemo(() => {
     if (!parsed.ok || !parsed.cues) return "";
@@ -342,12 +304,8 @@ export function TranslateForm({
       ),
     );
   }, [parsed]);
-  const glossaryEntryCount = useMemo(
-    () => Object.keys(parseGlossary(glossary)).length,
-    [glossary],
-  );
-  const sourceChanged =
-    translatedSource !== null && translatedSource !== source;
+  const glossaryEntryCount = useMemo(() => Object.keys(parseGlossary(glossary)).length, [glossary]);
+  const sourceChanged = translatedSource !== null && translatedSource !== source;
   const translatedCues =
     !sourceChanged && sourceCues && parsed.ok
       ? applyTranslationToCues(sourceCues, parsed.segments, translated)
@@ -367,12 +325,7 @@ export function TranslateForm({
           </Alert>
         )}
 
-        <ModelSelect
-          lang={lang}
-          models={models}
-          value={model}
-          onChange={setModel}
-        />
+        <ModelSelect lang={lang} models={models} value={model} onChange={setModel} />
 
         {/* Read in the direction the translation runs: source, arrow, target.
             Laid out as a grid rather than a row of columns so the labels share
@@ -380,13 +333,9 @@ export function TranslateForm({
             boxes by construction, instead of by a margin that drifts whenever
             the text above or below changes. */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
-          <Label htmlFor="sourceLanguage">
-            {t("dashboard:ai.sourceLanguage")}
-          </Label>
+          <Label htmlFor="sourceLanguage">{t("dashboard:ai.sourceLanguage")}</Label>
           <span />
-          <Label htmlFor="targetLanguage">
-            {t("dashboard:ai.targetLanguage")}
-          </Label>
+          <Label htmlFor="targetLanguage">{t("dashboard:ai.targetLanguage")}</Label>
 
           <Select value={sourceLanguage} onValueChange={setSourceLanguage}>
             <SelectTrigger id="sourceLanguage">
@@ -394,9 +343,7 @@ export function TranslateForm({
               <SelectValue placeholder={t("dashboard:ai.sourceLanguageAuto")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="auto">
-                {t("dashboard:ai.sourceLanguageAuto")}
-              </SelectItem>
+              <SelectItem value="auto">{t("dashboard:ai.sourceLanguageAuto")}</SelectItem>
               {languages.map((language) => (
                 <SelectItem key={language.code} value={language.code}>
                   {language.name}
@@ -404,15 +351,10 @@ export function TranslateForm({
               ))}
             </SelectContent>
           </Select>
-          <ArrowRight
-            aria-hidden
-            className="h-4 w-4 shrink-0 text-muted-foreground"
-          />
+          <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
           <Select value={targetLanguage} onValueChange={setTargetLanguage}>
             <SelectTrigger id="targetLanguage">
-              <SelectValue
-                placeholder={t("dashboard:ai.targetLanguagePlaceholder")}
-              />
+              <SelectValue placeholder={t("dashboard:ai.targetLanguagePlaceholder")} />
             </SelectTrigger>
             <SelectContent>
               {languages.map((language) => (
@@ -433,9 +375,7 @@ export function TranslateForm({
         <input type="hidden" name="targetLanguage" value={targetLanguage} />
 
         <div className="flex flex-col space-y-1.5">
-          <Label htmlFor="subtitleSource">
-            {t("dashboard:ai.subtitleSource")}
-          </Label>
+          <Label htmlFor="subtitleSource">{t("dashboard:ai.subtitleSource")}</Label>
           <Textarea
             id="subtitleSource"
             value={source}
@@ -475,9 +415,7 @@ export function TranslateForm({
         <AdvancedOptions lang={lang}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col space-y-1.5">
-              <Label htmlFor="maxCharactersPerLine">
-                {t("dashboard:ai.maxCharactersPerLine")}
-              </Label>
+              <Label htmlFor="maxCharactersPerLine">{t("dashboard:ai.maxCharactersPerLine")}</Label>
               <Input
                 id="maxCharactersPerLine"
                 name="maxCharactersPerLine"
@@ -487,9 +425,7 @@ export function TranslateForm({
                 step={1}
                 placeholder="42"
                 value={maxCharactersPerLine}
-                onChange={(event) =>
-                  setMaxCharactersPerLine(event.target.value)
-                }
+                onChange={(event) => setMaxCharactersPerLine(event.target.value)}
               />
             </div>
             <div className="flex flex-col space-y-1.5">
@@ -538,11 +474,7 @@ export function TranslateForm({
           className="w-full"
           forceSpinner={isPending}
           disabled={
-            submitBlocked ||
-            translationTooLong ||
-            !parsed.ok ||
-            targetLanguage === "" ||
-            isPending
+            submitBlocked || translationTooLong || !parsed.ok || targetLanguage === "" || isPending
           }
         >
           {t("dashboard:ai.translate")}
@@ -578,93 +510,92 @@ export function TranslateForm({
       <ResultShimmer label={t("dashboard:ai.processing")} />
     )
   ) : translated.length > 0 ? (
-      <ResultPanel
-        title={t("dashboard:ai.translationDone")}
-        actions={
-          <>
-            {translatedCues && (
-              <>
-                <DownloadButton
-                  label="SRT"
-                  onDownload={() =>
-                    downloadTextFile(
-                      toSrt(translatedCues),
-                      "translated.srt",
-                      "application/x-subrip;charset=utf-8",
-                    )
-                  }
-                />
-                <DownloadButton
-                  label="VTT"
-                  onDownload={() =>
-                    downloadTextFile(
-                      toVtt(translatedCues),
-                      "translated.vtt",
-                      "text/vtt;charset=utf-8",
-                    )
-                  }
-                />
-              </>
-            )}
-            <DownloadButton
-              label="JSON"
-              onDownload={() =>
-                downloadTextFile(
-                  toSegmentsJson(translated),
-                  "translated.json",
-                  "application/json;charset=utf-8",
-                )
-              }
-            />
-            <CopyButton
-              lang={lang}
-              text={() =>
-                translatedCues
-                  ? toPlainText(translatedCues)
-                  : translated.map((segment) => segment.text).join("\n")
-              }
-              label={t("dashboard:ai.copyText")}
-            />
-          </>
-        }
-      >
-        {!translatedCues && (
-          <p className="text-sm text-muted-foreground">
-            {sourceChanged
-              ? t("dashboard:ai.translationSourceChanged")
-              : t("dashboard:ai.translationWithoutTimings")}
-          </p>
-        )}
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">
-            {t("dashboard:ai.cueCount", { total: translated.length })}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setTranslated((current) => {
-                // Derived from the highest id in use, not the length: after a
-                // deletion the length collides with an id that is still there.
-                const next =
-                  current.reduce(
-                    (highest, segment) =>
-                      Math.max(highest, Number(segment.id) || 0),
-                    0,
-                  ) + 1;
-                return [...current, { id: String(next), text: "" }];
-              })
+    <ResultPanel
+      title={t("dashboard:ai.translationDone")}
+      actions={
+        <>
+          {translatedCues && (
+            <>
+              <DownloadButton
+                label="SRT"
+                onDownload={() =>
+                  downloadTextFile(
+                    toSrt(translatedCues),
+                    "translated.srt",
+                    "application/x-subrip;charset=utf-8",
+                  )
+                }
+              />
+              <DownloadButton
+                label="VTT"
+                onDownload={() =>
+                  downloadTextFile(
+                    toVtt(translatedCues),
+                    "translated.vtt",
+                    "text/vtt;charset=utf-8",
+                  )
+                }
+              />
+            </>
+          )}
+          <DownloadButton
+            label="JSON"
+            onDownload={() =>
+              downloadTextFile(
+                toSegmentsJson(translated),
+                "translated.json",
+                "application/json;charset=utf-8",
+              )
             }
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            {t("dashboard:ai.addCue")}
-          </Button>
-        </div>
-        <ul className="flex flex-col gap-2">
-          {translated.map((segment, index) => {
-            const sourceCue = sourceCueById.get(segment.id);
-            return (
+          />
+          <CopyButton
+            lang={lang}
+            text={() =>
+              translatedCues
+                ? toPlainText(translatedCues)
+                : translated.map((segment) => segment.text).join("\n")
+            }
+            label={t("dashboard:ai.copyText")}
+          />
+        </>
+      }
+    >
+      {!translatedCues && (
+        <p className="text-sm text-muted-foreground">
+          {sourceChanged
+            ? t("dashboard:ai.translationSourceChanged")
+            : t("dashboard:ai.translationWithoutTimings")}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">
+          {t("dashboard:ai.cueCount", { total: translated.length })}
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            setTranslated((current) => {
+              // Derived from the highest id in use, not the length: after a
+              // deletion the length collides with an id that is still there.
+              const next =
+                current.reduce(
+                  (highest, segment) => Math.max(highest, Number(segment.id) || 0),
+                  0,
+                ) + 1;
+              return [...current, { id: String(next), text: "" }];
+            })
+          }
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          {t("dashboard:ai.addCue")}
+        </Button>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {translated.map((segment, index) => {
+          const sourceCue = sourceCueById.get(segment.id);
+          return (
             <li
               key={segment.id}
               className="flex flex-col gap-2 rounded-lg border bg-background p-3"
@@ -674,9 +605,7 @@ export function TranslateForm({
                   {index + 1}
                 </span>
                 {!sourceChanged && sourceCue && (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {sourceCue.text}
-                  </span>
+                  <span className="truncate text-xs text-muted-foreground">{sourceCue.text}</span>
                 )}
                 <Button
                   type="button"
@@ -685,9 +614,7 @@ export function TranslateForm({
                   className="ml-auto h-8 w-8 shrink-0 p-0"
                   aria-label={t("dashboard:ai.delete")}
                   onClick={() =>
-                    setTranslated((current) =>
-                      current.filter((_, position) => position !== index),
-                    )
+                    setTranslated((current) => current.filter((_, position) => position !== index))
                   }
                 >
                   <Trash2 className="h-4 w-4" />
@@ -698,9 +625,7 @@ export function TranslateForm({
                 onChange={(event) =>
                   setTranslated((current) =>
                     current.map((item, position) =>
-                      position === index
-                        ? { ...item, text: event.target.value }
-                        : item,
+                      position === index ? { ...item, text: event.target.value } : item,
                     ),
                   )
                 }
@@ -708,16 +633,13 @@ export function TranslateForm({
                 aria-label={t("dashboard:ai.cueText", { number: index + 1 })}
               />
             </li>
-            );
-          })}
-        </ul>
-      </ResultPanel>
-    ) : (
-      <ResultPlaceholder
-        icon={Languages}
-        label={t("dashboard:ai.resultPlaceholderTranslation")}
-      />
-    );
+          );
+        })}
+      </ul>
+    </ResultPanel>
+  ) : (
+    <ResultPlaceholder icon={Languages} label={t("dashboard:ai.resultPlaceholderTranslation")} />
+  );
 
   return (
     <div className="flex flex-col gap-4">

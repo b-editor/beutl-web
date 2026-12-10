@@ -54,13 +54,14 @@ describe("email template", () => {
     expect(html).toMatch(/font-weight: 600; line-height: 28px; [^>]*>[\s\S]*Beutl</);
     // フッター: SNS アイコンは白塗り PNG、規約リンクは言語別、著作権は今年まで
     for (const icon of ["github", "x", "discord"]) {
-      expect(html).toContain(
-        `<img src="cid:beutl-email-${icon}" width="20" height="20" alt=`,
-      );
+      expect(html).toContain(`<img src="cid:beutl-email-${icon}" width="20" height="20" alt=`);
     }
-    expect(attachments.map((a) => a.content_id).sort()).toEqual(
-      ["beutl-email-discord", "beutl-email-github", "beutl-email-logo", "beutl-email-x"],
-    );
+    expect(attachments.map((a) => a.content_id).sort()).toEqual([
+      "beutl-email-discord",
+      "beutl-email-github",
+      "beutl-email-logo",
+      "beutl-email-x",
+    ]);
     for (const attachment of attachments) {
       expect(attachment.content.startsWith("iVBORw0KGgo")).toBe(true); // PNG
     }

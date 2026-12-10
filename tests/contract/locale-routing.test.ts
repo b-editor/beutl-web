@@ -5,13 +5,7 @@ import { getLanguageFromPathname } from "@beutl/i18n/language";
 // middleware はこれらの接頭辞にロケールを付けずに通す。実体を持たないパス
 // (管理画面には favicon.ico も robots.txt も無い) はそのまま /[lang] に一致する
 // ため、ここに挙げた文字列が言語としてページへ届きうる。
-const PATHS_WITHOUT_LOCALE_PREFIX = [
-  "favicon.ico",
-  "robots.txt",
-  "img",
-  "api",
-  "_next",
-];
+const PATHS_WITHOUT_LOCALE_PREFIX = ["favicon.ico", "robots.txt", "img", "api", "_next"];
 
 describe("what may appear in the /[lang] segment", () => {
   it("takes every supported language as an Intl locale", () => {

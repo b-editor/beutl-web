@@ -1,23 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { readVideoDurationSeconds, videoDurationStatus } from "../../apps/web/src/lib/ai-video-duration";
+import {
+  readVideoDurationSeconds,
+  videoDurationStatus,
+} from "../../apps/web/src/lib/ai-video-duration";
 
 describe("reading video duration in the browser", () => {
   let video: {
-    duration: number; src: string; preload: string; muted: boolean; style: object;
-    onloadedmetadata: (() => void) | null; onerror: (() => void) | null;
-    setAttribute: ReturnType<typeof vi.fn>; removeAttribute: ReturnType<typeof vi.fn>;
-    load: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>;
+    duration: number;
+    src: string;
+    preload: string;
+    muted: boolean;
+    style: object;
+    onloadedmetadata: (() => void) | null;
+    onerror: (() => void) | null;
+    setAttribute: ReturnType<typeof vi.fn>;
+    removeAttribute: ReturnType<typeof vi.fn>;
+    load: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
   };
   const file = new File(["clip"], "clip.mp4", { type: "video/mp4" });
 
   beforeEach(() => {
     vi.useFakeTimers();
     video = {
-      duration: 2.5, src: "", preload: "", muted: false, style: {},
-      onloadedmetadata: null, onerror: null,
-      setAttribute: vi.fn(), removeAttribute: vi.fn(), load: vi.fn(), remove: vi.fn(),
+      duration: 2.5,
+      src: "",
+      preload: "",
+      muted: false,
+      style: {},
+      onloadedmetadata: null,
+      onerror: null,
+      setAttribute: vi.fn(),
+      removeAttribute: vi.fn(),
+      load: vi.fn(),
+      remove: vi.fn(),
     };
-    vi.stubGlobal("document", { createElement: vi.fn(() => video), body: { appendChild: vi.fn() } });
+    vi.stubGlobal("document", {
+      createElement: vi.fn(() => video),
+      body: { appendChild: vi.fn() },
+    });
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:video-test");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
   });
@@ -80,7 +101,9 @@ describe("reading video duration in the browser", () => {
   it("does not allocate a URL for an already canceled selection", async () => {
     const controller = new AbortController();
     controller.abort();
-    await expect(readVideoDurationSeconds(file, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    await expect(readVideoDurationSeconds(file, controller.signal)).rejects.toMatchObject({
+      name: "AbortError",
+    });
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 });
@@ -92,25 +115,55 @@ describe("video duration admission for the selected files and model", () => {
   it("keeps a new file pending even when it has the previous file's name and size", () => {
     const replacement = new File(["next"], first.name);
     const durations = new Map([[first, 2.5]]);
-    expect(videoDurationStatus([replacement], durations, 2, 3)).toEqual({ reading: true, error: null });
+    expect(videoDurationStatus([replacement], durations, 2, 3)).toEqual({
+      reading: true,
+      error: null,
+    });
     expect(videoDurationStatus([], durations, 2, 3)).toEqual({ reading: false, error: null });
   });
 
   it("revalidates cached metadata when the selected model changes", () => {
     const durations = new Map([[first, 2.5]]);
     expect(videoDurationStatus([first], durations, 2, 3).error).toBeNull();
-    expect(videoDurationStatus([first], durations, 3, 5).error).toMatchObject({ reason: "tooShort", limit: 3 });
-    expect(videoDurationStatus([first], durations, 1, 2).error).toMatchObject({ reason: "tooLong", limit: 2 });
+    expect(videoDurationStatus([first], durations, 3, 5).error).toMatchObject({
+      reason: "tooShort",
+      limit: 3,
+    });
+    expect(videoDurationStatus([first], durations, 1, 2).error).toMatchObject({
+      reason: "tooLong",
+      limit: 2,
+    });
   });
 
   it("accepts exact boundaries without rounding", () => {
-    expect(videoDurationStatus([first, second], new Map([[first, 2], [second, 2.2]]), 2, 2.2)).toEqual({ reading: false, error: null });
+    expect(
+      videoDurationStatus(
+        [first, second],
+        new Map([
+          [first, 2],
+          [second, 2.2],
+        ]),
+        2,
+        2.2,
+      ),
+    ).toEqual({ reading: false, error: null });
   });
 
   it("checks every reference and reports the offending filename", () => {
-    expect(videoDurationStatus([first, second], new Map([[first, 2], [second, 2.3]]), 2, 2.2).error)
-      .toEqual({ fileName: second.name, reason: "tooLong", limit: 2.2 });
-    expect(videoDurationStatus([first], new Map([[first, null]]), 2, 3).error)
-      .toEqual({ fileName: first.name, reason: "unreadable" });
+    expect(
+      videoDurationStatus(
+        [first, second],
+        new Map([
+          [first, 2],
+          [second, 2.3],
+        ]),
+        2,
+        2.2,
+      ).error,
+    ).toEqual({ fileName: second.name, reason: "tooLong", limit: 2.2 });
+    expect(videoDurationStatus([first], new Map([[first, null]]), 2, 3).error).toEqual({
+      fileName: first.name,
+      reason: "unreadable",
+    });
   });
 });

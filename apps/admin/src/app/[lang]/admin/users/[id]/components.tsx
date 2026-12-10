@@ -71,10 +71,7 @@ export function DeleteUserButton({ lang, userId }: { lang: string; userId: strin
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("admin:common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={isPending}
-            onClick={handleDelete}
-          >
+          <AlertDialogAction disabled={isPending} onClick={handleDelete}>
             {t("admin:users.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>

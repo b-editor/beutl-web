@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Toast,
-  ToastClose,
-  ToastDescription,
-  ToastRegion,
-  ToastTitle,
-} from "./toast";
+import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle } from "./toast";
 
 // Renders the toasts that toast() from use-toast queues. The title and
 // description parts show the text of each toast's data.

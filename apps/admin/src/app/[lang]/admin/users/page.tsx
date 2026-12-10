@@ -25,8 +25,7 @@ export default async function Page(props: {
   const { t } = await getTranslation(lang);
 
   const { result, currentPage, totalPages } = await fetchPaginated(
-    (pageNumber) =>
-      listUsers({ query: q, page: pageNumber, pageSize: PAGE_SIZE }),
+    (pageNumber) => listUsers({ query: q, page: pageNumber, pageSize: PAGE_SIZE }),
     parsePageParam(page),
     PAGE_SIZE,
   );

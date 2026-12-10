@@ -13,58 +13,19 @@ export const MAX_AI_AUDIO_DURATION_SECONDS = 24 * 60 * 60;
 export const MAX_AI_AUDIO_BYTES = MAX_AI_TRANSCRIPTION_UPLOAD_BYTES;
 
 const AAC_SAMPLE_RATES = [
-  96_000,
-  88_200,
-  64_000,
-  48_000,
-  44_100,
-  32_000,
-  24_000,
-  22_050,
-  16_000,
-  12_000,
-  11_025,
-  8_000,
+  96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000,
   7_350,
 ] as const;
 
 const MAX_AUDIO_CONTAINER_ITEMS = 65_536;
-const MAX_PCM_WAVE_BYTES_PER_SECOND = 384_000 * 32 * 32 / 8;
+const MAX_PCM_WAVE_BYTES_PER_SECOND = (384_000 * 32 * 32) / 8;
 
 const MPEG_1_LAYER_III_BITRATES = [
-  0,
-  32,
-  40,
-  48,
-  56,
-  64,
-  80,
-  96,
-  112,
-  128,
-  160,
-  192,
-  224,
-  256,
-  320,
+  0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320,
 ] as const;
 
 const MPEG_2_LAYER_III_BITRATES = [
-  0,
-  8,
-  16,
-  24,
-  32,
-  40,
-  48,
-  56,
-  64,
-  80,
-  96,
-  112,
-  128,
-  144,
-  160,
+  0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160,
 ] as const;
 
 const MPEG_SAMPLE_RATES = {
@@ -86,11 +47,7 @@ type AudioFormat = {
   hasVideo?: boolean;
 };
 
-function hasAsciiAt(
-  bytes: Uint8Array,
-  offset: number,
-  value: string,
-): boolean {
+function hasAsciiAt(bytes: Uint8Array, offset: number, value: string): boolean {
   if (offset < 0 || offset + value.length > bytes.length) return false;
   for (let index = 0; index < value.length; index++) {
     if (bytes[offset + index] !== value.charCodeAt(index)) return false;
@@ -132,8 +89,7 @@ function skipLeadingId3v2Tags(bytes: Uint8Array): number {
       throw new Error("The MP3 ID3 header is invalid");
     }
     const hasFooter = majorVersion === 4 && (flags & 0x10) !== 0;
-    const tagEnd = offset + 10 + readSynchsafeUint32(bytes, offset + 6) +
-      (hasFooter ? 10 : 0);
+    const tagEnd = offset + 10 + readSynchsafeUint32(bytes, offset + 6) + (hasFooter ? 10 : 0);
     if (!Number.isSafeInteger(tagEnd) || tagEnd > bytes.length) {
       throw new Error("The MP3 ID3 tag is truncated");
     }
@@ -145,15 +101,8 @@ function skipLeadingId3v2Tags(bytes: Uint8Array): number {
   return offset;
 }
 
-function readMp3FrameHeader(
-  bytes: Uint8Array,
-  offset: number,
-): Mp3FrameHeader | null {
-  if (
-    offset + 4 > bytes.length ||
-    bytes[offset] !== 0xff ||
-    (bytes[offset + 1] & 0xe0) !== 0xe0
-  ) {
+function readMp3FrameHeader(bytes: Uint8Array, offset: number): Mp3FrameHeader | null {
+  if (offset + 4 > bytes.length || bytes[offset] !== 0xff || (bytes[offset + 1] & 0xe0) !== 0xe0) {
     return null;
   }
 
@@ -173,14 +122,14 @@ function readMp3FrameHeader(
 
   const version = versionBits === 3 ? 1 : versionBits === 2 ? 2 : 2.5;
   const sampleRate = MPEG_SAMPLE_RATES[version][sampleRateIndex];
-  const bitrateKbps = version === 1
-    ? MPEG_1_LAYER_III_BITRATES[bitrateIndex]
-    : MPEG_2_LAYER_III_BITRATES[bitrateIndex];
+  const bitrateKbps =
+    version === 1
+      ? MPEG_1_LAYER_III_BITRATES[bitrateIndex]
+      : MPEG_2_LAYER_III_BITRATES[bitrateIndex];
   const padding = (bytes[offset + 2] >> 1) & 1;
   const samplesPerFrame = version === 1 ? 1_152 : 576;
-  const frameLength = Math.floor(
-    (version === 1 ? 144 : 72) * bitrateKbps * 1_000 / sampleRate,
-  ) + padding;
+  const frameLength =
+    Math.floor(((version === 1 ? 144 : 72) * bitrateKbps * 1_000) / sampleRate) + padding;
   if (frameLength <= 4) return null;
   return { frameLength, sampleRate, samplesPerFrame };
 }
@@ -213,19 +162,11 @@ function readUint32LittleEndian(bytes: Uint8Array, offset: number): number {
   if (offset < 0 || offset + 4 > bytes.length) {
     throw new Error("The audio container is truncated");
   }
-  return new DataView(
-    bytes.buffer,
-    bytes.byteOffset,
-    bytes.byteLength,
-  ).getUint32(offset, true);
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(offset, true);
 }
 
 function verifiedWaveDuration(bytes: Uint8Array): number {
-  if (
-    bytes.length < 12 ||
-    !hasAsciiAt(bytes, 0, "RIFF") ||
-    !hasAsciiAt(bytes, 8, "WAVE")
-  ) {
+  if (bytes.length < 12 || !hasAsciiAt(bytes, 0, "RIFF") || !hasAsciiAt(bytes, 8, "WAVE")) {
     throw new Error("The WAVE container header is invalid");
   }
   const declaredEnd = 8 + readUint32LittleEndian(bytes, 4);
@@ -261,7 +202,7 @@ function verifiedWaveDuration(bytes: Uint8Array): number {
       const byteRate = view.getUint32(dataStart + 8, true);
       blockAlign = view.getUint16(dataStart + 12, true);
       const bitsPerSample = view.getUint16(dataStart + 14, true);
-      const expectedBlockAlign = channels * bitsPerSample / 8;
+      const expectedBlockAlign = (channels * bitsPerSample) / 8;
       const expectedByteRate = sampleRate * expectedBlockAlign;
       if (
         format !== 1 ||
@@ -280,11 +221,7 @@ function verifiedWaveDuration(bytes: Uint8Array): number {
       }
     } else if (hasAsciiAt(bytes, offset, "data")) {
       dataChunkCount++;
-      if (
-        dataChunkCount !== 1 ||
-        size === 0 ||
-        !Number.isSafeInteger(dataBytes + size)
-      ) {
+      if (dataChunkCount !== 1 || size === 0 || !Number.isSafeInteger(dataBytes + size)) {
         throw new Error("The WAVE audio data size is invalid");
       }
       dataBytes += size;
@@ -317,11 +254,9 @@ function verifiedAdtsDuration(bytes: Uint8Array): number {
     }
     const sampleRateIndex = (bytes[offset + 2] >> 2) & 0x0f;
     const sampleRate = AAC_SAMPLE_RATES[sampleRateIndex];
-    const channelConfiguration = ((bytes[offset + 2] & 1) << 2) |
-      (bytes[offset + 3] >> 6);
-    const frameLength = ((bytes[offset + 3] & 0x03) << 11) |
-      (bytes[offset + 4] << 3) |
-      (bytes[offset + 5] >> 5);
+    const channelConfiguration = ((bytes[offset + 2] & 1) << 2) | (bytes[offset + 3] >> 6);
+    const frameLength =
+      ((bytes[offset + 3] & 0x03) << 11) | (bytes[offset + 4] << 3) | (bytes[offset + 5] >> 5);
     const headerLength = (bytes[offset + 1] & 1) === 1 ? 7 : 9;
     const rawBlocks = bytes[offset + 6] & 0x03;
     if (
@@ -332,7 +267,7 @@ function verifiedAdtsDuration(bytes: Uint8Array): number {
     ) {
       throw new Error("The ADTS frame is invalid");
     }
-    durationSeconds += (rawBlocks + 1) * 1024 / sampleRate;
+    durationSeconds += ((rawBlocks + 1) * 1024) / sampleRate;
     frameCount++;
     offset += frameLength;
   }
@@ -378,10 +313,7 @@ export async function parseAudio(file: File): Promise<ParsedAudio> {
   if (metadata.format.hasAudio === false || metadata.format.hasVideo === true) {
     throw new Error("The upload is not an audio-only file");
   }
-  const durationSeconds = verifiedAudioDuration(
-    new Uint8Array(bytes),
-    metadata.format,
-  );
+  const durationSeconds = verifiedAudioDuration(new Uint8Array(bytes), metadata.format);
   if (
     typeof durationSeconds !== "number" ||
     !Number.isFinite(durationSeconds) ||

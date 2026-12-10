@@ -58,9 +58,7 @@ export function UsageActivityChart({
                 width={Math.max(1, barWidth - 2)}
                 height={barHeight}
                 rx={2}
-                className={
-                  active === index ? "fill-primary" : "fill-primary/60"
-                }
+                className={active === index ? "fill-primary" : "fill-primary/60"}
               />
               <title>
                 {format(point.timestampMs)}: {point.count}
@@ -76,11 +74,7 @@ export function UsageActivityChart({
             ? `${format(points[active].timestampMs)}: ${points[active].count}`
             : `max: ${maximum}`}
         </output>
-        <span>
-          {points.length > 0
-            ? format(points[points.length - 1].timestampMs)
-            : ""}
-        </span>
+        <span>{points.length > 0 ? format(points[points.length - 1].timestampMs) : ""}</span>
       </div>
       <details className="mt-3 text-xs">
         <summary className="cursor-pointer">

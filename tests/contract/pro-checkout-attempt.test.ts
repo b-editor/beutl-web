@@ -59,23 +59,27 @@ describe("Pro checkout attempts", () => {
       },
     };
 
-    await expect(getOrCreateSubscriptionCheckoutAttempt({
-      userId: "user-1",
-      planId: "pro",
-      billingOfferId: "offer-current",
-      now,
-      customerId: "cus_1",
-      expiresAt: new Date("2026-08-13T00:00:00.000Z"),
-      prisma: transaction as never,
-    })).resolves.toEqual({ checkoutKey: "attempt-new" });
-
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({
-      update: expect.objectContaining({
-        accountDeletionAt: null,
-        recoveryCompletedAt: null,
-        recoveryAttempts: 0,
+    await expect(
+      getOrCreateSubscriptionCheckoutAttempt({
+        userId: "user-1",
+        planId: "pro",
+        billingOfferId: "offer-current",
+        now,
+        customerId: "cus_1",
+        expiresAt: new Date("2026-08-13T00:00:00.000Z"),
+        prisma: transaction as never,
       }),
-    }));
+    ).resolves.toEqual({ checkoutKey: "attempt-new" });
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          accountDeletionAt: null,
+          recoveryCompletedAt: null,
+          recoveryAttempts: 0,
+        }),
+      }),
+    );
   });
 
   it("keeps an unsettled deletion tombstone fenced after intent expiry", async () => {
@@ -96,15 +100,17 @@ describe("Pro checkout attempts", () => {
       },
     };
 
-    await expect(getOrCreateSubscriptionCheckoutAttempt({
-      userId: "user-1",
-      planId: "pro",
-      billingOfferId: "offer-current",
-      now: new Date("2026-08-12T00:00:00.000Z"),
-      customerId: "cus_1",
-      expiresAt: new Date("2026-08-13T00:00:00.000Z"),
-      prisma: transaction as never,
-    })).rejects.toThrow("Account deletion is already authorized");
+    await expect(
+      getOrCreateSubscriptionCheckoutAttempt({
+        userId: "user-1",
+        planId: "pro",
+        billingOfferId: "offer-current",
+        now: new Date("2026-08-12T00:00:00.000Z"),
+        customerId: "cus_1",
+        expiresAt: new Date("2026-08-13T00:00:00.000Z"),
+        prisma: transaction as never,
+      }),
+    ).rejects.toThrow("Account deletion is already authorized");
     expect(upsert).not.toHaveBeenCalled();
   });
 
@@ -136,24 +142,37 @@ describe("Pro checkout attempts", () => {
     const transaction = {
       subscriptionCheckoutAttempt: {
         findUnique: vi.fn().mockResolvedValue({
-          userId: "user-1", checkoutKey: "key-1", billingOfferId: "offer-1",
-          stripeCheckoutSessionId: null, customerId: "cus_1", accountDeletionAt: new Date(),
+          userId: "user-1",
+          checkoutKey: "key-1",
+          billingOfferId: "offer-1",
+          stripeCheckoutSessionId: null,
+          customerId: "cus_1",
+          accountDeletionAt: new Date(),
         }),
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
       accountDeletionIntent: { findFirst: vi.fn().mockResolvedValue(null) },
-      stripeCheckoutCleanup: { upsert, findUnique: vi.fn().mockResolvedValue(null), create: upsert, update: vi.fn() },
+      stripeCheckoutCleanup: {
+        upsert,
+        findUnique: vi.fn().mockResolvedValue(null),
+        create: upsert,
+        update: vi.fn(),
+      },
     };
-    await expect(bindSubscriptionCheckoutSession({
-      userId: "user-1",
-      planId: "pro",
-      checkoutKey: "key-1",
-      stripeCheckoutSessionId: "cs_late",
-      expiresAt: new Date(),
-      prisma: transaction as never,
-    })).resolves.toBe("account-deletion-authorized");
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ sessionId: "cs_late", customerId: "cus_1" }),
-    }));
+    await expect(
+      bindSubscriptionCheckoutSession({
+        userId: "user-1",
+        planId: "pro",
+        checkoutKey: "key-1",
+        stripeCheckoutSessionId: "cs_late",
+        expiresAt: new Date(),
+        prisma: transaction as never,
+      }),
+    ).resolves.toBe("account-deletion-authorized");
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ sessionId: "cs_late", customerId: "cus_1" }),
+      }),
+    );
   });
 });
