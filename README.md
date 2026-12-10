@@ -86,6 +86,11 @@ argument after the script name to the script, including a `--` separator, so
 leave the separator out. To start the Web app on another port, set `PORT`, as
 in `PORT=3100 vp run dev`.
 
+Commits that only reformat code are listed in
+[`.git-blame-ignore-revs`](.git-blame-ignore-revs). GitHub's blame view skips them;
+run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once to skip them in a
+local `git blame` as well.
+
 CockroachDB integration tests require `TEST_DATABASE_URL` pointing to a disposable
 local database initialized through the fresh CockroachDB migration command. The
 test user must be able to create and drop databases; migration tests also create

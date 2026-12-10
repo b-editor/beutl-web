@@ -1,0 +1,6 @@
+# Commits that only reformat code. GitHub's blame view skips them; to skip
+# them locally too, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format the repository with vp fmt
+de60cedb23adfa5d39e10b314401af5d1587ed49
