@@ -1,5 +1,6 @@
 import { nugetFileUrl } from "../nuget/tickets";
 import { Hono } from "hono";
+import { addRequestAuditLog, auditLogActions } from "../api/audit-log";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
 import { guessCurrency } from "../currency";
@@ -24,10 +25,10 @@ const app = new Hono()
     await next();
   })
   // Publishes a .nupkg as a new release of one of the signed-in user's projects, for the Beutl app, which sends it
-  // with its session once the user approves (b-editor/beutl-web#373). It is the NuGet push, so ownership, reserved
-  // IDs, versions taken before and the size limit work as they do for `dotnet nuget push`, and a hidden project stays
-  // hidden. Unlike the CLI, it never creates a project: an ID that is not one gets packageNotFound, so the user
-  // creates the project in the dashboard, which gives a store extension its audience.
+  // with its session (b-editor/beutl-web#373). It is the NuGet push, so ownership, reserved IDs, versions taken
+  // before and the size limit work as they do for `dotnet nuget push`, and a hidden project stays hidden. Unlike
+  // the CLI, it never creates a project: an ID that is not one gets packageNotFound, and the app creates the
+  // project first with POST /api/v3/developer/packages, which gives a store extension its audience.
   .put("/", async (c) => {
     const userId = await getUserId(c);
     if (!userId) {
@@ -48,7 +49,23 @@ const app = new Hono()
             }
           },
         },
-        { requireExistingPackage: true },
+        {
+          requireExistingPackage: true,
+          // Record the release as the dashboard records one it creates and publishes. With the app's approval
+          // dialog gone (b-editor/beutl#5496), these entries are the record of what the app published.
+          onPublished: async (release) => {
+            await addRequestAuditLog(c.req.raw, {
+              userId,
+              action: auditLogActions.developer.createRelease,
+              details: `packageId: ${release.packageId}, releaseId: ${release.id}, version: ${release.version}`,
+            });
+            await addRequestAuditLog(c.req.raw, {
+              userId,
+              action: auditLogActions.developer.publishRelease,
+              details: `releaseId: ${release.id}`,
+            });
+          },
+        },
       );
       return result.kind === "created"
         ? c.body(null, 201)

@@ -54,6 +54,21 @@ export async function findPackageBasicByName({
   });
 }
 
+/** The package with this ID, whoever owns it, so that a caller can tell a missing package from another user's. */
+export async function findPackageOwnerByName({
+  name,
+  prisma,
+}: {
+  name: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  return db.package.findFirst({
+    where: { name: packageNameFilter(name) },
+    select: { id: true, name: true, userId: true, audience: true },
+  });
+}
+
 export async function getPackagePublishedByIdOrThrow({
   id,
   prisma,
@@ -511,6 +526,26 @@ export async function existsPackageName({
   );
 }
 
+/**
+ * Why a new package cannot take this ID, or null when it can. It asks what existsPackageName asks, and tells
+ * the two answers apart: another package has the ID ("taken"), or the ID was published before and stays
+ * reserved after its package was deleted ("reserved").
+ */
+export async function findPackageNameConflict({
+  name,
+  prisma,
+}: {
+  name: string;
+  prisma?: PrismaTransaction;
+}): Promise<"taken" | "reserved" | null> {
+  const db = prisma || (await getDb());
+  if (await db.package.count({ where: { name: packageNameFilter(name) } })) return "taken";
+  if (await db.publishedPackageVersion.count({ where: { name: normalizeNugetId(name) } })) {
+    return "reserved";
+  }
+  return null;
+}
+
 export async function createDevPackage({
   name,
   audience = "USER",
@@ -758,6 +793,41 @@ export async function createDevPackageScreenshot({
     where: { packageId_fileId: { packageId, fileId } },
     create: { packageId, fileId, order },
     update: { order },
+  });
+}
+
+/**
+ * Adds a just-stored file as a package's last screenshot, in the transaction that commits the file. That
+ * transaction can run again after a lost response, so a file that is already a screenshot is left as it is.
+ */
+export async function appendDevPackageScreenshot({
+  packageId,
+  fileId,
+  tx,
+}: {
+  packageId: string;
+  fileId: string;
+  tx: PrismaTransaction;
+}) {
+  const existing = await tx.packageScreenshot.findUnique({
+    where: { packageId_fileId: { packageId, fileId } },
+  });
+  if (existing) return;
+  // Serialize max(order)+1 allocation on the Package row. Cockroach turns concurrent
+  // writers into a retryable transaction conflict before the unique order can diverge.
+  await tx.package.update({
+    where: { id: packageId },
+    data: { updatedAt: new Date() },
+  });
+  const lastScreenshot = await retrieveDevPackageLastScreenshotOrder({
+    packageId,
+    prisma: tx,
+  });
+  await createDevPackageScreenshot({
+    packageId,
+    fileId,
+    order: (lastScreenshot?.order ?? -1) + 1,
+    prisma: tx,
   });
 }
 

@@ -26,12 +26,16 @@ export class NugetOwnershipError extends Error {}
 /** The package has no project yet, and the push was told not to create one. */
 export class NugetUnknownPackageError extends Error {}
 
+export type PublishedRelease = { id: string; packageId: string; version: string };
+
 export type NugetPushOptions = {
   /**
    * Refuse an ID that is not a project yet. The Beutl app publishes only to projects made in the dashboard, which
    * gives a store extension its audience, rather than creating a development library as the CLI does.
    */
   requireExistingPackage?: boolean;
+  /** Called after the push has committed, with the release it created and published. */
+  onPublished?: (release: PublishedRelease) => Promise<void> | void;
 };
 
 /** NuGet sends the archive in the first multipart part; its name/filename are immaterial. */
@@ -152,6 +156,9 @@ export async function pushNugetPackage(
     version = normalizeNugetVersion(metadata.version);
   await checkIdentity(await getDb(), name, version, userId, options);
   const file = new File([body], `${name}.${version}.nupkg`, { type: "application/octet-stream" });
+  // The publication transaction can run more than once; the release kept here is the last run's, which is the
+  // one that committed.
+  const committed: { release?: PublishedRelease } = {};
   const result = await createStorageOperations(execution).createDedicatedStorageFile({
     file,
     userId,
@@ -210,7 +217,11 @@ export async function pushNugetPackage(
         nuget,
         prisma: tx,
       });
+      committed.release = { id: release.id, packageId: pkg.id, version: metadata.version };
     },
   });
+  if (result.kind === "created" && committed.release) {
+    await options.onPublished?.(committed.release);
+  }
   return result;
 }

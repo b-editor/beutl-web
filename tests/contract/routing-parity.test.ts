@@ -65,6 +65,24 @@ describe("Web 合成 vs Worker 合成のルーティング等価性", () => {
     expect(await webRes.json()).toEqual(await workerRes.json());
   });
 
+  it("v3 developer/packages が両合成で同じ 401 エンベロープを返す", async () => {
+    const webRes = await webV3().request("/api/v3/developer/packages/Some.Package", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ displayName: "x" }),
+    });
+    const workerRes = await api.request("/api/v3/developer/packages/Some.Package", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ displayName: "x" }),
+    });
+
+    expect(webRes.status).toBe(401);
+    expect(workerRes.status).toBe(401);
+    expect(webRes.headers.get("cache-control")).toBe("private, no-store");
+    expect(await webRes.json()).toEqual(await workerRes.json());
+  });
+
   it("v2 signInWith が両合成で 307 を返す", async () => {
     const webRes = await new Hono()
       .basePath("/api/v2")

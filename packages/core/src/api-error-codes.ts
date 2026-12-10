@@ -16,6 +16,8 @@ export const errorCodes = [
   // The version of a package file sent to be published exists, or existed and was deleted.
   "releaseVersionAlreadyExists",
   "storageQuotaExceeded",
+  // A new project's ID belongs to another package, or was published before and stays reserved.
+  "packageNameUnavailable",
 
   // ユーザー
   "userNotFound",
@@ -30,6 +32,8 @@ export const errorCodes = [
   "invalidRequestBody",
   "assetMustHaveAtLeastOneHashValue",
   "invalidVersionFormat",
+  // An uploaded icon or screenshot is not a PNG, JPEG, WebP or GIF image, judged by its bytes.
+  "invalidImageFile",
 
   // パッケージリソース
   "packageResourceNotFound",

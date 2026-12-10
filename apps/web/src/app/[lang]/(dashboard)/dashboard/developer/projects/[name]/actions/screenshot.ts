@@ -4,11 +4,10 @@ import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import type { ActionResult } from "@beutl/core";
 import { authenticated } from "@/lib/auth-guard";
 import {
-  createDevPackageScreenshot,
+  appendDevPackageScreenshot,
   deleteDevPackageScreenshotAndFile,
   getPackageNameFromPackageId,
   reorderDevPackageScreenshots,
-  retrieveDevPackageLastScreenshotOrder,
   retrieveDevPackageScreenshots,
 } from "@beutl/db";
 import { getLanguage } from "@beutl/next/language";
@@ -31,26 +30,7 @@ export async function addScreenshot(formData: FormData): Promise<ActionResult> {
     return await sameUser(id, session.user.id, t, async () => {
       const name = await getPackageNameFromPackageId({ packageId: id });
       const result = await createDedicatedFile(session.user.id, file, t, async (tx, record) => {
-        const existing = await tx.packageScreenshot.findUnique({
-          where: { packageId_fileId: { packageId: id, fileId: record.id } },
-        });
-        if (existing) return;
-        // Serialize max(order)+1 allocation on the Package row. Cockroach turns concurrent
-        // writers into a retryable transaction conflict before the unique order can diverge.
-        await tx.package.update({
-          where: { id },
-          data: { updatedAt: new Date() },
-        });
-        const lastScreenshot = await retrieveDevPackageLastScreenshotOrder({
-          packageId: id,
-          prisma: tx,
-        });
-        await createDevPackageScreenshot({
-          packageId: id,
-          fileId: record.id,
-          order: (lastScreenshot?.order ?? -1) + 1,
-          prisma: tx,
-        });
+        await appendDevPackageScreenshot({ packageId: id, fileId: record.id, tx });
       });
       if (!result.success) {
         return result;

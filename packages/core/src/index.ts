@@ -120,6 +120,18 @@ export {
 } from "./package-type";
 export type { ReservedPackageTag, PackageType, PackageTypeFilter } from "./package-type";
 export {
+  PACKAGE_NAME_PATTERN,
+  PACKAGE_NAME_MIN_LENGTH,
+  PACKAGE_NAME_MAX_LENGTH,
+  PACKAGE_DISPLAY_NAME_MAX_LENGTH,
+  PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH,
+  PACKAGE_DESCRIPTION_MAX_LENGTH,
+  RELEASE_TITLE_MAX_LENGTH,
+  RELEASE_DESCRIPTION_MAX_LENGTH,
+  isValidPackageName,
+  isValidReleaseTargetVersion,
+} from "./developer-package";
+export {
   buildNuspec,
   buildNupkg,
   sanitizePayloadPath,

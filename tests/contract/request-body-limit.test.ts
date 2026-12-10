@@ -9,6 +9,7 @@ import {
   MAX_AUTH_REQUEST_BODY_BYTES,
   MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES,
   MAX_INTERNAL_STORAGE_START_BODY_BYTES,
+  MAX_PACKAGE_IMAGE_BYTES,
   MAX_PACKAGE_PUBLISH_BYTES,
   MAX_REQUEST_BODY_BYTES,
   MAX_SETTINGS_SYNC_DOCUMENT_BYTES,
@@ -219,5 +220,33 @@ describe("package publish body limit", () => {
       requestBodyLimit("/api/v3/packages/Some.Package", "PUT", "application/octet-stream"),
     ).toBe(MAX_API_JSON_REQUEST_BYTES);
     expect(MAX_PACKAGE_PUBLISH_BYTES).toBeLessThan(MAX_REQUEST_BODY_BYTES);
+  });
+});
+
+describe("package image body limit", () => {
+  it("lets the app send a project's icon and screenshots, on those routes alone", () => {
+    for (const type of ["image/png", "image/jpeg", "application/octet-stream", null]) {
+      expect(requestBodyLimit("/api/v3/developer/packages/Some.Package/icon", "PUT", type)).toBe(
+        MAX_PACKAGE_IMAGE_BYTES,
+      );
+      expect(
+        requestBodyLimit("/api/v3/developer/packages/Some.Package/screenshots", "POST", type),
+      ).toBe(MAX_PACKAGE_IMAGE_BYTES);
+    }
+    expect(MAX_PACKAGE_IMAGE_BYTES).toBe(10 * 1024 * 1024);
+  });
+
+  it("keeps the JSON cap for the owner API's other routes", () => {
+    for (const [method, path] of [
+      ["POST", "/api/v3/developer/packages/Some.Package/icon"],
+      ["PUT", "/api/v3/developer/packages/Some.Package/screenshots"],
+      ["PUT", "/api/v3/developer/packages/Some.Package/screenshots/order"],
+      ["PATCH", "/api/v3/developer/packages/Some.Package"],
+      ["POST", "/api/v3/developer/packages"],
+      ["PATCH", "/api/v3/developer/packages/Some.Package/releases/1.0.0"],
+      ["PUT", "/api/v3/developer/packages/Some/Package/icon"],
+    ]) {
+      expect(requestBodyLimit(path, method, "application/json")).toBe(MAX_API_JSON_REQUEST_BYTES);
+    }
   });
 });

@@ -159,6 +159,37 @@ describe("NuGet push searchable metadata", () => {
     expect(tx.package.update).not.toHaveBeenCalled();
     expect(publication.updateRelease).toHaveBeenCalled();
   });
+  it("reports the release it committed to a caller that records it", async () => {
+    const onPublished = vi.fn();
+    const nuspec = `<package><metadata><id>Library</id><version>2.0.0</version><authors>Author</authors>
+      <description>Description</description></metadata></package>`;
+    const request = new Request("https://beutl.example/api/v3/packages", {
+      method: "PUT",
+      body: new Blob([zipSync({ "Library.nuspec": strToU8(nuspec) })]),
+    });
+    await expect(
+      pushNugetPackage(request, "owner", undefined, { requireExistingPackage: true, onPublished }),
+    ).resolves.toEqual({ kind: "created" });
+    expect(onPublished).toHaveBeenCalledExactlyOnceWith({
+      id: "new-release",
+      packageId: "pkg",
+      version: "2.0.0",
+    });
+  });
+  it("reports no release when the storage refuses the package", async () => {
+    const onPublished = vi.fn();
+    publication.store.mockResolvedValue({ kind: "overQuota" });
+    const nuspec = `<package><metadata><id>Library</id><version>2.0.0</version><authors>Author</authors>
+      <description>Description</description></metadata></package>`;
+    const request = new Request("https://beutl.example/api/v3/packages", {
+      method: "PUT",
+      body: new Blob([zipSync({ "Library.nuspec": strToU8(nuspec) })]),
+    });
+    await expect(pushNugetPackage(request, "owner", undefined, { onPublished })).resolves.toEqual({
+      kind: "overQuota",
+    });
+    expect(onPublished).not.toHaveBeenCalled();
+  });
   it("preserves user package descriptions managed through the dashboard", async () => {
     tx.package.findFirst
       .mockResolvedValueOnce({ ...existing, audience: "USER" })

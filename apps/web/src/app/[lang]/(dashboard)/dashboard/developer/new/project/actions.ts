@@ -3,6 +3,11 @@
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import { authenticated } from "@/lib/auth-guard";
 import { createDevPackage, existsPackageName } from "@beutl/db";
+import {
+  PACKAGE_NAME_MAX_LENGTH,
+  PACKAGE_NAME_MIN_LENGTH,
+  PACKAGE_NAME_PATTERN,
+} from "@beutl/core";
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation, type Translator } from "@beutl/i18n";
 import { revalidatePath } from "next/cache";
@@ -22,9 +27,9 @@ const formSchema = (t: Translator) =>
     audience: z.enum(["USER", "DEVELOPMENT"]).default("USER"),
     packageId: z
       .string()
-      .regex(/^\w+(?:[._-]\w+)*$/, t("developer:validation.packageIdCharacters"))
-      .and(z.string().max(50, t("developer:validation.packageIdMax")))
-      .and(z.string().min(3, t("developer:validation.packageIdMin"))),
+      .regex(PACKAGE_NAME_PATTERN, t("developer:validation.packageIdCharacters"))
+      .and(z.string().max(PACKAGE_NAME_MAX_LENGTH, t("developer:validation.packageIdMax")))
+      .and(z.string().min(PACKAGE_NAME_MIN_LENGTH, t("developer:validation.packageIdMin"))),
   });
 
 export async function createNewProject(state: State, formData: FormData): Promise<State> {

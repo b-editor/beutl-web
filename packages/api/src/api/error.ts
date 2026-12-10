@@ -11,14 +11,21 @@ export type ApiErrorResponse = {
   error_code: ApiErrorCode;
   message: string;
   documentation_url: string | null;
+  /** The request field at fault, when a validation failure can name one. */
+  field?: string;
 };
 
-export async function apiErrorResponse(errorCode: ApiErrorCode): Promise<ApiErrorResponse> {
+export async function apiErrorResponse(
+  errorCode: ApiErrorCode,
+  // A message stating the rule that failed replaces the code's general one.
+  details: { message?: string; field?: string } = {},
+): Promise<ApiErrorResponse> {
   const { t } = await getTranslation();
   return {
     error_code: errorCode,
-    message: t(`api-errors:${errorCode}`),
+    message: details.message ?? t(`api-errors:${errorCode}`),
     documentation_url: null,
+    ...(details.field === undefined ? {} : { field: details.field }),
   };
 }
 

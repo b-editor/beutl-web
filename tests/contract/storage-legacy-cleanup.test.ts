@@ -959,11 +959,18 @@ describe("legacy storage cleanup contracts", () => {
       packageDb.indexOf("export async function reorderDevPackageScreenshots"),
       packageDb.indexOf("export async function updateDevPackageTags"),
     );
+    // The dashboard and the owner API (b-editor/beutl-web#394) both add screenshots through this helper.
+    const append = packageDb.slice(
+      packageDb.indexOf("export async function appendDevPackageScreenshot"),
+      packageDb.indexOf("export async function reorderDevPackageScreenshots"),
+    );
     expect(schema).toContain("@@unique([packageId, order])");
     expect(migration).toContain('"PackageScreenshot_packageId_order_key"');
     expect(migration).toContain("ROW_NUMBER() OVER");
-    expect(action.indexOf("tx.package.update")).toBeLessThan(
-      action.lastIndexOf("retrieveDevPackageLastScreenshotOrder"),
+    expect(action).toContain("appendDevPackageScreenshot");
+    expect(append.indexOf("tx.package.update")).toBeGreaterThanOrEqual(0);
+    expect(append.indexOf("tx.package.update")).toBeLessThan(
+      append.lastIndexOf("retrieveDevPackageLastScreenshotOrder"),
     );
     expect(reorder.indexOf("tx.package.update")).toBeLessThan(
       reorder.indexOf("packageScreenshot.findMany"),
