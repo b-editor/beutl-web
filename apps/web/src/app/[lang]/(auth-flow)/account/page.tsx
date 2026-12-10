@@ -9,7 +9,7 @@ export default async function Page(props: PageProps<"/[lang]/account">) {
 
   const headersList = await headers();
   const session = await auth.api.getSession({ headers: headersList });
-  const dashboardUrl = `/${lang}/dashboard`;
+  const dashboardUrl = `/${lang}/dashboard` as const;
   if (!session?.user) {
     redirect(`/${lang}/account/sign-in?returnUrl=${encodeURIComponent(dashboardUrl)}`);
   }

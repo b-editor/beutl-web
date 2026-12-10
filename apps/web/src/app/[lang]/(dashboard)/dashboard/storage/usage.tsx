@@ -43,7 +43,7 @@ export async function StorageUsage({
     used: formatBytes(usedBytes),
     quota: formatBytes(quota.quotaBytes),
   });
-  const billingHref = `/${lang}/dashboard/account/billing`;
+  const billingHref = `/${lang}/dashboard/account/billing` as const;
   const upgradeLink = (
     <Link href={billingHref} prefetch={false} className="font-medium text-primary hover:underline">
       {t(quota.tier === null ? "storage:upgrade" : "storage:changePlan")}

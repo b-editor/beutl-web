@@ -55,7 +55,7 @@ export default async function Page(props: PageProps<"/[lang]/admin">) {
       icon: ScrollText,
       href: `/${lang}/admin/audit-log`,
     },
-  ];
+  ] as const;
 
   const queues = [
     {
@@ -78,7 +78,7 @@ export default async function Page(props: PageProps<"/[lang]/admin">) {
       value: interventions.storageUpload,
       href: `/${lang}/admin/storage/interventions`,
     },
-  ];
+  ] as const;
 
   return (
     <div className="flex flex-col gap-8">

@@ -24,7 +24,7 @@ export async function DesktopErrorsView({
 }) {
   const { t } = await getTranslation(lang);
   const header = await DesktopUsageHeader({ lang, range, tab: "errors", level });
-  const base = `/${lang}/admin/usage?tab=errors&range=${range}`;
+  const base = `/${lang}/admin/usage?tab=errors&range=${range}` as const;
   const filters = (
     <nav aria-label={t("admin:desktopErrors.level")} className="flex flex-wrap gap-2">
       {(["all", ...DESKTOP_ERROR_LEVELS] as const).map((value) => (

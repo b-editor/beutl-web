@@ -77,6 +77,7 @@ import {
   type StorageListVisibility,
 } from "@beutl/core";
 import { usePathname, useRouter } from "next/navigation";
+import type { Route } from "next";
 import {
   type DragEvent,
   Fragment,
@@ -467,7 +468,8 @@ export function List({
         ...next,
         page: next.page ?? 1,
       };
-      const url = `${pathname}${storageListingSearch(target)}`;
+      // This page under the path it was opened with, which may lack the locale.
+      const url = `${pathname}${storageListingSearch(target)}` as Route;
       setRowSelection({});
       startNavigation(() => {
         if (mode === "replace") router.replace(url);

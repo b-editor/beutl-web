@@ -15,7 +15,7 @@ export async function DesktopUsageHeader({
   level?: DesktopErrorFilter;
 }) {
   const { t } = await getTranslation(lang);
-  const base = `/${lang}/admin/usage`;
+  const base = `/${lang}/admin/usage` as const;
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">

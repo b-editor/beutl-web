@@ -4,6 +4,9 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { dashboardRedirects } from "./next.redirects.mjs";
 
 const nextConfig: NextConfig = {
+  // Type-checks hrefs and redirect targets against the app's routes. A path
+  // the proxy serves without its locale goes through unlocalizedRoute().
+  typedRoutes: true,
   async redirects() {
     return dashboardRedirects();
   },

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
+  // Type-checks hrefs and redirect targets against the app's routes.
+  typedRoutes: true,
   // /api (better-auth) は proxy の matcher から除外されているため、
   // ページ応答に付与される HSTS と Referrer-Policy をここで補う。
   async headers() {

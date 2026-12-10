@@ -72,7 +72,7 @@ export default async function Page(props: PageProps<"/[lang]/store">) {
               return (
                 <Link
                   key={filter}
-                  href={`/${lang}/store${search ? `?${search}` : ""}`}
+                  href={search ? `/${lang}/store?${search}` : `/${lang}/store`}
                   aria-current={filter === type ? "page" : undefined}
                   className={cn(
                     "rounded-md border px-3 py-1.5 text-sm transition-colors",

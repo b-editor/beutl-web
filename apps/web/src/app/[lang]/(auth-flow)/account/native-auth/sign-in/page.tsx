@@ -13,7 +13,8 @@ export default async function Page(props: PageProps<"/[lang]/account/native-auth
   const returnUrl = firstSearchParam(searchParams.returnUrl) ?? "";
 
   const session = await auth.api.getSession({ headers: await headers() });
-  const continueUrl = `/${lang}/account/native-auth/continue?returnUrl=${encodeURIComponent(returnUrl)}`;
+  const continueUrl =
+    `/${lang}/account/native-auth/continue?returnUrl=${encodeURIComponent(returnUrl)}` as const;
 
   if (!session?.user) {
     redirect(`/${lang}/account/sign-in?returnUrl=${encodeURIComponent(continueUrl)}`);

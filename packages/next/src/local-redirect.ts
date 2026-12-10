@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Route } from "next";
 import { resolveNativeAuthContinueTarget, resolveSafeRedirectPath } from "@beutl/core";
 
 // x-url は middleware が付与するが、開発環境では x-forwarded-proto/host が
@@ -49,5 +50,6 @@ export async function localRedirect(
     console.error("localRedirect: rejected unsafe redirect target", url);
   }
 
-  redirect(safePath ?? "/", type);
+  // A path from the request, checked at runtime above; typed routes cannot check it.
+  redirect((safePath ?? "/") as Route, type);
 }
