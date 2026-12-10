@@ -69,8 +69,8 @@ importers:
         specifier: 21.0.4
         version: 21.0.4
       hono:
-        specifier: ^4.13.16
-        version: 4.13.16
+        specifier: ^5.0.0
+        version: 5.0.0
       miniflare:
         specifier: 5.20261101.0-beta
         version: 5.20261101.0-beta(@types/node@24.19.2)
@@ -190,8 +190,8 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       hono:
-        specifier: ^4.13.16
-        version: 4.13.16
+        specifier: ^5.0.0
+        version: 5.0.0
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -221,8 +221,8 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       hono:
-        specifier: ^4.13.16
-        version: 4.13.16
+        specifier: ^5.0.0
+        version: 5.0.0
     devDependencies:
       '@types/node':
         specifier: ^24.19.2
@@ -265,7 +265,7 @@ importers:
         version: link:../../packages/ui
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.16)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.0)(zod@4.6.7)
       '@opennextjs/cloudflare':
         specifier: ^1.20.20
         version: 1.20.20(next@16.5.1(patch_hash=806753cb66307124450935e621e74cbac6574e00715138bc6336f20dc157e866)(@opentelemetry/api@1.9.0)(@types/node@24.19.2)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.156.1(@types/node@24.19.2))
@@ -291,8 +291,8 @@ importers:
         specifier: ^8.6.0
         version: 8.6.0(react@19.3.1)
       hono:
-        specifier: ^4.13.16
-        version: 4.13.16
+        specifier: ^5.0.0
+        version: 5.0.0
       jose:
         specifier: ^6.2.15
         version: 6.2.15
@@ -380,7 +380,7 @@ importers:
         version: link:../i18n
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@4.13.16)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.0)(zod@4.6.7)
       '@openrouter/sdk':
         specifier: ^1.5.33
         version: 1.5.33
@@ -406,8 +406,8 @@ importers:
         specifier: 5.11.2
         version: 5.11.2
       hono:
-        specifier: ^4.13.16
-        version: 4.13.16
+        specifier: ^5.0.0
+        version: 5.0.0
       isomorphic-git:
         specifier: 1.44.13
         version: 1.44.13(patch_hash=df1f5d64be144d96a988d7b0c6da5056183be5a64ed61610237c727ab64f0dc6)
@@ -3774,9 +3774,9 @@ packages:
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
 
-  hono@4.13.16:
-    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.0:
+    resolution: {integrity: sha512-+EP4+PFiq78pifh+iQKBQFkavoP37i+ZAPaV1cVdU+fpBRe25Sp1M2pwZb01Ixt5d3GL5Hndtv9V9pGHgw7hxw==}
+    engines: {node: '>=22.12.0'}
 
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
@@ -6206,9 +6206,9 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/zod-validator@0.9.1(hono@4.13.16)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.0)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.16
+      hono: 5.0.0
       zod: 4.6.7
 
   '@img/colour@1.1.0': {}
@@ -8543,7 +8543,7 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  hono@4.13.16: {}
+  hono@5.0.0: {}
 
   html-escaper@2.0.2: {}
 

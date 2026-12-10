@@ -17,7 +17,7 @@
     "@beutl/db": "workspace:*",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "hono": "^4.13.16"
+    "hono": "^5.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
