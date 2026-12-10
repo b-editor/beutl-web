@@ -4,6 +4,7 @@ import files from "./v3/files";
 import storage from "./v3/storage";
 import library from "./v3/library";
 import packages from "./v3/packages";
+import developerPackages from "./v3/developer-packages";
 import users from "./v3/users";
 import user from "./v3/user";
 import app_ from "./v3/app";
@@ -29,6 +30,7 @@ export const v3 = new Hono()
   .route("/storage", storage)
   .route("/account/library", library)
   .route("/packages", packages)
+  .route("/developer/packages", developerPackages)
   .route("/users", users)
   .route("/user", user)
   .route("/ai/capabilities", aiCapabilities)

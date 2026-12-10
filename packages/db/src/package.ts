@@ -54,6 +54,21 @@ export async function findPackageBasicByName({
   });
 }
 
+/** The package with this ID, whoever owns it, so that a caller can tell a missing package from another user's. */
+export async function findPackageOwnerByName({
+  name,
+  prisma,
+}: {
+  name: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  return db.package.findFirst({
+    where: { name: packageNameFilter(name) },
+    select: { id: true, name: true, userId: true, audience: true },
+  });
+}
+
 export async function getPackagePublishedByIdOrThrow({
   id,
   prisma,
@@ -509,6 +524,26 @@ export async function existsPackageName({
   return (
     count || (await db.publishedPackageVersion.count({ where: { name: normalizeNugetId(name) } }))
   );
+}
+
+/**
+ * Why a new package cannot take this ID, or null when it can. It asks what existsPackageName asks, and tells
+ * the two answers apart: another package has the ID ("taken"), or the ID was published before and stays
+ * reserved after its package was deleted ("reserved").
+ */
+export async function findPackageNameConflict({
+  name,
+  prisma,
+}: {
+  name: string;
+  prisma?: PrismaTransaction;
+}): Promise<"taken" | "reserved" | null> {
+  const db = prisma || (await getDb());
+  if (await db.package.count({ where: { name: packageNameFilter(name) } })) return "taken";
+  if (await db.publishedPackageVersion.count({ where: { name: normalizeNugetId(name) } })) {
+    return "reserved";
+  }
+  return null;
 }
 
 export async function createDevPackage({
