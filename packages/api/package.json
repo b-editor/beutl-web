@@ -79,9 +79,9 @@
     "better-auth": "^1.7.30",
     "country-to-currency": "^3.0.2",
     "fast-xml-parser": "5.12.1",
-    "hono": "^4.13.16",
+    "hono": "^4.13.24",
     "isomorphic-git": "1.45.6",
-    "music-metadata": "^12.3.3",
+    "music-metadata": "^12.8.5",
     "negotiator": "^1.1.0",
     "semver": "^7.8.6",
     "spdx-exceptions": "2.5.0",
@@ -91,7 +91,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "@types/semver": "^7.8.0",
     "typescript": "^7.0.2"
   }
