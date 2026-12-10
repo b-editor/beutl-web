@@ -13,6 +13,7 @@ declare namespace Cloudflare {
 		BEUTL_DATABASE_HYPERDRIVE: Hyperdrive;
 		BEUTL_GIT_REPOSITORIES: DurableObjectNamespace;
 		BEUTL_PREVIEW_SESSIONS: DurableObjectNamespace;
+		BEUTL_REMOTE_RELAYS: DurableObjectNamespace;
 		// TURN credentials are resolved lazily by the preview Durable Object.
 		PREVIEW_TURN_KEY_ID?: string | { get(): Promise<string> };
 		PREVIEW_TURN_API_TOKEN?: string | { get(): Promise<string> };

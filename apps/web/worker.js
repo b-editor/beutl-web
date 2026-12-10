@@ -23,7 +23,11 @@ import {
 } from "./src/lib/worker-content-image-cache";
 import apiRuntime, { isApiRequest, handlePreviewRequest } from "@beutl/api/runtime";
 import { resolveWorkerSecrets } from "@beutl/api/worker-secrets";
-export { GitRepositoryDurableObject, PreviewSessionDurableObject } from "@beutl/api/runtime";
+export {
+  GitRepositoryDurableObject,
+  PreviewSessionDurableObject,
+  RemoteRelayDurableObject,
+} from "@beutl/api/runtime";
 //@ts-expect-error: Will be resolved by wrangler build
 import openNext from "./.open-next/worker.js";
 
