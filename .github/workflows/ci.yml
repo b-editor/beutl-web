@@ -50,6 +50,9 @@ jobs:
           run-install: false
       - name: Install dependencies
         run: vp install --frozen-lockfile
+      # Only lint errors fail the job; warnings are listed in the log.
+      - name: Lint
+        run: vp lint
       - name: Type-check workspaces
         run: vp run typecheck
       - name: Check NuGet Worker
