@@ -29,7 +29,7 @@ export async function signUpWithEmailAction(state: State, formData: FormData): P
 
   const validationResult = emailSchema(z).safeParse(Object.fromEntries(formData.entries()));
   if (!validationResult.success) {
-    return { errors: validationResult.error.flatten().fieldErrors };
+    return { errors: z.flattenError(validationResult.error).fieldErrors };
   }
   const { email, returnUrl } = validationResult.data;
   // hidden input はクライアントが差し替えられるため、ページ側で正規化済みでも

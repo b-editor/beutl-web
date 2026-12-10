@@ -34,7 +34,7 @@ export async function createNewProject(state: State, formData: FormData): Promis
     const validated = formSchema(t).safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       return {
-        errors: validated.error.flatten().fieldErrors,
+        errors: z.flattenError(validated.error).fieldErrors,
         message: t("developer:errors.invalidInput"),
         success: false,
       };

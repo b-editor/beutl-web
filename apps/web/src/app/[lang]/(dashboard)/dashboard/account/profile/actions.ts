@@ -47,7 +47,7 @@ export async function updateProfile(state: State, formData: FormData): Promise<S
     const validated = profileSchema(z).safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       return {
-        errors: validated.error.flatten().fieldErrors,
+        errors: z.flattenError(validated.error).fieldErrors,
         message: t("invalidRequest"),
         success: false,
       };

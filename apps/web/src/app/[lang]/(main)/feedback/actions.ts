@@ -34,7 +34,7 @@ export async function submitFeedback(state: State, formData: FormData): Promise<
   const validated = feedbackSchema(z).safeParse(Object.fromEntries(formData.entries()));
   if (!validated.success) {
     return {
-      errors: validated.error.flatten().fieldErrors,
+      errors: z.flattenError(validated.error).fieldErrors,
       message: t("invalidRequest"),
       success: false,
     };
