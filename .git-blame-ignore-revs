@@ -2,5 +2,7 @@
 # them locally too, run once:
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 
-# style: format the repository with vp fmt
-de60cedb23adfa5d39e10b314401af5d1587ed49
+# style: format the repository with vp fmt and check it in CI (#382)
+# #382 was squash-merged, so this is its squash commit. Besides the format it
+# holds the formatter setup, two test fixes and a pnpm setting.
+8b780c7511eb30eeedca9edcf7bfd85b43fd89d6
