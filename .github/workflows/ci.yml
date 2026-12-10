@@ -53,6 +53,8 @@ jobs:
       # Only lint errors fail the job; warnings are listed in the log.
       - name: Lint
         run: vp lint
+      - name: Check formatting
+        run: vp fmt --check
       - name: Type-check workspaces
         run: vp run typecheck
       - name: Check NuGet Worker

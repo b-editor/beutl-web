@@ -74,13 +74,14 @@ commands run from this package and load its `.env`; `migrate:fresh-cockroach` an
 | `vp run dev:admin` | Start the admin console |
 | `vp run build` | Build both Next.js apps, image and NuGet Workers, and type-check the shared API |
 | `vp lint` | Lint the whole workspace |
+| `vp fmt` | Format the whole workspace (`vp fmt --check` only reports) |
 | `vp run typecheck` | Type-check every workspace that defines a type-check script |
 | `vp test` | Run the Vitest contract and integration suites |
 | `vp test watch` | Run Vitest in watch mode |
 | `vp run preview` | Build and preview the public Cloudflare Worker locally |
 
-`vp run <script>` runs a `package.json` script, and `vp lint` and `vp test` read
-their settings from [`vite.config.ts`](vite.config.ts). `vp run` passes every
+`vp run <script>` runs a `package.json` script, and `vp lint`, `vp fmt` and `vp test`
+read their settings from [`vite.config.ts`](vite.config.ts). `vp run` passes every
 argument after the script name to the script, including a `--` separator, so
 leave the separator out. To start the Web app on another port, set `PORT`, as
 in `PORT=3100 vp run dev`.
@@ -158,9 +159,10 @@ controls would cover it.
 
 ## Continuous integration and deployment
 
-[GitHub Actions](.github/workflows/ci.yml) lints and type-checks the workspaces, runs the
-Vitest suite (including module boundary checks), and runs the CockroachDB integration
-suite against a disposable database on pull requests and pushes to `main`.
+[GitHub Actions](.github/workflows/ci.yml) lints the workspaces, checks their formatting,
+type-checks them, runs the Vitest suite (including module boundary checks), and runs the
+CockroachDB integration suite against a disposable database on pull requests and pushes
+to `main`.
 Pull requests also build both Web and Admin with OpenNext and render pages
 through the generated Workers in local workerd, without production credentials.
 Run `vp run --filter @beutl/web check:runtime` or

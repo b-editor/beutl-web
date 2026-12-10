@@ -300,4 +300,24 @@ export default defineConfig({
       },
     ],
   },
+  // Oxfmt's defaults (print width 100, double quotes, semicolons, trailing
+  // commas). It also skips what .gitignore lists.
+  fmt: {
+    ignorePatterns: [
+      // pnpm, Prisma and `wrangler types` write these. Formatting them would be
+      // undone the next time they are written.
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "packages/db/prisma/migrations/**",
+      "apps/*/worker-configuration.d.ts",
+    ],
+    overrides: [
+      {
+        // Readers of JSONC differ on trailing commas (wrangler accepts them,
+        // jsonc-parser's default rejects them), so leave them out.
+        files: ["**/*.jsonc"],
+        options: { trailingComma: "none" },
+      },
+    ],
+  },
 });
