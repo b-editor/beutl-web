@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isValidNuGetVersionRange, isValidPackageName, isValidReleaseTargetVersion } from "@beutl/core";
+import {
+  isValidNuGetVersionRange,
+  isValidPackageName,
+  isValidReleaseTargetVersion,
+} from "@beutl/core";
 
 // The rules the developer dashboard and the owner API share. Any signed-in user can send them input, so each answers
 // in time linear in its length: the patterns they replaced took seconds to minutes on short crafted strings.
