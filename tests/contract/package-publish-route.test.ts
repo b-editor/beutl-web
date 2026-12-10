@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const auth = vi.hoisted(() => ({ getUserId: vi.fn() }));
 const push = vi.hoisted(() => ({ pushNugetPackage: vi.fn() }));
+const audit = vi.hoisted(() => ({ addRequestAuditLog: vi.fn() }));
 
 vi.mock("../../packages/api/src/api/auth", () => auth);
 vi.mock("../../packages/api/src/api/error", () => ({
   apiErrorResponse: async (code: string) => ({ error_code: code }),
+}));
+vi.mock("../../packages/api/src/api/audit-log", async (original) => ({
+  ...(await original<typeof import("../../packages/api/src/api/audit-log")>()),
+  addRequestAuditLog: audit.addRequestAuditLog,
 }));
 vi.mock("../../packages/api/src/nuget/push", async (original) => ({
   ...(await original<typeof import("../../packages/api/src/nuget/push")>()),
@@ -48,8 +53,40 @@ describe("PUT /api/v3/packages", () => {
       expect.any(Request),
       "owner",
       expect.anything(),
-      { requireExistingPackage: true },
+      { requireExistingPackage: true, onPublished: expect.any(Function) },
     );
+  });
+
+  // The dashboard writes these two entries for a release it creates and publishes (b-editor/beutl-web#394).
+  it("records the release it published as the dashboard does", async () => {
+    push.pushNugetPackage.mockImplementation(async (_request, _userId, _execution, options) => {
+      await options.onPublished({ id: "release-1", packageId: "package-1", version: "1.2.0" });
+      return { kind: "created" };
+    });
+    const response = await publish();
+    expect(response.status).toBe(201);
+    expect(audit.addRequestAuditLog.mock.calls).toEqual([
+      [
+        expect.any(Request),
+        {
+          userId: "owner",
+          action: "developer.createRelease",
+          details: "packageId: package-1, releaseId: release-1, version: 1.2.0",
+        },
+      ],
+      [
+        expect.any(Request),
+        { userId: "owner", action: "developer.publishRelease", details: "releaseId: release-1" },
+      ],
+    ]);
+  });
+
+  it("records nothing for a push that published nothing", async () => {
+    push.pushNugetPackage.mockResolvedValue({ kind: "overQuota" });
+    await publish();
+    push.pushNugetPackage.mockRejectedValue(new NugetOwnershipError());
+    await publish();
+    expect(audit.addRequestAuditLog).not.toHaveBeenCalled();
   });
 
   it.each([
