@@ -19,7 +19,7 @@ export async function DesktopUsageView({
 }) {
   const { t } = await getTranslation(lang);
   const toolName = (id: string) => t(`admin:desktopUsage.toolNames.${id}`, { defaultValue: id });
-  const base = `/${lang}/admin/usage`;
+  const base = `/${lang}/admin/usage` as const;
 
   const header = await DesktopUsageHeader({ lang, range });
 

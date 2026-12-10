@@ -1,6 +1,7 @@
 "use client";
 import { useMatchMedia } from "@/hooks/use-match-media";
 import Link from "next/link";
+import { unlocalizedRoute } from "@/lib/unlocalized-route";
 import { Button } from "@beutl/ui/ui/button";
 import {
   Carousel,
@@ -49,7 +50,7 @@ export function PackageDetails({
               <Button
                 variant="link"
                 className="p-0 h-auto text-muted-foreground"
-                render={<Link href="/" />}
+                render={<Link href={unlocalizedRoute("/")} />}
               >
                 {pkg.user.Profile?.userName}
               </Button>

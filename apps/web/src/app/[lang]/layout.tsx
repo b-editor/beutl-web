@@ -11,12 +11,7 @@ const notoSansJP = Noto_Sans_JP({
   variable: "--font-noto-sans-jp",
 });
 
-type Props = {
-  children: React.ReactNode;
-  params: Promise<{
-    lang: string;
-  }>;
-};
+type Props = LayoutProps<"/[lang]">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;

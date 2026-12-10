@@ -119,46 +119,78 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
   ] as const;
 
   const accountItems = [
-    { slug: "profile", label: t("account:profile.title"), icon: CircleUser },
-    { slug: "email", label: t("account:email.title"), icon: Mail },
-    { slug: "billing", label: t("account:billing.title"), icon: CreditCard },
-    { slug: "security", label: t("account:security.title"), icon: Shield },
-    { slug: "personal-data", label: t("account:data.title"), icon: Trash },
+    {
+      slug: "profile",
+      href: `/${lang}/dashboard/account/profile`,
+      label: t("account:profile.title"),
+      icon: CircleUser,
+    },
+    {
+      slug: "email",
+      href: `/${lang}/dashboard/account/email`,
+      label: t("account:email.title"),
+      icon: Mail,
+    },
+    {
+      slug: "billing",
+      href: `/${lang}/dashboard/account/billing`,
+      label: t("account:billing.title"),
+      icon: CreditCard,
+    },
+    {
+      slug: "security",
+      href: `/${lang}/dashboard/account/security`,
+      label: t("account:security.title"),
+      icon: Shield,
+    },
+    {
+      slug: "personal-data",
+      href: `/${lang}/dashboard/account/personal-data`,
+      label: t("account:data.title"),
+      icon: Trash,
+    },
   ] as const;
 
   const aiItems = [
     {
       slug: "generate",
+      href: `/${lang}/dashboard/ai/generate`,
       label: t("dashboard:ai.imageGeneration"),
       icon: ImageIcon,
     },
     {
       slug: "edit",
+      href: `/${lang}/dashboard/ai/edit`,
       label: t("dashboard:ai.imageEdit"),
       icon: WandSparkles,
     },
     {
       slug: "transcribe",
+      href: `/${lang}/dashboard/ai/transcribe`,
       label: t("dashboard:ai.transcription"),
       icon: AudioLines,
     },
     {
       slug: "translate",
+      href: `/${lang}/dashboard/ai/translate`,
       label: t("dashboard:ai.translation"),
       icon: Languages,
     },
     {
       slug: "video",
+      href: `/${lang}/dashboard/ai/video`,
       label: t("dashboard:ai.videoGeneration"),
       icon: Clapperboard,
     },
     {
       slug: "video-edit",
+      href: `/${lang}/dashboard/ai/video-edit`,
       label: t("dashboard:ai.videoEdit"),
       icon: Film,
     },
     {
       slug: "jobs",
+      href: `/${lang}/dashboard/ai/jobs`,
       label: t("dashboard:ai.jobHistory"),
       icon: History,
     },
@@ -243,16 +275,7 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
                           <SidebarMenuSubItem key={sub.slug}>
                             <SidebarMenuSubButton
                               isActive={subSlug === sub.slug}
-                              render={
-                                <Link
-                                  prefetch={false}
-                                  href={
-                                    item.section === "account"
-                                      ? `/${lang}/dashboard/account/${sub.slug}`
-                                      : `/${lang}/dashboard/ai/${sub.slug}`
-                                  }
-                                />
-                              }
+                              render={<Link prefetch={false} href={sub.href} />}
                             >
                               <sub.icon />
                               <span>{sub.label}</span>

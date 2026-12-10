@@ -18,6 +18,8 @@ import { subscriptionPlanConfig } from "@/lib/stripe/subscription-plans";
 import { isStorageTierId, storageTierOf, type StorageTierId } from "@beutl/core";
 import { sumFileSizeByUserId, sumStorageUploadSizeByUserId } from "@beutl/db";
 import { redirect } from "next/navigation";
+import type { Route } from "next";
+import { unlocalizedRoute } from "@/lib/unlocalized-route";
 
 const BILLING_PATH = "/dashboard/account/billing";
 
@@ -30,7 +32,7 @@ function tierFromForm(formData: FormData): StorageTierId | null {
 // archived or removed in Stripe since the page was rendered) is answered with
 // a notice instead of a server error. The dialog does not offer such a tier,
 // but the form field is the client's and Stripe can change underneath.
-async function unlessOfferUnavailable<T>(run: () => Promise<T>, notice: string): Promise<T> {
+async function unlessOfferUnavailable<T>(run: () => Promise<T>, notice: Route): Promise<T> {
   try {
     return await run();
   } catch (error) {
@@ -42,7 +44,7 @@ async function unlessOfferUnavailable<T>(run: () => Promise<T>, notice: string):
 export async function createStorageCheckout(formData: FormData): Promise<void> {
   const session = await throwIfUnauth();
   const tier = tierFromForm(formData);
-  if (!tier) redirect(BILLING_PATH);
+  if (!tier) redirect(unlocalizedRoute(BILLING_PATH));
   const customerId = await createOrRetrieveOwnedCustomerId({
     email: session.user.email as string,
     userId: session.user.id,
@@ -56,9 +58,9 @@ export async function createStorageCheckout(formData: FormData): Promise<void> {
         userId: session.user.id,
         customerId,
       }),
-    `${BILLING_PATH}?checkout=unavailable`,
+    unlocalizedRoute(`${BILLING_PATH}?checkout=unavailable`),
   );
-  redirect(url);
+  redirect(url as Route);
 }
 
 export async function reconcileStorageCheckoutSuccess(
@@ -85,7 +87,7 @@ export async function reconcileStorageCheckoutSuccess(
 export async function changeStorageTier(formData: FormData): Promise<void> {
   const session = await throwIfUnauth();
   const tier = tierFromForm(formData);
-  if (!tier) redirect(BILLING_PATH);
+  if (!tier) redirect(unlocalizedRoute(BILLING_PATH));
   const userId = session.user.id;
   const outcome = await unlessOfferUnavailable(
     () =>
@@ -105,18 +107,18 @@ export async function changeStorageTier(formData: FormData): Promise<void> {
           return storedBytes + underwayBytes <= BigInt(target.quotaBytes);
         },
       }),
-    `${BILLING_PATH}?tier=unavailable`,
+    unlocalizedRoute(`${BILLING_PATH}?tier=unavailable`),
   );
   switch (outcome) {
     case "changed":
-      redirect(`${BILLING_PATH}?portal=returned&tier=changed`);
+      redirect(unlocalizedRoute(`${BILLING_PATH}?portal=returned&tier=changed`));
     case "blocked":
-      redirect(`${BILLING_PATH}?tier=over-quota`);
+      redirect(unlocalizedRoute(`${BILLING_PATH}?tier=over-quota`));
     case "payment-failed":
     case "not-active":
-      redirect(`${BILLING_PATH}?tier=failed`);
+      redirect(unlocalizedRoute(`${BILLING_PATH}?tier=failed`));
     default:
-      redirect(BILLING_PATH);
+      redirect(unlocalizedRoute(BILLING_PATH));
   }
 }
 
@@ -132,5 +134,5 @@ export async function createStorageCancelPortalLink(): Promise<void> {
     userId: session.user.id,
     customerId,
   });
-  redirect(url ?? BILLING_PATH);
+  redirect((url as Route | null) ?? unlocalizedRoute(BILLING_PATH));
 }

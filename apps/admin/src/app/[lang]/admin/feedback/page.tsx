@@ -13,14 +13,7 @@ import Link from "next/link";
 
 const PAGE_SIZE = 20;
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{
-    status?: string | string[];
-    category?: string | string[];
-    page?: string | string[];
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/feedback">) {
   await requireAdmin();
   const params = await props.params;
   const { lang } = params;

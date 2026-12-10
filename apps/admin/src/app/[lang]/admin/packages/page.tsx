@@ -15,15 +15,7 @@ import { RepairHashesButton } from "./components";
 const PAGE_SIZE = 30;
 const PUBLISHED_FILTERS = ["published", "draft"] as const;
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-  searchParams: Promise<{
-    q?: string | string[];
-    published?: string | string[];
-    owner?: string | string[];
-    page?: string | string[];
-  }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/admin/packages">) {
   await requireAdmin();
   const { lang } = await props.params;
   const searchParams = await props.searchParams;

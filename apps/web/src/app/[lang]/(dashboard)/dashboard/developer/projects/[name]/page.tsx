@@ -14,7 +14,9 @@ import { languageLabels } from "@/lib/language-labels";
 import { findAppReleaseAssetVersions } from "@beutl/db";
 import SemVer from "semver";
 
-export default async function Page(props: { params: Promise<{ lang: string; name: string }> }) {
+export default async function Page(
+  props: PageProps<"/[lang]/dashboard/developer/projects/[name]">,
+) {
   const params = await props.params;
 
   const { lang, name } = params;

@@ -24,6 +24,7 @@ import { Markdown } from "@beutl/ui/ui/markdown";
 import { Loader2, MoreVertical } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import type { Route } from "next";
 import { useMemo, useState, useTransition } from "react";
 import { addToLibrary, removeFromLibrary } from "./actions";
 import { useMatchMedia } from "@/hooks/use-match-media";
@@ -235,7 +236,8 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
                   url.searchParams.set("v", v);
                 }
 
-                router.push(url.toString());
+                // This page's own URL with another version selected.
+                router.push(url.toString() as Route);
               }}
             >
               {pkg.Release.map((release) => (

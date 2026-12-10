@@ -1,16 +1,18 @@
 import Link from "next/link";
+import type { Route } from "next";
 import { Button } from "@beutl/ui/ui/button";
 
+// basePath is checked where Pagination is used, and a query keeps it a route.
 function buildHref(basePath: string, params: Record<string, string | undefined>, page: number) {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value) search.set(key, value);
   }
   search.set("page", String(page));
-  return `${basePath}?${search.toString()}`;
+  return `${basePath}?${search.toString()}` as Route;
 }
 
-export function Pagination({
+export function Pagination<T extends string>({
   basePath,
   params = {},
   currentPage,
@@ -18,7 +20,7 @@ export function Pagination({
   previousLabel,
   nextLabel,
 }: {
-  basePath: string;
+  basePath: Route<T>;
   params?: Record<string, string | undefined>;
   currentPage: number;
   totalPages: number;

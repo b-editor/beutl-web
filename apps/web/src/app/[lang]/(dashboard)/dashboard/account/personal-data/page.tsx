@@ -6,7 +6,7 @@ import { getTranslation } from "@beutl/i18n";
 import { findEmailByUserId } from "@beutl/db";
 import { findManyConfirmationTokens } from "@beutl/db";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/account/personal-data">) {
   const params = await props.params;
 
   const { lang } = params;

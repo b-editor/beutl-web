@@ -6,7 +6,7 @@ import { countActiveAiJobs, getAiScreenState } from "./queries";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/ai">) {
   const { lang } = await props.params;
   const session = await authOrSignIn();
   const { t } = await getTranslation(lang);

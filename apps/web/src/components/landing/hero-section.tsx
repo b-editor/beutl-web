@@ -19,7 +19,7 @@ export default function HeroSection({
 }: {
   texts: HeroTexts;
   cta: DownloadCtaProps;
-  githubHref: string;
+  githubHref: `https://${string}`;
 }) {
   return (
     <section className="pt-[clamp(48px,7vw,88px)] pb-10 md:pb-12">

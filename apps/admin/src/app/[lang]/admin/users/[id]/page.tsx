@@ -18,7 +18,7 @@ import { stripeDashboardUrl } from "@/lib/stripe-dashboard";
 // 残高と利用状況は台帳の現在値を示す必要がある。
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: { params: Promise<{ lang: string; id: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/admin/users/[id]">) {
   const session = await requireAdmin();
   const params = await props.params;
   const { lang, id } = params;

@@ -9,7 +9,7 @@ import { LibraryPackageCard } from "./library/package-card";
 import { retrieveDashboardOverview } from "./queries";
 import { getDashboardGreeting } from "./greeting";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/dashboard">) {
   const { lang } = await props.params;
   const session = await authOrSignIn();
   const { t } = await getTranslation(lang);

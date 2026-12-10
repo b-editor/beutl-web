@@ -1,9 +1,6 @@
 import { PageShell } from "@/components/page-shell";
 
-export default async function Layout(props: {
-  children: React.ReactNode;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Layout(props: LayoutProps<"/[lang]/docs">) {
   const { lang } = await props.params;
   const { children } = props;
   return (

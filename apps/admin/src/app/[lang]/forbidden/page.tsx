@@ -2,7 +2,7 @@ import { getTranslation } from "@beutl/i18n";
 import Link from "next/link";
 import { Button } from "@beutl/ui/ui/button";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/forbidden">) {
   const params = await props.params;
   const { lang } = params;
   const { t } = await getTranslation(lang);

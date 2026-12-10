@@ -12,9 +12,9 @@ const getPublishedPackages = cache((name: string, lang: string) =>
   retrievePublishedPackages(name, lang),
 );
 
-export async function generateMetadata(props: {
-  params: Promise<{ lang: string; name: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: PageProps<"/[lang]/publishers/[name]">,
+): Promise<Metadata> {
   const { lang, name } = await props.params;
   const { displayName } = await getPublishedPackages(name, lang);
   const { t } = await getTranslation(lang);
@@ -27,7 +27,7 @@ export async function generateMetadata(props: {
   };
 }
 
-export default async function Page(props: { params: Promise<{ lang: string; name: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/publishers/[name]">) {
   const params = await props.params;
 
   const { lang, name } = params;

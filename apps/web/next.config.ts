@@ -4,6 +4,9 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { dashboardRedirects } from "./next.redirects.mjs";
 
 const nextConfig: NextConfig = {
+  // Type-checks hrefs and redirect targets against the app's routes. A path
+  // the proxy serves without its locale goes through unlocalizedRoute().
+  typedRoutes: true,
   async redirects() {
     return dashboardRedirects();
   },
@@ -88,4 +91,9 @@ const withBundleAnalyzer = analyzer({
 
 export default withBundleAnalyzer(nextConfig);
 
-initOpenNextCloudflareForDev();
+// `next typegen` (run by `typecheck`) loads this config as well. It needs no
+// Worker bindings, and setting them up without a local Hyperdrive connection
+// string, as in CI, only logs an unhandled rejection.
+if (process.argv[2] !== "typegen") {
+  initOpenNextCloudflareForDev();
+}

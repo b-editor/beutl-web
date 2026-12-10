@@ -7,7 +7,7 @@ import { HelpPopover } from "@/components/admin/help-popover";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: { params: Promise<{ lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/admin/storage/migration">) {
   await requireAdmin();
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);

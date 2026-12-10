@@ -5,10 +5,7 @@ import { FileBrowser } from "./file-browser";
 import { defaultRevision, loadRepository, requestedLocation } from "./repository-data";
 import { repositoryHref } from "./links";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string; id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/dashboard/repositories/[id]">) {
   const [{ lang, id }, query] = await Promise.all([props.params, props.searchParams]);
   const loaded = await loadRepository(id);
   if (loaded.status === "unavailable") return <RepositoryNotice lang={lang} kind="unavailable" />;

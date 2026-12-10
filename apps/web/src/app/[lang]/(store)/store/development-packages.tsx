@@ -38,7 +38,7 @@ export async function DevelopmentPackages({
   ).filter((card) => card !== null);
   const origin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
   const pageUrl = (n: number) =>
-    `/${lang}/store?${new URLSearchParams({ type: "development", query: query || "", page: String(n) })}`;
+    `/${lang}/store?${new URLSearchParams({ type: "development", query: query || "", page: String(n) })}` as const;
   return (
     <section className="px-2 space-y-6" aria-label={t("developer:nuget.title")}>
       <p className="max-w-2xl text-muted-foreground leading-relaxed">

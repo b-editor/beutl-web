@@ -31,6 +31,8 @@ import {
   type PackagePurchaseExpectation,
 } from "@/lib/stripe/store-checkout";
 import { notFound, redirect } from "next/navigation";
+import type { Route } from "next";
+import { unlocalizedRoute } from "@/lib/unlocalized-route";
 import { guessCurrency } from "@/lib/currency";
 import { createHash, selectPricing } from "@beutl/core";
 import { discoverPackageCheckoutAttempt } from "@beutl/api/package-checkout-discovery";
@@ -67,7 +69,7 @@ function publicOrigin(): string {
   return process.env.PUBLIC_ORIGIN || "https://beutl.beditor.net";
 }
 
-export default async function Page(props: { params: Promise<{ name: string; lang: string }> }) {
+export default async function Page(props: PageProps<"/[lang]/store/[name]/checkout">) {
   const { name, lang } = await props.params;
 
   const session = await authOrSignIn();
@@ -76,7 +78,7 @@ export default async function Page(props: { params: Promise<{ name: string; lang
     notFound();
   }
   if (await packageOwned(pkg.id, session.user.id)) {
-    redirect(`/store/${name}`);
+    redirect(unlocalizedRoute(`/store/${name}`));
   }
   const admission = await consumePackageCheckoutLimit(session.user.id, await headers());
   if (!admission.allowed) {
@@ -184,7 +186,7 @@ export default async function Page(props: { params: Promise<{ name: string; lang
       packageName: name,
     });
     if (existing.status === "open" && existing.url && matchesCurrentAttempt) {
-      redirect(existing.url);
+      redirect(existing.url as Route);
     }
     if (existing.status === "open" && !isOwnedPackageCheckoutCandidate(existing, expectation)) {
       throw new Error(`Bound Checkout Session ${existing.id} failed ownership validation`);
@@ -323,7 +325,7 @@ export default async function Page(props: { params: Promise<{ name: string; lang
       });
       if (bound.count !== 1 || !interventionSession.url)
         throw new Error("Intervention Session binding was superseded");
-      redirect(interventionSession.url);
+      redirect(interventionSession.url as Route);
     }
     if (interventionSession.status === "complete") {
       const piId =
@@ -728,7 +730,7 @@ export default async function Page(props: { params: Promise<{ name: string; lang
       ) {
         if (!discoveredRemote.url)
           throw new Error(`Checkout Session ${discoveredRemote.id} was created without a URL`);
-        redirect(discoveredRemote.url);
+        redirect(discoveredRemote.url as Route);
       }
       throw new Error(`Checkout Session ${discoveredSession.id} discovery binding was superseded`);
     }
@@ -886,7 +888,7 @@ export default async function Page(props: { params: Promise<{ name: string; lang
     if (binding === "bound" || binding === "already-bound") {
       if (!candidate.url)
         throw new Error(`Checkout Session ${candidate.id} was created without a URL`);
-      redirect(candidate.url);
+      redirect(candidate.url as Route);
     }
     const resolved = await resolveRejectedSession(candidate.id);
     if (resolved.status === "complete") {
@@ -971,7 +973,7 @@ export default async function Page(props: { params: Promise<{ name: string; lang
       continue;
     }
     if (binding === "account-deletion-authorized" || binding === "owned") {
-      redirect(`/store/${name}`);
+      redirect(unlocalizedRoute(`/store/${name}`));
     }
     throw new Error(`Checkout Session ${candidate.id} binding was superseded`);
   }

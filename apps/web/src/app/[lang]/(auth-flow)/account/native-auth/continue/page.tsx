@@ -13,21 +13,21 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { Route } from "next";
 import { headers } from "next/headers";
 import { resolveNativeAuthReturnUrl } from "@beutl/next/local-redirect";
 import { AuthLegalLinks } from "@/components/auth/legal-links";
 
-export default async function Page(props: {
-  searchParams: Promise<{ returnUrl?: string }>;
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: PageProps<"/[lang]/account/native-auth/continue">) {
   const params = await props.params;
 
   const { lang } = params;
 
   const searchParams = await props.searchParams;
 
-  const returnUrl = (await resolveNativeAuthReturnUrl(searchParams.returnUrl)) ?? `/${lang}`;
+  // A same-origin path or an allowed desktop callback URL, checked at runtime.
+  const returnUrl = ((await resolveNativeAuthReturnUrl(searchParams.returnUrl)) ??
+    `/${lang}`) as Route;
 
   // The handler obtains consent immediately before issuing a code. Keep this
   // confirmation page for legacy callbacks, but avoid a second consent there.

@@ -8,7 +8,7 @@ import { presignUploadPart, uploadPart } from "@/lib/storage-upload-server";
 
 export async function PUT(
   request: Request,
-  props: { params: Promise<{ id: string; part: string }> },
+  props: RouteContext<"/api/internal/storage/uploads/[id]/parts/[part]">,
 ): Promise<Response> {
   if (!fromThisSite(request)) return unauthorizedResponse();
 
@@ -54,7 +54,7 @@ export async function PUT(
 // the bucket. The part body never passes through this Worker.
 export async function POST(
   request: Request,
-  props: { params: Promise<{ id: string; part: string }> },
+  props: RouteContext<"/api/internal/storage/uploads/[id]/parts/[part]">,
 ): Promise<Response> {
   if (!fromThisSite(request)) return unauthorizedResponse();
 

@@ -1,5 +1,5 @@
 type SocialLink = {
-  href: string;
+  href: `https://${string}`;
   iconSrc: string;
   label: string;
 };
@@ -31,21 +31,21 @@ export type NavLinkKey =
   | "commercialTransactions"
   | "telemetry";
 
-export function navHref(key: NavLinkKey, lang: string): string {
+export function navHref(key: NavLinkKey, lang: string) {
   switch (key) {
     case "docs":
-      return `https://docs.beutl.beditor.net/${lang}`;
+      return `https://docs.beutl.beditor.net/${lang}` as const;
     case "store":
-      return `/${lang}/store`;
+      return `/${lang}/store` as const;
     case "dashboard":
-      return `/${lang}/dashboard`;
+      return `/${lang}/dashboard` as const;
     case "terms":
-      return `/${lang}/docs/terms`;
+      return `/${lang}/docs/terms` as const;
     case "privacy":
-      return `/${lang}/docs/privacy`;
+      return `/${lang}/docs/privacy` as const;
     case "commercialTransactions":
-      return `/${lang}/docs/specified-commercial-transactions-act`;
+      return `/${lang}/docs/specified-commercial-transactions-act` as const;
     case "telemetry":
-      return `/${lang}/docs/telemetry`;
+      return `/${lang}/docs/telemetry` as const;
   }
 }

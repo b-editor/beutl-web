@@ -10,8 +10,9 @@ export function repositoryHref(
   const search = new URLSearchParams(
     Object.entries(query).filter((entry): entry is [string, string] => !!entry[1]),
   );
-  const base = `/${lang}/dashboard/repositories/${id}${view === "commits" ? "/commits" : ""}`;
-  return search.size ? `${base}?${search}` : base;
+  const base =
+    `/${lang}/dashboard/repositories/${id}${view === "commits" ? "/commits" : ""}` as const;
+  return search.size ? (`${base}?${search}` as const) : base;
 }
 
 /** Where the owner's browser streams one file of a commit. */
