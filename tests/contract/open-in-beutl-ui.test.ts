@@ -94,9 +94,12 @@ describe("Open in Beutl", () => {
     };
     const view = menu === "dropdown"
       ? createElement(RepositoryActions, props)
-      // The menu types children as a required prop, which createElement checks against props.
-      // eslint-disable-next-line react/no-children-prop
-      : createElement(RepositoryContextMenu, { ...props, children: createElement("div", {}, repository.name) });
+      : createElement(RepositoryContextMenu, {
+        ...props,
+        // The menu types children as a required prop, which createElement checks against props.
+        // eslint-disable-next-line react/no-children-prop
+        children: createElement("div", {}, repository.name),
+      });
     await act(() => root.render(view));
 
     const trigger = container.firstElementChild!;
