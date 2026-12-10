@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { nativeOAuthIssuer, nativeOAuthResource } from "@beutl/core";
 import worker from "../../apps/nuget-server/src/index";
 

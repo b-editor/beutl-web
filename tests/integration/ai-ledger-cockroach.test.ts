@@ -6,7 +6,7 @@ import {
   describe,
   expect,
   it,
-} from "vitest";
+} from "vite-plus/test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createLayeredBucket, type R2BucketLike } from "@beutl/api";
 
 function fakeBucket() {

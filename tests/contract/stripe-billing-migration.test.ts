@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const migrationUrl = new URL(
   "../../packages/db/prisma/migrations/20260808120000_replace_subscription_credits_with_monthly_usage/migration.sql",

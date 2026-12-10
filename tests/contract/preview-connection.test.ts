@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vite-plus/test';
 import { PreviewConnection, selectVideoCodec } from '../../apps/web/src/features/preview/connection';
 
 it('uses HDR only with a 10-bit VP9 receiver and HDR display, retaining normal SDR playback', () => {

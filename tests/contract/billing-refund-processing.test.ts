@@ -3,7 +3,7 @@ import {
   scheduleBillingRefundAttempt,
   setDbProvider,
 } from "@beutl/db";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   BILLING_REFUND_BASE_RETRY_MS,
   BILLING_REFUND_MAX_ATTEMPTS,

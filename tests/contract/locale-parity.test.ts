@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 // A key present in only one locale renders as the raw key for that language,
 // which is easy to miss when a screen is only ever checked in one locale.

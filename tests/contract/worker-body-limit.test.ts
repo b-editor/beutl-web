@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import { fetchWithBodyLimit } from "@beutl/api/worker-body-limit";
 import { refuseOversizedAiUpload } from "../../apps/web/src/lib/ai-upload-guard";

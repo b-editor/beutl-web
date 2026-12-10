@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { reserveAdminAccountDeletion } from "../../packages/db/src/account-deletion";
 
 function transaction(overrides: {

@@ -20,7 +20,7 @@ import {
   resumeSettledTopUpCheckoutInterventions,
   setDbProvider,
 } from "@beutl/db";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const NOW = new Date("2026-08-26T00:00:00.000Z");

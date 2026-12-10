@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { createHash } from "node:crypto";
 import { S3GitObjectBucket, sha256Base64 } from "../packages/api/src/git/s3-object-store";
 import { createStorageBucket } from "../packages/api/src/storage/bucket-from-env";
@@ -238,7 +238,7 @@ describe("Backblaze B2 S3 storage adapter", () => {
   });
 
   it("keeps a pinned old LFS version while removing an unreferenced newer write", async () => {
-    let remaining = new Set(["pinned", "newer", "marker"]);
+    const remaining = new Set(["pinned", "newer", "marker"]);
     const removed: string[] = [];
     const bucket = new S3GitObjectBucket(env, (async (request: Request) => {
       const url = new URL(request.url);

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The session the browser's cookie stands for. The gateway's whole job is to
 // turn that into a token for the AI API, so the session is what is mocked.

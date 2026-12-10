@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { runWithDbProvider } from "@beutl/db";
 import { findGitAccess } from "../packages/api/src/git/access-tokens";
 import { generateGitAccessToken, gitAccessTokenFrom, hashGitAccessToken } from "../packages/api/src/git/tokens";

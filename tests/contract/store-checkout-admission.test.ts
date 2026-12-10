@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "../../apps/web/node_modules/react-dom/server";
 
 const mocks = vi.hoisted(() => ({

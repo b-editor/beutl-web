@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { renderToStaticMarkup } from "../../apps/admin/node_modules/react-dom/server";
 import { DesktopUsageView } from "../../apps/admin/src/app/[lang]/admin/usage/view";
 import Page from "../../apps/admin/src/app/[lang]/admin/usage/page";

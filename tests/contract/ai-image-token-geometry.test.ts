@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { estimateImageCost } from "../../packages/api/src/ai/cost-estimate";
 
 describe("image output-token geometry assumptions", () => {

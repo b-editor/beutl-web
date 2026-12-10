@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createRequire } from "node:module";
 import { keepRenderingAfterDisconnect } from "../../apps/web/src/lib/worker-render-disconnect";
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { readBoundedResponseBytes, readBoundedResponseText } from "@beutl/api/response-body";
 
 vi.mock("@beutl/api", () => {

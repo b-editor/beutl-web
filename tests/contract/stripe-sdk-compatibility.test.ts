@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createStripeClient } from "../../packages/api/src/stripe-client";
 
 const apiRequire = createRequire(new URL("../../packages/api/package.json", import.meta.url));

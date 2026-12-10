@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { runWithDbProvider } from "@beutl/db";
 import { api } from "@beutl/api/app";
 import type { GitStorageAccounting } from "../packages/api/src/git/accounting";

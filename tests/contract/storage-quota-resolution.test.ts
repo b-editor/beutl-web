@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { resolveStorageQuota, setDbProvider } from "@beutl/db";
 import {
   STORAGE_FREE_FILE_COUNT_LIMIT,

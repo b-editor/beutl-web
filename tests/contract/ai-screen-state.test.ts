@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { aiCapabilityKey } from "@beutl/api/ai/providers/types";
 import type { AiVideoModelCapabilities } from "@beutl/api/ai/video-model-capabilities";
 import type { AiAccess } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/shared";

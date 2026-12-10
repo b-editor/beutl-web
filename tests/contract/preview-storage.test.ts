@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { PreviewSessionDurableObject } from '../../packages/api/src/preview/session';
 
 afterEach(() => vi.useRealTimers());
@@ -16,7 +16,7 @@ async function room() {
     deleteAlarm: vi.fn(async () => { alarm = undefined; }),
   };
   const initialization: Promise<unknown>[] = [];
-  let host: any;
+  let host: any = undefined;
   const state = { storage, acceptWebSocket: vi.fn(), getWebSockets: (tag?: string) => tag !== 'viewer' && host ? [host] : [],
     blockConcurrencyWhile: <T>(task: () => Promise<T>) => { const result = task(); initialization.push(result); return result; },
   };

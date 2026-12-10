@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
 import { setR2BucketProvider } from "@beutl/api";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";

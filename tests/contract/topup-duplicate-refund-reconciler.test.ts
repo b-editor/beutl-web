@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({ claim: vi.fn(), complete: vi.fn(), retry: vi.fn(), intervention: vi.fn(), resume: vi.fn(), retrieve: vi.fn(), list: vi.fn(), create: vi.fn() }));
 vi.mock("@beutl/db", () => ({ claimTopUpDuplicateRefundAttempts: mocks.claim, completeTopUpDuplicateRefundAttempt: mocks.complete, rescheduleTopUpDuplicateRefundAttempt: mocks.retry, markTopUpDuplicateRefundIntervention: mocks.intervention, resumeSettledTopUpCheckoutInterventions: mocks.resume }));
 import { reconcileTopUpDuplicateRefunds } from "../../packages/api/src/ai/topup-duplicate-refunds";

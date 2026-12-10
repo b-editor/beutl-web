@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const validator = fileURLToPath(new URL(
   "../../scripts/validate-r2-lifecycle-output.awk",

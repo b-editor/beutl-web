@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { clearAiModelPricingCache, loadAiCostEstimates } from "../../packages/api/src/ai/model-pricing";
 import {
   listGatewayModelTypes,
@@ -11,7 +11,7 @@ import {
 
 // Hits Vercel AI Gateway's public model list for real, so it is opt-in:
 //
-//   TEST_VERCEL_GATEWAY_MODELS=1 vp exec vitest run tests/integration/ai-gateway-models-live.test.ts
+//   TEST_VERCEL_GATEWAY_MODELS=1 vp test tests/integration/ai-gateway-models-live.test.ts
 //
 // It needs no credentials — GET /v1/models is unauthenticated.
 //
