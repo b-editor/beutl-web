@@ -1,16 +1,4 @@
 {
-  "compilerOptions": {
-    "lib": ["esnext", "dom", "dom.iterable"],
-    "target": "ES2022",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "types": ["node"]
-  },
+  "extends": "../../tsconfig.base.json",
   "include": ["src/**/*.ts"]
 }
