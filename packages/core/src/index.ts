@@ -12,6 +12,7 @@ export { formatAmount, formatFractionalAmount, isZeroDecimalCurrency } from "./c
 export { toLocaleTag, formatDate, formatDateTime, formatCount } from "./locale";
 export { getRelativeTimeDifference } from "./relative-time";
 export { isValidNuGetVersionRange } from "./nuget-version-range";
+export { trustedClientAddress } from "./client-address";
 export { randomString, randomUuid, createHash } from "./create-hash";
 export { cn, formatBytes } from "./utils";
 export { profileDisplayName } from "./profile";
