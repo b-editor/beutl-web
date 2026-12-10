@@ -11,41 +11,45 @@ import {
   rawImageEditSourceExceedsLimit,
 } from "../../apps/web/src/lib/ai-image-edit-limits";
 
-const translateFormSource = readFileSync(
+// The formatter decides where these files break lines, so the checks below
+// compare code with its whitespace removed.
+const compact = (code: string) => code.replace(/\s+/g, "");
+
+const translateFormSource = compact(readFileSync(
   new URL(
     "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/translate-form.tsx",
     import.meta.url,
   ),
   "utf8",
-);
-const videoFormSource = readFileSync(
+));
+const videoFormSource = compact(readFileSync(
   new URL(
     "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/video-form.tsx",
     import.meta.url,
   ),
   "utf8",
-);
-const imageEditFormSource = readFileSync(
+));
+const imageEditFormSource = compact(readFileSync(
   new URL(
     "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/image-edit-form.tsx",
     import.meta.url,
   ),
   "utf8",
-);
-const imageGenerateFormSource = readFileSync(
+));
+const imageGenerateFormSource = compact(readFileSync(
   new URL(
     "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/image-generate-form.tsx",
     import.meta.url,
   ),
   "utf8",
-);
-const transcribeFormSource = readFileSync(
+));
+const transcribeFormSource = compact(readFileSync(
   new URL(
     "../../apps/web/src/app/[lang]/(dashboard)/dashboard/ai/transcribe-form.tsx",
     import.meta.url,
   ),
   "utf8",
-);
+));
 
 describe("dashboard AI form input limits", () => {
   it("counts translation segments and glossary text against one shared limit", () => {
@@ -55,9 +59,9 @@ describe("dashboard AI form input limits", () => {
     expect(translationCharacterCount({ segments, style: { glossary } })).toBe(
       MAX_TRANSLATION_CHARACTERS - 5,
     );
-    expect(translateFormSource).toContain("translationCharacterCount");
-    expect(translateFormSource).toContain("translationTooLong");
-    expect(translateFormSource).toContain("MAX_TRANSLATION_CHARACTERS");
+    expect(translateFormSource).toContain(compact("translationCharacterCount"));
+    expect(translateFormSource).toContain(compact("translationTooLong"));
+    expect(translateFormSource).toContain(compact("MAX_TRANSLATION_CHARACTERS"));
     expect(
       translationCharacterCount({
         segments: [{ text: "a".repeat(MAX_TRANSLATION_CHARACTERS - 14) }],
@@ -82,46 +86,38 @@ describe("dashboard AI form input limits", () => {
     expect(await fileFingerprint(oversized, MAX_AI_VIDEO_FRAME_UPLOAD_BYTES)).toBe("");
     // Switching to a model without frame support makes both sent values null;
     // the form must use those effective values, not the stale picker state.
-    expect(videoFormSource).toContain("const sentFirstFrame = options.firstFrame ? firstFrame : null;");
-    expect(videoFormSource).toContain("const sentLastFrame =");
-    expect(videoFormSource).toContain("() => [sentFirstFrame, sentLastFrame].filter");
-    expect(videoFormSource).toContain("[sentFirstFrame, sentLastFrame].some(");
-    expect(videoFormSource.indexOf("const sentFirstFrame")).toBeLessThan(
-      videoFormSource.indexOf("const frames = useMemo"),
+    expect(videoFormSource).toContain(compact("const sentFirstFrame = options.firstFrame ? firstFrame : null;"));
+    expect(videoFormSource).toContain(compact("const sentLastFrame ="));
+    expect(videoFormSource).toContain(compact("() => [sentFirstFrame, sentLastFrame].filter"));
+    expect(videoFormSource).toContain(compact("[sentFirstFrame, sentLastFrame].some("));
+    expect(videoFormSource.indexOf(compact("const sentFirstFrame"))).toBeLessThan(
+      videoFormSource.indexOf(compact("const frames = useMemo")),
     );
-    expect(videoFormSource).toContain("const signature = oversizedFrame || invalidReferenceDuration ? \"\" :");
-    expect(videoFormSource).toContain(
-      "busy: isPending || readingFrames || readingReferences || oversizedFrame",
-    );
+    expect(videoFormSource).toContain(compact("const signature = oversizedFrame || invalidReferenceDuration ? \"\" :"));
+    expect(videoFormSource).toContain(compact("busy: isPending || readingFrames || readingReferences || oversizedFrame"));
     // Reference pictures are the frames' alternative, so they are held to the
     // same rule: only what is actually sent is fingerprinted, and a model that
     // does not condition on them sends none.
-    expect(videoFormSource).toContain(
-      "options.referenceToVideo && sentFirstFrame === null",
-    );
-    expect(videoFormSource).toContain("references: sentReferences,");
-    expect(videoFormSource).toContain("composedPromptTooLong || oversizedFrame");
-    expect(videoFormSource).toContain("oversizedFrame ||");
+    expect(videoFormSource).toContain(compact("options.referenceToVideo && sentFirstFrame === null"));
+    expect(videoFormSource).toContain(compact("references: sentReferences,"));
+    expect(videoFormSource).toContain(compact("composedPromptTooLong || oversizedFrame"));
+    expect(videoFormSource).toContain(compact("oversizedFrame ||"));
   });
 
   it("fails closed for oversized image-edit sources before naming or dispatch", () => {
-    expect(imageEditFormSource).toContain("const sourceTooLarge =");
-    expect(imageEditFormSource).toContain("sourceTooLarge ? \"\" : requestSignature");
-    expect(imageEditFormSource).toContain("blocksSubmit(blocked, holdsName) || sourceTooLarge");
-    expect(imageEditFormSource).toContain("readingSource || sourceTooLarge");
-    expect(imageEditFormSource).toContain("preparedImageEditSourceWithinLimit");
+    expect(imageEditFormSource).toContain(compact("const sourceTooLarge ="));
+    expect(imageEditFormSource).toContain(compact("sourceTooLarge ? \"\" : requestSignature"));
+    expect(imageEditFormSource).toContain(compact("blocksSubmit(blocked, holdsName) || sourceTooLarge"));
+    expect(imageEditFormSource).toContain(compact("readingSource || sourceTooLarge"));
+    expect(imageEditFormSource).toContain(compact("preparedImageEditSourceWithinLimit"));
   });
 
   it("fails closed when one generation reference exceeds its file limit", () => {
-    expect(imageGenerateFormSource).toContain("const referenceTooLarge =");
-    expect(imageGenerateFormSource).toContain(
-      "file.size > MAX_AI_IMAGE_UPLOAD_BYTES",
-    );
-    expect(imageGenerateFormSource).toContain(
-      "const signature = invalidReferenceSelection",
-    );
-    expect(imageGenerateFormSource).toContain("|| referenceTooLarge");
-    expect(imageGenerateFormSource).toContain("referenceImageTooLarge");
+    expect(imageGenerateFormSource).toContain(compact("const referenceTooLarge ="));
+    expect(imageGenerateFormSource).toContain(compact("file.size > MAX_AI_IMAGE_UPLOAD_BYTES"));
+    expect(imageGenerateFormSource).toContain(compact("const signature = invalidReferenceSelection"));
+    expect(imageGenerateFormSource).toContain(compact("|| referenceTooLarge"));
+    expect(imageGenerateFormSource).toContain(compact("referenceImageTooLarge"));
   });
 
   it("allows an oversized raw source only for outpaint preparation", () => {
@@ -131,16 +127,20 @@ describe("dashboard AI form input limits", () => {
     expect(rawImageEditSourceExceedsLimit("outpaint", oversized, limit)).toBe(false);
     expect(preparedImageEditSourceWithinLimit(limit, limit)).toBe(true);
     expect(preparedImageEditSourceWithinLimit(oversized, limit)).toBe(false);
-    expect(imageEditFormSource).toContain("rawImageEditSourceExceedsLimit");
-    expect(imageEditFormSource).toContain("preparedImageEditSourceWithinLimit");
+    expect(imageEditFormSource).toContain(compact("rawImageEditSourceExceedsLimit"));
+    expect(imageEditFormSource).toContain(compact("preparedImageEditSourceWithinLimit"));
   });
 
   it("blocks oversized direct transcription audio before naming or dispatch", () => {
-    expect(transcribeFormSource).toContain("const audioTooLarge =");
-    expect(transcribeFormSource).toContain("const signature = audioTooLarge");
-    expect(transcribeFormSource).toContain("submitBlocked ||");
-    expect(transcribeFormSource).toContain("extracting ||\n      audioTooLarge");
-    expect(transcribeFormSource).toContain("extracting ||\n            audioTooLarge");
-    expect(transcribeFormSource).toContain('? "tooLarge"');
+    expect(transcribeFormSource).toContain(compact("const audioTooLarge ="));
+    expect(transcribeFormSource).toContain(compact("const signature = audioTooLarge"));
+    expect(transcribeFormSource).toContain(compact("submitBlocked ||"));
+    expect(transcribeFormSource).toContain(
+      compact("readingAudio || extracting || audioTooLarge) {"),
+    );
+    expect(transcribeFormSource).toContain(
+      compact("disabled={submitBlocked || isPending || readingAudio || extracting || audioTooLarge}"),
+    );
+    expect(transcribeFormSource).toContain(compact('? "tooLarge"'));
   });
 });
