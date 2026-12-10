@@ -531,7 +531,10 @@ describe("POST /", () => {
     const response = await send("POST", "/", {
       json: { name: "New.Package" },
       headers: {
-        "x-real-ip": "203.0.113.5",
+        "cf-connecting-ip": "203.0.113.5",
+        // A client can send these; the audit log ignores them (#397).
+        "x-real-ip": "198.51.100.1",
+        "x-forwarded-for": "198.51.100.2",
         "user-agent": "Beutl/2.0",
         "Mod-CF-Client-Port": "443",
       },
@@ -878,14 +881,14 @@ describe("PATCH /{name}", () => {
     ]);
   });
 
-  it("takes the address from the first X-Forwarded-For entry without X-Real-IP", async () => {
+  it("records no address from X-Forwarded-For alone, which the client writes", async () => {
     await send("PATCH", "/Lib.One", {
       json: { displayName: "Renamed" },
       headers: { "X-Forwarded-For": "198.51.100.7,10.0.0.1", "user-agent": "Beutl/2.0" },
     });
     expect(state.audits[0]).toMatchObject({
       userId: OWNER,
-      ipAddress: "198.51.100.7",
+      ipAddress: null,
       userAgent: "Beutl/2.0",
       port: null,
     });

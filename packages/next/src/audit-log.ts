@@ -1,4 +1,5 @@
 import "server-only";
+import { trustedClientAddress } from "@beutl/core";
 import { createAuditLog, type PrismaTransaction } from "@beutl/db";
 import { headers } from "next/headers";
 
@@ -18,7 +19,8 @@ export async function addAuditLog({
 }) {
   const h = await headers();
 
-  const ipAddress = h.get("x-real-ip") || h.get("X-Forwarded-For")?.split(",")[0];
+  // The owner API's addRequestAuditLog records the address by the same rule.
+  const ipAddress = trustedClientAddress(h);
   const userAgent = h.get("User-Agent");
   const port = h.get("Mod-CF-Client-Port");
   await createAuditLog({
