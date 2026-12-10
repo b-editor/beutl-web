@@ -41,7 +41,7 @@
     "jose": "^6.2.15",
     "lucide-react": "^1.66.0",
     "motion": "^15.0.2",
-    "music-metadata": "^12.3.3",
+    "music-metadata": "^13.1.0",
     "next": "16.5.1",
     "pg": "^8.23.1",
     "react": "19.3.1",
