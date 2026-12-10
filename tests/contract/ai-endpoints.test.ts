@@ -3732,7 +3732,11 @@ describe("v3 AI endpoints contract", () => {
       form.append("prompt", "Encode this frame");
       form.append("durationSeconds", "4");
       form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
-      vi.stubGlobal("btoa", () => {
+      // Hono checks a token signature by encoding it again, so only the frame,
+      // whose bytes open with the PNG signature, fails to encode.
+      const encode = globalThis.btoa.bind(globalThis);
+      vi.stubGlobal("btoa", (data: string) => {
+        if (!data.startsWith("PNG", 1)) return encode(data);
         throw new RangeError("base64 allocation failed");
       });
 

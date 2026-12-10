@@ -280,8 +280,10 @@ export function ReleaseForm({
       });
       if (result.success) {
         const data: ReleaseState = result.data!;
+        // The spread makes the copy; toSorted() is missing in Firefox 111-114,
+        // which Next's default browser targets still include.
         setReleases((releases) =>
-          [...releases, data].toSorted((a, b) => compareNugetVersions(b.version, a.version)),
+          [...releases, data].sort((a, b) => compareNugetVersions(b.version, a.version)),
         );
         // 新規リリースに翻訳はまだ無いので、下書きも空から始める。
         selectRelease(data);
