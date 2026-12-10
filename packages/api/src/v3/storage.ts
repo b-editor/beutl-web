@@ -32,24 +32,20 @@ import {
   moveManagedEntries,
 } from "../storage/management";
 
-const cursorSchema = z
-  .object({
-    version: z.literal(1),
-    parentId: storageIdSchema.nullable(),
-    foldersOnly: z.boolean(),
-    kind: z.enum(["folder", "file"]),
-    name: z.string().max(255),
-    id: storageIdSchema,
-  })
-  .strict();
-const querySchema = z
-  .object({
-    parentId: storageIdSchema.nullable(),
-    cursor: z.string().max(4096).optional(),
-    limit: z.coerce.number().int().min(1).max(STORAGE_PAGE_SIZE_MAX),
-    kind: z.literal("folder").optional(),
-  })
-  .strict();
+const cursorSchema = z.strictObject({
+  version: z.literal(1),
+  parentId: storageIdSchema.nullable(),
+  foldersOnly: z.boolean(),
+  kind: z.enum(["folder", "file"]),
+  name: z.string().max(255),
+  id: storageIdSchema,
+});
+const querySchema = z.strictObject({
+  parentId: storageIdSchema.nullable(),
+  cursor: z.string().max(4096).optional(),
+  limit: z.coerce.number().int().min(1).max(STORAGE_PAGE_SIZE_MAX),
+  kind: z.literal("folder").optional(),
+});
 
 function folderDto(folder: {
   id: string;

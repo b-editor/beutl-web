@@ -48,7 +48,7 @@ const settings = z.discriminatedUnion("kind", [
   }),
 ]);
 const target = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("nuget"), id: z.string().uuid() }),
+  z.object({ kind: z.literal("nuget"), id: z.uuid() }),
   z.object({ kind: z.literal("repository"), id: repositoryId, repositoryId }),
 ]);
 

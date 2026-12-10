@@ -28,7 +28,7 @@ import {
 const languageSchema = z.string().trim().toLowerCase().refine(isIso6391LanguageCode);
 
 const translationContextSchema = z
-  .object({
+  .strictObject({
     groupId: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
     partIndex: z
       .number()
@@ -38,46 +38,40 @@ const translationContextSchema = z
     start: z.number().finite().nonnegative(),
     end: z.number().finite().positive(),
   })
-  .strict()
   .refine((value) => value.end > value.start, {
     message: "Translation context must have a positive duration",
     path: ["end"],
   });
 
-const translationSegmentSchema = z
-  .object({
-    id: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
-    text: z
-      .string()
-      .min(1)
-      .max(MAX_TRANSLATION_CHARACTERS)
-      .refine((value) => value.trim().length > 0),
-    context: translationContextSchema.optional(),
-  })
-  .strict();
+const translationSegmentSchema = z.strictObject({
+  id: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
+  text: z
+    .string()
+    .min(1)
+    .max(MAX_TRANSLATION_CHARACTERS)
+    .refine((value) => value.trim().length > 0),
+  context: translationContextSchema.optional(),
+});
 
 // Subtitle-specific direction. The line budget is what makes a translation
 // usable on screen, and a glossary is how a series keeps its own names.
-const translationStyleSchema = z
-  .object({
-    glossary: z
-      .record(z.string().min(1).max(100), z.string().min(1).max(200))
-      .refine((value) => Object.keys(value).length <= 100)
-      .optional(),
-    maxCharactersPerLine: z.number().int().min(1).max(200).optional(),
-    maxLines: z.number().int().min(1).max(10).optional(),
-  })
-  .strict();
+const translationStyleSchema = z.strictObject({
+  glossary: z
+    .record(z.string().min(1).max(100), z.string().min(1).max(200))
+    .refine((value) => Object.keys(value).length <= 100)
+    .optional(),
+  maxCharactersPerLine: z.number().int().min(1).max(200).optional(),
+  maxLines: z.number().int().min(1).max(10).optional(),
+});
 
 const translationRequestSchema = z
-  .object({
+  .strictObject({
     sourceLanguage: languageSchema.optional(),
     targetLanguage: languageSchema,
     segments: z.array(translationSegmentSchema).min(1).max(MAX_TRANSLATION_SEGMENTS),
     style: translationStyleSchema.optional(),
     model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
   })
-  .strict()
   .superRefine((value, context) => {
     const ids = new Set<string>();
 
@@ -108,20 +102,16 @@ const translationRequestSchema = z
     }
   });
 
-const storedTranslationResultSchema = z
-  .object({
-    version: z.literal(1),
-    kind: z.literal("translation"),
-    segments: z.array(
-      z
-        .object({
-          id: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
-          text: z.string().refine((value) => value.trim().length > 0),
-        })
-        .passthrough(),
-    ),
-  })
-  .passthrough();
+const storedTranslationResultSchema = z.looseObject({
+  version: z.literal(1),
+  kind: z.literal("translation"),
+  segments: z.array(
+    z.looseObject({
+      id: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
+      text: z.string().refine((value) => value.trim().length > 0),
+    }),
+  ),
+});
 
 function isJsonRequest(request: Request): boolean {
   return (

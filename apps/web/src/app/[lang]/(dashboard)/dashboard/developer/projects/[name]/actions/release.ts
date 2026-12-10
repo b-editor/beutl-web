@@ -41,6 +41,7 @@ import {
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { prepareReleaseArtifact } from "./release-artifact";
 import { createDedicatedFile, releaseSchema, sameUser } from "./_shared";
 import type { ReleaseRecord } from "./_shared";
@@ -54,7 +55,7 @@ export async function updateRelease(formData: FormData): Promise<ActionResult<Re
     const validated = releaseSchema(t).safeParse(Object.fromEntries(formData.entries()));
     if (!validated.success) {
       return {
-        errors: validated.error.flatten().fieldErrors,
+        errors: z.flattenError(validated.error).fieldErrors,
         message: t("developer:errors.invalidInput"),
         success: false,
       };

@@ -11,7 +11,7 @@ import { isAuthEmailRateLimitError } from "@beutl/next/auth-email-rate-limit";
 
 const emailSchema = (z: Zod) =>
   z.object({
-    email: z.string().email(),
+    email: z.email(),
     returnUrl: z.string().optional(),
   });
 
@@ -27,7 +27,7 @@ export async function signInWithEmailAction(state: State, formData: FormData): P
   const { z, t } = await getTranslation(lang);
   const validationResult = emailSchema(z).safeParse(Object.fromEntries(formData.entries()));
   if (!validationResult.success) {
-    return { errors: validationResult.error.flatten().fieldErrors };
+    return { errors: z.flattenError(validationResult.error).fieldErrors };
   }
   const { email, returnUrl } = validationResult.data;
   // hidden input はクライアントが差し替えられるため、ページ側で正規化済みでも

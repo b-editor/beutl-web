@@ -129,7 +129,7 @@ function registrationRoutes(semVer2: boolean) {
 
   function pageDescriptor(id: string, releases: { version: string }[], origin: string) {
     const lower = normalizeNugetVersion(releases[0].version);
-    const upper = normalizeNugetVersion(releases[releases.length - 1].version);
+    const upper = normalizeNugetVersion(releases.at(-1)!.version);
     return {
       "@id": registrationUrl(id, origin, undefined, semVer2).replace(
         /index\.json$/u,

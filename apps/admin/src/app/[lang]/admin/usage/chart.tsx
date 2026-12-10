@@ -74,7 +74,7 @@ export function UsageActivityChart({
             ? `${format(points[active].timestampMs)}: ${points[active].count}`
             : `max: ${maximum}`}
         </output>
-        <span>{points.length > 0 ? format(points[points.length - 1].timestampMs) : ""}</span>
+        <span>{points.length > 0 ? format(points.at(-1)!.timestampMs) : ""}</span>
       </div>
       <details className="mt-3 text-xs">
         <summary className="cursor-pointer">

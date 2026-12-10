@@ -77,7 +77,7 @@ type ArchiveRelease = Pick<
 >;
 
 export function sortNugetReleases<T extends { version: string }>(releases: T[]): T[] {
-  return [...releases].sort((a, b) => compareNugetVersions(b.version, a.version));
+  return releases.toSorted((a, b) => compareNugetVersions(b.version, a.version));
 }
 
 export function findNugetVersion<T extends { version: string }>(

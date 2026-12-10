@@ -10,33 +10,27 @@ import {
 import { startUpload, uploadPart, finishUpload, cancelUpload } from "../storage/uploads";
 import { parseStorageInput, StorageOperationError } from "../storage/management";
 
-const startSchema = z
-  .object({
-    id: z.uuid(),
-    name: z
-      .string()
-      .min(1)
-      .max(255)
-      .regex(/^[^\u0000-\u001f\u007f/\\]+$/u),
-    mimeType: z.string().min(1).max(255),
-    size: z.number().int().positive().max(STORAGE_MAX_FILE_BYTES),
-  })
-  .strict();
-const partsSchema = z
-  .object({
-    parts: z
-      .array(
-        z
-          .object({
-            partNumber: z.number().int().min(1).max(STORAGE_MULTIPART_MAX_PARTS),
-            etag: z.string().min(1).max(STORAGE_UPLOAD_ETAG_MAX_LENGTH),
-          })
-          .strict(),
-      )
-      .min(1)
-      .max(STORAGE_MULTIPART_MAX_PARTS),
-  })
-  .strict();
+const startSchema = z.strictObject({
+  id: z.uuid(),
+  name: z
+    .string()
+    .min(1)
+    .max(255)
+    .regex(/^[^\u0000-\u001f\u007f/\\]+$/u),
+  mimeType: z.string().min(1).max(255),
+  size: z.number().int().positive().max(STORAGE_MAX_FILE_BYTES),
+});
+const partsSchema = z.strictObject({
+  parts: z
+    .array(
+      z.strictObject({
+        partNumber: z.number().int().min(1).max(STORAGE_MULTIPART_MAX_PARTS),
+        etag: z.string().min(1).max(STORAGE_UPLOAD_ETAG_MAX_LENGTH),
+      }),
+    )
+    .min(1)
+    .max(STORAGE_MULTIPART_MAX_PARTS),
+});
 async function body(request: Request, limit: number) {
   if (
     !request.headers.get("content-type")?.toLowerCase().startsWith("application/json") ||

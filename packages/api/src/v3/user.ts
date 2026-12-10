@@ -25,66 +25,52 @@ import {
 const model = z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional();
 
 const aiAvailabilityRequestSchema = z.discriminatedUnion("operation", [
-  z
-    .object({
-      operation: z.literal("image.generate"),
-      model,
-      referenceImages: z.number().int().min(0).max(AI_MAX_IMAGE_REFERENCES).optional(),
-      aspectRatio: z.enum(AI_IMAGE_ASPECT_RATIOS).optional(),
-      background: z.enum(AI_IMAGE_BACKGROUNDS).optional(),
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.enum([
-        "image.edit.remove_background",
-        "image.edit.upscale",
-        "image.edit.restyle",
-        "image.edit.remove_object",
-        "image.edit.outpaint",
-      ]),
-      model,
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.literal("video.generate"),
-      durationSeconds: z.number().refine(isAiVideoDurationSeconds),
-      resolution: z.enum(AI_VIDEO_RESOLUTIONS).optional(),
-      generateAudio: z.boolean().optional(),
-      aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).optional(),
-      model,
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.literal("video.edit"),
-      // An edit inherits its source's measured (possibly fractional) length.
-      durationSeconds: z.number().finite().positive().max(MAX_AI_VIDEO_DURATION_SECONDS),
-      model,
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.enum(["video.extend", "video.motion"]),
-      durationSeconds: z.number().refine(isAiVideoDurationSeconds),
-      model,
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.literal("audio.transcribe"),
-      durationSeconds: z.number().finite().positive().max(MAX_AI_AUDIO_DURATION_SECONDS),
-      model,
-    })
-    .strict(),
-  z
-    .object({
-      operation: z.literal("subtitle.translate"),
-      characterCount: z.number().int().positive().max(20_000),
-      model,
-    })
-    .strict(),
+  z.strictObject({
+    operation: z.literal("image.generate"),
+    model,
+    referenceImages: z.number().int().min(0).max(AI_MAX_IMAGE_REFERENCES).optional(),
+    aspectRatio: z.enum(AI_IMAGE_ASPECT_RATIOS).optional(),
+    background: z.enum(AI_IMAGE_BACKGROUNDS).optional(),
+  }),
+  z.strictObject({
+    operation: z.enum([
+      "image.edit.remove_background",
+      "image.edit.upscale",
+      "image.edit.restyle",
+      "image.edit.remove_object",
+      "image.edit.outpaint",
+    ]),
+    model,
+  }),
+  z.strictObject({
+    operation: z.literal("video.generate"),
+    durationSeconds: z.number().refine(isAiVideoDurationSeconds),
+    resolution: z.enum(AI_VIDEO_RESOLUTIONS).optional(),
+    generateAudio: z.boolean().optional(),
+    aspectRatio: z.enum(AI_VIDEO_ASPECT_RATIOS).optional(),
+    model,
+  }),
+  z.strictObject({
+    operation: z.literal("video.edit"),
+    // An edit inherits its source's measured (possibly fractional) length.
+    durationSeconds: z.number().finite().positive().max(MAX_AI_VIDEO_DURATION_SECONDS),
+    model,
+  }),
+  z.strictObject({
+    operation: z.enum(["video.extend", "video.motion"]),
+    durationSeconds: z.number().refine(isAiVideoDurationSeconds),
+    model,
+  }),
+  z.strictObject({
+    operation: z.literal("audio.transcribe"),
+    durationSeconds: z.number().finite().positive().max(MAX_AI_AUDIO_DURATION_SECONDS),
+    model,
+  }),
+  z.strictObject({
+    operation: z.literal("subtitle.translate"),
+    characterCount: z.number().int().positive().max(20_000),
+    model,
+  }),
 ]);
 
 export async function getUserProfile(query: Prisma.ProfileWhereInput, request?: Request) {

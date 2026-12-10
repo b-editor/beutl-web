@@ -30,33 +30,27 @@ export class InvalidTranscriptionResultError extends Error {
 
 const TRANSCRIPTION_TIMESTAMP_TOLERANCE_SECONDS = 0.05;
 
-const transcriptionResponseSchema = z
-  .object({
-    language: z.unknown().optional(),
-    segments: z
-      .array(
-        z
-          .object({
-            start: z.number().finite().nonnegative(),
-            end: z.number().finite().positive(),
-            text: z.string(),
-          })
-          .passthrough(),
-      )
-      .min(1),
-    words: z
-      .array(
-        z
-          .object({
-            start: z.number().finite().nonnegative(),
-            end: z.number().finite().positive(),
-            word: z.string(),
-          })
-          .passthrough(),
-      )
-      .optional(),
-  })
-  .passthrough();
+const transcriptionResponseSchema = z.looseObject({
+  language: z.unknown().optional(),
+  segments: z
+    .array(
+      z.looseObject({
+        start: z.number().finite().nonnegative(),
+        end: z.number().finite().positive(),
+        text: z.string(),
+      }),
+    )
+    .min(1),
+  words: z
+    .array(
+      z.looseObject({
+        start: z.number().finite().nonnegative(),
+        end: z.number().finite().positive(),
+        word: z.string(),
+      }),
+    )
+    .optional(),
+});
 
 function validateTimedItems<T extends { start: number; end: number }>(
   items: T[],

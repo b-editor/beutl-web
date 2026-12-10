@@ -23,7 +23,7 @@ export function toPackages(rows: DevPackageRow[]): Package[] {
   return rows.map((pkg) => {
     // retrieveDevPackagesByUserId は Release に orderBy を持たないため、ここで
     // 降順に並べて先頭を最新版として扱う。
-    const releases = [...pkg.Release].sort((a, b) => compareNugetVersions(b.version, a.version));
+    const releases = pkg.Release.toSorted((a, b) => compareNugetVersions(b.version, a.version));
     return {
       id: pkg.id,
       audience: pkg.audience,

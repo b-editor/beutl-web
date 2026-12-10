@@ -22,7 +22,7 @@ import { isAllowedNativeAuthContinueUrl, nativeAuthCallbackUrl } from "@beutl/co
 import { sign } from "hono/jwt";
 
 const createAuthUriSchema = z.object({
-  continue_uri: z.string().url(),
+  continue_uri: z.url(),
 });
 
 const refreshTokenSchema = z.object({

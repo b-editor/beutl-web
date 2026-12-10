@@ -172,7 +172,7 @@ export function buildDesktopErrorReport(
   }
   return {
     ...window,
-    oldest: entries.length ? new Date(entries[entries.length - 1].timestampMs) : null,
+    oldest: entries.length ? new Date(entries.at(-1)!.timestampMs) : null,
     newest: entries.length ? new Date(entries[0].timestampMs) : null,
     total: entries.length,
     levels,

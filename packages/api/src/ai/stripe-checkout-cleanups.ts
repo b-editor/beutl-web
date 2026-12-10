@@ -825,7 +825,7 @@ export async function reconcileStripeCheckoutCleanups(
             active.length === 1
               ? active
               : active.length > 1
-                ? [...active].sort(
+                ? active.toSorted(
                     (a, b) =>
                       a.chargeCreated - b.chargeCreated ||
                       a.paymentIntentId.localeCompare(b.paymentIntentId),
