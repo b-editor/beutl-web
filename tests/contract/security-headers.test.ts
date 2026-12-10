@@ -159,17 +159,19 @@ describe("wiring", () => {
     expect(source).toContain('"./security-headers"');
   });
 
-  it("wraps the web middleware, keeping the api and _next exclusions", async () => {
-    const middleware = await readFile(new URL("../../apps/web/src/middleware.ts", import.meta.url), "utf8");
-    expect(middleware).toContain("applySecurityHeaders(oversized ?? localeMiddleware(request), {");
-    expect(middleware).toContain("STORAGE_ORIGIN: storageOrigin()");
-    expect(middleware).toContain(String.raw`"/((?!_next|api/|\\.well-known/).*)"`);
+  it("wraps the web proxy, keeping the api and _next exclusions", async () => {
+    const proxy = await readFile(new URL("../../apps/web/src/proxy.ts", import.meta.url), "utf8");
+    expect(proxy).toContain("export function proxy(request: NextRequest)");
+    expect(proxy).toContain("applySecurityHeaders(oversized ?? localeMiddleware(request), {");
+    expect(proxy).toContain("STORAGE_ORIGIN: storageOrigin()");
+    expect(proxy).toContain(String.raw`"/((?!_next|api/|\\.well-known/).*)"`);
   });
 
-  it("wraps the admin middleware, keeping the api and _next exclusions", async () => {
-    const middleware = await readFile(new URL("../../apps/admin/src/middleware.ts", import.meta.url), "utf8");
-    expect(middleware).toContain("applySecurityHeaders(localeMiddleware(request))");
-    expect(middleware).toContain('"/((?!_next|api/).*)"');
+  it("wraps the admin proxy, keeping the api and _next exclusions", async () => {
+    const proxy = await readFile(new URL("../../apps/admin/src/proxy.ts", import.meta.url), "utf8");
+    expect(proxy).toContain("export function proxy(request: NextRequest)");
+    expect(proxy).toContain("applySecurityHeaders(localeMiddleware(request))");
+    expect(proxy).toContain('"/((?!_next|api/).*)"');
   });
 
   it.each(["../../apps/web/next.config.ts", "../../apps/admin/next.config.ts"])(

@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
-  // /api (better-auth) は middleware の matcher から除外されているため、
+  // /api (better-auth) は proxy の matcher から除外されているため、
   // ページ応答に付与される HSTS と Referrer-Policy をここで補う。
   async headers() {
     return [

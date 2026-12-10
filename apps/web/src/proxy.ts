@@ -11,13 +11,13 @@ function storageOrigin(): string | undefined {
   try {
     return s3PublicOriginFromEnv(getCloudflareContext().env);
   } catch {
-    // Middleware may run without an OpenNext request context (tests, early
+    // Proxy may run without an OpenNext request context (tests, early
     // startup). Without an endpoint we simply omit the direct-upload CSP entry.
     return undefined;
   }
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   // Action が FormData を組み立てる前に。境界ではない——素通りする道は
   // refuseOversizedAiUpload の説明にある。
   const oversized = refuseOversizedAiUpload(request);
@@ -39,7 +39,7 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     // _next と /api を除く。/api は localeMiddleware が素通しするだけだが、
-    // matcher に含めると Next.js が本文を middleware 用に複製し、既定 10MB を
+    // matcher に含めると Next.js が本文を proxy 用に複製し、既定 10MB を
     // 超えた分を捨てる。20MB まで受け付ける AI のアップロードが、閉じ境界を
     // 欠いた multipart としてハンドラに届いていた。
     "/((?!_next|api/|\\.well-known/).*)",

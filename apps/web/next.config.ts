@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return dashboardRedirects();
   },
-  // /api は middleware の matcher から除外されているため、ページ応答に付与される
+  // /api は proxy の matcher から除外されているため、ページ応答に付与される
   // HSTS と Referrer-Policy をここで補う。X-Content-Type-Options と
   // X-Frame-Options は /api/contents の応答が自前で付けるため入れない
   // (重複した値は単一トークンを期待するヘッダーの効力を失わせる)。
@@ -76,7 +76,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "100mb",
     },
-    // A request that goes through the middleware has its body buffered, and
+    // A request that goes through the proxy has its body buffered, and
     // whatever runs past this limit is dropped. The 10 MB default cut a larger
     // upload down to a body its own handler could no longer parse.
     proxyClientMaxBodySize: "100mb",
