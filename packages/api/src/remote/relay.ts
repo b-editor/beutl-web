@@ -11,7 +11,7 @@ interface Socket extends WebSocket {
 }
 // A socket replaced by a newer one of the same device can still read as open until its close
 // completes, so it is marked and skipped.
-type Attachment = RemotePeer & { replaced?: true };
+type Attachment = RemotePeer & { replaced?: true; connectedAt?: number };
 interface State {
   acceptWebSocket(socket: Socket, tags?: string[]): void;
   getWebSockets(tag?: string): Socket[];
@@ -35,6 +35,9 @@ export const REMOTE_RELAY_ORIGIN = "https://remote-relay.internal";
 export const REMOTE_MESSAGE_LIMIT = 512 * 1024;
 // Desktops and phones together, per account.
 export const REMOTE_PEER_LIMIT = 16;
+// A socket is authenticated only when it connects. Ending it after this long makes the device sign in again, so a
+// device removed from the account cannot keep a socket open. Devices reconnect and resume their sessions.
+export const REMOTE_SOCKET_LIFETIME_MS = 60 * 60_000;
 const CONNECTION_ID = /^[A-Za-z0-9_-]{1,64}$/u;
 const FINGERPRINT = /^[A-Za-z0-9_-]{43}$/u;
 
@@ -44,9 +47,15 @@ export class RemoteRelayDurableObject {
   constructor(private readonly state: State) {}
 
   private sockets() {
-    return this.state
-      .getWebSockets()
-      .filter((socket) => socket.readyState === 1 && !socket.deserializeAttachment().replaced);
+    const now = Date.now();
+    return this.state.getWebSockets().filter((socket) => {
+      if (socket.readyState !== 1) return false;
+      const attachment = socket.deserializeAttachment();
+      if (attachment.replaced) return false;
+      if (now - (attachment.connectedAt ?? now) < REMOTE_SOCKET_LIFETIME_MS) return true;
+      socket.close(4001, "Sign in again");
+      return false;
+    });
   }
 
   private send(socket: Socket, message: string) {
@@ -63,7 +72,7 @@ export class RemoteRelayDurableObject {
   private announce() {
     const sockets = this.sockets();
     const peers = sockets.map((socket) => {
-      const { replaced: _, ...peer } = socket.deserializeAttachment();
+      const { replaced: _, connectedAt: __, ...peer } = socket.deserializeAttachment();
       return peer;
     });
     for (const socket of sockets) {
@@ -98,22 +107,27 @@ export class RemoteRelayDurableObject {
     }
 
     const pair = new WebSocketPair();
-    pair[1].serializeAttachment(peer);
+    pair[1].serializeAttachment({ ...peer, connectedAt: Date.now() });
     this.state.acceptWebSocket(pair[1], [peer.role]);
     this.announce();
     return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
   }
 
   async webSocketMessage(socket: Socket, message: string | ArrayBuffer): Promise<void> {
-    if (typeof message !== "string" || message.length > REMOTE_MESSAGE_LIMIT) {
-      socket.close(1009, "Text messages up to 512 KiB");
+    // The limit is in UTF-8 bytes; a string's length counts UTF-16 units, at most one per byte.
+    if (
+      typeof message !== "string" ||
+      message.length > REMOTE_MESSAGE_LIMIT ||
+      new TextEncoder().encode(message).length > REMOTE_MESSAGE_LIMIT
+    ) {
+      this.reject(socket, 1009, "Text messages up to 512 KiB");
       return;
     }
     let envelope: { type?: unknown; to?: unknown; connection?: unknown; frame?: unknown };
     try {
       envelope = JSON.parse(message);
     } catch {
-      socket.close(1003, "Invalid relay message");
+      this.reject(socket, 1003, "Invalid relay message");
       return;
     }
     if (
@@ -126,12 +140,12 @@ export class RemoteRelayDurableObject {
       !CONNECTION_ID.test(envelope.connection) ||
       (envelope.type === "frame" && typeof envelope.frame !== "string")
     ) {
-      socket.close(1003, "Invalid relay message");
+      this.reject(socket, 1003, "Invalid relay message");
       return;
     }
     // The sender's identity comes from its socket, never from the message.
     const sender = socket.deserializeAttachment();
-    if (sender.replaced) return;
+    if (!this.sockets().includes(socket)) return;
     const from = sender.fingerprint;
     const target = this.sockets().find(
       (candidate) => candidate.deserializeAttachment().fingerprint === envelope.to,
@@ -150,6 +164,12 @@ export class RemoteRelayDurableObject {
         ? json({ type: "frame", from, connection: envelope.connection, frame: envelope.frame })
         : json({ type: "close", from, connection: envelope.connection }),
     );
+  }
+
+  // Closes a socket that broke the protocol and tells the others at once, without waiting for the close to finish.
+  private reject(socket: Socket, code: number, reason: string) {
+    socket.close(code, reason);
+    this.announce();
   }
 
   async webSocketClose(socket: Socket): Promise<void> {

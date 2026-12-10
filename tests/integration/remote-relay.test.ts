@@ -228,6 +228,13 @@ it("closes a socket that sends something other than a routing envelope", async (
     JSON.stringify({ type: "frame", to: "a".repeat(43), connection: "bad id!", frame: "x" }),
     JSON.stringify({ type: "frame", to: "a".repeat(43), connection: "c", frame: 1 }),
     "x".repeat(512 * 1024 + 1),
+    // Under the limit in UTF-16 units, over it in UTF-8 bytes.
+    JSON.stringify({
+      type: "frame",
+      to: "a".repeat(43),
+      connection: "c",
+      frame: "€".repeat(200_000),
+    }),
   ]) {
     const device = await connect("client", "Phone");
     device.socket.send(message);
