@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { normalizeNugetId, normalizeNugetVersion } from "@beutl/core";
 import {
   packageNameFilter,
@@ -14,7 +14,7 @@ import type { NugetEnv } from "../protocol";
 type PublishEnv = NugetEnv & { Variables: { publisherId: string } };
 const routes = new Hono<PublishEnv>();
 
-const requirePushKey = createMiddleware<PublishEnv>(async (c, next) => {
+const requirePushKey = defineMiddleware<PublishEnv>(async (c, next) => {
   const auth = await authenticateNuget(c.req.raw.headers);
   if (!auth?.canPush) {
     if (c.req.method === "PUT") await c.req.raw.body?.cancel();

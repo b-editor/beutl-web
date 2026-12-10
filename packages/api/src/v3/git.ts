@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { findGitAccess } from "../git/access-tokens";
 import {
   gitAvailability,
@@ -28,7 +28,7 @@ const LFS_OBJECT = `${REPOSITORY}/info/lfs/objects/:oid{[0-9a-f]{64}}`;
 const TUS_UPLOAD = `${LFS_OBJECT}/tus/:resource{${UUID}}`;
 
 /** Hosted Git is opt-in per environment and needs its storage and object binding. */
-export const requireHostedGit = createMiddleware<{ Bindings: GitEnvironment }>(async (c, next) => {
+export const requireHostedGit = defineMiddleware<{ Bindings: GitEnvironment }>(async (c, next) => {
   const availability = gitAvailability(c.env);
   if (availability === "disabled") return c.text("Not found", 404);
   if (availability === "unconfigured") {
@@ -46,7 +46,7 @@ const repositoryId = (c: Context) => c.req.param("repo")!.slice(0, -".git".lengt
  * `https://USER:TOKEN@host/...` (Basic) or as a Bearer credential.
  */
 const authorize = (scope: GitScope | ((c: Context<Routes>) => GitScope)) =>
-  createMiddleware<Routes>(async (c, next) => {
+  defineMiddleware<Routes>(async (c, next) => {
     const repoId = repositoryId(c);
     let waitUntil: ((promise: Promise<unknown>) => void) | undefined;
     try {
@@ -70,7 +70,7 @@ const authorize = (scope: GitScope | ((c: Context<Routes>) => GitScope)) =>
     await next();
   });
 
-const tusVersion = createMiddleware(async (c, next) => {
+const tusVersion = defineMiddleware(async (c, next) => {
   if (c.req.header("tus-resumable") !== "1.0.0") {
     return c.body(null, 412, { "Tus-Version": "1.0.0", "Cache-Control": "no-store" });
   }

@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { cacheGitObjectStore } from "./cached-object-store";
 import { MAX_GIT_LFS_PART_BYTES } from "@beutl/core";
 import {
@@ -220,18 +220,18 @@ export class GitRepositoryDurableObject {
   private routes(): Hono<Routes> {
     const storage = this.state.storage;
     const scope = (...allowed: string[]) =>
-      createMiddleware<Routes>(async (c, next) => {
+      defineMiddleware<Routes>(async (c, next) => {
         if (!allowed.includes(scopeOf(c))) return c.text("Forbidden", 403);
         await next();
       });
-    const active = createMiddleware<Routes>(async (c, next) => {
+    const active = defineMiddleware<Routes>(async (c, next) => {
       if (this.deleting || (await storage.get<number>("deletedAt")) !== undefined)
         return c.text("Repository deleted", 410);
       await next();
     });
     // Bare-repository HEAD/config also consume account storage. Reserve the
     // initial allocation before creating these metadata objects.
-    const initialized = createMiddleware<Routes>(async (c, next) => {
+    const initialized = defineMiddleware<Routes>(async (c, next) => {
       if ((await storage.get<boolean>("gitInitialized")) === true) return next();
       if (!this.accounting) {
         await next();
@@ -266,7 +266,7 @@ export class GitRepositoryDurableObject {
       await next();
     });
     // Reject a bad ref advertisement before initialization reserves account storage.
-    const advertisedService = createMiddleware<Routes>(async (c, next) => {
+    const advertisedService = defineMiddleware<Routes>(async (c, next) => {
       const service = c.req.query("service");
       if (!isGitService(service)) return c.text("Unsupported Git service", 400);
       if (service === "git-receive-pack" && scopeOf(c) !== "write") return c.text("Forbidden", 403);
