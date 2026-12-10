@@ -3,7 +3,12 @@ import type { StorageTierId } from "@beutl/core";
 // 契約できる商品の種別。AI Pro とストレージプランは別々の Stripe 契約。
 export type BillingProduct = "aiPro" | "storage";
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
+// i18next 27 の t() は「キーだけ」と「キー + 補間値」を別々の呼び出し方として
+// 型付けしており、補間値を省略可能な 1 つのシグネチャには代入できない。
+type Translate = {
+  (key: string): string;
+  (key: string, options: Record<string, unknown>): string;
+};
 
 // 製品名とティア名は別々の語として持つ。請求まわりでは「Beutl AI: Pro」と
 // 繋げて出すが、履歴の明細や将来のティア追加では片方だけを使う場面がある。

@@ -1,7 +1,7 @@
 import { listFilesForAdmin, type AdminFileOrder } from "@beutl/db";
 import { formatBytes } from "@beutl/core";
 import type { StorageStores } from "@beutl/api/storage/bucket-from-env";
-import { getTranslation } from "@beutl/i18n";
+import { getTranslation, type Translator } from "@beutl/i18n";
 
 import { Badge } from "@beutl/ui/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
@@ -20,13 +20,7 @@ const PAGE_SIZE = 20;
 // The location column is read from the stores on every render; never cache it.
 export const dynamic = "force-dynamic";
 
-function LocationCell({
-  location,
-  t,
-}: {
-  location: FileLocation | undefined;
-  t: (key: string, options?: Record<string, unknown>) => string;
-}) {
+function LocationCell({ location, t }: { location: FileLocation | undefined; t: Translator }) {
   if (!location) return null;
   if (location.kind === "error") {
     return (

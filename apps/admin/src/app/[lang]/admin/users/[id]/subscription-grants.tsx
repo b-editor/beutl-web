@@ -15,8 +15,7 @@ import {
   type SubscriptionGrantPlanOption,
 } from "./subscription-grant-form";
 
-// 値は React が描画時にエスケープするので、i18next には二重にエスケープさせない
-// (日時の "/" が "&#x2F;" のまま出る)。
+// 値は React が描画時にエスケープするので、i18next には二重にエスケープさせない。
 const RAW = { interpolation: { escapeValue: false } } as const;
 
 function grantPlanLabel(t: Translator, planId: string, tier: string | null) {
