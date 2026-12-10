@@ -981,6 +981,19 @@ describe("PUT /{name}/icon", () => {
     expect(storage.store).not.toHaveBeenCalled();
   });
 
+  it("stops pulling a long body once it passes the limit", async () => {
+    // Twice the limit: a handler that read to the end before refusing would pull every chunk.
+    const { stream, counters } = countedStream(MAX_PACKAGE_IMAGE_BYTES * 2);
+    const response = await send("PUT", "/Lib.One/icon", {
+      body: stream,
+      headers: { "content-type": "image/png" },
+    });
+    expect(response.status).toBe(413);
+    expect(counters.pulled).toBeLessThanOrEqual(MAX_PACKAGE_IMAGE_BYTES / (1024 * 1024) + 2);
+    expect(counters.cancelled).toBe(true);
+    expect(storage.store).not.toHaveBeenCalled();
+  });
+
   it("refuses a declared length over the limit without reading", async () => {
     const { stream, counters } = countedStream(64);
     const response = await send("PUT", "/Lib.One/icon", {
