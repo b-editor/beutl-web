@@ -2,7 +2,6 @@ import * as React from "react";
 import {
   Progress as ProgressPrimitive,
   ProgressIndicator,
-  ProgressTrack,
 } from "@ui-sdk/react/progress";
 
 import { cn } from "@beutl/core";
@@ -22,9 +21,9 @@ function Progress({
       )}
       {...props}
     >
-      <ProgressTrack className="h-full w-full">
-        <ProgressIndicator className="h-full bg-primary transition-[width]" />
-      </ProgressTrack>
+      {/* The indicator stays the root's only child div, as with Radix: the
+          storage and AI usage bars color it through `[&>div]:` classes. */}
+      <ProgressIndicator className="h-full bg-primary transition-[width]" />
     </ProgressPrimitive>
   );
 }
