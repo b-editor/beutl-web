@@ -100,6 +100,8 @@ describe("storage checkout attempts", () => {
         prisma: { subscriptionCheckoutAttempt: { deleteMany } } as never,
       }),
     ).resolves.toBe(false);
-    expect(deleteMany).toHaveBeenCalledWith({ where: { userId: "user-1", stripeCheckoutSessionId: "cs_other" } });
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", stripeCheckoutSessionId: "cs_other" },
+    });
   });
 });

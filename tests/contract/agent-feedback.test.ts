@@ -84,15 +84,21 @@ describe("agent feedback API", () => {
       },
     });
 
-    const response = await post({ category: "feature_request", title: "Add a mute tool", message: "A clip mute tool is missing." });
+    const response = await post({
+      category: "feature_request",
+      title: "Add a mute tool",
+      message: "A clip mute tool is missing.",
+    });
 
     expect(response.status).toBe(201);
-    expect(db.createFeedback).toHaveBeenCalledWith(expect.objectContaining({
-      name: "Yuto",
-      email: "yuto@example.com",
-      category: "FEATURE_REQUEST",
-      userId: "user-1",
-    }));
+    expect(db.createFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Yuto",
+        email: "yuto@example.com",
+        category: "FEATURE_REQUEST",
+        userId: "user-1",
+      }),
+    );
   });
 
   it("rejects an invalid category before consuming a rate limit", async () => {
@@ -134,17 +140,25 @@ describe("agent feedback API", () => {
     });
 
     expect(response.status).toBe(201);
-    expect(db.createFeedback).toHaveBeenCalledWith(expect.objectContaining({
-      message: expect.stringContaining("ああ"),
-    }));
+    expect(db.createFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining("ああ"),
+      }),
+    );
   });
 
   it("keeps the context block out when the agent names none", async () => {
-    const response = await post({ category: "other", title: "Note", message: "Nothing else to add." });
+    const response = await post({
+      category: "other",
+      title: "Note",
+      message: "Nothing else to add.",
+    });
 
     expect(response.status).toBe(201);
-    expect(db.createFeedback).toHaveBeenCalledWith(expect.objectContaining({
-      message: "[Agent feedback] Note\n\nNothing else to add.",
-    }));
+    expect(db.createFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "[Agent feedback] Note\n\nNothing else to add.",
+      }),
+    );
   });
 });

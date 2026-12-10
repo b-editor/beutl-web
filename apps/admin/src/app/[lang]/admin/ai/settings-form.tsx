@@ -75,10 +75,7 @@ type FormContextValue = {
 
 const FormContext = createContext<FormContextValue | null>(null);
 
-function draftOf(
-  drafts: Map<string, Draft>,
-  setting: AiSettingRow,
-): Draft {
+function draftOf(drafts: Map<string, Draft>, setting: AiSettingRow): Draft {
   return drafts.get(setting.key) ?? { value: setting.value, reset: false };
 }
 
@@ -155,9 +152,7 @@ export function AiConfigurationForm({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [drafts, setDrafts] = useState<Map<string, Draft>>(new Map());
-  const [modelDrafts, setModelDrafts] = useState<Map<string, ModelDraftState>>(
-    new Map(),
-  );
+  const [modelDrafts, setModelDrafts] = useState<Map<string, ModelDraftState>>(new Map());
 
   const settingsByKey = useMemo(
     () => new Map(settings.map((setting) => [setting.key, setting])),
@@ -209,13 +204,15 @@ export function AiConfigurationForm({
   const setModels = useCallback(
     (operation: string, next: AiModelRow[]) => {
       const saved = modelsByOperation.get(operation) ?? [];
-      setModelDrafts((previous) => reduceModelDrafts(previous, {
-        type: "set",
-        operation,
-        rows: next,
-        saved,
-        snapshot: snapshotsByOperation.get(operation) ?? [],
-      }));
+      setModelDrafts((previous) =>
+        reduceModelDrafts(previous, {
+          type: "set",
+          operation,
+          rows: next,
+          saved,
+          snapshot: snapshotsByOperation.get(operation) ?? [],
+        }),
+      );
     },
     [modelsByOperation, snapshotsByOperation],
   );
@@ -241,20 +238,21 @@ export function AiConfigurationForm({
 
   const save = useCallback(() => {
     if (pendingCount === 0) return;
-    const settingChanges: AiSettingChange[] = changes.map(
-      ({ setting, draft }) => ({
-        key: setting.key,
-        value: draft.reset ? null : draft.value.trim(),
-      }),
-    );
+    const settingChanges: AiSettingChange[] = changes.map(({ setting, draft }) => ({
+      key: setting.key,
+      value: draft.reset ? null : draft.value.trim(),
+    }));
     const modelChanges = serializeModelDrafts(modelDrafts);
 
     startTransition(async () => {
       try {
-        const result = await saveAiConfiguration({
-          settings: settingChanges,
-          models: modelChanges,
-        }, lang);
+        const result = await saveAiConfiguration(
+          {
+            settings: settingChanges,
+            models: modelChanges,
+          },
+          lang,
+        );
         if (result.success) {
           committedRef.current = pendingCount;
           toast({
@@ -314,12 +312,7 @@ export function AiConfigurationForm({
             {t("admin:ai.form.pendingCount", { total: pendingCount })}
           </span>
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isPending}
-              onClick={discard}
-            >
+            <Button variant="ghost" size="sm" disabled={isPending} onClick={discard}>
               {t("admin:ai.form.discard")}
             </Button>
             <Button size="sm" disabled={isPending} onClick={save}>

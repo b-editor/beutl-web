@@ -59,11 +59,7 @@ export function isValidStripeCheckoutSessionAmount(
   if (amountTotal === null || amountTotal === undefined) {
     return allowMissingAmounts;
   }
-  return isValidStripeCheckoutAmount(
-    amountTotal,
-    undiscountedAmount,
-    promotionCodesEnabled,
-  );
+  return isValidStripeCheckoutAmount(amountTotal, undiscountedAmount, promotionCodesEnabled);
 }
 
 export function isZeroCostStripeCheckoutSessionAmount(

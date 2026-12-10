@@ -44,10 +44,13 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
       await sql.query("SET use_declarative_schema_changer = off");
       await sql.query('CREATE TABLE "User" ("id" STRING PRIMARY KEY)');
       await sql.query('ALTER TABLE "User" SET (schema_locked = true)');
-      const migration = await readFile(new URL(
-        "../../packages/db/prisma/migrations/20261201000000_settings_sync/migration.sql",
-        import.meta.url,
-      ), "utf8");
+      const migration = await readFile(
+        new URL(
+          "../../packages/db/prisma/migrations/20261201000000_settings_sync/migration.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      );
       for (const statement of migration.split(";").filter((part) => part.trim())) {
         await sql.query(statement);
       }
@@ -107,10 +110,12 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
     let { revision } = (await created.json()) as { revision: number };
 
     for (let round = 1; round <= 5; round++) {
-      const results = await Promise.all(["left", "right"].map(async (side) => ({
-        side,
-        response: await put("settings", { baseRevision: revision, content: { round, side } }),
-      })));
+      const results = await Promise.all(
+        ["left", "right"].map(async (side) => ({
+          side,
+          response: await put("settings", { baseRevision: revision, content: { round, side } }),
+        })),
+      );
 
       expect(results.map(({ response }) => response.status).sort()).toEqual([200, 409]);
       const winner = results.find(({ response }) => response.status === 200)!;
@@ -127,10 +132,12 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
   });
 
   it("accepts exactly one of two creations of the same document", async () => {
-    const results = await Promise.all(["left", "right"].map(async (side) => ({
-      side,
-      response: await put("keymap", { baseRevision: null, content: { side } }),
-    })));
+    const results = await Promise.all(
+      ["left", "right"].map(async (side) => ({
+        side,
+        response: await put("keymap", { baseRevision: null, content: { side } }),
+      })),
+    );
 
     expect(results.map(({ response }) => response.status).sort()).toEqual([200, 409]);
     const winner = results.find(({ response }) => response.status === 200)!;
@@ -162,14 +169,18 @@ describeWithCockroach("settings sync on CockroachDB (set TEST_DATABASE_URL to ru
       data: names.map((name) => ({ userId, name, revision: 1, content: "{}", size: 2 })),
     });
 
-    const responses = await Promise.all(["left", "right"].map((name) =>
-      put(`${raced.prefix}${name}`, { baseRevision: null, content: {} })));
+    const responses = await Promise.all(
+      ["left", "right"].map((name) =>
+        put(`${raced.prefix}${name}`, { baseRevision: null, content: {} }),
+      ),
+    );
 
     expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
     const rejected = responses.find((response) => response.status === 409)!;
     expect(await rejected.json()).toMatchObject({ error_code: "settingsSyncDocumentLimitReached" });
-    expect(await db.settingsSyncDocument.count({ where: { userId } }))
-      .toBe(raced.limit + full.limit);
+    expect(await db.settingsSyncDocument.count({ where: { userId } })).toBe(
+      raced.limit + full.limit,
+    );
   });
 
   it("removes the documents with their user", async () => {

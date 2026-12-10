@@ -28,9 +28,7 @@ function ContextMenuContent({
   className,
   ...props
 }: StyledPartProps<React.ComponentProps<typeof MenuContent>>) {
-  return (
-    <MenuContent className={cn(menuContentClassName, className)} {...props} />
-  );
+  return <MenuContent className={cn(menuContentClassName, className)} {...props} />;
 }
 
 export {

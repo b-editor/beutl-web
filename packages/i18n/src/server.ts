@@ -6,12 +6,10 @@ import { z } from "zod";
 
 const initI18next = async (lang: string) => {
   const i18nInstance = createInstance();
-  await i18nInstance
-    .use(initReactI18next)
-    .init({
-      ...getOptions(lang),
-      resources,
-    });
+  await i18nInstance.use(initReactI18next).init({
+    ...getOptions(lang),
+    resources,
+  });
   return i18nInstance;
 };
 

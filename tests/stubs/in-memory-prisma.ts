@@ -383,7 +383,15 @@ type FileWhere = {
   userId?: string;
   aiJobResult?: null;
   folderId?: string | null | { in: string[] };
-  name?: string | { contains?: string; startsWith?: string; endsWith?: string; gt?: string; mode?: "insensitive" };
+  name?:
+    | string
+    | {
+        contains?: string;
+        startsWith?: string;
+        endsWith?: string;
+        gt?: string;
+        mode?: "insensitive";
+      };
   mimeType?: { equals?: string; startsWith?: string; in?: string[]; mode?: "insensitive" };
   visibility?: string | { not: string };
   OR?: FileWhere[];
@@ -408,8 +416,15 @@ type BillingOffer = {
 
 export type InMemoryPrismaState = {
   storageRevisions: Map<string, number>;
-  gitRepositories: Map<string, { ownerId: string | null;
-    deletedAt: Date | null; historyBytes: bigint; historyReservedBytes: bigint }>;
+  gitRepositories: Map<
+    string,
+    {
+      ownerId: string | null;
+      deletedAt: Date | null;
+      historyBytes: bigint;
+      historyReservedBytes: bigint;
+    }
+  >;
   gitLfsStorage: Map<string, { ownerId: string; verified: boolean; size: bigint }>;
   billingOffers: Map<string, BillingOffer>;
   creditAccounts: Map<string, CreditAccount>;
@@ -536,8 +551,7 @@ function matchesSubscriptionWhere(
     (!where?.billingOfferId || subscription.billingOfferId !== null) &&
     (!where?.currentPeriodEnd?.gt ||
       (subscription.currentPeriodEnd !== null &&
-        subscription.currentPeriodEnd.getTime() >
-          where.currentPeriodEnd.gt.getTime())) &&
+        subscription.currentPeriodEnd.getTime() > where.currentPeriodEnd.gt.getTime())) &&
     (!where?.OR ||
       where.OR.some((clause) =>
         clause.cancelAt === null
@@ -604,7 +618,8 @@ function matchesStorageUploadWhere(
   if (
     where.reservationKind !== undefined &&
     (item.reservationKind ?? "multipart") !== where.reservationKind
-  ) return false;
+  )
+    return false;
   if (where.uploadId !== undefined && item.uploadId !== where.uploadId) return false;
   if (where.name !== undefined && item.name !== where.name) return false;
   if (where.mimeType !== undefined && item.mimeType !== where.mimeType) return false;
@@ -621,50 +636,117 @@ function matchesStorageUploadWhere(
   if (where.createdAt instanceof Date) {
     if (item.createdAt.getTime() !== where.createdAt.getTime()) return false;
   } else if (where.createdAt) {
-    if (where.createdAt.lt && item.createdAt.getTime() >= where.createdAt.lt.getTime()) return false;
-    if (where.createdAt.gte && item.createdAt.getTime() < where.createdAt.gte.getTime()) return false;
+    if (where.createdAt.lt && item.createdAt.getTime() >= where.createdAt.lt.getTime())
+      return false;
+    if (where.createdAt.gte && item.createdAt.getTime() < where.createdAt.gte.getTime())
+      return false;
   }
-  if (where.creationLeaseToken !== undefined && item.creationLeaseToken !== where.creationLeaseToken) return false;
+  if (
+    where.creationLeaseToken !== undefined &&
+    item.creationLeaseToken !== where.creationLeaseToken
+  )
+    return false;
   if (where.creationLeaseUntil !== undefined) {
     if (
       typeof where.creationLeaseUntil === "object" &&
       where.creationLeaseUntil !== null &&
       "lte" in where.creationLeaseUntil
     ) {
-      if (item.creationLeaseUntil === null || item.creationLeaseUntil > where.creationLeaseUntil.lte) return false;
-    } else if (
-      item.creationLeaseUntil?.getTime() !== where.creationLeaseUntil?.getTime()
-    ) return false;
+      if (
+        item.creationLeaseUntil === null ||
+        item.creationLeaseUntil > where.creationLeaseUntil.lte
+      )
+        return false;
+    } else if (item.creationLeaseUntil?.getTime() !== where.creationLeaseUntil?.getTime())
+      return false;
   }
   if (where.completionState !== undefined) {
     if (typeof where.completionState === "string") {
       if (item.completionState !== where.completionState) return false;
     } else {
-      if (where.completionState.in && !where.completionState.in.includes(String(item.completionState))) return false;
-      if (where.completionState.not !== undefined && item.completionState === where.completionState.not) return false;
+      if (
+        where.completionState.in &&
+        !where.completionState.in.includes(String(item.completionState))
+      )
+        return false;
+      if (
+        where.completionState.not !== undefined &&
+        item.completionState === where.completionState.not
+      )
+        return false;
     }
   }
-  if (where.completionAttempts !== undefined && item.completionAttempts !== where.completionAttempts) return false;
-  if (where.completionLastError !== undefined && item.completionLastError !== where.completionLastError) return false;
-  if (where.completionLeaseToken !== undefined && item.completionLeaseToken !== where.completionLeaseToken) return false;
-  if (where.completionRevision !== undefined && item.completionRevision !== where.completionRevision) return false;
+  if (
+    where.completionAttempts !== undefined &&
+    item.completionAttempts !== where.completionAttempts
+  )
+    return false;
+  if (
+    where.completionLastError !== undefined &&
+    item.completionLastError !== where.completionLastError
+  )
+    return false;
+  if (
+    where.completionLeaseToken !== undefined &&
+    item.completionLeaseToken !== where.completionLeaseToken
+  )
+    return false;
+  if (
+    where.completionRevision !== undefined &&
+    item.completionRevision !== where.completionRevision
+  )
+    return false;
   if (where.completionInterventionAt !== undefined) {
-    if (typeof where.completionInterventionAt === "object" && where.completionInterventionAt !== null && "lte" in where.completionInterventionAt) {
-      if (item.completionInterventionAt === null || item.completionInterventionAt > where.completionInterventionAt.lte) return false;
-    } else if (item.completionInterventionAt?.getTime() !== where.completionInterventionAt?.getTime()) return false;
+    if (
+      typeof where.completionInterventionAt === "object" &&
+      where.completionInterventionAt !== null &&
+      "lte" in where.completionInterventionAt
+    ) {
+      if (
+        item.completionInterventionAt === null ||
+        item.completionInterventionAt > where.completionInterventionAt.lte
+      )
+        return false;
+    } else if (
+      item.completionInterventionAt?.getTime() !== where.completionInterventionAt?.getTime()
+    )
+      return false;
   }
   if (where.completionRetryNotBefore !== undefined) {
-    if (typeof where.completionRetryNotBefore === "object" && where.completionRetryNotBefore !== null && "lte" in where.completionRetryNotBefore) {
-      if (item.completionRetryNotBefore === null || item.completionRetryNotBefore > where.completionRetryNotBefore.lte) return false;
-    } else if (item.completionRetryNotBefore?.getTime() !== where.completionRetryNotBefore?.getTime()) {
+    if (
+      typeof where.completionRetryNotBefore === "object" &&
+      where.completionRetryNotBefore !== null &&
+      "lte" in where.completionRetryNotBefore
+    ) {
+      if (
+        item.completionRetryNotBefore === null ||
+        item.completionRetryNotBefore > where.completionRetryNotBefore.lte
+      )
+        return false;
+    } else if (
+      item.completionRetryNotBefore?.getTime() !== where.completionRetryNotBefore?.getTime()
+    ) {
       return false;
     }
   }
-  if (where.unknownProbeLeaseToken !== undefined && item.unknownProbeLeaseToken !== where.unknownProbeLeaseToken) return false;
+  if (
+    where.unknownProbeLeaseToken !== undefined &&
+    item.unknownProbeLeaseToken !== where.unknownProbeLeaseToken
+  )
+    return false;
   if (where.unknownProbeNotBefore !== undefined) {
-    if (typeof where.unknownProbeNotBefore === "object" && where.unknownProbeNotBefore !== null && "lte" in where.unknownProbeNotBefore) {
-      if (item.unknownProbeNotBefore === null || item.unknownProbeNotBefore > where.unknownProbeNotBefore.lte) return false;
-    } else if (item.unknownProbeNotBefore?.getTime() !== where.unknownProbeNotBefore?.getTime()) return false;
+    if (
+      typeof where.unknownProbeNotBefore === "object" &&
+      where.unknownProbeNotBefore !== null &&
+      "lte" in where.unknownProbeNotBefore
+    ) {
+      if (
+        item.unknownProbeNotBefore === null ||
+        item.unknownProbeNotBefore > where.unknownProbeNotBefore.lte
+      )
+        return false;
+    } else if (item.unknownProbeNotBefore?.getTime() !== where.unknownProbeNotBefore?.getTime())
+      return false;
   }
   if (where.completionLeaseUntil !== undefined) {
     if (
@@ -672,32 +754,36 @@ function matchesStorageUploadWhere(
       where.completionLeaseUntil !== null &&
       "lte" in where.completionLeaseUntil
     ) {
-      if (item.completionLeaseUntil === null || item.completionLeaseUntil > where.completionLeaseUntil.lte) return false;
-    } else if (
-      item.completionLeaseUntil?.getTime() !== where.completionLeaseUntil?.getTime()
-    ) {
+      if (
+        item.completionLeaseUntil === null ||
+        item.completionLeaseUntil > where.completionLeaseUntil.lte
+      )
+        return false;
+    } else if (item.completionLeaseUntil?.getTime() !== where.completionLeaseUntil?.getTime()) {
       return false;
     }
   }
-  if (where.cleanupLeaseToken !== undefined && item.cleanupLeaseToken !== where.cleanupLeaseToken) return false;
+  if (where.cleanupLeaseToken !== undefined && item.cleanupLeaseToken !== where.cleanupLeaseToken)
+    return false;
   if (where.cleanupLeaseUntil !== undefined) {
     if (
       typeof where.cleanupLeaseUntil === "object" &&
       where.cleanupLeaseUntil !== null &&
       "lte" in where.cleanupLeaseUntil
     ) {
-      if (
-        item.cleanupLeaseUntil === null ||
-        item.cleanupLeaseUntil > where.cleanupLeaseUntil.lte
-      ) return false;
-    } else if (
-      item.cleanupLeaseUntil?.getTime() !== where.cleanupLeaseUntil?.getTime()
-    ) return false;
+      if (item.cleanupLeaseUntil === null || item.cleanupLeaseUntil > where.cleanupLeaseUntil.lte)
+        return false;
+    } else if (item.cleanupLeaseUntil?.getTime() !== where.cleanupLeaseUntil?.getTime())
+      return false;
   }
   if (where.completedFileId === null && item.completedFileId !== null) {
     return false;
   }
-  if (where.completedFileId && typeof where.completedFileId === "object" && "not" in where.completedFileId) {
+  if (
+    where.completedFileId &&
+    typeof where.completedFileId === "object" &&
+    "not" in where.completedFileId
+  ) {
     if (where.completedFileId.not === null && item.completedFileId === null) return false;
   }
   if (where.abandonedAt === null && item.abandonedAt !== null) return false;
@@ -759,10 +845,7 @@ function aggregateRows(
 
 // groupBy over an already filtered row set. Prisma returns the grouped columns
 // alongside the aggregates, which is what @beutl/db reads.
-function groupRows(
-  rows: Record<string, unknown>[],
-  args: GroupByArgs,
-): Record<string, unknown>[] {
+function groupRows(rows: Record<string, unknown>[], args: GroupByArgs): Record<string, unknown>[] {
   const groups = new Map<string, Record<string, unknown>[]>();
   for (const row of rows) {
     const id = JSON.stringify(args.by.map((field) => row[field]));
@@ -772,9 +855,7 @@ function groupRows(
   }
 
   let grouped = [...groups.values()].map((groupedRows) => ({
-    ...Object.fromEntries(
-      args.by.map((field) => [field, groupedRows[0][field]]),
-    ),
+    ...Object.fromEntries(args.by.map((field) => [field, groupedRows[0][field]])),
     ...aggregateRows(groupedRows, args),
   }));
 
@@ -791,10 +872,7 @@ function groupRows(
   return args.take === undefined ? grouped : grouped.slice(0, args.take);
 }
 
-function matchesCreatedAt(
-  value: Date,
-  filter: { gte?: Date; lt?: Date } | undefined,
-): boolean {
+function matchesCreatedAt(value: Date, filter: { gte?: Date; lt?: Date } | undefined): boolean {
   if (!filter) return true;
   if (filter.gte && value.getTime() < filter.gte.getTime()) return false;
   if (filter.lt && value.getTime() >= filter.lt.getTime()) return false;
@@ -815,7 +893,11 @@ function matchesCreditTransactionWhere(
   jobs: ReadonlyMap<string, AiJob>,
 ): boolean {
   if (!where) return true;
-  if (where.OR && !where.OR.some((clause) => matchesCreditTransactionWhere(transaction, clause, jobs))) return false;
+  if (
+    where.OR &&
+    !where.OR.some((clause) => matchesCreditTransactionWhere(transaction, clause, jobs))
+  )
+    return false;
   if (typeof where.kind === "string" && transaction.kind !== where.kind) return false;
   if (typeof where.kind === "object") {
     if (where.kind.in && !where.kind.in.includes(transaction.kind)) return false;
@@ -832,10 +914,7 @@ function matchesCreditTransactionWhere(
 type DateFilter = { gt?: Date; gte?: Date; lt?: Date; lte?: Date };
 
 // NULL is outside every range, the way a SQL comparison against it is.
-function matchesDateFilter(
-  value: Date | null | undefined,
-  filter: DateFilter,
-): boolean {
+function matchesDateFilter(value: Date | null | undefined, filter: DateFilter): boolean {
   if (value === null || value === undefined) return false;
   const time = value.getTime();
   if (filter.gt && time <= filter.gt.getTime()) return false;
@@ -877,18 +956,12 @@ export function createInMemoryPrisma() {
   };
   const subscriptionsOf = (userId: string) =>
     [...state.subscriptions.values()].filter((row) => row.userId === userId);
-  const userHasSubscription = (
-    userId: string,
-    where: UserSubscriptionsRelation | undefined,
-  ) => {
+  const userHasSubscription = (userId: string, where: UserSubscriptionsRelation | undefined) => {
     const some = where?.user?.subscriptions?.some;
     if (!some) return true;
     return subscriptionsOf(userId).some((row) => matchesSubscriptionWhere(row, some));
   };
-  const selectUserSubscriptions = (
-    userId: string,
-    select: UserSubscriptionsSelect | undefined,
-  ) => {
+  const selectUserSubscriptions = (userId: string, select: UserSubscriptionsSelect | undefined) => {
     if (!select?.user) return {};
     const where = select.user.select?.subscriptions?.where;
     return {
@@ -923,7 +996,10 @@ export function createInMemoryPrisma() {
     providerCostUsdMicros?: null | { not: null };
     usageUnitUsdMicros?: null | { not: null };
     reservedUsageUnits?: { not: null };
-    transactions?: { some?: { kind: string | { in: string[] } }; none?: { kind: string | { in: string[] } } };
+    transactions?: {
+      some?: { kind: string | { in: string[] } };
+      none?: { kind: string | { in: string[] } };
+    };
     OR?: AiJobWhere[];
     AND?: AiJobWhere[];
   };
@@ -944,9 +1020,7 @@ export function createInMemoryPrisma() {
         : job.updatedAt.getTime() <= where.updatedAt.lte.getTime());
     const deletedAtMatches =
       where.deletedAt === undefined ||
-      (where.deletedAt === null
-        ? job.deletedAt === null
-        : job.deletedAt !== null);
+      (where.deletedAt === null ? job.deletedAt === null : job.deletedAt !== null);
     const leaseMatches =
       where.finalizationLeaseExpiresAt === undefined ||
       (where.finalizationLeaseExpiresAt === null
@@ -959,16 +1033,16 @@ export function createInMemoryPrisma() {
       (where.providerPollLeaseExpiresAt === null
         ? job.providerPollLeaseExpiresAt === null
         : where.providerPollLeaseExpiresAt instanceof Date
-          ? job.providerPollLeaseExpiresAt?.getTime() ===
-            where.providerPollLeaseExpiresAt.getTime()
+          ? job.providerPollLeaseExpiresAt?.getTime() === where.providerPollLeaseExpiresAt.getTime()
           : job.providerPollLeaseExpiresAt !== null &&
             job.providerPollLeaseExpiresAt.getTime() <=
               where.providerPollLeaseExpiresAt.lte.getTime());
     return (
       (!where.id || (typeof where.id === "string" ? job.id === where.id : job.id < where.id.lt)) &&
-      (where.createdAt === undefined || (where.createdAt instanceof Date
-        ? job.createdAt.getTime() === where.createdAt.getTime()
-        : job.createdAt.getTime() < where.createdAt.lt.getTime())) &&
+      (where.createdAt === undefined ||
+        (where.createdAt instanceof Date
+          ? job.createdAt.getTime() === where.createdAt.getTime()
+          : job.createdAt.getTime() < where.createdAt.lt.getTime())) &&
       (!where.userId || job.userId === where.userId) &&
       (!where.kind || job.kind === where.kind) &&
       (!where.provider || job.provider === where.provider) &&
@@ -992,10 +1066,14 @@ export function createInMemoryPrisma() {
           ? job.usageUnitUsdMicros === null
           : job.usageUnitUsdMicros !== null)) &&
       (!where.reservedUsageUnits || job.reservedUsageUnits !== null) &&
-      (!where.transactions?.some || state.creditTransactions.some((row) =>
-        row.aiJobId === job.id && kindMatches(row.kind, where.transactions!.some!.kind))) &&
-      (!where.transactions?.none || !state.creditTransactions.some((row) =>
-        row.aiJobId === job.id && kindMatches(row.kind, where.transactions!.none!.kind))) &&
+      (!where.transactions?.some ||
+        state.creditTransactions.some(
+          (row) => row.aiJobId === job.id && kindMatches(row.kind, where.transactions!.some!.kind),
+        )) &&
+      (!where.transactions?.none ||
+        !state.creditTransactions.some(
+          (row) => row.aiJobId === job.id && kindMatches(row.kind, where.transactions!.none!.kind),
+        )) &&
       statusMatches &&
       updatedAtMatches &&
       deletedAtMatches &&
@@ -1011,10 +1089,8 @@ export function createInMemoryPrisma() {
           : job.resultFileId === where.resultFileId)) &&
       providerPollLeaseMatches &&
       leaseMatches &&
-      (!where.AND || where.AND.every((condition) =>
-        matchesAiJobWhere(job, condition))) &&
-      (!where.OR || where.OR.some((condition) =>
-        matchesAiJobWhere(job, condition)))
+      (!where.AND || where.AND.every((condition) => matchesAiJobWhere(job, condition))) &&
+      (!where.OR || where.OR.some((condition) => matchesAiJobWhere(job, condition)))
     );
   };
   type TopUpCheckoutAttemptWhere = {
@@ -1052,40 +1128,36 @@ export function createInMemoryPrisma() {
       (typeof where.status === "string"
         ? attempt.status === where.status
         : (!where.status.in || where.status.in.includes(attempt.status)) &&
-          (!where.status.notIn ||
-            !where.status.notIn.includes(attempt.status)) &&
+          (!where.status.notIn || !where.status.notIn.includes(attempt.status)) &&
           (!where.status.not || attempt.status !== where.status.not));
     const notBeforeMatches =
       where.refundNotBefore === undefined ||
       (where.refundNotBefore === null
         ? attempt.refundNotBefore === null
         : attempt.refundNotBefore !== null &&
-          attempt.refundNotBefore.getTime() <=
-            where.refundNotBefore.lte.getTime());
+          attempt.refundNotBefore.getTime() <= where.refundNotBefore.lte.getTime());
     const leaseExpiresAtMatches =
       where.refundLeaseExpiresAt === undefined ||
       (where.refundLeaseExpiresAt === null
         ? attempt.refundLeaseExpiresAt === null
         : attempt.refundLeaseExpiresAt !== null &&
-          attempt.refundLeaseExpiresAt.getTime() <=
-            where.refundLeaseExpiresAt.lte.getTime());
+          attempt.refundLeaseExpiresAt.getTime() <= where.refundLeaseExpiresAt.lte.getTime());
     const deletionMatches =
       where.accountDeletionAt === undefined ||
       (where.accountDeletionAt === null
         ? attempt.accountDeletionAt === null
-          : attempt.accountDeletionAt !== null);
+        : attempt.accountDeletionAt !== null);
     const recoveryLeaseExpiresAtMatches =
       where.recoveryLeaseExpiresAt === undefined ||
       (where.recoveryLeaseExpiresAt === null
         ? attempt.recoveryLeaseExpiresAt === null
         : attempt.recoveryLeaseExpiresAt !== null &&
-          attempt.recoveryLeaseExpiresAt.getTime() <=
-            where.recoveryLeaseExpiresAt.lte.getTime());
+          attempt.recoveryLeaseExpiresAt.getTime() <= where.recoveryLeaseExpiresAt.lte.getTime());
     const recoveryNotBeforeMatches =
       where.recoveryNotBefore === undefined ||
       (where.recoveryNotBefore === null
         ? attempt.recoveryNotBefore === null
-          : attempt.recoveryNotBefore !== null &&
+        : attempt.recoveryNotBefore !== null &&
           attempt.recoveryNotBefore.getTime() <= where.recoveryNotBefore.lte.getTime());
     const createLeaseExpiresAtMatches =
       where.createLeaseExpiresAt === undefined ||
@@ -1093,20 +1165,16 @@ export function createInMemoryPrisma() {
         ? (attempt.createLeaseExpiresAt ?? null) === null
         : attempt.createLeaseExpiresAt !== null &&
           attempt.createLeaseExpiresAt !== undefined &&
-          attempt.createLeaseExpiresAt.getTime() <=
-            where.createLeaseExpiresAt.lte.getTime());
+          attempt.createLeaseExpiresAt.getTime() <= where.createLeaseExpiresAt.lte.getTime());
     return (
       (where.id === undefined || attempt.id === where.id) &&
-      (where.ownerUserId === undefined ||
-        attempt.ownerUserId === where.ownerUserId) &&
+      (where.ownerUserId === undefined || attempt.ownerUserId === where.ownerUserId) &&
       (where.stripeCustomerId === undefined ||
         attempt.stripeCustomerId === where.stripeCustomerId) &&
-      (where.billingOfferId === undefined ||
-        attempt.billingOfferId === where.billingOfferId) &&
+      (where.billingOfferId === undefined || attempt.billingOfferId === where.billingOfferId) &&
       (where.activeOwnerKey === undefined ||
         (attempt.activeOwnerKey ?? null) === where.activeOwnerKey) &&
-      (where.checkoutKey === undefined ||
-        attempt.checkoutKey === where.checkoutKey) &&
+      (where.checkoutKey === undefined || attempt.checkoutKey === where.checkoutKey) &&
       statusMatches &&
       (where.stripeCheckoutSessionId === undefined ||
         attempt.stripeCheckoutSessionId === where.stripeCheckoutSessionId) &&
@@ -1122,7 +1190,8 @@ export function createInMemoryPrisma() {
           ? attempt.refundInterventionAt === null
           : attempt.refundInterventionAt !== null)) &&
       deletionMatches &&
-      (where.recoveryLeaseToken === undefined || attempt.recoveryLeaseToken === where.recoveryLeaseToken) &&
+      (where.recoveryLeaseToken === undefined ||
+        attempt.recoveryLeaseToken === where.recoveryLeaseToken) &&
       recoveryLeaseExpiresAtMatches &&
       recoveryNotBeforeMatches &&
       (where.createLeaseToken === undefined ||
@@ -1132,18 +1201,15 @@ export function createInMemoryPrisma() {
         (where.recoveryInterventionAt === null
           ? attempt.recoveryInterventionAt === null
           : where.recoveryInterventionAt instanceof Date
-            ? attempt.recoveryInterventionAt?.getTime() ===
-              where.recoveryInterventionAt.getTime()
+            ? attempt.recoveryInterventionAt?.getTime() === where.recoveryInterventionAt.getTime()
             : attempt.recoveryInterventionAt !== null &&
               attempt.recoveryInterventionAt !== undefined)) &&
       (where.updatedAt === undefined ||
         attempt.updatedAt.getTime() === where.updatedAt.getTime()) &&
       (!where.AND ||
-        where.AND.every((condition) =>
-          matchesTopUpCheckoutAttemptWhere(attempt, condition))) &&
+        where.AND.every((condition) => matchesTopUpCheckoutAttemptWhere(attempt, condition))) &&
       (!where.OR ||
-        where.OR.some((condition) =>
-          matchesTopUpCheckoutAttemptWhere(attempt, condition)))
+        where.OR.some((condition) => matchesTopUpCheckoutAttemptWhere(attempt, condition)))
     );
   };
   type BillingRefundAttemptWhere = {
@@ -1163,16 +1229,19 @@ export function createInMemoryPrisma() {
     attempt: BillingRefundAttempt,
     where: BillingRefundAttemptWhere,
   ): boolean => {
-    const statusMatches = where.status === undefined ||
+    const statusMatches =
+      where.status === undefined ||
       (typeof where.status === "string"
         ? attempt.status === where.status
         : !where.status.in || where.status.in.includes(attempt.status));
-    const notBeforeMatches = where.notBefore === undefined ||
+    const notBeforeMatches =
+      where.notBefore === undefined ||
       (where.notBefore === null
         ? attempt.notBefore === null
         : attempt.notBefore !== null &&
           attempt.notBefore.getTime() <= where.notBefore.lte.getTime());
-    const leaseExpiresAtMatches = where.leaseExpiresAt === undefined ||
+    const leaseExpiresAtMatches =
+      where.leaseExpiresAt === undefined ||
       (where.leaseExpiresAt === null
         ? attempt.leaseExpiresAt === null
         : attempt.leaseExpiresAt !== null &&
@@ -1189,10 +1258,8 @@ export function createInMemoryPrisma() {
       (where.interventionAt === undefined || attempt.interventionAt === null) &&
       (where.updatedAt === undefined ||
         attempt.updatedAt.getTime() === where.updatedAt.getTime()) &&
-      (!where.AND || where.AND.every((item) =>
-        matchesBillingRefundAttemptWhere(attempt, item))) &&
-      (!where.OR || where.OR.some((item) =>
-        matchesBillingRefundAttemptWhere(attempt, item)))
+      (!where.AND || where.AND.every((item) => matchesBillingRefundAttemptWhere(attempt, item))) &&
+      (!where.OR || where.OR.some((item) => matchesBillingRefundAttemptWhere(attempt, item)))
     );
   };
   const subscriptionKey = (userId: string, planId: string) => `${userId}:${planId}`;
@@ -1201,7 +1268,8 @@ export function createInMemoryPrisma() {
   const matchesFolder = (folder: StorageFolderRecord, where?: Record<string, unknown>): boolean => {
     if (!where) return true;
     return Object.entries(where).every(([key, value]) => {
-      if (key === "OR") return (value as Record<string, unknown>[]).some(item => matchesFolder(folder, item));
+      if (key === "OR")
+        return (value as Record<string, unknown>[]).some((item) => matchesFolder(folder, item));
       const actual = (folder as unknown as Record<string, unknown>)[key];
       if (value && typeof value === "object") {
         if ("in" in value) return (value.in as unknown[]).includes(actual);
@@ -1213,8 +1281,13 @@ export function createInMemoryPrisma() {
   const matchesFileWhere = (file: FileRecord, where: FileWhere | undefined): boolean => {
     if (!where) return true;
     if (where.id !== undefined) {
-      if (typeof where.id === "string") { if (file.id !== where.id) return false; }
-      else if ((where.id.in && !where.id.in.includes(file.id)) || (where.id.gt !== undefined && compareStrings(file.id, where.id.gt) <= 0)) return false;
+      if (typeof where.id === "string") {
+        if (file.id !== where.id) return false;
+      } else if (
+        (where.id.in && !where.id.in.includes(file.id)) ||
+        (where.id.gt !== undefined && compareStrings(file.id, where.id.gt) <= 0)
+      )
+        return false;
     }
     if (where.userId !== undefined && file.userId !== where.userId) return false;
     if (where.aiJobResult === null && aiJobResultForFile(file.id)) return false;
@@ -1230,24 +1303,50 @@ export function createInMemoryPrisma() {
       if (typeof where.name === "string") {
         if (file.name !== where.name) return false;
       } else {
-        const fold = (value: string) => (where.name && typeof where.name === "object" && where.name.mode === "insensitive" ? value.toLowerCase() : value);
+        const fold = (value: string) =>
+          where.name && typeof where.name === "object" && where.name.mode === "insensitive"
+            ? value.toLowerCase()
+            : value;
         const haystack = fold(file.name);
-        if (where.name.gt !== undefined && compareStrings(file.name, where.name.gt) <= 0) return false;
-        if (where.name.contains !== undefined && !haystack.includes(fold(where.name.contains))) return false;
-        if (where.name.startsWith !== undefined && !haystack.startsWith(fold(where.name.startsWith))) return false;
-        if (where.name.endsWith !== undefined && !haystack.endsWith(fold(where.name.endsWith))) return false;
+        if (where.name.gt !== undefined && compareStrings(file.name, where.name.gt) <= 0)
+          return false;
+        if (where.name.contains !== undefined && !haystack.includes(fold(where.name.contains)))
+          return false;
+        if (
+          where.name.startsWith !== undefined &&
+          !haystack.startsWith(fold(where.name.startsWith))
+        )
+          return false;
+        if (where.name.endsWith !== undefined && !haystack.endsWith(fold(where.name.endsWith)))
+          return false;
       }
     }
     if (where.mimeType !== undefined) {
-      const fold = (value: string) => (where.mimeType?.mode === "insensitive" ? value.toLowerCase() : value);
+      const fold = (value: string) =>
+        where.mimeType?.mode === "insensitive" ? value.toLowerCase() : value;
       const type = fold(file.mimeType);
       if (where.mimeType.equals !== undefined && type !== fold(where.mimeType.equals)) return false;
-      if (where.mimeType.startsWith !== undefined && !type.startsWith(fold(where.mimeType.startsWith))) return false;
-      if (where.mimeType.in !== undefined && !where.mimeType.in.map(fold).includes(type)) return false;
+      if (
+        where.mimeType.startsWith !== undefined &&
+        !type.startsWith(fold(where.mimeType.startsWith))
+      )
+        return false;
+      if (where.mimeType.in !== undefined && !where.mimeType.in.map(fold).includes(type))
+        return false;
     }
-    if (where.visibility !== undefined && (typeof where.visibility === "string" ? file.visibility !== where.visibility : file.visibility === where.visibility.not)) return false;
+    if (
+      where.visibility !== undefined &&
+      (typeof where.visibility === "string"
+        ? file.visibility !== where.visibility
+        : file.visibility === where.visibility.not)
+    )
+      return false;
     for (const relation of ["Package", "Profile", "PackageScreenshot", "Release"] as const) {
-      if ((where as Record<string, unknown>)[relation] && !((file as unknown as Record<string, unknown[]>)[relation]?.length)) return false;
+      if (
+        (where as Record<string, unknown>)[relation] &&
+        !(file as unknown as Record<string, unknown[]>)[relation]?.length
+      )
+        return false;
     }
     if (where.OR && !where.OR.some((clause) => matchesFileWhere(file, clause))) return false;
     if (where.NOT !== undefined) {
@@ -1289,9 +1388,7 @@ export function createInMemoryPrisma() {
       : { ...job };
     const resultFileSelection = include?.resultFile ?? select?.resultFile;
     if (resultFileSelection !== undefined) {
-      const resultFile = job.resultFileId
-        ? state.files.get(job.resultFileId) ?? null
-        : null;
+      const resultFile = job.resultFileId ? (state.files.get(job.resultFileId) ?? null) : null;
       selectedJob.resultFile = resultFile
         ? projectSelectedFields(
             resultFile as unknown as Record<string, unknown>,
@@ -1304,9 +1401,12 @@ export function createInMemoryPrisma() {
         where?: { kind?: { in?: string[] } };
       };
       selectedJob.transactions = state.creditTransactions
-        .filter((row) => row.aiJobId === job.id &&
-          (!transactionSelection.where?.kind?.in ||
-            transactionSelection.where.kind.in.includes(row.kind)))
+        .filter(
+          (row) =>
+            row.aiJobId === job.id &&
+            (!transactionSelection.where?.kind?.in ||
+              transactionSelection.where.kind.in.includes(row.kind)),
+        )
         .map((row) => ({ kind: row.kind }));
     }
     return selectedJob;
@@ -1321,65 +1421,39 @@ export function createInMemoryPrisma() {
     // Every table the state carries, so a rolled-back transaction leaves none
     // of them holding what the aborted callback wrote. An omission here is
     // invisible until a test asserts that a failure changed nothing.
-    billingOffers: new Map(
-      [...state.billingOffers].map(([k, v]) => [k, { ...v }]),
-    ),
-    creditAccounts: new Map(
-      [...state.creditAccounts].map(([k, v]) => [k, { ...v }]),
-    ),
+    billingOffers: new Map([...state.billingOffers].map(([k, v]) => [k, { ...v }])),
+    creditAccounts: new Map([...state.creditAccounts].map(([k, v]) => [k, { ...v }])),
     creditTransactions: state.creditTransactions.map((t) => ({ ...t })),
-    stripeCreditReversals: new Map(
-      [...state.stripeCreditReversals].map(([k, v]) => [k, { ...v }]),
-    ),
+    stripeCreditReversals: new Map([...state.stripeCreditReversals].map(([k, v]) => [k, { ...v }])),
     aiJobs: new Map([...state.aiJobs].map(([k, v]) => [k, { ...v }])),
-    aiStorageCleanups: new Map(
-      [...state.aiStorageCleanups].map(([k, v]) => [k, { ...v }]),
-    ),
+    aiStorageCleanups: new Map([...state.aiStorageCleanups].map(([k, v]) => [k, { ...v }])),
     storageMultipartCleanups: new Map(
       [...state.storageMultipartCleanups].map(([k, v]) => [k, { ...v }]),
     ),
     aiSettings: new Map([...state.aiSettings].map(([k, v]) => [k, { ...v }])),
-    aiOperationModels: new Map(
-      [...state.aiOperationModels].map(([k, v]) => [k, { ...v }]),
-    ),
+    aiOperationModels: new Map([...state.aiOperationModels].map(([k, v]) => [k, { ...v }])),
     accountDeletionIntents: new Map(
       [...state.accountDeletionIntents].map(([k, v]) => [k, { ...v }]),
     ),
-    aiRemoteJobCleanups: new Map(
-      [...state.aiRemoteJobCleanups].map(([k, v]) => [k, { ...v }]),
-    ),
-    subscriptions: new Map(
-      [...state.subscriptions].map(([k, v]) => [k, { ...v }]),
-    ),
-    subscriptionGrants: new Map(
-      [...state.subscriptionGrants].map(([k, v]) => [k, { ...v }]),
-    ),
+    aiRemoteJobCleanups: new Map([...state.aiRemoteJobCleanups].map(([k, v]) => [k, { ...v }])),
+    subscriptions: new Map([...state.subscriptions].map(([k, v]) => [k, { ...v }])),
+    subscriptionGrants: new Map([...state.subscriptionGrants].map(([k, v]) => [k, { ...v }])),
     users: new Set(state.users),
     subscriptionCheckoutAttempts: new Map(
       [...state.subscriptionCheckoutAttempts].map(([k, v]) => [k, { ...v }]),
     ),
-    topUpCheckoutAttempts: new Map(
-      [...state.topUpCheckoutAttempts].map(([k, v]) => [k, { ...v }]),
-    ),
+    topUpCheckoutAttempts: new Map([...state.topUpCheckoutAttempts].map(([k, v]) => [k, { ...v }])),
     topUpDuplicateRefundAttempts: new Map(
       [...state.topUpDuplicateRefundAttempts].map(([k, v]) => [k, { ...v }]),
     ),
     topUpCheckoutResolutions: new Map(
       [...state.topUpCheckoutResolutions].map(([k, v]) => [k, { ...v }]),
     ),
-    billingRefundAttempts: new Map(
-      [...state.billingRefundAttempts].map(([k, v]) => [k, { ...v }]),
-    ),
+    billingRefundAttempts: new Map([...state.billingRefundAttempts].map(([k, v]) => [k, { ...v }])),
     files: new Map([...state.files].map(([k, v]) => [k, { ...v }])),
-    storageUploads: new Map(
-      [...state.storageUploads].map(([k, v]) => [k, { ...v }]),
-    ),
-    storageFolders: new Map(
-      [...state.storageFolders].map(([k, v]) => [k, { ...v }]),
-    ),
-    settingsSyncDocuments: new Map(
-      [...state.settingsSyncDocuments].map(([k, v]) => [k, { ...v }]),
-    ),
+    storageUploads: new Map([...state.storageUploads].map(([k, v]) => [k, { ...v }])),
+    storageFolders: new Map([...state.storageFolders].map(([k, v]) => [k, { ...v }])),
+    settingsSyncDocuments: new Map([...state.settingsSyncDocuments].map(([k, v]) => [k, { ...v }])),
   });
 
   const restore = (s: ReturnType<typeof snapshot>) => {
@@ -1398,20 +1472,28 @@ export function createInMemoryPrisma() {
     },
     gitRepository: {
       count: async ({ where }: { where: { ownerId: string; deletedAt: null } }) =>
-        [...state.gitRepositories.values()].filter((row) => row.ownerId === where.ownerId &&
-          row.deletedAt === null).length,
-      aggregate: async ({ where }: { where: { ownerId: string } }) => ({ _sum: {
-        historyBytes: [...state.gitRepositories.values()].filter((row) => row.ownerId === where.ownerId)
-          .reduce((sum, row) => sum + row.historyBytes, BigInt(0)),
-        historyReservedBytes: [...state.gitRepositories.values()].filter((row) => row.ownerId === where.ownerId)
-          .reduce((sum, row) => sum + row.historyReservedBytes, BigInt(0)),
-      } }),
+        [...state.gitRepositories.values()].filter(
+          (row) => row.ownerId === where.ownerId && row.deletedAt === null,
+        ).length,
+      aggregate: async ({ where }: { where: { ownerId: string } }) => ({
+        _sum: {
+          historyBytes: [...state.gitRepositories.values()]
+            .filter((row) => row.ownerId === where.ownerId)
+            .reduce((sum, row) => sum + row.historyBytes, BigInt(0)),
+          historyReservedBytes: [...state.gitRepositories.values()]
+            .filter((row) => row.ownerId === where.ownerId)
+            .reduce((sum, row) => sum + row.historyReservedBytes, BigInt(0)),
+        },
+      }),
     },
     gitLfsStorage: {
-      aggregate: async ({ where }: { where: { ownerId: string; verified: boolean } }) => ({ _sum: {
-        size: [...state.gitLfsStorage.values()].filter((row) => row.ownerId === where.ownerId &&
-          row.verified === where.verified).reduce((sum, row) => sum + row.size, BigInt(0)),
-      } }),
+      aggregate: async ({ where }: { where: { ownerId: string; verified: boolean } }) => ({
+        _sum: {
+          size: [...state.gitLfsStorage.values()]
+            .filter((row) => row.ownerId === where.ownerId && row.verified === where.verified)
+            .reduce((sum, row) => sum + row.size, BigInt(0)),
+        },
+      }),
     },
     $queryRaw: async (query: TemplateStringsArray, ...values: unknown[]) => {
       const sql = query.join("?");
@@ -1436,12 +1518,14 @@ export function createInMemoryPrisma() {
         if (!row) return [];
         const repo = state.gitRepositories.get(repoId);
         const repoActive = Boolean(repo && repo.ownerId === row.ownerId && repo.deletedAt === null);
-        return [{
-          ownerId: row.ownerId,
-          verified: row.verified,
-          repoActive,
-          used: row.verified ? BigInt(0) : sumAccountReserved(row.ownerId),
-        }];
+        return [
+          {
+            ownerId: row.ownerId,
+            verified: row.verified,
+            repoActive,
+            used: row.verified ? BigInt(0) : sumAccountReserved(row.ownerId),
+          },
+        ];
       }
       if (sql.includes('"historyBytes" + "historyReservedBytes"')) {
         const [ownerId] = values as [string];
@@ -1458,8 +1542,9 @@ export function createInMemoryPrisma() {
           group.reservedUnits += job.reservedUsageUnits ?? job.usageUnits;
           groups.set(job[key], group);
         }
-        const ordered = [...groups].sort(([leftKey, left], [rightKey, right]) =>
-          right.reservedUnits - left.reservedUnits || compareStrings(leftKey, rightKey),
+        const ordered = [...groups].sort(
+          ([leftKey, left], [rightKey, right]) =>
+            right.reservedUnits - left.reservedUnits || compareStrings(leftKey, rightKey),
         );
         return ordered.slice(0, limit).map(([value, totals]) => ({ [key]: value, ...totals }));
       }
@@ -1477,8 +1562,11 @@ export function createInMemoryPrisma() {
             if (child.parentId === id && child.userId === userId) pending.push(child.id);
         }
         const files = [...state.files.values()].filter(
-          (file) => file.userId === userId && file.folderId != null &&
-            ids.has(file.folderId) && !aiJobResultForFile(file.id),
+          (file) =>
+            file.userId === userId &&
+            file.folderId != null &&
+            ids.has(file.folderId) &&
+            !aiJobResultForFile(file.id),
         );
         return [{ folderCount: BigInt(ids.size), fileCount: BigInt(files.length) }];
       }
@@ -1501,16 +1589,11 @@ export function createInMemoryPrisma() {
       return folders;
     },
     accountDeletionIntent: {
-      findFirst: async ({
-        where,
-      }: {
-        where: { userId?: string; expiresAt?: { gt: Date } };
-      }) => {
+      findFirst: async ({ where }: { where: { userId?: string; expiresAt?: { gt: Date } } }) => {
         const intent = [...state.accountDeletionIntents.values()].find(
           (item) =>
             (!where.userId || item.userId === where.userId) &&
-            (!where.expiresAt ||
-              item.expiresAt.getTime() > where.expiresAt.gt.getTime()),
+            (!where.expiresAt || item.expiresAt.getTime() > where.expiresAt.gt.getTime()),
         );
         return intent ? { ...intent } : null;
       },
@@ -1528,8 +1611,7 @@ export function createInMemoryPrisma() {
           .filter(
             (item) =>
               (!where?.userId || where.userId.in.includes(item.userId)) &&
-              (!where?.expiresAt ||
-                item.expiresAt.getTime() > where.expiresAt.gt.getTime()) &&
+              (!where?.expiresAt || item.expiresAt.getTime() > where.expiresAt.gt.getTime()) &&
               userHasSubscription(item.userId, where),
           )
           .map((item) => ({ ...item, ...selectUserSubscriptions(item.userId, select) })),
@@ -1611,22 +1693,15 @@ export function createInMemoryPrisma() {
           ...row,
         }));
       },
-      aggregate: async (
-        spec: AggregateSpec & { where?: Record<string, unknown> },
-      ) => {
-        const rows = [...state.creditAccounts.values()] as unknown as Record<
-          string,
-          unknown
-        >[];
+      aggregate: async (spec: AggregateSpec & { where?: Record<string, unknown> }) => {
+        const rows = [...state.creditAccounts.values()] as unknown as Record<string, unknown>[];
         const where = spec.where ?? {};
         // Dropping a filter this stub does not model would leave the aggregate
         // quietly answering a broader question than the caller asked, and the
         // test would pass on a total the database would never return.
         for (const key of Object.keys(where)) {
           if (key !== "usagePeriodEnd") {
-            throw new Error(
-              `in-memory creditAccount.aggregate does not model where.${key}`,
-            );
+            throw new Error(`in-memory creditAccount.aggregate does not model where.${key}`);
           }
         }
         const filtered = where.usagePeriodEnd
@@ -1666,9 +1741,7 @@ export function createInMemoryPrisma() {
       }) => {
         if (
           data.stripePaymentId &&
-          state.creditTransactions.some(
-            (t) => t.stripePaymentId === data.stripePaymentId,
-          )
+          state.creditTransactions.some((t) => t.stripePaymentId === data.stripePaymentId)
         ) {
           throw Object.assign(new Error("Unique constraint failed on stripePaymentId"), {
             code: "P2002",
@@ -1682,8 +1755,7 @@ export function createInMemoryPrisma() {
             (transaction) =>
               transaction.stripeReversalKind === data.stripeReversalKind &&
               transaction.stripeReversalId === data.stripeReversalId &&
-              transaction.stripeReversalRevision ===
-                data.stripeReversalRevision,
+              transaction.stripeReversalRevision === data.stripeReversalRevision,
           )
         ) {
           throw Object.assign(new Error("Unique constraint failed on Stripe reversal revision"), {
@@ -1693,9 +1765,7 @@ export function createInMemoryPrisma() {
         if (
           data.aiJobId &&
           state.creditTransactions.some(
-            (transaction) =>
-              transaction.aiJobId === data.aiJobId &&
-              transaction.kind === data.kind,
+            (transaction) => transaction.aiJobId === data.aiJobId && transaction.kind === data.kind,
           )
         ) {
           throw Object.assign(new Error("Unique constraint failed on aiJobId and kind"), {
@@ -1705,8 +1775,7 @@ export function createInMemoryPrisma() {
         if (
           data.adminAdjustmentKey &&
           state.creditTransactions.some(
-            (transaction) =>
-              transaction.adminAdjustmentKey === data.adminAdjustmentKey,
+            (transaction) => transaction.adminAdjustmentKey === data.adminAdjustmentKey,
           )
         ) {
           throw Object.assign(new Error("Unique constraint failed on adminAdjustmentKey"), {
@@ -1759,8 +1828,7 @@ export function createInMemoryPrisma() {
               (transaction.stripePaymentId !== null &&
                 transaction.stripePaymentId !== undefined)) &&
             (!where.stripeSourcePaymentId ||
-              transaction.stripeSourcePaymentId ===
-                where.stripeSourcePaymentId),
+              transaction.stripeSourcePaymentId === where.stripeSourcePaymentId),
         );
         if (orderBy?.createdAt === "desc") {
           items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -1773,8 +1841,8 @@ export function createInMemoryPrisma() {
       }: GroupByArgs & {
         where?: CreditTransactionWhere;
       }) => {
-        const rows = state.creditTransactions.filter(
-          (transaction) => matchesCreditTransactionWhere(transaction, where, state.aiJobs),
+        const rows = state.creditTransactions.filter((transaction) =>
+          matchesCreditTransactionWhere(transaction, where, state.aiJobs),
         );
         return groupRows(rows as unknown as Record<string, unknown>[], args);
       },
@@ -1795,29 +1863,24 @@ export function createInMemoryPrisma() {
         const item =
           "stripePaymentId" in where
             ? state.creditTransactions.find(
-                (transaction) =>
-                  transaction.stripePaymentId === where.stripePaymentId,
+                (transaction) => transaction.stripePaymentId === where.stripePaymentId,
               )
             : "adminAdjustmentKey" in where
-            ? state.creditTransactions.find(
-                (transaction) =>
-                  transaction.adminAdjustmentKey === where.adminAdjustmentKey,
-              )
-            : state.creditTransactions.find(
-                (transaction) =>
-                  transaction.stripeReversalKind ===
-                    where
-                      .stripeReversalKind_stripeReversalId_stripeReversalRevision
-                      .stripeReversalKind &&
-                  transaction.stripeReversalId ===
-                    where
-                      .stripeReversalKind_stripeReversalId_stripeReversalRevision
-                      .stripeReversalId &&
-                  transaction.stripeReversalRevision ===
-                    where
-                      .stripeReversalKind_stripeReversalId_stripeReversalRevision
-                      .stripeReversalRevision,
-              );
+              ? state.creditTransactions.find(
+                  (transaction) => transaction.adminAdjustmentKey === where.adminAdjustmentKey,
+                )
+              : state.creditTransactions.find(
+                  (transaction) =>
+                    transaction.stripeReversalKind ===
+                      where.stripeReversalKind_stripeReversalId_stripeReversalRevision
+                        .stripeReversalKind &&
+                    transaction.stripeReversalId ===
+                      where.stripeReversalKind_stripeReversalId_stripeReversalRevision
+                        .stripeReversalId &&
+                    transaction.stripeReversalRevision ===
+                      where.stripeReversalKind_stripeReversalId_stripeReversalRevision
+                        .stripeReversalRevision,
+                );
         return item ? { ...item } : null;
       },
       update: async ({
@@ -1828,9 +1891,7 @@ export function createInMemoryPrisma() {
         data: Partial<
           Pick<
             CreditTransaction,
-            | "stripePaymentAmount"
-            | "stripeCurrency"
-            | "stripeSourcePaymentId"
+            "stripePaymentAmount" | "stripeCurrency" | "stripeSourcePaymentId"
           >
         >;
       }) => {
@@ -1864,7 +1925,8 @@ export function createInMemoryPrisma() {
             (!where.kind || transaction.kind === where.kind) &&
             (!where.usageAmount || transaction.usageAmount < where.usageAmount.lt) &&
             matchesCreatedAt(transaction.createdAt, where.createdAt) &&
-            (!where.topUpCheckoutAttemptId || transaction.topUpCheckoutAttemptId === where.topUpCheckoutAttemptId) &&
+            (!where.topUpCheckoutAttemptId ||
+              transaction.topUpCheckoutAttemptId === where.topUpCheckoutAttemptId) &&
             (!where.stripePaymentId || transaction.stripePaymentId === where.stripePaymentId),
         );
         return item ? { ...item } : null;
@@ -1888,16 +1950,9 @@ export function createInMemoryPrisma() {
         const reversal = state.stripeCreditReversals.get(key);
         return reversal ? { ...reversal } : null;
       },
-      findMany: async ({
-        where,
-      }: {
-        where: { stripePaymentId: string };
-      }) =>
+      findMany: async ({ where }: { where: { stripePaymentId: string } }) =>
         [...state.stripeCreditReversals.values()]
-          .filter(
-            (reversal) =>
-              reversal.stripePaymentId === where.stripePaymentId,
-          )
+          .filter((reversal) => reversal.stripePaymentId === where.stripePaymentId)
           .map((reversal) => ({ ...reversal })),
       create: async ({
         data,
@@ -1915,10 +1970,7 @@ export function createInMemoryPrisma() {
           stripeEventCreatedAt?: Date;
         };
       }) => {
-        const key = reversalKey(
-          data.stripeReversalKind,
-          data.stripeReversalId,
-        );
+        const key = reversalKey(data.stripeReversalKind, data.stripeReversalId);
         if (state.stripeCreditReversals.has(key)) {
           throw Object.assign(new Error("Unique constraint failed on Stripe reversal"), {
             code: "P2002",
@@ -2003,8 +2055,7 @@ export function createInMemoryPrisma() {
         if (!entry) return { count: 0 };
         const [key, existing] = entry;
         const eventCreatedMatches =
-          existing.stripeEventCreatedAt?.getTime() ===
-          where.stripeEventCreatedAt?.getTime();
+          existing.stripeEventCreatedAt?.getTime() === where.stripeEventCreatedAt?.getTime();
         if (
           existing.revision !== where.revision ||
           existing.progressionRank !== where.progressionRank ||
@@ -2028,11 +2079,7 @@ export function createInMemoryPrisma() {
         data: Partial<
           Pick<
             StripeCreditReversal,
-            | "stripeAmount"
-            | "stripeCurrency"
-            | "status"
-            | "active"
-            | "revision"
+            "stripeAmount" | "stripeCurrency" | "status" | "active" | "revision"
           >
         >;
       }) => {
@@ -2044,10 +2091,7 @@ export function createInMemoryPrisma() {
         }
         const updated = { ...existing, ...data, updatedAt: now() };
         state.stripeCreditReversals.set(
-          reversalKey(
-            updated.stripeReversalKind,
-            updated.stripeReversalId,
-          ),
+          reversalKey(updated.stripeReversalKind, updated.stripeReversalId),
           updated,
         );
         return { ...updated };
@@ -2092,8 +2136,7 @@ export function createInMemoryPrisma() {
           data.idempotencyKeyHash &&
           [...state.aiJobs.values()].some(
             (job) =>
-              job.userId === data.userId &&
-              job.idempotencyKeyHash === data.idempotencyKeyHash,
+              job.userId === data.userId && job.idempotencyKeyHash === data.idempotencyKeyHash,
           )
         ) {
           throw Object.assign(
@@ -2104,15 +2147,12 @@ export function createInMemoryPrisma() {
         if (
           data.providerJobId &&
           [...state.aiJobs.values()].some(
-            (job) =>
-              job.provider === data.provider &&
-              job.providerJobId === data.providerJobId,
+            (job) => job.provider === data.provider && job.providerJobId === data.providerJobId,
           )
         ) {
-          throw Object.assign(
-            new Error("Unique constraint failed on provider and providerJobId"),
-            { code: "P2002" },
-          );
+          throw Object.assign(new Error("Unique constraint failed on provider and providerJobId"), {
+            code: "P2002",
+          });
         }
         const job: AiJob = {
           id: crypto.randomUUID(),
@@ -2224,8 +2264,7 @@ export function createInMemoryPrisma() {
             state.aiJobs.set(id, {
               ...job,
               ...data,
-              inputParams:
-                "inputParams" in data ? null : job.inputParams,
+              inputParams: "inputParams" in data ? null : job.inputParams,
               updatedAt: data.updatedAt ?? now(),
             });
             count++;
@@ -2255,21 +2294,21 @@ export function createInMemoryPrisma() {
         include?: { resultFile?: unknown };
         select?: Record<string, unknown>;
       }) => {
-        const job = "id" in where
-          ? state.aiJobs.get(where.id)
-          : "userId_idempotencyKeyHash" in where
-            ? [...state.aiJobs.values()].find(
-                (candidate) =>
-                  candidate.userId === where.userId_idempotencyKeyHash.userId &&
-                  candidate.idempotencyKeyHash ===
-                    where.userId_idempotencyKeyHash.idempotencyKeyHash,
-              )
-            : [...state.aiJobs.values()].find(
-                (candidate) =>
-                  candidate.provider === where.provider_providerJobId.provider &&
-                  candidate.providerJobId ===
-                    where.provider_providerJobId.providerJobId,
-              );
+        const job =
+          "id" in where
+            ? state.aiJobs.get(where.id)
+            : "userId_idempotencyKeyHash" in where
+              ? [...state.aiJobs.values()].find(
+                  (candidate) =>
+                    candidate.userId === where.userId_idempotencyKeyHash.userId &&
+                    candidate.idempotencyKeyHash ===
+                      where.userId_idempotencyKeyHash.idempotencyKeyHash,
+                )
+              : [...state.aiJobs.values()].find(
+                  (candidate) =>
+                    candidate.provider === where.provider_providerJobId.provider &&
+                    candidate.providerJobId === where.provider_providerJobId.providerJobId,
+                );
         return job ? aiJobWithResultFile(job, include, select) : null;
       },
       findFirst: async ({
@@ -2281,9 +2320,7 @@ export function createInMemoryPrisma() {
         include?: { resultFile?: unknown };
         select?: Record<string, unknown>;
       }) => {
-        const job = [...state.aiJobs.values()].find(
-          (item) => matchesAiJobWhere(item, where),
-        );
+        const job = [...state.aiJobs.values()].find((item) => matchesAiJobWhere(item, where));
         return job ? aiJobWithResultFile(job, include, select) : null;
       },
       count: async ({
@@ -2321,28 +2358,24 @@ export function createInMemoryPrisma() {
         where?: AiJobWhere;
         orderBy?:
           | { updatedAt: "asc" | "desc" }
-          | Array<
-              | { createdAt: "asc" | "desc" }
-              | { id: "asc" | "desc" }
-            >;
+          | Array<{ createdAt: "asc" | "desc" } | { id: "asc" | "desc" }>;
         take?: number;
         include?: { resultFile?: unknown };
         select?: Record<string, unknown>;
       }) => {
-        const jobs = [...state.aiJobs.values()].filter((job) =>
-          !where || matchesAiJobWhere(job, where));
+        const jobs = [...state.aiJobs.values()].filter(
+          (job) => !where || matchesAiJobWhere(job, where),
+        );
         if (Array.isArray(orderBy)) {
           jobs.sort((left, right) => {
             for (const ordering of orderBy) {
               if ("createdAt" in ordering) {
                 const direction = ordering.createdAt === "asc" ? 1 : -1;
-                const difference =
-                  left.createdAt.getTime() - right.createdAt.getTime();
+                const difference = left.createdAt.getTime() - right.createdAt.getTime();
                 if (difference !== 0) return direction * difference;
               } else {
                 const direction = ordering.id === "asc" ? 1 : -1;
-                const difference =
-                  left.id === right.id ? 0 : left.id < right.id ? -1 : 1;
+                const difference = left.id === right.id ? 0 : left.id < right.id ? -1 : 1;
                 if (difference !== 0) return direction * difference;
               }
             }
@@ -2351,9 +2384,7 @@ export function createInMemoryPrisma() {
         } else if (orderBy?.updatedAt) {
           const direction = orderBy.updatedAt === "asc" ? 1 : -1;
           jobs.sort(
-            (left, right) =>
-              direction *
-              (left.updatedAt.getTime() - right.updatedAt.getTime()),
+            (left, right) => direction * (left.updatedAt.getTime() - right.updatedAt.getTime()),
           );
         }
         const page = take === undefined ? jobs : jobs.slice(0, take);
@@ -2372,8 +2403,7 @@ export function createInMemoryPrisma() {
             (!where?.planId || subscription.planId === where.planId) &&
             (!where?.currentPeriodEnd?.gt ||
               (subscription.currentPeriodEnd !== null &&
-                subscription.currentPeriodEnd.getTime() >
-                  where.currentPeriodEnd.gt.getTime())),
+                subscription.currentPeriodEnd.getTime() > where.currentPeriodEnd.gt.getTime())),
         ).length,
       findMany: async ({
         where,
@@ -2385,10 +2415,7 @@ export function createInMemoryPrisma() {
         [...state.subscriptions.values()]
           .filter((subscription) => matchesSubscriptionWhere(subscription, where))
           .map((subscription) => ({ ...subscription })),
-      groupBy: async ({
-        where,
-        ...args
-      }: GroupByArgs & { where?: SubscriptionWhere }) =>
+      groupBy: async ({ where, ...args }: GroupByArgs & { where?: SubscriptionWhere }) =>
         groupRows(
           [...state.subscriptions.values()].filter((subscription) =>
             matchesSubscriptionWhere(subscription, where),
@@ -2447,8 +2474,7 @@ export function createInMemoryPrisma() {
           cancelAt: create.cancelAt ?? null,
           stripeEventId: create.stripeEventId ?? null,
           stripeEventCreatedAt: create.stripeEventCreatedAt ?? null,
-          stripeCanonicalObservedAt:
-            create.stripeCanonicalObservedAt ?? null,
+          stripeCanonicalObservedAt: create.stripeCanonicalObservedAt ?? null,
           stripeObservationRank: create.stripeObservationRank ?? null,
           createdAt: now(),
           updatedAt: now(),
@@ -2456,9 +2482,7 @@ export function createInMemoryPrisma() {
         // Prisma leaves a column alone when the update names it as undefined.
         const record: Subscription = {
           ...base,
-          ...Object.fromEntries(
-            Object.entries(update).filter(([, value]) => value !== undefined),
-          ),
+          ...Object.fromEntries(Object.entries(update).filter(([, value]) => value !== undefined)),
           updatedAt: now(),
         };
         state.subscriptions.set(key, record);
@@ -2520,8 +2544,7 @@ export function createInMemoryPrisma() {
         const existing = state.subscriptions.get(key);
         if (!existing) return { count: 0 };
         const eventCreatedMatches =
-          existing.stripeEventCreatedAt?.getTime() ===
-          where.stripeEventCreatedAt?.getTime();
+          existing.stripeEventCreatedAt?.getTime() === where.stripeEventCreatedAt?.getTime();
         const canonicalObservedMatches =
           existing.stripeCanonicalObservedAt?.getTime() ===
           where.stripeCanonicalObservedAt?.getTime();
@@ -2550,24 +2573,20 @@ export function createInMemoryPrisma() {
       findFirst: async ({ where }: { where?: SubscriptionGrantWhere }) => {
         const grant = [...state.subscriptionGrants.values()]
           .filter((row) => matchesSubscriptionGrantWhere(row, where))
-          .sort((left, right) =>
-            right.createdAt.getTime() - left.createdAt.getTime() ||
-            compareStrings(right.id, left.id),
+          .sort(
+            (left, right) =>
+              right.createdAt.getTime() - left.createdAt.getTime() ||
+              compareStrings(right.id, left.id),
           )[0];
         return grant ? { ...grant } : null;
       },
-      findMany: async ({
-        where,
-        take,
-      }: {
-        where?: SubscriptionGrantWhere;
-        take?: number;
-      }) =>
+      findMany: async ({ where, take }: { where?: SubscriptionGrantWhere; take?: number }) =>
         [...state.subscriptionGrants.values()]
           .filter((row) => matchesSubscriptionGrantWhere(row, where))
-          .sort((left, right) =>
-            right.createdAt.getTime() - left.createdAt.getTime() ||
-            compareStrings(right.id, left.id),
+          .sort(
+            (left, right) =>
+              right.createdAt.getTime() - left.createdAt.getTime() ||
+              compareStrings(right.id, left.id),
           )
           .slice(0, take)
           .map((row) => ({ ...row })),
@@ -2717,13 +2736,10 @@ export function createInMemoryPrisma() {
           if (
             (where.userId !== undefined && existing.userId !== where.userId) ||
             (where.planId !== undefined && existing.planId !== where.planId) ||
-            (where.checkoutKey !== undefined &&
-              existing.checkoutKey !== where.checkoutKey) ||
+            (where.checkoutKey !== undefined && existing.checkoutKey !== where.checkoutKey) ||
             (where.stripeCheckoutSessionId !== undefined &&
-              existing.stripeCheckoutSessionId !==
-                where.stripeCheckoutSessionId) ||
-            (where.accountDeletionAt === null &&
-              existing.accountDeletionAt !== null)
+              existing.stripeCheckoutSessionId !== where.stripeCheckoutSessionId) ||
+            (where.accountDeletionAt === null && existing.accountDeletionAt !== null)
           ) {
             continue;
           }
@@ -2751,8 +2767,7 @@ export function createInMemoryPrisma() {
           if (
             (where.userId !== undefined && existing.userId !== where.userId) ||
             (where.planId !== undefined && existing.planId !== where.planId) ||
-            (where.checkoutKey !== undefined &&
-              existing.checkoutKey !== where.checkoutKey) ||
+            (where.checkoutKey !== undefined && existing.checkoutKey !== where.checkoutKey) ||
             (where.stripeCheckoutSessionId !== undefined &&
               existing.stripeCheckoutSessionId !== where.stripeCheckoutSessionId)
           ) {
@@ -2770,17 +2785,11 @@ export function createInMemoryPrisma() {
       }: {
         data: Pick<
           TopUpCheckoutAttempt,
-          | "ownerUserId"
-          | "stripeCustomerId"
-          | "billingOfferId"
-          | "status"
-          | "expiresAt"
-        > & Partial<Pick<TopUpCheckoutAttempt,
-          | "id"
-          | "activeOwnerKey"
-          | "checkoutKey"
-          | "paramsJson"
-        >>;
+          "ownerUserId" | "stripeCustomerId" | "billingOfferId" | "status" | "expiresAt"
+        > &
+          Partial<
+            Pick<TopUpCheckoutAttempt, "id" | "activeOwnerKey" | "checkoutKey" | "paramsJson">
+          >;
       }) => {
         const timestamp = now();
         const generatedId = data.id ?? crypto.randomUUID();
@@ -2837,10 +2846,8 @@ export function createInMemoryPrisma() {
         const attempt = [...state.topUpCheckoutAttempts.values()].find(
           (item) =>
             (where.id !== undefined && item.id === where.id) ||
-            (where.activeOwnerKey !== undefined &&
-              item.activeOwnerKey === where.activeOwnerKey) ||
-            (where.checkoutKey !== undefined &&
-              item.checkoutKey === where.checkoutKey) ||
+            (where.activeOwnerKey !== undefined && item.activeOwnerKey === where.activeOwnerKey) ||
+            (where.checkoutKey !== undefined && item.checkoutKey === where.checkoutKey) ||
             (where.stripeCheckoutSessionId !== undefined &&
               item.stripeCheckoutSessionId === where.stripeCheckoutSessionId) ||
             (where.stripePaymentIntentId !== undefined &&
@@ -2848,11 +2855,23 @@ export function createInMemoryPrisma() {
         );
         return attempt ? { ...attempt } : null;
       },
-      findFirst: async ({ where, select }: { where: TopUpCheckoutAttemptWhere; select?: Record<string, boolean> }) => {
-        const attempt = [...state.topUpCheckoutAttempts.values()].find((item) => matchesTopUpCheckoutAttemptWhere(item, where));
+      findFirst: async ({
+        where,
+        select,
+      }: {
+        where: TopUpCheckoutAttemptWhere;
+        select?: Record<string, boolean>;
+      }) => {
+        const attempt = [...state.topUpCheckoutAttempts.values()].find((item) =>
+          matchesTopUpCheckoutAttemptWhere(item, where),
+        );
         if (!attempt) return null;
         return select
-          ? Object.fromEntries(Object.entries(select).filter(([, value]) => value).map(([key]) => [key, attempt[key as keyof TopUpCheckoutAttempt]]))
+          ? Object.fromEntries(
+              Object.entries(select)
+                .filter(([, value]) => value)
+                .map(([key]) => [key, attempt[key as keyof TopUpCheckoutAttempt]]),
+            )
           : { ...attempt };
       },
       findMany: async ({
@@ -2861,15 +2880,11 @@ export function createInMemoryPrisma() {
         take,
       }: {
         where: TopUpCheckoutAttemptWhere;
-        orderBy?: Array<
-          | { refundNotBefore: "asc" | "desc" }
-          | { createdAt: "asc" | "desc" }
-        >;
+        orderBy?: Array<{ refundNotBefore: "asc" | "desc" } | { createdAt: "asc" | "desc" }>;
         take?: number;
       }) => {
         const attempts = [...state.topUpCheckoutAttempts.values()]
-          .filter((attempt) =>
-            matchesTopUpCheckoutAttemptWhere(attempt, where))
+          .filter((attempt) => matchesTopUpCheckoutAttemptWhere(attempt, where))
           .sort((left, right) => {
             for (const ordering of orderBy ?? []) {
               if ("refundNotBefore" in ordering) {
@@ -2880,20 +2895,20 @@ export function createInMemoryPrisma() {
                 if (difference !== 0) return direction * difference;
               } else {
                 const direction = ordering.createdAt === "asc" ? 1 : -1;
-                const difference =
-                  left.createdAt.getTime() - right.createdAt.getTime();
+                const difference = left.createdAt.getTime() - right.createdAt.getTime();
                 if (difference !== 0) return direction * difference;
               }
             }
             return 0;
           });
-        return (take === undefined ? attempts : attempts.slice(0, take)).map(
-          (attempt) => ({ ...attempt }),
-        );
+        return (take === undefined ? attempts : attempts.slice(0, take)).map((attempt) => ({
+          ...attempt,
+        }));
       },
       count: async ({ where }: { where: TopUpCheckoutAttemptWhere }) =>
         [...state.topUpCheckoutAttempts.values()].filter((attempt) =>
-          matchesTopUpCheckoutAttemptWhere(attempt, where)).length,
+          matchesTopUpCheckoutAttemptWhere(attempt, where),
+        ).length,
       updateMany: async ({
         where,
         data,
@@ -2912,8 +2927,8 @@ export function createInMemoryPrisma() {
             ...values,
             refundAttempts:
               typeof refundAttempts === "number"
-              ? refundAttempts
-              : attempt.refundAttempts + (refundAttempts?.increment ?? 0),
+                ? refundAttempts
+                : attempt.refundAttempts + (refundAttempts?.increment ?? 0),
             recoveryAttempts:
               typeof recoveryAttempts === "number"
                 ? recoveryAttempts
@@ -2927,29 +2942,95 @@ export function createInMemoryPrisma() {
     },
     topUpDuplicateRefundAttempt: {
       findUnique: async ({ where }: { where: { id?: string; stripePaymentIntentId?: string } }) => {
-        const row = [...state.topUpDuplicateRefundAttempts.values()].find((item) =>
-          (where.id !== undefined && item.id === where.id) ||
-          (where.stripePaymentIntentId !== undefined && item.stripePaymentIntentId === where.stripePaymentIntentId));
+        const row = [...state.topUpDuplicateRefundAttempts.values()].find(
+          (item) =>
+            (where.id !== undefined && item.id === where.id) ||
+            (where.stripePaymentIntentId !== undefined &&
+              item.stripePaymentIntentId === where.stripePaymentIntentId),
+        );
         return row ? { ...row } : null;
       },
-      create: async ({ data }: { data: Omit<TopUpDuplicateRefundAttempt, "id" | "notBefore" | "leaseToken" | "leaseExpiresAt" | "attempts" | "refundId" | "refundedAmount" | "lastError" | "interventionAt" | "lastCanonicalCheckAt" | "createdAt" | "updatedAt"> & Partial<Pick<TopUpDuplicateRefundAttempt, "notBefore">> }) => {
-        if ([...state.topUpDuplicateRefundAttempts.values()].some((item) => item.stripePaymentIntentId === data.stripePaymentIntentId)) throw Object.assign(new Error("Unique constraint"), { code: "P2002" });
+      create: async ({
+        data,
+      }: {
+        data: Omit<
+          TopUpDuplicateRefundAttempt,
+          | "id"
+          | "notBefore"
+          | "leaseToken"
+          | "leaseExpiresAt"
+          | "attempts"
+          | "refundId"
+          | "refundedAmount"
+          | "lastError"
+          | "interventionAt"
+          | "lastCanonicalCheckAt"
+          | "createdAt"
+          | "updatedAt"
+        > &
+          Partial<Pick<TopUpDuplicateRefundAttempt, "notBefore">>;
+      }) => {
+        if (
+          [...state.topUpDuplicateRefundAttempts.values()].some(
+            (item) => item.stripePaymentIntentId === data.stripePaymentIntentId,
+          )
+        )
+          throw Object.assign(new Error("Unique constraint"), { code: "P2002" });
         const timestamp = now();
-        const row: TopUpDuplicateRefundAttempt = { ...data, id: crypto.randomUUID(), notBefore: data.notBefore ?? timestamp, leaseToken: null, leaseExpiresAt: null, attempts: 0, refundId: null, refundedAmount: 0, lastError: null, interventionAt: null, lastCanonicalCheckAt: null, createdAt: timestamp, updatedAt: timestamp };
+        const row: TopUpDuplicateRefundAttempt = {
+          ...data,
+          id: crypto.randomUUID(),
+          notBefore: data.notBefore ?? timestamp,
+          leaseToken: null,
+          leaseExpiresAt: null,
+          attempts: 0,
+          refundId: null,
+          refundedAmount: 0,
+          lastError: null,
+          interventionAt: null,
+          lastCanonicalCheckAt: null,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        };
         state.topUpDuplicateRefundAttempts.set(row.id, row);
         return { ...row };
       },
-      findMany: async ({ where, select, orderBy, take }: { where?: { topUpAttemptId?: string; status?: string | { in?: string[] }; stripePaymentIntentId?: { in: string[] }; notBefore?: { lte: Date }; OR?: Array<{ leaseExpiresAt: null | { lte: Date } }> }; select?: Record<string, boolean>; orderBy?: Array<{ notBefore?: "asc" | "desc"; createdAt?: "asc" | "desc" }>; take?: number }) => {
-        const rows = [...state.topUpDuplicateRefundAttempts.values()].filter((row) =>
-          (!where?.topUpAttemptId || row.topUpAttemptId === where.topUpAttemptId) &&
-          (where?.status === undefined ||
-            (typeof where.status === "string"
-              ? row.status === where.status
-              : !where.status.in || where.status.in.includes(row.status))) &&
-          (!where?.stripePaymentIntentId?.in ||
-            where.stripePaymentIntentId.in.includes(row.stripePaymentIntentId)) &&
-          (!where?.notBefore || row.notBefore.getTime() <= where.notBefore.lte.getTime()) &&
-          (!where?.OR || where.OR.some((condition) => condition.leaseExpiresAt === null ? row.leaseExpiresAt === null : row.leaseExpiresAt !== null && row.leaseExpiresAt.getTime() <= condition.leaseExpiresAt.lte.getTime())))
+      findMany: async ({
+        where,
+        select,
+        orderBy,
+        take,
+      }: {
+        where?: {
+          topUpAttemptId?: string;
+          status?: string | { in?: string[] };
+          stripePaymentIntentId?: { in: string[] };
+          notBefore?: { lte: Date };
+          OR?: Array<{ leaseExpiresAt: null | { lte: Date } }>;
+        };
+        select?: Record<string, boolean>;
+        orderBy?: Array<{ notBefore?: "asc" | "desc"; createdAt?: "asc" | "desc" }>;
+        take?: number;
+      }) => {
+        const rows = [...state.topUpDuplicateRefundAttempts.values()]
+          .filter(
+            (row) =>
+              (!where?.topUpAttemptId || row.topUpAttemptId === where.topUpAttemptId) &&
+              (where?.status === undefined ||
+                (typeof where.status === "string"
+                  ? row.status === where.status
+                  : !where.status.in || where.status.in.includes(row.status))) &&
+              (!where?.stripePaymentIntentId?.in ||
+                where.stripePaymentIntentId.in.includes(row.stripePaymentIntentId)) &&
+              (!where?.notBefore || row.notBefore.getTime() <= where.notBefore.lte.getTime()) &&
+              (!where?.OR ||
+                where.OR.some((condition) =>
+                  condition.leaseExpiresAt === null
+                    ? row.leaseExpiresAt === null
+                    : row.leaseExpiresAt !== null &&
+                      row.leaseExpiresAt.getTime() <= condition.leaseExpiresAt.lte.getTime(),
+                )),
+          )
           .sort((left, right) => {
             for (const ordering of orderBy ?? []) {
               if (ordering.notBefore) {
@@ -2964,55 +3045,232 @@ export function createInMemoryPrisma() {
             return 0;
           })
           .slice(0, take ?? Number.MAX_SAFE_INTEGER);
-        return rows.map((row) => select ? Object.fromEntries(Object.entries(select).filter(([, value]) => value).map(([key]) => [key, row[key as keyof TopUpDuplicateRefundAttempt]])) : { ...row });
+        return rows.map((row) =>
+          select
+            ? Object.fromEntries(
+                Object.entries(select)
+                  .filter(([, value]) => value)
+                  .map(([key]) => [key, row[key as keyof TopUpDuplicateRefundAttempt]]),
+              )
+            : { ...row },
+        );
       },
-      updateMany: async ({ where, data }: { where: { id?: string; status?: string; leaseToken?: string | null; updatedAt?: Date; amount?: number; OR?: Array<{ leaseExpiresAt: null | { lte: Date } }> }; data: Partial<Omit<TopUpDuplicateRefundAttempt, "attempts">> & { attempts?: number | { increment: number } } }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: {
+          id?: string;
+          status?: string;
+          leaseToken?: string | null;
+          updatedAt?: Date;
+          amount?: number;
+          OR?: Array<{ leaseExpiresAt: null | { lte: Date } }>;
+        };
+        data: Partial<Omit<TopUpDuplicateRefundAttempt, "attempts">> & {
+          attempts?: number | { increment: number };
+        };
+      }) => {
         let count = 0;
         for (const [id, row] of state.topUpDuplicateRefundAttempts) {
-          if (where.id !== undefined && row.id !== where.id || where.status !== undefined && row.status !== where.status || where.leaseToken !== undefined && row.leaseToken !== where.leaseToken || where.updatedAt !== undefined && row.updatedAt.getTime() !== where.updatedAt.getTime() || where.amount !== undefined && row.amount !== where.amount) continue;
-          if (where.OR && !where.OR.some((condition) => condition.leaseExpiresAt === null ? row.leaseExpiresAt === null : row.leaseExpiresAt !== null && row.leaseExpiresAt.getTime() <= condition.leaseExpiresAt.lte.getTime())) continue;
+          if (
+            (where.id !== undefined && row.id !== where.id) ||
+            (where.status !== undefined && row.status !== where.status) ||
+            (where.leaseToken !== undefined && row.leaseToken !== where.leaseToken) ||
+            (where.updatedAt !== undefined &&
+              row.updatedAt.getTime() !== where.updatedAt.getTime()) ||
+            (where.amount !== undefined && row.amount !== where.amount)
+          )
+            continue;
+          if (
+            where.OR &&
+            !where.OR.some((condition) =>
+              condition.leaseExpiresAt === null
+                ? row.leaseExpiresAt === null
+                : row.leaseExpiresAt !== null &&
+                  row.leaseExpiresAt.getTime() <= condition.leaseExpiresAt.lte.getTime(),
+            )
+          )
+            continue;
           const { attempts, ...values } = data;
-          state.topUpDuplicateRefundAttempts.set(id, { ...row, ...values, attempts: typeof attempts === "number" ? attempts : row.attempts + (attempts?.increment ?? 0), updatedAt: now() }); count++;
+          state.topUpDuplicateRefundAttempts.set(id, {
+            ...row,
+            ...values,
+            attempts:
+              typeof attempts === "number" ? attempts : row.attempts + (attempts?.increment ?? 0),
+            updatedAt: now(),
+          });
+          count++;
         }
         return { count };
       },
       count: async ({ where }: { where: { ownerUserId?: string; status?: { in: string[] } } }) =>
-        [...state.topUpDuplicateRefundAttempts.values()].filter((row) =>
-          (where.ownerUserId === undefined || row.ownerUserId === where.ownerUserId) &&
-          (where.status === undefined || where.status.in.includes(row.status))).length,
+        [...state.topUpDuplicateRefundAttempts.values()].filter(
+          (row) =>
+            (where.ownerUserId === undefined || row.ownerUserId === where.ownerUserId) &&
+            (where.status === undefined || where.status.in.includes(row.status)),
+        ).length,
     },
     topUpCheckoutResolution: {
       findUnique: async ({ where }: { where: { id?: string; topUpAttemptId?: string } }) => {
-        const row = [...state.topUpCheckoutResolutions.values()].find((item) => (where.id !== undefined && item.id === where.id) || (where.topUpAttemptId !== undefined && item.topUpAttemptId === where.topUpAttemptId));
+        const row = [...state.topUpCheckoutResolutions.values()].find(
+          (item) =>
+            (where.id !== undefined && item.id === where.id) ||
+            (where.topUpAttemptId !== undefined && item.topUpAttemptId === where.topUpAttemptId),
+        );
         return row ? { ...row } : null;
       },
-      findMany: async ({ where, select, take }: { where?: { status?: string | { in: string[] }; ownerUserId?: string }; orderBy?: { updatedAt: "asc" | "desc" }; select?: Record<string, boolean>; take?: number }) => {
+      findMany: async ({
+        where,
+        select,
+        take,
+      }: {
+        where?: { status?: string | { in: string[] }; ownerUserId?: string };
+        orderBy?: { updatedAt: "asc" | "desc" };
+        select?: Record<string, boolean>;
+        take?: number;
+      }) => {
         const rows = [...state.topUpCheckoutResolutions.values()]
-          .filter((row) => (where?.status === undefined || (typeof where.status === "string" ? row.status === where.status : where.status.in.includes(row.status))) && (where?.ownerUserId === undefined || row.ownerUserId === where.ownerUserId))
+          .filter(
+            (row) =>
+              (where?.status === undefined ||
+                (typeof where.status === "string"
+                  ? row.status === where.status
+                  : where.status.in.includes(row.status))) &&
+              (where?.ownerUserId === undefined || row.ownerUserId === where.ownerUserId),
+          )
           .sort((left, right) => left.updatedAt.getTime() - right.updatedAt.getTime())
           .slice(0, take ?? Number.MAX_SAFE_INTEGER);
-        return rows.map((row) => select
-          ? Object.fromEntries(Object.entries(select).filter(([, value]) => value).map(([key]) => [key, row[key as keyof TopUpCheckoutResolution]]))
-          : { ...row });
+        return rows.map((row) =>
+          select
+            ? Object.fromEntries(
+                Object.entries(select)
+                  .filter(([, value]) => value)
+                  .map(([key]) => [key, row[key as keyof TopUpCheckoutResolution]]),
+              )
+            : { ...row },
+        );
       },
-      create: async ({ data }: { data: Omit<TopUpCheckoutResolution, "id" | "revision" | "lastError" | "operatorUserId" | "operatorReason" | "operatorEvidence" | "operatorActionAt" | "operatorLeaseToken" | "operatorLeaseExpiresAt" | "operatorAbsenceObservedAt" | "createdAt" | "updatedAt"> & Partial<Pick<TopUpCheckoutResolution, "lastError" | "operatorUserId" | "operatorReason" | "operatorEvidence" | "operatorActionAt" | "operatorLeaseToken" | "operatorLeaseExpiresAt" | "operatorAbsenceObservedAt">> }) => {
-        if ([...state.topUpCheckoutResolutions.values()].some((item) => item.topUpAttemptId === data.topUpAttemptId)) throw Object.assign(new Error("Unique constraint"), { code: "P2002" });
-        const timestamp = now(); const row: TopUpCheckoutResolution = { ...data, id: crypto.randomUUID(), revision: 0, lastError: data.lastError ?? null, operatorUserId: data.operatorUserId ?? null, operatorReason: data.operatorReason ?? null, operatorEvidence: data.operatorEvidence ?? null, operatorActionAt: data.operatorActionAt ?? null, operatorLeaseToken: data.operatorLeaseToken ?? null, operatorLeaseExpiresAt: data.operatorLeaseExpiresAt ?? null, operatorAbsenceObservedAt: data.operatorAbsenceObservedAt ?? null, createdAt: timestamp, updatedAt: timestamp }; state.topUpCheckoutResolutions.set(row.topUpAttemptId, row); return { ...row };
+      create: async ({
+        data,
+      }: {
+        data: Omit<
+          TopUpCheckoutResolution,
+          | "id"
+          | "revision"
+          | "lastError"
+          | "operatorUserId"
+          | "operatorReason"
+          | "operatorEvidence"
+          | "operatorActionAt"
+          | "operatorLeaseToken"
+          | "operatorLeaseExpiresAt"
+          | "operatorAbsenceObservedAt"
+          | "createdAt"
+          | "updatedAt"
+        > &
+          Partial<
+            Pick<
+              TopUpCheckoutResolution,
+              | "lastError"
+              | "operatorUserId"
+              | "operatorReason"
+              | "operatorEvidence"
+              | "operatorActionAt"
+              | "operatorLeaseToken"
+              | "operatorLeaseExpiresAt"
+              | "operatorAbsenceObservedAt"
+            >
+          >;
+      }) => {
+        if (
+          [...state.topUpCheckoutResolutions.values()].some(
+            (item) => item.topUpAttemptId === data.topUpAttemptId,
+          )
+        )
+          throw Object.assign(new Error("Unique constraint"), { code: "P2002" });
+        const timestamp = now();
+        const row: TopUpCheckoutResolution = {
+          ...data,
+          id: crypto.randomUUID(),
+          revision: 0,
+          lastError: data.lastError ?? null,
+          operatorUserId: data.operatorUserId ?? null,
+          operatorReason: data.operatorReason ?? null,
+          operatorEvidence: data.operatorEvidence ?? null,
+          operatorActionAt: data.operatorActionAt ?? null,
+          operatorLeaseToken: data.operatorLeaseToken ?? null,
+          operatorLeaseExpiresAt: data.operatorLeaseExpiresAt ?? null,
+          operatorAbsenceObservedAt: data.operatorAbsenceObservedAt ?? null,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        };
+        state.topUpCheckoutResolutions.set(row.topUpAttemptId, row);
+        return { ...row };
       },
-      updateMany: async ({ where, data }: { where: { id?: string; topUpAttemptId?: string; revision?: number; status?: string | { in: string[] }; operatorLeaseToken?: string; operatorLeaseExpiresAt?: { gt?: Date }; OR?: Array<{ operatorLeaseExpiresAt: null | { lte: Date } }> }; data: Partial<TopUpCheckoutResolution> & { revision?: { increment: number } } }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: {
+          id?: string;
+          topUpAttemptId?: string;
+          revision?: number;
+          status?: string | { in: string[] };
+          operatorLeaseToken?: string;
+          operatorLeaseExpiresAt?: { gt?: Date };
+          OR?: Array<{ operatorLeaseExpiresAt: null | { lte: Date } }>;
+        };
+        data: Partial<TopUpCheckoutResolution> & { revision?: { increment: number } };
+      }) => {
         let count = 0;
         for (const [key, row] of state.topUpCheckoutResolutions) {
-          if (where.id !== undefined && row.id !== where.id || where.topUpAttemptId !== undefined && row.topUpAttemptId !== where.topUpAttemptId || where.revision !== undefined && row.revision !== where.revision || where.status !== undefined && (typeof where.status === "string" ? row.status !== where.status : !where.status.in.includes(row.status)) || where.operatorLeaseToken !== undefined && row.operatorLeaseToken !== where.operatorLeaseToken) continue;
-          if (where.operatorLeaseExpiresAt?.gt && (!row.operatorLeaseExpiresAt || row.operatorLeaseExpiresAt.getTime() <= where.operatorLeaseExpiresAt.gt.getTime())) continue;
-          if (where.OR && !where.OR.some((condition) => condition.operatorLeaseExpiresAt === null ? row.operatorLeaseExpiresAt == null : row.operatorLeaseExpiresAt != null && row.operatorLeaseExpiresAt.getTime() <= condition.operatorLeaseExpiresAt.lte.getTime())) continue;
-          const { revision, ...values } = data; state.topUpCheckoutResolutions.set(key, { ...row, ...values, revision: revision ? row.revision + revision.increment : row.revision, updatedAt: now() }); count++;
+          if (
+            (where.id !== undefined && row.id !== where.id) ||
+            (where.topUpAttemptId !== undefined && row.topUpAttemptId !== where.topUpAttemptId) ||
+            (where.revision !== undefined && row.revision !== where.revision) ||
+            (where.status !== undefined &&
+              (typeof where.status === "string"
+                ? row.status !== where.status
+                : !where.status.in.includes(row.status))) ||
+            (where.operatorLeaseToken !== undefined &&
+              row.operatorLeaseToken !== where.operatorLeaseToken)
+          )
+            continue;
+          if (
+            where.operatorLeaseExpiresAt?.gt &&
+            (!row.operatorLeaseExpiresAt ||
+              row.operatorLeaseExpiresAt.getTime() <= where.operatorLeaseExpiresAt.gt.getTime())
+          )
+            continue;
+          if (
+            where.OR &&
+            !where.OR.some((condition) =>
+              condition.operatorLeaseExpiresAt === null
+                ? row.operatorLeaseExpiresAt == null
+                : row.operatorLeaseExpiresAt != null &&
+                  row.operatorLeaseExpiresAt.getTime() <=
+                    condition.operatorLeaseExpiresAt.lte.getTime(),
+            )
+          )
+            continue;
+          const { revision, ...values } = data;
+          state.topUpCheckoutResolutions.set(key, {
+            ...row,
+            ...values,
+            revision: revision ? row.revision + revision.increment : row.revision,
+            updatedAt: now(),
+          });
+          count++;
         }
         return { count };
       },
       count: async ({ where }: { where: { ownerUserId?: string; status?: { in: string[] } } }) =>
-        [...state.topUpCheckoutResolutions.values()].filter((row) =>
-          (where.ownerUserId === undefined || row.ownerUserId === where.ownerUserId) &&
-          (where.status === undefined || where.status.in.includes(row.status))).length,
+        [...state.topUpCheckoutResolutions.values()].filter(
+          (row) =>
+            (where.ownerUserId === undefined || row.ownerUserId === where.ownerUserId) &&
+            (where.status === undefined || where.status.in.includes(row.status)),
+        ).length,
     },
     billingRefundAttempt: {
       upsert: async ({
@@ -3090,10 +3348,7 @@ export function createInMemoryPrisma() {
         take,
       }: {
         where: BillingRefundAttemptWhere;
-        orderBy?: Array<
-          | { notBefore: "asc" | "desc" }
-          | { createdAt: "asc" | "desc" }
-        >;
+        orderBy?: Array<{ notBefore: "asc" | "desc" } | { createdAt: "asc" | "desc" }>;
         take?: number;
       }) => {
         const attempts = [...state.billingRefundAttempts.values()]
@@ -3108,16 +3363,15 @@ export function createInMemoryPrisma() {
                 if (difference !== 0) return direction * difference;
               } else {
                 const direction = ordering.createdAt === "asc" ? 1 : -1;
-                const difference =
-                  left.createdAt.getTime() - right.createdAt.getTime();
+                const difference = left.createdAt.getTime() - right.createdAt.getTime();
                 if (difference !== 0) return direction * difference;
               }
             }
             return 0;
           });
-        return (take === undefined ? attempts : attempts.slice(0, take)).map(
-          (attempt) => ({ ...attempt }),
-        );
+        return (take === undefined ? attempts : attempts.slice(0, take)).map((attempt) => ({
+          ...attempt,
+        }));
       },
       updateMany: async ({
         where,
@@ -3135,9 +3389,10 @@ export function createInMemoryPrisma() {
           state.billingRefundAttempts.set(id, {
             ...attempt,
             ...values,
-            attempts: typeof attempts === "number"
-              ? attempts
-              : attempt.attempts + (attempts?.increment ?? 0),
+            attempts:
+              typeof attempts === "number"
+                ? attempts
+                : attempt.attempts + (attempts?.increment ?? 0),
             updatedAt: now(),
           });
           count++;
@@ -3147,10 +3402,11 @@ export function createInMemoryPrisma() {
     },
     billingOffer: {
       findUnique: async ({ where }: { where: { id?: string; stripePriceId?: string } }) => {
-        const offer = [...state.billingOffers.values()].find((item) =>
-          (where.id !== undefined && item.id === where.id) ||
-          (where.stripePriceId !== undefined &&
-            item.stripePriceId === where.stripePriceId));
+        const offer = [...state.billingOffers.values()].find(
+          (item) =>
+            (where.id !== undefined && item.id === where.id) ||
+            (where.stripePriceId !== undefined && item.stripePriceId === where.stripePriceId),
+        );
         return offer ? { ...offer } : null;
       },
       findFirst: async ({
@@ -3169,8 +3425,7 @@ export function createInMemoryPrisma() {
           )
           // findCheckoutBillingOffer orders by updatedAt then id, both desc.
           .sort((left, right) => {
-            const byUpdated =
-              right.updatedAt.getTime() - left.updatedAt.getTime();
+            const byUpdated = right.updatedAt.getTime() - left.updatedAt.getTime();
             if (byUpdated !== 0) return byUpdated;
             return right.id < left.id ? -1 : right.id > left.id ? 1 : 0;
           });
@@ -3209,11 +3464,7 @@ export function createInMemoryPrisma() {
         state.aiOperationModels.set(key, record);
         return { ...record };
       },
-      deleteMany: async ({
-        where,
-      }: {
-        where: { operation?: string; modelId?: string };
-      }) => {
+      deleteMany: async ({ where }: { where: { operation?: string; modelId?: string } }) => {
         let count = 0;
         for (const [key, row] of [...state.aiOperationModels]) {
           if (where.operation !== undefined && where.operation !== row.operation) continue;
@@ -3234,9 +3485,7 @@ export function createInMemoryPrisma() {
         const rows = [...state.aiSettings.values()].map((row) => ({ ...row }));
         if (orderBy?.key) {
           rows.sort((a, b) =>
-            orderBy.key === "desc"
-              ? b.key.localeCompare(a.key)
-              : a.key.localeCompare(b.key),
+            orderBy.key === "desc" ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key),
           );
         }
         return rows;
@@ -3386,12 +3635,7 @@ export function createInMemoryPrisma() {
             notBefore?: { lte: Date };
           }[];
         };
-        data: Partial<
-          Pick<
-            AiStorageCleanup,
-            "notBefore" | "aiJobId" | "leaseToken" | "state"
-          >
-        >;
+        data: Partial<Pick<AiStorageCleanup, "notBefore" | "aiJobId" | "leaseToken" | "state">>;
       }) => {
         let count = 0;
         for (const [objectKey, cleanup] of state.aiStorageCleanups) {
@@ -3401,16 +3645,16 @@ export function createInMemoryPrisma() {
                 ? objectKey === where.objectKey
                 : where.objectKey.in.includes(objectKey))) &&
             (!where.state || cleanup.state === where.state) &&
-            (!where.notBefore ||
-              cleanup.notBefore.getTime() === where.notBefore.getTime()) &&
-            (where.leaseToken === undefined ||
-              cleanup.leaseToken === where.leaseToken) &&
-            (!where.OR || where.OR.some((candidate) =>
-              (candidate.leaseToken !== undefined &&
-                cleanup.leaseToken === candidate.leaseToken) ||
-              (candidate.notBefore?.lte !== undefined &&
-                cleanup.notBefore.getTime() <= candidate.notBefore.lte.getTime())
-            ))
+            (!where.notBefore || cleanup.notBefore.getTime() === where.notBefore.getTime()) &&
+            (where.leaseToken === undefined || cleanup.leaseToken === where.leaseToken) &&
+            (!where.OR ||
+              where.OR.some(
+                (candidate) =>
+                  (candidate.leaseToken !== undefined &&
+                    cleanup.leaseToken === candidate.leaseToken) ||
+                  (candidate.notBefore?.lte !== undefined &&
+                    cleanup.notBefore.getTime() <= candidate.notBefore.lte.getTime()),
+              ))
           ) {
             state.aiStorageCleanups.set(objectKey, {
               ...cleanup,
@@ -3438,8 +3682,7 @@ export function createInMemoryPrisma() {
             (!where.objectKey || item.objectKey === where.objectKey) &&
             (where.aiJobId === undefined || item.aiJobId === where.aiJobId) &&
             (!where.state || item.state === where.state) &&
-            (where.leaseToken === undefined ||
-              item.leaseToken === where.leaseToken),
+            (where.leaseToken === undefined || item.leaseToken === where.leaseToken),
         );
         return cleanup ? { ...cleanup } : null;
       },
@@ -3453,8 +3696,7 @@ export function createInMemoryPrisma() {
           const cleanup = state.aiStorageCleanups.get(objectKey);
           if (
             (!where.objectKey || objectKey === where.objectKey) &&
-            (where.leaseToken === undefined ||
-              cleanup?.leaseToken === where.leaseToken)
+            (where.leaseToken === undefined || cleanup?.leaseToken === where.leaseToken)
           ) {
             state.aiStorageCleanups.delete(objectKey);
             count++;
@@ -3480,18 +3722,15 @@ export function createInMemoryPrisma() {
         const records = [...state.aiStorageCleanups.values()]
           .filter(
             (cleanup) =>
-              (!where.notBefore ||
-                cleanup.notBefore.getTime() <= where.notBefore.lte.getTime()) &&
+              (!where.notBefore || cleanup.notBefore.getTime() <= where.notBefore.lte.getTime()) &&
               (!where.objectKey || where.objectKey.in.includes(cleanup.objectKey)),
           )
           .sort(
-            (left, right) =>
-              direction *
-              (left.notBefore.getTime() - right.notBefore.getTime()),
+            (left, right) => direction * (left.notBefore.getTime() - right.notBefore.getTime()),
           );
-        return (take === undefined ? records : records.slice(0, take)).map(
-          (record) => ({ ...record }),
-        );
+        return (take === undefined ? records : records.slice(0, take)).map((record) => ({
+          ...record,
+        }));
       },
     },
     aiRemoteJobCleanup: {
@@ -3535,10 +3774,7 @@ export function createInMemoryPrisma() {
       }: {
         where: {
           notBefore: { lte: Date };
-          OR: Array<
-            | { leaseExpiresAt: null }
-            | { leaseExpiresAt: { lte: Date } }
-          >;
+          OR: Array<{ leaseExpiresAt: null } | { leaseExpiresAt: { lte: Date } }>;
         };
         orderBy?: { notBefore: "asc" | "desc" };
         take?: number;
@@ -3548,19 +3784,15 @@ export function createInMemoryPrisma() {
             (record) =>
               record.notBefore.getTime() <= where.notBefore.lte.getTime() &&
               (record.leaseExpiresAt === null ||
-                record.leaseExpiresAt.getTime() <=
-                  where.notBefore.lte.getTime()),
+                record.leaseExpiresAt.getTime() <= where.notBefore.lte.getTime()),
           )
           .sort((left, right) => {
             const direction = orderBy?.notBefore === "desc" ? -1 : 1;
-            return (
-              direction *
-              (left.notBefore.getTime() - right.notBefore.getTime())
-            );
+            return direction * (left.notBefore.getTime() - right.notBefore.getTime());
           });
-        return (take === undefined ? records : records.slice(0, take)).map(
-          (record) => ({ ...record }),
-        );
+        return (take === undefined ? records : records.slice(0, take)).map((record) => ({
+          ...record,
+        }));
       },
       findUnique: async ({
         where,
@@ -3585,10 +3817,7 @@ export function createInMemoryPrisma() {
           providerJobId: string;
           notBefore?: { lte: Date };
           leaseExpiresAt?: Date;
-          OR?: Array<
-            | { leaseExpiresAt: null }
-            | { leaseExpiresAt: { lte: Date } }
-          >;
+          OR?: Array<{ leaseExpiresAt: null } | { leaseExpiresAt: { lte: Date } }>;
         };
         data: {
           notBefore?: Date;
@@ -3601,19 +3830,19 @@ export function createInMemoryPrisma() {
         const existing = state.aiRemoteJobCleanups.get(key);
         const leaseMatches =
           where.leaseExpiresAt === undefined ||
-          existing?.leaseExpiresAt?.getTime() ===
-            where.leaseExpiresAt.getTime();
+          existing?.leaseExpiresAt?.getTime() === where.leaseExpiresAt.getTime();
         const dueMatches =
           !where.notBefore ||
-          (existing !== undefined &&
-            existing.notBefore.getTime() <= where.notBefore.lte.getTime());
+          (existing !== undefined && existing.notBefore.getTime() <= where.notBefore.lte.getTime());
         const claimable =
           !where.OR ||
           (existing !== undefined &&
             (existing.leaseExpiresAt === null ||
               existing.leaseExpiresAt.getTime() <=
                 (where.OR.find(
-                (condition): condition is {
+                  (
+                    condition,
+                  ): condition is {
                     leaseExpiresAt: { lte: Date };
                   } => condition.leaseExpiresAt !== null,
                 )?.leaseExpiresAt.lte.getTime() ?? Number.NEGATIVE_INFINITY)));
@@ -3623,14 +3852,9 @@ export function createInMemoryPrisma() {
         const updated: AiRemoteJobCleanup = {
           ...existing,
           ...(data.notBefore ? { notBefore: data.notBefore } : {}),
-          ...(data.leaseExpiresAt !== undefined
-            ? { leaseExpiresAt: data.leaseExpiresAt }
-            : {}),
-          ...(data.lastError !== undefined
-            ? { lastError: data.lastError }
-            : {}),
-          attempts:
-            existing.attempts + (data.attempts?.increment ?? 0),
+          ...(data.leaseExpiresAt !== undefined ? { leaseExpiresAt: data.leaseExpiresAt } : {}),
+          ...(data.lastError !== undefined ? { lastError: data.lastError } : {}),
+          attempts: existing.attempts + (data.attempts?.increment ?? 0),
           updatedAt: now(),
         };
         state.aiRemoteJobCleanups.set(key, updated);
@@ -3647,10 +3871,7 @@ export function createInMemoryPrisma() {
       }) => {
         const key = `${where.provider}:${where.providerJobId}`;
         const existing = state.aiRemoteJobCleanups.get(key);
-        if (
-          !existing ||
-          existing.leaseExpiresAt?.getTime() !== where.leaseExpiresAt.getTime()
-        ) {
+        if (!existing || existing.leaseExpiresAt?.getTime() !== where.leaseExpiresAt.getTime()) {
           return { count: 0 };
         }
         state.aiRemoteJobCleanups.delete(key);
@@ -3706,7 +3927,10 @@ export function createInMemoryPrisma() {
           (item) =>
             (where.objectKey === undefined || item.objectKey === where.objectKey) &&
             (where.uploadId === undefined || item.uploadId === where.uploadId) &&
-            (where.status === undefined || (typeof where.status === "string" ? item.status === where.status : where.status.in.includes(item.status))),
+            (where.status === undefined ||
+              (typeof where.status === "string"
+                ? item.status === where.status
+                : where.status.in.includes(item.status))),
         );
         return row ? { ...row } : null;
       },
@@ -3719,13 +3943,22 @@ export function createInMemoryPrisma() {
         take?: number;
       } = {}) => {
         const rows = [...state.storageMultipartCleanups.values()]
-          .filter((item) =>
-            !where?.notBefore ||
-            item.notBefore.getTime() <= where.notBefore.lte.getTime())
-          .filter((item) => !where?.status || (typeof where.status === "string" ? item.status === where.status : where.status.in.includes(item.status)))
-          .sort((left, right) =>
-            left.notBefore.getTime() - right.notBefore.getTime() ||
-            left.createdAt.getTime() - right.createdAt.getTime())
+          .filter(
+            (item) =>
+              !where?.notBefore || item.notBefore.getTime() <= where.notBefore.lte.getTime(),
+          )
+          .filter(
+            (item) =>
+              !where?.status ||
+              (typeof where.status === "string"
+                ? item.status === where.status
+                : where.status.in.includes(item.status)),
+          )
+          .sort(
+            (left, right) =>
+              left.notBefore.getTime() - right.notBefore.getTime() ||
+              left.createdAt.getTime() - right.createdAt.getTime(),
+          )
           .slice(0, take ?? Number.MAX_SAFE_INTEGER);
         return rows.map((row) => ({ ...row }));
       },
@@ -3734,10 +3967,14 @@ export function createInMemoryPrisma() {
       }: {
         where?: { objectKey?: string; status?: string | { in: string[] } };
       } = {}) => {
-        return [...state.storageMultipartCleanups.values()].filter((row) =>
-          (where?.objectKey === undefined || row.objectKey === where.objectKey) &&
-          (where?.status === undefined || (typeof where.status === "string" ? row.status === where.status : where.status.in.includes(row.status))))
-          .length;
+        return [...state.storageMultipartCleanups.values()].filter(
+          (row) =>
+            (where?.objectKey === undefined || row.objectKey === where.objectKey) &&
+            (where?.status === undefined ||
+              (typeof where.status === "string"
+                ? row.status === where.status
+                : where.status.in.includes(row.status))),
+        ).length;
       },
       updateMany: async ({
         where,
@@ -3751,23 +3988,43 @@ export function createInMemoryPrisma() {
           leaseToken?: string | null;
           notBefore?: Date;
         };
-        data: Partial<Pick<StorageMultipartCleanupRecord, "leaseToken" | "notBefore" | "attempts" | "lastError" | "interventionAt" | "status" | "revision" | "operatorUserId" | "operatorReason" | "operatorEvidence" | "terminalizedAt">> & { revision?: { increment: number } };
+        data: Partial<
+          Pick<
+            StorageMultipartCleanupRecord,
+            | "leaseToken"
+            | "notBefore"
+            | "attempts"
+            | "lastError"
+            | "interventionAt"
+            | "status"
+            | "revision"
+            | "operatorUserId"
+            | "operatorReason"
+            | "operatorEvidence"
+            | "terminalizedAt"
+          >
+        > & { revision?: { increment: number } };
       }) => {
         let count = 0;
         for (const [key, row] of state.storageMultipartCleanups) {
           if (
             (where.objectKey !== undefined && row.objectKey !== where.objectKey) ||
             (where.uploadId !== undefined && row.uploadId !== where.uploadId) ||
-            (where.status !== undefined && (typeof where.status === "string" ? row.status !== where.status : !where.status.in.includes(row.status))) ||
+            (where.status !== undefined &&
+              (typeof where.status === "string"
+                ? row.status !== where.status
+                : !where.status.in.includes(row.status))) ||
             (where.revision !== undefined && row.revision !== where.revision) ||
             (where.leaseToken !== undefined && row.leaseToken !== where.leaseToken) ||
-            (where.notBefore !== undefined &&
-              row.notBefore.getTime() !== where.notBefore.getTime())
-          ) continue;
+            (where.notBefore !== undefined && row.notBefore.getTime() !== where.notBefore.getTime())
+          )
+            continue;
           state.storageMultipartCleanups.set(key, {
             ...row,
             ...data,
-            ...(data.revision && typeof data.revision === "object" ? { revision: row.revision + data.revision.increment } : {}),
+            ...(data.revision && typeof data.revision === "object"
+              ? { revision: row.revision + data.revision.increment }
+              : {}),
             updatedAt: now(),
           });
           count++;
@@ -3793,7 +4050,8 @@ export function createInMemoryPrisma() {
             (where.leaseToken !== undefined && row.leaseToken !== where.leaseToken) ||
             (where.status !== undefined && row.status !== where.status) ||
             (where.revision !== undefined && row.revision !== where.revision)
-          ) continue;
+          )
+            continue;
           state.storageMultipartCleanups.delete(key);
           count++;
         }
@@ -3802,21 +4060,35 @@ export function createInMemoryPrisma() {
     },
     storageFolder: {
       count: async ({ where }: { where?: Record<string, unknown> }) =>
-        [...state.storageFolders.values()].filter(folder => matchesFolder(folder, where)).length,
+        [...state.storageFolders.values()].filter((folder) => matchesFolder(folder, where)).length,
       findFirst: async ({ where }: { where?: Record<string, unknown> }) => {
-        const folder = [...state.storageFolders.values()].find(folder => matchesFolder(folder, where));
+        const folder = [...state.storageFolders.values()].find((folder) =>
+          matchesFolder(folder, where),
+        );
         return folder ? { ...folder } : null;
       },
       findMany: async ({ where, take }: { where?: Record<string, unknown>; take?: number } = {}) =>
-        [...state.storageFolders.values()].filter(folder => matchesFolder(folder, where))
+        [...state.storageFolders.values()]
+          .filter((folder) => matchesFolder(folder, where))
           .sort((a, b) => compareStrings(a.name, b.name) || compareStrings(a.id, b.id))
-          .slice(0, take).map(folder => ({ ...folder })),
-      create: async ({ data }: { data: { name: string; parentId: string | null; userId: string } }) => {
+          .slice(0, take)
+          .map((folder) => ({ ...folder })),
+      create: async ({
+        data,
+      }: {
+        data: { name: string; parentId: string | null; userId: string };
+      }) => {
         const folder = { ...data, id: crypto.randomUUID(), createdAt: now(), updatedAt: now() };
         state.storageFolders.set(folder.id, folder);
         return { ...folder };
       },
-      updateMany: async ({ where, data }: { where: Record<string, unknown>; data: Partial<StorageFolderRecord> }) => {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: Record<string, unknown>;
+        data: Partial<StorageFolderRecord>;
+      }) => {
         let count = 0;
         for (const [id, folder] of state.storageFolders) {
           if (!matchesFolder(folder, where)) continue;
@@ -3826,14 +4098,21 @@ export function createInMemoryPrisma() {
         return { count };
       },
       deleteMany: async ({ where }: { where: Record<string, unknown> }) => {
-        const ids = new Set([...state.storageFolders.values()].filter(folder => matchesFolder(folder, where)).map(f => f.id));
+        const ids = new Set(
+          [...state.storageFolders.values()]
+            .filter((folder) => matchesFolder(folder, where))
+            .map((f) => f.id),
+        );
         for (;;) {
-          const children = [...state.storageFolders.values()].filter(f => f.parentId !== null && ids.has(f.parentId) && !ids.has(f.id));
+          const children = [...state.storageFolders.values()].filter(
+            (f) => f.parentId !== null && ids.has(f.parentId) && !ids.has(f.id),
+          );
           if (!children.length) break;
-          children.forEach(f => ids.add(f.id));
+          children.forEach((f) => ids.add(f.id));
         }
         for (const id of ids) state.storageFolders.delete(id);
-        for (const file of state.files.values()) if (file.folderId && ids.has(file.folderId)) file.folderId = null;
+        for (const file of state.files.values())
+          if (file.folderId && ids.has(file.folderId)) file.folderId = null;
         return { count: ids.size };
       },
     },
@@ -3870,20 +4149,17 @@ export function createInMemoryPrisma() {
           createdAt: data.createdAt ?? now(),
         };
         if (state.storageUploads.has(record.id)) {
-          throw Object.assign(
-            new Error("Unique constraint failed on the fields: (`id`)"),
-            { code: "P2002" },
-          );
+          throw Object.assign(new Error("Unique constraint failed on the fields: (`id`)"), {
+            code: "P2002",
+          });
         }
         state.storageUploads.set(record.id, record);
         return { ...record };
       },
-      findFirst: async ({
-        where,
-      }: {
-        where: StorageUploadWhere;
-      }) => {
-        const found = [...state.storageUploads.values()].find((item) => matchesStorageUploadWhere(item, where));
+      findFirst: async ({ where }: { where: StorageUploadWhere }) => {
+        const found = [...state.storageUploads.values()].find((item) =>
+          matchesStorageUploadWhere(item, where),
+        );
         return found ? { ...found } : null;
       },
       findMany: async ({
@@ -3892,9 +4168,7 @@ export function createInMemoryPrisma() {
         orderBy,
       }: {
         where?: StorageUploadWhere;
-        orderBy?:
-          | Record<string, "asc" | "desc">
-          | Array<Record<string, "asc" | "desc">>;
+        orderBy?: Record<string, "asc" | "desc"> | Array<Record<string, "asc" | "desc">>;
         take?: number;
       } = {}) => {
         const rows = [...state.storageUploads.values()]
@@ -3907,8 +4181,18 @@ export function createInMemoryPrisma() {
               const [field, direction] = Object.entries(order)[0];
               const lv = (left as unknown as Record<string, unknown>)[field];
               const rv = (right as unknown as Record<string, unknown>)[field];
-              const lt = lv instanceof Date ? lv.getTime() : lv === null ? Number.NEGATIVE_INFINITY : Number(lv ?? 0);
-              const rt = rv instanceof Date ? rv.getTime() : rv === null ? Number.NEGATIVE_INFINITY : Number(rv ?? 0);
+              const lt =
+                lv instanceof Date
+                  ? lv.getTime()
+                  : lv === null
+                    ? Number.NEGATIVE_INFINITY
+                    : Number(lv ?? 0);
+              const rt =
+                rv instanceof Date
+                  ? rv.getTime()
+                  : rv === null
+                    ? Number.NEGATIVE_INFINITY
+                    : Number(rv ?? 0);
               if (lt !== rt) return direction === "desc" ? rt - lt : lt - rt;
             }
             return 0;
@@ -3916,9 +4200,7 @@ export function createInMemoryPrisma() {
         }
         return (take ? rows.slice(0, take) : rows).map((item) => ({ ...item }));
       },
-      count: async (
-        { where }: { where?: StorageUploadWhere } = {},
-      ) => {
+      count: async ({ where }: { where?: StorageUploadWhere } = {}) => {
         let total = 0;
         for (const item of state.storageUploads.values()) {
           if (matchesStorageUploadWhere(item, where)) total++;
@@ -3938,22 +4220,23 @@ export function createInMemoryPrisma() {
         for (const item of matched) {
           const values = { ...data } as Record<string, unknown>;
           for (const [key, value] of Object.entries(values)) {
-            if (value && typeof value === "object" && "increment" in value) values[key] = Number(item[key as keyof StorageUploadRecord] ?? 0) + Number((value as { increment: number }).increment);
+            if (value && typeof value === "object" && "increment" in value)
+              values[key] =
+                Number(item[key as keyof StorageUploadRecord] ?? 0) +
+                Number((value as { increment: number }).increment);
           }
           state.storageUploads.set(item.id, { ...item, ...values });
         }
         return { count: matched.length };
       },
       deleteMany: async ({ where }: { where: StorageUploadWhere }) => {
-        const removed = [...state.storageUploads.values()].filter(
-          (item) => matchesStorageUploadWhere(item, where),
+        const removed = [...state.storageUploads.values()].filter((item) =>
+          matchesStorageUploadWhere(item, where),
         );
         for (const item of removed) state.storageUploads.delete(item.id);
         return { count: removed.length };
       },
-      aggregate: async (
-        { where }: { where?: StorageUploadWhere } = {},
-      ) => {
+      aggregate: async ({ where }: { where?: StorageUploadWhere } = {}) => {
         let total = BigInt(0);
         for (const item of state.storageUploads.values()) {
           if (!matchesStorageUploadWhere(item, where)) continue;
@@ -4062,15 +4345,11 @@ export function createInMemoryPrisma() {
       }: {
         where?: FileWhere;
         select?: Record<string, boolean>;
-        orderBy?:
-          | Record<string, "asc" | "desc">
-          | Array<Record<string, "asc" | "desc">>;
+        orderBy?: Record<string, "asc" | "desc"> | Array<Record<string, "asc" | "desc">>;
         skip?: number;
         take?: number;
       }) => {
-        const rows = [...state.files.values()].filter((file) =>
-          matchesFileWhere(file, where),
-        );
+        const rows = [...state.files.values()].filter((file) => matchesFileWhere(file, where));
         if (orderBy) {
           const orders = Array.isArray(orderBy) ? orderBy : [orderBy];
           rows.sort((left, right) => {
@@ -4108,11 +4387,7 @@ export function createInMemoryPrisma() {
         }
         return { ...file };
       },
-      deleteMany: async ({
-        where,
-      }: {
-        where: FileWhere;
-      }) => {
+      deleteMany: async ({ where }: { where: FileWhere }) => {
         let count = 0;
         for (const [id, file] of state.files) {
           if (matchesFileWhere(file, where)) {
@@ -4160,8 +4435,10 @@ export function createInMemoryPrisma() {
       } = {}) =>
         [...state.settingsSyncDocuments.values()]
           .filter((row) => matchesSettingsSyncDocumentWhere(row, where))
-          .sort((left, right) =>
-            (orderBy?.name === "desc" ? -1 : 1) * compareStrings(left.name, right.name))
+          .sort(
+            (left, right) =>
+              (orderBy?.name === "desc" ? -1 : 1) * compareStrings(left.name, right.name),
+          )
           .map((row) => projectSelectedFields(row, { select })),
       findUnique: async ({
         where,
@@ -4175,14 +4452,23 @@ export function createInMemoryPrisma() {
         return row ? projectSelectedFields(row, { select }) : null;
       },
       count: async ({ where }: { where?: SettingsSyncDocumentWhere } = {}) =>
-        [...state.settingsSyncDocuments.values()]
-          .filter((row) => matchesSettingsSyncDocumentWhere(row, where)).length,
+        [...state.settingsSyncDocuments.values()].filter((row) =>
+          matchesSettingsSyncDocumentWhere(row, where),
+        ).length,
       create: async ({
         data,
         select,
       }: {
-        data: Omit<SettingsSyncDocumentRecord, "createdAt" | "updatedAt" | "deviceName" | "clientVersion"> &
-          Partial<Pick<SettingsSyncDocumentRecord, "createdAt" | "updatedAt" | "deviceName" | "clientVersion">>;
+        data: Omit<
+          SettingsSyncDocumentRecord,
+          "createdAt" | "updatedAt" | "deviceName" | "clientVersion"
+        > &
+          Partial<
+            Pick<
+              SettingsSyncDocumentRecord,
+              "createdAt" | "updatedAt" | "deviceName" | "clientVersion"
+            >
+          >;
         select?: Record<string, boolean>;
       }) => {
         const key = `${data.userId}\0${data.name}`;
@@ -4218,8 +4504,12 @@ export function createInMemoryPrisma() {
           state.settingsSyncDocuments.set(key, {
             ...row,
             ...fields,
-            revision: revision === undefined ? row.revision
-              : typeof revision === "number" ? revision : row.revision + revision.increment,
+            revision:
+              revision === undefined
+                ? row.revision
+                : typeof revision === "number"
+                  ? revision
+                  : row.revision + revision.increment,
             updatedAt: fields.updatedAt ?? now(),
           });
           count++;

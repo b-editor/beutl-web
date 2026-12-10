@@ -2,10 +2,7 @@ import { countFilesByUserId, storedMimeType, sumFileSizeByUserId } from "./file"
 import { lockStorageAccount, sumGitCommittedBytes, sumGitReservedBytes } from "./git-storage";
 import { getDb } from "./provider";
 import { resolveStorageQuota } from "./storage-quota";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
 export type StorageUploadCompletionFields = {
   completionState: string;
@@ -82,7 +79,14 @@ async function insertStorageUpload({
   startState?: "intent" | "creating" | "active" | "dedicated";
   creationLeaseUntil?: Date | null;
   creationLeaseToken?: string | null;
-  completionState?: "idle" | "retry" | "resumed" | "completing" | "settled" | "intervention" | "unknown";
+  completionState?:
+    | "idle"
+    | "retry"
+    | "resumed"
+    | "completing"
+    | "settled"
+    | "intervention"
+    | "unknown";
   completionLeaseUntil?: Date | null;
   completionLeaseToken?: string | null;
   completionAttempts?: number;
@@ -185,17 +189,24 @@ export async function createDedicatedStorageReservation({
   const run = async (tx: PrismaTransaction) => {
     await lockStorageAccount(userId, tx);
     const creationLeaseToken = crypto.randomUUID();
-    const creationLeaseUntil = new Date(
-      Date.now() + DEDICATED_STORAGE_WRITE_LEASE_MILLISECONDS,
-    );
+    const creationLeaseUntil = new Date(Date.now() + DEDICATED_STORAGE_WRITE_LEASE_MILLISECONDS);
     const [stored, reserved, files, activeUploads] = await Promise.all([
       tx.file.aggregate({ where: { userId, aiJobResult: null }, _sum: { size: true } } as never),
-      tx.storageUpload.aggregate({ where: { userId, completedFileId: null }, _sum: { size: true } } as never),
+      tx.storageUpload.aggregate({
+        where: { userId, completedFileId: null },
+        _sum: { size: true },
+      } as never),
       tx.file.count({ where: { userId, aiJobResult: null } } as never),
-      tx.storageUpload.count({ where: { userId, completedFileId: null, abandonedAt: null } } as never),
+      tx.storageUpload.count({
+        where: { userId, completedFileId: null, abandonedAt: null },
+      } as never),
     ]);
-    const total = BigInt(stored._sum?.size ?? 0) + BigInt(reserved._sum?.size ?? 0) +
-      await sumGitReservedBytes(userId, tx) + await sumGitCommittedBytes(userId, tx) + size;
+    const total =
+      BigInt(stored._sum?.size ?? 0) +
+      BigInt(reserved._sum?.size ?? 0) +
+      (await sumGitReservedBytes(userId, tx)) +
+      (await sumGitCommittedBytes(userId, tx)) +
+      size;
     if (total > quotaBytes) return { kind: "overQuota" as const };
     if (files + activeUploads >= fileCountLimit) return { kind: "tooManyFiles" as const };
     const reservation = await insertStorageUpload({
@@ -255,7 +266,7 @@ export async function renewDedicatedStorageReservation({
   if (leaseUntil.getTime() <= now.getTime()) {
     throw new RangeError("Dedicated storage write lease must expire in the future");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const renewed = await db.storageUpload.updateMany({
     where: {
       id,
@@ -321,7 +332,7 @@ export async function recordDedicatedStorageWriteUnknown({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.storageUpload.updateMany({
     where: {
       id,
@@ -367,7 +378,7 @@ export async function recordDedicatedStorageWriteUnknownByLeaseToken({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.storageUpload.updateMany({
     where: {
       id,
@@ -413,7 +424,10 @@ export async function commitDedicatedStorageReservation({
   fileId?: string;
   sha256?: string;
   leaseToken?: string;
-  publish?: (tx: PrismaTransaction, file: { id: string; objectKey: string; size: bigint }) => Promise<void>;
+  publish?: (
+    tx: PrismaTransaction,
+    file: { id: string; objectKey: string; size: bigint },
+  ) => Promise<void>;
   // Where in the user's storage the file lands. A folder deleted since the
   // caller chose it puts the file in the root, as deleting a folder does to
   // the files already in it.
@@ -429,22 +443,31 @@ export async function commitDedicatedStorageReservation({
       where: { id, userId, objectKey, reservationKind: "dedicated", startState: "dedicated" },
     } as never);
     if (!reservation) {
-      const existing = await tx.file.findFirst({ where: { userId, objectKey, aiJobResult: null } } as never);
+      const existing = await tx.file.findFirst({
+        where: { userId, objectKey, aiJobResult: null },
+      } as never);
       if (existing && publish) await publish(tx, existing);
-      return existing ? { kind: "created" as const, record: existing } : { kind: "changed" as const };
+      return existing
+        ? { kind: "created" as const, record: existing }
+        : { kind: "changed" as const };
     }
     if (reservation.completedFileId) {
-      const existing = await tx.file.findFirst({ where: { id: reservation.completedFileId, userId } } as never);
+      const existing = await tx.file.findFirst({
+        where: { id: reservation.completedFileId, userId },
+      } as never);
       // completedFileId and publication commit in the same transaction below.
       // A replay after a lost response must return that receipt only: invoking
       // publish again could overwrite a newer icon/release pointer with this
       // stale file and retire the newer publication.
-      return existing ? { kind: "created" as const, record: existing } : { kind: "changed" as const };
+      return existing
+        ? { kind: "created" as const, record: existing }
+        : { kind: "changed" as const };
     }
     if (
       reservation.abandonedAt ||
       (leaseToken !== undefined && reservation.creationLeaseToken !== leaseToken)
-    ) return { kind: "changed" as const };
+    )
+      return { kind: "changed" as const };
     await lockStorageAccount(userId, tx);
     // The plan may have lapsed or been held since the reservation was taken.
     // Read the quota again here, as the multipart finalizer does, and refuse
@@ -501,7 +524,8 @@ export async function commitDedicatedStorageReservation({
         completionLeaseToken: null,
       },
     } as never);
-    if (consumed.count !== 1) throw new Error("Dedicated storage reservation changed before commit");
+    if (consumed.count !== 1)
+      throw new Error("Dedicated storage reservation changed before commit");
     await tx.aiStorageCleanup.deleteMany({
       where: { objectKey, state: "writing", leaseToken: null },
     } as never);
@@ -607,13 +631,15 @@ export async function recordLateDedicatedStorageWriteResult({
       },
     } as never);
     await tx.aiStorageCleanup.createMany({
-      data: [{
-        objectKey,
-        aiJobId: null,
-        leaseToken: null,
-        state: "cleanup",
-        notBefore: now,
-      }],
+      data: [
+        {
+          objectKey,
+          aiJobId: null,
+          leaseToken: null,
+          state: "cleanup",
+          notBefore: now,
+        },
+      ],
       skipDuplicates: true,
     } as never);
     const updated = await tx.aiStorageCleanup.updateMany({
@@ -630,12 +656,28 @@ export async function recordLateDedicatedStorageWriteResult({
 
 /** Persist a cancellation tombstone for an upload that never reached storage. */
 export async function createStorageUploadCancellationTombstone({
-  userId, id, now, prisma,
-}: { userId: string; id: string; now: Date; prisma?: PrismaTransaction }) {
+  userId,
+  id,
+  now,
+  prisma,
+}: {
+  userId: string;
+  id: string;
+  now: Date;
+  prisma?: PrismaTransaction;
+}) {
   return insertStorageUpload({
-    userId, id, objectKey: "", uploadId: "", name: "",
-    mimeType: "application/octet-stream", size: BigInt(0),
-    partSize: 5 * 1024 * 1024, abandonedAt: now, startState: "active", prisma,
+    userId,
+    id,
+    objectKey: "",
+    uploadId: "",
+    name: "",
+    mimeType: "application/octet-stream",
+    size: BigInt(0),
+    partSize: 5 * 1024 * 1024,
+    abandonedAt: now,
+    startState: "active",
+    prisma,
   });
 }
 
@@ -662,12 +704,13 @@ export async function claimStorageUploadCreation({
       userId,
       uploadId: null,
       abandonedAt: null,
-      OR: [
-        { startState: "intent" },
-        { startState: "creating", creationLeaseUntil: { lte: now } },
-      ],
+      OR: [{ startState: "intent" }, { startState: "creating", creationLeaseUntil: { lte: now } }],
     },
-    data: { startState: "creating", creationLeaseUntil: leaseUntil, creationLeaseToken: leaseToken },
+    data: {
+      startState: "creating",
+      creationLeaseUntil: leaseUntil,
+      creationLeaseToken: leaseToken,
+    },
   });
   return result.count > 0;
 }
@@ -688,7 +731,14 @@ export async function attachStorageUploadRemote({
 }): Promise<boolean> {
   const db = prisma ?? (await getDb());
   const result = await db.storageUpload.updateMany({
-    where: { id, userId, uploadId: null, startState: "creating", abandonedAt: null, creationLeaseToken: leaseToken },
+    where: {
+      id,
+      userId,
+      uploadId: null,
+      startState: "creating",
+      abandonedAt: null,
+      creationLeaseToken: leaseToken,
+    },
     data: { uploadId, startState: "active", creationLeaseUntil: null, creationLeaseToken: null },
   });
   return result.count > 0;
@@ -720,10 +770,8 @@ export async function claimStorageUploadCompletion({
   }
   if (
     expected.completionState === "resumed" &&
-    (
-      expected.completionRetryNotBefore === null ||
-      expected.completionRetryNotBefore.getTime() <= now.getTime()
-    )
+    (expected.completionRetryNotBefore === null ||
+      expected.completionRetryNotBefore.getTime() <= now.getTime())
   ) {
     return false;
   }
@@ -732,7 +780,9 @@ export async function claimStorageUploadCompletion({
     where: {
       id,
       userId,
-      ...(expected.reservationKind !== undefined ? { reservationKind: expected.reservationKind } : {}),
+      ...(expected.reservationKind !== undefined
+        ? { reservationKind: expected.reservationKind }
+        : {}),
       completedFileId: null,
       abandonedAt: null,
       createdAt: expected.createdAt,
@@ -747,7 +797,12 @@ export async function claimStorageUploadCompletion({
       creationLeaseToken: expected.creationLeaseToken,
       completionState: expected.completionState,
       completionRetryNotBefore: expected.completionRetryNotBefore,
-      ...(expected.unknownProbeLeaseToken !== undefined ? { unknownProbeLeaseToken: expected.unknownProbeLeaseToken, unknownProbeNotBefore: expected.unknownProbeNotBefore } : {}),
+      ...(expected.unknownProbeLeaseToken !== undefined
+        ? {
+            unknownProbeLeaseToken: expected.unknownProbeLeaseToken,
+            unknownProbeNotBefore: expected.unknownProbeNotBefore,
+          }
+        : {}),
       completionLeaseUntil: null,
       completionLeaseToken: null,
       completionRevision: expected.completionRevision,
@@ -792,7 +847,9 @@ export async function renewStorageUploadCompletion({
     where: {
       id,
       userId,
-      ...(expected.reservationKind !== undefined ? { reservationKind: expected.reservationKind } : {}),
+      ...(expected.reservationKind !== undefined
+        ? { reservationKind: expected.reservationKind }
+        : {}),
       completedFileId: null,
       abandonedAt: null,
       createdAt: expected.createdAt,
@@ -820,14 +877,31 @@ const STORAGE_UPLOAD_COMPLETION_MAX_ATTEMPTS = 3;
 
 /** Persist an ambiguous provider outcome; after a bounded number of attempts stop automatic retries. */
 export async function recordStorageUploadCompletionFailure({
-  id, userId, leaseToken, expected, error, now,
-  maxAttempts = STORAGE_UPLOAD_COMPLETION_MAX_ATTEMPTS, prisma,
-}: { id: string; userId: string; leaseToken: string; expected: StorageUploadGenerationExpectation; error: string; now: Date; maxAttempts?: number; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
+  id,
+  userId,
+  leaseToken,
+  expected,
+  error,
+  now,
+  maxAttempts = STORAGE_UPLOAD_COMPLETION_MAX_ATTEMPTS,
+  prisma,
+}: {
+  id: string;
+  userId: string;
+  leaseToken: string;
+  expected: StorageUploadGenerationExpectation;
+  error: string;
+  now: Date;
+  maxAttempts?: number;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
   const generation = {
     id,
     userId,
-    ...(expected.reservationKind !== undefined ? { reservationKind: expected.reservationKind } : {}),
+    ...(expected.reservationKind !== undefined
+      ? { reservationKind: expected.reservationKind }
+      : {}),
     completedFileId: null,
     abandonedAt: null,
     createdAt: expected.createdAt,
@@ -845,11 +919,17 @@ export async function recordStorageUploadCompletionFailure({
     completionLeaseUntil: expected.completionLeaseUntil,
     completionRevision: expected.completionRevision,
     completionRetryNotBefore: expected.completionRetryNotBefore,
-    ...(expected.unknownProbeLeaseToken !== undefined ? { unknownProbeLeaseToken: expected.unknownProbeLeaseToken, unknownProbeNotBefore: expected.unknownProbeNotBefore } : {}),
+    ...(expected.unknownProbeLeaseToken !== undefined
+      ? {
+          unknownProbeLeaseToken: expected.unknownProbeLeaseToken,
+          unknownProbeNotBefore: expected.unknownProbeNotBefore,
+        }
+      : {}),
   } as const;
   const current = await db.storageUpload.findFirst({ where: generation } as never);
   if (!current) return { status: "lost" as const };
-  const attempts = (current as typeof current & { completionAttempts?: number }).completionAttempts ?? 0;
+  const attempts =
+    (current as typeof current & { completionAttempts?: number }).completionAttempts ?? 0;
   const nextAttempts = attempts + 1;
   const intervene = nextAttempts >= maxAttempts;
   const updated = await db.storageUpload.updateMany({
@@ -865,7 +945,9 @@ export async function recordStorageUploadCompletionFailure({
       completionRevision: { increment: 1 },
     },
   } as never);
-  return updated.count === 1 ? { status: intervene ? "intervention" as const : "retry" as const, attempts: nextAttempts } : { status: "lost" as const };
+  return updated.count === 1
+    ? { status: intervene ? ("intervention" as const) : ("retry" as const), attempts: nextAttempts }
+    : { status: "lost" as const };
 }
 
 /**
@@ -875,9 +957,23 @@ export async function recordStorageUploadCompletionFailure({
  * provider completion.
  */
 export async function recordStorageUploadCompletionUnknown({
-  id, userId, leaseToken, expected, error, now, prisma,
-}: { id: string; userId: string; leaseToken: string; expected: StorageUploadGenerationExpectation; error: string; now: Date; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
+  id,
+  userId,
+  leaseToken,
+  expected,
+  error,
+  now,
+  prisma,
+}: {
+  id: string;
+  userId: string;
+  leaseToken: string;
+  expected: StorageUploadGenerationExpectation;
+  error: string;
+  now: Date;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
   const generation = {
     id,
     userId,
@@ -898,11 +994,17 @@ export async function recordStorageUploadCompletionUnknown({
     completionLeaseUntil: expected.completionLeaseUntil,
     completionRevision: expected.completionRevision,
     completionRetryNotBefore: expected.completionRetryNotBefore,
-    ...(expected.unknownProbeLeaseToken !== undefined ? { unknownProbeLeaseToken: expected.unknownProbeLeaseToken, unknownProbeNotBefore: expected.unknownProbeNotBefore } : {}),
+    ...(expected.unknownProbeLeaseToken !== undefined
+      ? {
+          unknownProbeLeaseToken: expected.unknownProbeLeaseToken,
+          unknownProbeNotBefore: expected.unknownProbeNotBefore,
+        }
+      : {}),
   } as const;
   const current = await db.storageUpload.findFirst({ where: generation } as never);
   if (!current) return { status: "lost" as const };
-  const attempts = (current as typeof current & { completionAttempts?: number }).completionAttempts ?? 0;
+  const attempts =
+    (current as typeof current & { completionAttempts?: number }).completionAttempts ?? 0;
   const updated = await db.storageUpload.updateMany({
     where: generation,
     data: {
@@ -916,13 +1018,27 @@ export async function recordStorageUploadCompletionUnknown({
       completionRevision: { increment: 1 },
     },
   } as never);
-  return updated.count === 1 ? { status: "unknown" as const, attempts: attempts + 1 } : { status: "lost" as const };
+  return updated.count === 1
+    ? { status: "unknown" as const, attempts: attempts + 1 }
+    : { status: "lost" as const };
 }
 
 export async function recordStorageUploadCompletionLateFailure({
-  id, userId, expected, expectedInterventionAt, error, prisma,
-}: { id: string; userId: string; expected: StorageUploadGenerationExpectation; expectedInterventionAt: Date; error: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
+  id,
+  userId,
+  expected,
+  expectedInterventionAt,
+  error,
+  prisma,
+}: {
+  id: string;
+  userId: string;
+  expected: StorageUploadGenerationExpectation;
+  expectedInterventionAt: Date;
+  error: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
   const updated = await db.storageUpload.updateMany({
     where: {
       id,
@@ -956,22 +1072,37 @@ export async function recordStorageUploadCompletionLateFailure({
   return updated.count === 1 ? { status: "unknown" as const } : { status: "lost" as const };
 }
 
-export async function listStorageUploadInterventions({ limit = 100, prisma }: { limit?: number; prisma?: PrismaTransaction } = {}) {
-  const db = prisma ?? await getDb();
+export async function listStorageUploadInterventions({
+  limit = 100,
+  prisma,
+}: { limit?: number; prisma?: PrismaTransaction } = {}) {
+  const db = prisma ?? (await getDb());
   // Fetch all actionable interventions up to the requested limit before filling
   // with unknowns, so unknown rows can never hide operator work.
   const interventionLimit = limit;
   const [interventions, unknowns] = await Promise.all([
-    db.storageUpload.findMany({ where: { completionState: "intervention" }, orderBy: [{ completionInterventionAt: "asc" }, { createdAt: "asc" }], take: interventionLimit } as never),
-    db.storageUpload.findMany({ where: { completionState: "unknown" }, orderBy: [{ completionInterventionAt: "asc" }, { createdAt: "asc" }], take: limit } as never),
+    db.storageUpload.findMany({
+      where: { completionState: "intervention" },
+      orderBy: [{ completionInterventionAt: "asc" }, { createdAt: "asc" }],
+      take: interventionLimit,
+    } as never),
+    db.storageUpload.findMany({
+      where: { completionState: "unknown" },
+      orderBy: [{ completionInterventionAt: "asc" }, { createdAt: "asc" }],
+      take: limit,
+    } as never),
   ]);
   return [...interventions, ...unknowns].slice(0, limit);
 }
 
 const UNKNOWN_RECOVERY_LEASE_MILLISECONDS = 5 * 60 * 1000;
 
-export async function listUnknownStorageUploadCompletions({ limit = 100, now = new Date(), prisma }: { limit?: number; now?: Date; prisma?: PrismaTransaction } = {}) {
-  const db = prisma ?? await getDb();
+export async function listUnknownStorageUploadCompletions({
+  limit = 100,
+  now = new Date(),
+  prisma,
+}: { limit?: number; now?: Date; prisma?: PrismaTransaction } = {}) {
+  const db = prisma ?? (await getDb());
   if (limit <= 0) return [];
   const base = {
     completionState: "unknown",
@@ -1003,7 +1134,11 @@ export async function listUnknownStorageUploadCompletions({ limit = 100, now = n
       // does not depend on an ORM or test provider preserving that behavior.
       NOT: { unknownProbeNotBefore: null },
     },
-    orderBy: [{ unknownProbeNotBefore: "asc" }, { completionInterventionAt: "asc" }, { createdAt: "asc" }],
+    orderBy: [
+      { unknownProbeNotBefore: "asc" },
+      { completionInterventionAt: "asc" },
+      { createdAt: "asc" },
+    ],
     take: remaining,
   } as never);
   return [...unprobed, ...due].map((row) => withCompletionFields(row)!);
@@ -1031,7 +1166,7 @@ export async function claimUnknownStorageUploadCompletion({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const leaseUntil = new Date(now.getTime() + UNKNOWN_RECOVERY_LEASE_MILLISECONDS);
   const leaseToken = crypto.randomUUID();
   const updated = await db.storageUpload.updateMany({
@@ -1047,49 +1182,226 @@ export async function claimUnknownStorageUploadCompletion({
       completionInterventionAt: expectedInterventionAt,
       OR: [{ unknownProbeNotBefore: null }, { unknownProbeNotBefore: { lte: now } }],
     },
-    data: { unknownProbeNotBefore: leaseUntil, unknownProbeLeaseToken: leaseToken, completionRevision: { increment: 1 } },
+    data: {
+      unknownProbeNotBefore: leaseUntil,
+      unknownProbeLeaseToken: leaseToken,
+      completionRevision: { increment: 1 },
+    },
   } as never);
   if (updated.count !== 1) return null;
-  return await db.storageUpload.findFirst({ where: { id, userId, completionState: "unknown", completionRevision: expectedRevision + 1, unknownProbeLeaseToken: leaseToken } } as never).then((row) => withCompletionFields(row));
+  return await db.storageUpload
+    .findFirst({
+      where: {
+        id,
+        userId,
+        completionState: "unknown",
+        completionRevision: expectedRevision + 1,
+        unknownProbeLeaseToken: leaseToken,
+      },
+    } as never)
+    .then((row) => withCompletionFields(row));
 }
 
 /** Promote retry rows whose grace period elapsed into operator intervention. */
-export async function escalateDueStorageUploadCompletions({ now, limit = 100, prisma }: { now: Date; limit?: number; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  const due = await db.storageUpload.findMany({ where: { OR: [{ completionState: "retry", completionRetryNotBefore: { lte: now } }, { completionState: "resumed", completionRetryNotBefore: { lte: now } }, { completionState: "completing", completionLeaseUntil: { lte: now } }] }, orderBy: [{ completionRetryNotBefore: "asc" }, { createdAt: "asc" }], take: limit } as never);
+export async function escalateDueStorageUploadCompletions({
+  now,
+  limit = 100,
+  prisma,
+}: {
+  now: Date;
+  limit?: number;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  const due = await db.storageUpload.findMany({
+    where: {
+      OR: [
+        { completionState: "retry", completionRetryNotBefore: { lte: now } },
+        { completionState: "resumed", completionRetryNotBefore: { lte: now } },
+        { completionState: "completing", completionLeaseUntil: { lte: now } },
+      ],
+    },
+    orderBy: [{ completionRetryNotBefore: "asc" }, { createdAt: "asc" }],
+    take: limit,
+  } as never);
   let escalated = 0;
-  for (const row of due as unknown as Array<{ id: string; userId: string; objectKey: string; uploadId: string | null; completionState: string; completionRetryNotBefore: Date | null; completionLeaseToken: string | null; completionLeaseUntil: Date | null; completionRevision: number; completionAttempts: number; completionLastError: string | null }>) {
+  for (const row of due as unknown as Array<{
+    id: string;
+    userId: string;
+    objectKey: string;
+    uploadId: string | null;
+    completionState: string;
+    completionRetryNotBefore: Date | null;
+    completionLeaseToken: string | null;
+    completionLeaseUntil: Date | null;
+    completionRevision: number;
+    completionAttempts: number;
+    completionLastError: string | null;
+  }>) {
     const completing = row.completionState === "completing";
     const resumed = row.completionState === "resumed";
     const updated = await db.storageUpload.updateMany({
-      where: { id: row.id, userId: row.userId, objectKey: row.objectKey, uploadId: row.uploadId, completionState: row.completionState, completionRetryNotBefore: row.completionRetryNotBefore, completionLeaseToken: row.completionLeaseToken, completionLeaseUntil: row.completionLeaseUntil, completionRevision: row.completionRevision, completionAttempts: row.completionAttempts, completionLastError: row.completionLastError, completionInterventionAt: null },
-      data: { completionState: completing ? "unknown" : "intervention", completionInterventionAt: now, completionRetryNotBefore: null, completionLeaseToken: null, completionLeaseUntil: null, completionLastError: completing ? "Completion lease expired without a recorded outcome" : resumed ? "Operator resume expired before a provider attempt" : row.completionLastError, completionAttempts: completing ? row.completionAttempts + 1 : row.completionAttempts, completionRevision: { increment: 1 } },
+      where: {
+        id: row.id,
+        userId: row.userId,
+        objectKey: row.objectKey,
+        uploadId: row.uploadId,
+        completionState: row.completionState,
+        completionRetryNotBefore: row.completionRetryNotBefore,
+        completionLeaseToken: row.completionLeaseToken,
+        completionLeaseUntil: row.completionLeaseUntil,
+        completionRevision: row.completionRevision,
+        completionAttempts: row.completionAttempts,
+        completionLastError: row.completionLastError,
+        completionInterventionAt: null,
+      },
+      data: {
+        completionState: completing ? "unknown" : "intervention",
+        completionInterventionAt: now,
+        completionRetryNotBefore: null,
+        completionLeaseToken: null,
+        completionLeaseUntil: null,
+        completionLastError: completing
+          ? "Completion lease expired without a recorded outcome"
+          : resumed
+            ? "Operator resume expired before a provider attempt"
+            : row.completionLastError,
+        completionAttempts: completing ? row.completionAttempts + 1 : row.completionAttempts,
+        completionRevision: { increment: 1 },
+      },
     } as never);
     if (updated.count === 1) escalated++;
   }
   return escalated;
 }
 
-type StorageUploadInterventionIdentity = { id: string; userId: string; objectKey: string; uploadId: string | null; expectedRevision: number; expectedInterventionAt: Date };
+type StorageUploadInterventionIdentity = {
+  id: string;
+  userId: string;
+  objectKey: string;
+  uploadId: string | null;
+  expectedRevision: number;
+  expectedInterventionAt: Date;
+};
 
-export async function resumeStorageUploadIntervention({ id, userId, objectKey, uploadId, expectedRevision, expectedInterventionAt, now, operatorUserId, operatorReason, operatorEvidence, prisma }: StorageUploadInterventionIdentity & { now: Date; operatorUserId: string; operatorReason: string; operatorEvidence: string; prisma?: PrismaTransaction }) {
-  if (!operatorUserId.trim() || operatorReason.trim().length < 10 || operatorEvidence.trim().length < 10) return { status: "unsafe" as const, reason: "Operator identity, reason, and evidence are required" };
-  const db = prisma ?? await getDb();
-  const current = await db.storageUpload.findFirst({ where: { id, userId, objectKey, uploadId, completionState: { in: ["unknown", "intervention"] }, completionRevision: expectedRevision, completionInterventionAt: expectedInterventionAt } } as never) as { completionState?: string } | null;
-  if (current?.completionState === "unknown") return { status: "unsafe" as const, reason: "Provider completion outcome is unknown; verify the receipt or object before any further action" };
-  const updated = await db.storageUpload.updateMany({ where: { id, userId, objectKey, uploadId, completionState: "intervention", completionRevision: expectedRevision, completionInterventionAt: expectedInterventionAt }, data: { completionState: "resumed", completionInterventionAt: null, completionRetryNotBefore: new Date(now.getTime() + 15 * 60_000), completionLeaseToken: null, completionLeaseUntil: null, completionRevision: { increment: 1 }, } } as never);
-  return updated.count === 1 ? { status: "resumed" as const, revision: expectedRevision + 1 } : { status: "conflict" as const };
+export async function resumeStorageUploadIntervention({
+  id,
+  userId,
+  objectKey,
+  uploadId,
+  expectedRevision,
+  expectedInterventionAt,
+  now,
+  operatorUserId,
+  operatorReason,
+  operatorEvidence,
+  prisma,
+}: StorageUploadInterventionIdentity & {
+  now: Date;
+  operatorUserId: string;
+  operatorReason: string;
+  operatorEvidence: string;
+  prisma?: PrismaTransaction;
+}) {
+  if (
+    !operatorUserId.trim() ||
+    operatorReason.trim().length < 10 ||
+    operatorEvidence.trim().length < 10
+  )
+    return {
+      status: "unsafe" as const,
+      reason: "Operator identity, reason, and evidence are required",
+    };
+  const db = prisma ?? (await getDb());
+  const current = (await db.storageUpload.findFirst({
+    where: {
+      id,
+      userId,
+      objectKey,
+      uploadId,
+      completionState: { in: ["unknown", "intervention"] },
+      completionRevision: expectedRevision,
+      completionInterventionAt: expectedInterventionAt,
+    },
+  } as never)) as { completionState?: string } | null;
+  if (current?.completionState === "unknown")
+    return {
+      status: "unsafe" as const,
+      reason:
+        "Provider completion outcome is unknown; verify the receipt or object before any further action",
+    };
+  const updated = await db.storageUpload.updateMany({
+    where: {
+      id,
+      userId,
+      objectKey,
+      uploadId,
+      completionState: "intervention",
+      completionRevision: expectedRevision,
+      completionInterventionAt: expectedInterventionAt,
+    },
+    data: {
+      completionState: "resumed",
+      completionInterventionAt: null,
+      completionRetryNotBefore: new Date(now.getTime() + 15 * 60_000),
+      completionLeaseToken: null,
+      completionLeaseUntil: null,
+      completionRevision: { increment: 1 },
+    },
+  } as never);
+  return updated.count === 1
+    ? { status: "resumed" as const, revision: expectedRevision + 1 }
+    : { status: "conflict" as const };
 }
 
-export async function terminalizeStorageUploadIntervention({ id, userId, objectKey, uploadId, expectedRevision, expectedInterventionAt, now, operatorUserId, operatorReason, operatorEvidence, prisma }: StorageUploadInterventionIdentity & { now: Date; operatorUserId: string; operatorReason: string; operatorEvidence: string; prisma?: PrismaTransaction }) {
-  if (!operatorUserId.trim() || operatorReason.trim().length < 10 || operatorEvidence.trim().length < 10) return { status: "unsafe" as const, reason: "Operator identity, reason, and evidence are required" };
+export async function terminalizeStorageUploadIntervention({
+  id,
+  userId,
+  objectKey,
+  uploadId,
+  expectedRevision,
+  expectedInterventionAt,
+  now,
+  operatorUserId,
+  operatorReason,
+  operatorEvidence,
+  prisma,
+}: StorageUploadInterventionIdentity & {
+  now: Date;
+  operatorUserId: string;
+  operatorReason: string;
+  operatorEvidence: string;
+  prisma?: PrismaTransaction;
+}) {
+  if (
+    !operatorUserId.trim() ||
+    operatorReason.trim().length < 10 ||
+    operatorEvidence.trim().length < 10
+  )
+    return {
+      status: "unsafe" as const,
+      reason: "Operator identity, reason, and evidence are required",
+    };
   const run = async (tx: PrismaTransaction) => {
-    const row = await tx.storageUpload.findFirst({ where: { id, userId, objectKey, uploadId, completionState: "intervention", completionRevision: expectedRevision, completionInterventionAt: expectedInterventionAt } } as never);
+    const row = await tx.storageUpload.findFirst({
+      where: {
+        id,
+        userId,
+        objectKey,
+        uploadId,
+        completionState: "intervention",
+        completionRevision: expectedRevision,
+        completionInterventionAt: expectedInterventionAt,
+      },
+    } as never);
     if (!row) return { status: "conflict" as const };
     if (row.uploadId) {
       const delayedUntil = new Date(now.getTime() + 15 * 60_000);
-      const existingMultipart = await tx.storageMultipartCleanup.findFirst({ where: { objectKey: row.objectKey, uploadId: row.uploadId } } as never);
-      if (existingMultipart?.leaseToken && existingMultipart.notBefore.getTime() > now.getTime()) throw new Error("Multipart cleanup is currently leased");
+      const existingMultipart = await tx.storageMultipartCleanup.findFirst({
+        where: { objectKey: row.objectKey, uploadId: row.uploadId },
+      } as never);
+      if (existingMultipart?.leaseToken && existingMultipart.notBefore.getTime() > now.getTime())
+        throw new Error("Multipart cleanup is currently leased");
       if (existingMultipart?.status === "terminal") {
         // An operator-terminalized handle is already settled; never resurrect
         // its multipart outbox. The object cleanup below still gets a grace
@@ -1097,35 +1409,150 @@ export async function terminalizeStorageUploadIntervention({ id, userId, objectK
       } else if (existingMultipart?.status === "intervention") {
         throw new Error("Multipart cleanup requires operator intervention");
       } else if (existingMultipart) {
-        const adjusted = await tx.storageMultipartCleanup.updateMany({ where: { objectKey: row.objectKey, uploadId: row.uploadId, revision: existingMultipart.revision, leaseToken: existingMultipart.leaseToken, notBefore: existingMultipart.notBefore, status: existingMultipart.status }, data: { leaseToken: null, status: "pending", notBefore: existingMultipart.notBefore.getTime() > delayedUntil.getTime() ? existingMultipart.notBefore : delayedUntil, revision: { increment: 1 } } } as never);
-        if (adjusted.count !== 1) throw new Error("Multipart cleanup changed during terminalization");
+        const adjusted = await tx.storageMultipartCleanup.updateMany({
+          where: {
+            objectKey: row.objectKey,
+            uploadId: row.uploadId,
+            revision: existingMultipart.revision,
+            leaseToken: existingMultipart.leaseToken,
+            notBefore: existingMultipart.notBefore,
+            status: existingMultipart.status,
+          },
+          data: {
+            leaseToken: null,
+            status: "pending",
+            notBefore:
+              existingMultipart.notBefore.getTime() > delayedUntil.getTime()
+                ? existingMultipart.notBefore
+                : delayedUntil,
+            revision: { increment: 1 },
+          },
+        } as never);
+        if (adjusted.count !== 1)
+          throw new Error("Multipart cleanup changed during terminalization");
       } else {
-        const createdMultipart = await tx.storageMultipartCleanup.createMany({ data: [{ objectKey: row.objectKey, uploadId: row.uploadId, leaseToken: null, notBefore: delayedUntil, attempts: 0, lastError: null, interventionAt: null, status: "pending", revision: 0 }], skipDuplicates: true } as never);
-        const persistedMultipart = await tx.storageMultipartCleanup.findFirst({ where: { objectKey: row.objectKey, uploadId: row.uploadId } } as never);
+        const createdMultipart = await tx.storageMultipartCleanup.createMany({
+          data: [
+            {
+              objectKey: row.objectKey,
+              uploadId: row.uploadId,
+              leaseToken: null,
+              notBefore: delayedUntil,
+              attempts: 0,
+              lastError: null,
+              interventionAt: null,
+              status: "pending",
+              revision: 0,
+            },
+          ],
+          skipDuplicates: true,
+        } as never);
+        const persistedMultipart = await tx.storageMultipartCleanup.findFirst({
+          where: { objectKey: row.objectKey, uploadId: row.uploadId },
+        } as never);
         if (!persistedMultipart) throw new Error("Multipart cleanup was not durably persisted");
-        if (createdMultipart.count === 0 && persistedMultipart.status !== "terminal" && (persistedMultipart.leaseToken !== null || !["pending", "retry"].includes(persistedMultipart.status) || persistedMultipart.notBefore.getTime() < delayedUntil.getTime())) throw new Error("Multipart cleanup changed during terminalization");
+        if (
+          createdMultipart.count === 0 &&
+          persistedMultipart.status !== "terminal" &&
+          (persistedMultipart.leaseToken !== null ||
+            !["pending", "retry"].includes(persistedMultipart.status) ||
+            persistedMultipart.notBefore.getTime() < delayedUntil.getTime())
+        )
+          throw new Error("Multipart cleanup changed during terminalization");
       }
-      const existing = await tx.aiStorageCleanup.findFirst({ where: { objectKey: row.objectKey }, select: { leaseToken: true, notBefore: true } });
+      const existing = await tx.aiStorageCleanup.findFirst({
+        where: { objectKey: row.objectKey },
+        select: { leaseToken: true, notBefore: true },
+      });
       if (existing) {
         if (existing.leaseToken && existing.notBefore.getTime() > now.getTime()) {
           throw new Error("Object cleanup is currently leased");
         }
-        const adjustedObject = await tx.aiStorageCleanup.updateMany({ where: { objectKey: row.objectKey, leaseToken: existing.leaseToken, notBefore: existing.notBefore }, data: { leaseToken: null, state: "cleanup", notBefore: existing.notBefore.getTime() > delayedUntil.getTime() ? existing.notBefore : delayedUntil } });
-        if (adjustedObject.count !== 1) throw new Error("Object cleanup changed during terminalization");
+        const adjustedObject = await tx.aiStorageCleanup.updateMany({
+          where: {
+            objectKey: row.objectKey,
+            leaseToken: existing.leaseToken,
+            notBefore: existing.notBefore,
+          },
+          data: {
+            leaseToken: null,
+            state: "cleanup",
+            notBefore:
+              existing.notBefore.getTime() > delayedUntil.getTime()
+                ? existing.notBefore
+                : delayedUntil,
+          },
+        });
+        if (adjustedObject.count !== 1)
+          throw new Error("Object cleanup changed during terminalization");
       } else {
-        const createdObject = await tx.aiStorageCleanup.createMany({ data: [{ objectKey: row.objectKey, aiJobId: null, leaseToken: null, state: "cleanup", notBefore: delayedUntil }], skipDuplicates: true });
-        const persisted = await tx.aiStorageCleanup.findFirst({ where: { objectKey: row.objectKey } });
-        if (!persisted || persisted.notBefore.getTime() < delayedUntil.getTime() || (createdObject.count === 0 && (persisted.leaseToken !== null || persisted.state !== "cleanup"))) throw new Error("Object cleanup changed during terminalization");
+        const createdObject = await tx.aiStorageCleanup.createMany({
+          data: [
+            {
+              objectKey: row.objectKey,
+              aiJobId: null,
+              leaseToken: null,
+              state: "cleanup",
+              notBefore: delayedUntil,
+            },
+          ],
+          skipDuplicates: true,
+        });
+        const persisted = await tx.aiStorageCleanup.findFirst({
+          where: { objectKey: row.objectKey },
+        });
+        if (
+          !persisted ||
+          persisted.notBefore.getTime() < delayedUntil.getTime() ||
+          (createdObject.count === 0 &&
+            (persisted.leaseToken !== null || persisted.state !== "cleanup"))
+        )
+          throw new Error("Object cleanup changed during terminalization");
       }
-      const persistedObjectCleanup = await tx.aiStorageCleanup.findFirst({ where: { objectKey: row.objectKey } });
-      if (!persistedObjectCleanup || persistedObjectCleanup.notBefore.getTime() < delayedUntil.getTime()) throw new Error("Object cleanup was not durably persisted");
+      const persistedObjectCleanup = await tx.aiStorageCleanup.findFirst({
+        where: { objectKey: row.objectKey },
+      });
+      if (
+        !persistedObjectCleanup ||
+        persistedObjectCleanup.notBefore.getTime() < delayedUntil.getTime()
+      )
+        throw new Error("Object cleanup was not durably persisted");
     } else {
       const delayedUntil = new Date(now.getTime() + 15 * 60_000);
-      const createdObject = await tx.aiStorageCleanup.createMany({ data: [{ objectKey: row.objectKey, aiJobId: null, leaseToken: null, state: "cleanup", notBefore: delayedUntil }], skipDuplicates: true });
-      const persisted = await tx.aiStorageCleanup.findFirst({ where: { objectKey: row.objectKey } });
-      if (!persisted || persisted.notBefore.getTime() < delayedUntil.getTime() || (createdObject.count === 0 && (persisted.leaseToken !== null || persisted.state !== "cleanup"))) throw new Error("Object cleanup changed during terminalization");
+      const createdObject = await tx.aiStorageCleanup.createMany({
+        data: [
+          {
+            objectKey: row.objectKey,
+            aiJobId: null,
+            leaseToken: null,
+            state: "cleanup",
+            notBefore: delayedUntil,
+          },
+        ],
+        skipDuplicates: true,
+      });
+      const persisted = await tx.aiStorageCleanup.findFirst({
+        where: { objectKey: row.objectKey },
+      });
+      if (
+        !persisted ||
+        persisted.notBefore.getTime() < delayedUntil.getTime() ||
+        (createdObject.count === 0 &&
+          (persisted.leaseToken !== null || persisted.state !== "cleanup"))
+      )
+        throw new Error("Object cleanup changed during terminalization");
     }
-    const removed = await tx.storageUpload.deleteMany({ where: { id, userId, objectKey, uploadId, completionState: "intervention", completionRevision: expectedRevision, completionInterventionAt: expectedInterventionAt } } as never);
+    const removed = await tx.storageUpload.deleteMany({
+      where: {
+        id,
+        userId,
+        objectKey,
+        uploadId,
+        completionState: "intervention",
+        completionRevision: expectedRevision,
+        completionInterventionAt: expectedInterventionAt,
+      },
+    } as never);
     if (removed.count !== 1) throw new Error("Storage upload changed during terminalization");
     return { status: "terminalized" as const, revision: expectedRevision + 1 };
   };
@@ -1203,9 +1630,7 @@ export async function findStorageUploadByIdAndUserId({
   prisma?: PrismaTransaction;
 }) {
   const db = prisma ?? (await getDb());
-  return withCompletionFields(
-    await db.storageUpload.findFirst({ where: { id, userId } }),
-  );
+  return withCompletionFields(await db.storageUpload.findFirst({ where: { id, userId } }));
 }
 
 /** Delete only the exact row snapshot already frozen for remote cleanup. */
@@ -1220,7 +1645,7 @@ export async function deleteClaimedStorageUpload({
   expected: StorageUploadAbandonExpectation & { abandonedAt: Date };
   prisma?: PrismaTransaction;
 }): Promise<boolean> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const deleted = await db.storageUpload.deleteMany({
     where: {
       id,
@@ -1257,13 +1682,15 @@ async function scheduleDelayedObjectCleanup(
   { objectKey, now, notBefore }: { objectKey: string; now: Date; notBefore: Date },
 ): Promise<boolean> {
   await tx.aiStorageCleanup.createMany({
-    data: [{
-      objectKey,
-      aiJobId: null,
-      leaseToken: null,
-      state: "cleanup",
-      notBefore,
-    }],
+    data: [
+      {
+        objectKey,
+        aiJobId: null,
+        leaseToken: null,
+        state: "cleanup",
+        notBefore,
+      },
+    ],
     skipDuplicates: true,
   });
   const cleanup = await tx.aiStorageCleanup.findFirst({
@@ -1281,9 +1708,8 @@ async function scheduleDelayedObjectCleanup(
     return false;
   }
 
-  const delayedUntil = cleanup.notBefore.getTime() > notBefore.getTime()
-    ? cleanup.notBefore
-    : notBefore;
+  const delayedUntil =
+    cleanup.notBefore.getTime() > notBefore.getTime() ? cleanup.notBefore : notBefore;
   const delayed = await tx.aiStorageCleanup.updateMany({
     where: {
       objectKey,
@@ -1330,12 +1756,13 @@ export async function settleTerminalClaimedStorageUpload({
 
   const run = async (tx: PrismaTransaction): Promise<boolean> => {
     if (
-      !await scheduleDelayedObjectCleanup(tx, {
+      !(await scheduleDelayedObjectCleanup(tx, {
         objectKey: expected.objectKey,
         now,
         notBefore: objectCleanupNotBefore,
-      })
-    ) return false;
+      }))
+    )
+      return false;
 
     const deleted = await tx.storageUpload.deleteMany({
       where: {
@@ -1409,12 +1836,13 @@ export async function abandonBlockedUnknownStorageUploadCompletion({
   }
   const run = async (tx: PrismaTransaction): Promise<boolean> => {
     if (
-      !await scheduleDelayedObjectCleanup(tx, {
+      !(await scheduleDelayedObjectCleanup(tx, {
         objectKey,
         now,
         notBefore: objectCleanupNotBefore,
-      })
-    ) return false;
+      }))
+    )
+      return false;
     const deleted = await tx.storageUpload.deleteMany({
       where: {
         id,
@@ -1525,16 +1953,15 @@ type StorageUploadGenerationExpectation = {
 // 「この行のパートは自分が捨てる」と宣言する。完了済みでも、既に誰かが宣言して
 // いても取れない。取れた行にはもう控えを書けないので、そのあとで中止しても
 // オブジェクトを消しても、File がそれを指すことはない。
-type StorageUploadAbandonExpectation =
-  StorageUploadGenerationExpectation & {
-    abandonedAt: Date | null;
-    cleanupLeaseUntil: Date | null;
-    cleanupLeaseToken: string | null;
-    // The activity the caller saw. A sweep that lists an idle row must not
-    // claim it once a part has touched it since; a caller that holds a
-    // completion lease does not care and leaves this out.
-    lastActivityAt?: Date | null;
-  };
+type StorageUploadAbandonExpectation = StorageUploadGenerationExpectation & {
+  abandonedAt: Date | null;
+  cleanupLeaseUntil: Date | null;
+  cleanupLeaseToken: string | null;
+  // The activity the caller saw. A sweep that lists an idle row must not
+  // claim it once a part has touched it since; a caller that holds a
+  // completion lease does not care and leaves this out.
+  lastActivityAt?: Date | null;
+};
 
 export async function claimStorageUploadForAbandon({
   id,
@@ -1557,19 +1984,14 @@ export async function claimStorageUploadForAbandon({
   requireExpiredCreationLease?: boolean;
   prisma?: PrismaTransaction;
 }): Promise<boolean> {
-  if (
-    cleanupLeaseToken.length === 0 ||
-    cleanupLeaseUntil.getTime() <= now.getTime()
-  ) {
+  if (cleanupLeaseToken.length === 0 || cleanupLeaseUntil.getTime() <= now.getTime()) {
     throw new RangeError("Storage cleanup lease must expire in the future");
   }
   if (
     completionOwnerToken !== undefined &&
-    (
-      completionOwnerToken.length === 0 ||
+    (completionOwnerToken.length === 0 ||
       expected.completionState !== "completing" ||
-      expected.completionLeaseToken !== completionOwnerToken
-    )
+      expected.completionLeaseToken !== completionOwnerToken)
   ) {
     throw new RangeError("Storage completion owner handoff is invalid");
   }
@@ -1577,7 +1999,10 @@ export async function claimStorageUploadForAbandon({
   // completion merely because its lease elapsed. Only the completion owner
   // that observed a provider outcome may hand its fence to cleanup.
   if (expected.reservationKind === "dedicated") return false;
-  if (completionOwnerToken === undefined && ["completing", "retry", "resumed", "intervention", "unknown"].includes(expected.completionState)) {
+  if (
+    completionOwnerToken === undefined &&
+    ["completing", "retry", "resumed", "intervention", "unknown"].includes(expected.completionState)
+  ) {
     return false;
   }
   const db = prisma ?? (await getDb());
@@ -1604,9 +2029,7 @@ export async function claimStorageUploadForAbandon({
       completionRetryNotBefore: expected.completionRetryNotBefore,
       cleanupLeaseUntil: expected.cleanupLeaseUntil,
       cleanupLeaseToken: expected.cleanupLeaseToken,
-      ...(expected.lastActivityAt === undefined
-        ? {}
-        : { lastActivityAt: expected.lastActivityAt }),
+      ...(expected.lastActivityAt === undefined ? {} : { lastActivityAt: expected.lastActivityAt }),
       AND: [
         {
           OR: [
@@ -1614,16 +2037,13 @@ export async function claimStorageUploadForAbandon({
             { cleanupLeaseUntil: { lte: now } },
           ],
         },
-        ...(completionOwnerToken === undefined
-          ? [{ completionState: { not: "completing" } }]
-          : []),
+        ...(completionOwnerToken === undefined ? [{ completionState: { not: "completing" } }] : []),
         ...(requireExpiredCreationLease
-          ? [{
-              OR: [
-                { creationLeaseUntil: null },
-                { creationLeaseUntil: { lte: now } },
-              ],
-            }]
+          ? [
+              {
+                OR: [{ creationLeaseUntil: null }, { creationLeaseUntil: { lte: now } }],
+              },
+            ]
           : []),
       ],
     },
@@ -1662,98 +2082,100 @@ export async function freezeStorageUploadForAccountDeletion({
     if (
       expected.creationLeaseUntil !== null &&
       expected.creationLeaseUntil.getTime() > now.getTime()
-    ) return false;
-  } else if (["completing", "retry", "resumed", "intervention", "unknown"].includes(expected.completionState)) {
+    )
+      return false;
+  } else if (
+    ["completing", "retry", "resumed", "intervention", "unknown"].includes(expected.completionState)
+  ) {
     return false;
   }
   const run = async (tx: PrismaTransaction) => {
-  const frozen = await tx.storageUpload.updateMany({
-    where: {
-      id,
-      userId,
-      completedFileId: null,
-      abandonedAt: null,
-      createdAt: expected.createdAt,
-      objectKey: expected.objectKey,
-      uploadId: expected.uploadId,
-      name: expected.name,
-      mimeType: expected.mimeType,
-      size: expected.size,
-      partSize: expected.partSize,
-      startState: expected.startState,
-      creationLeaseUntil: expected.creationLeaseUntil,
-      creationLeaseToken: expected.creationLeaseToken,
-      completionState: expected.completionState,
-      completionLeaseUntil: expected.completionLeaseUntil,
-      completionLeaseToken: expected.completionLeaseToken,
-      completionRevision: expected.completionRevision,
-      completionRetryNotBefore: expected.completionRetryNotBefore,
-      ...(expected.reservationKind === undefined
-        ? {}
-        : { reservationKind: expected.reservationKind }),
-      cleanupLeaseUntil: null,
-      cleanupLeaseToken: null,
-      ...(expected.reservationKind === "dedicated"
-        ? {}
-        : { NOT: { completionState: "completing" } }),
-    },
-    data: {
-      abandonedAt: now,
-      ...(expected.reservationKind === "dedicated"
-        ? {
-            completionState: "idle",
-            completionInterventionAt: null,
-            creationLeaseUntil: null,
-            creationLeaseToken: null,
-            completionLeaseUntil: null,
-            completionLeaseToken: null,
-          }
-        : {}),
-    },
-  } as never);
-  if (frozen.count !== 1) return false;
-  if (expected.reservationKind === "dedicated") {
-    const delayedUntil = new Date(
-      now.getTime() + DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS,
-    );
-    const existing = await tx.aiStorageCleanup.findFirst({
-      where: { objectKey: expected.objectKey },
-      select: { leaseToken: true, notBefore: true },
+    const frozen = await tx.storageUpload.updateMany({
+      where: {
+        id,
+        userId,
+        completedFileId: null,
+        abandonedAt: null,
+        createdAt: expected.createdAt,
+        objectKey: expected.objectKey,
+        uploadId: expected.uploadId,
+        name: expected.name,
+        mimeType: expected.mimeType,
+        size: expected.size,
+        partSize: expected.partSize,
+        startState: expected.startState,
+        creationLeaseUntil: expected.creationLeaseUntil,
+        creationLeaseToken: expected.creationLeaseToken,
+        completionState: expected.completionState,
+        completionLeaseUntil: expected.completionLeaseUntil,
+        completionLeaseToken: expected.completionLeaseToken,
+        completionRevision: expected.completionRevision,
+        completionRetryNotBefore: expected.completionRetryNotBefore,
+        ...(expected.reservationKind === undefined
+          ? {}
+          : { reservationKind: expected.reservationKind }),
+        cleanupLeaseUntil: null,
+        cleanupLeaseToken: null,
+        ...(expected.reservationKind === "dedicated"
+          ? {}
+          : { NOT: { completionState: "completing" } }),
+      },
+      data: {
+        abandonedAt: now,
+        ...(expected.reservationKind === "dedicated"
+          ? {
+              completionState: "idle",
+              completionInterventionAt: null,
+              creationLeaseUntil: null,
+              creationLeaseToken: null,
+              completionLeaseUntil: null,
+              completionLeaseToken: null,
+            }
+          : {}),
+      },
     } as never);
-    if (existing?.leaseToken) {
-      throw new Error("Dedicated storage cleanup is currently leased");
-    }
-    if (existing) {
-      const adjusted = await tx.aiStorageCleanup.updateMany({
-        where: {
-          objectKey: expected.objectKey,
-          leaseToken: null,
-          notBefore: existing.notBefore,
-        },
-        data: {
-          aiJobId: null,
-          state: "cleanup",
-          notBefore: existing.notBefore.getTime() > delayedUntil.getTime()
-            ? existing.notBefore
-            : delayedUntil,
-        },
+    if (frozen.count !== 1) return false;
+    if (expected.reservationKind === "dedicated") {
+      const delayedUntil = new Date(now.getTime() + DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS);
+      const existing = await tx.aiStorageCleanup.findFirst({
+        where: { objectKey: expected.objectKey },
+        select: { leaseToken: true, notBefore: true },
       } as never);
-      if (adjusted.count !== 1) {
-        throw new Error("Dedicated storage cleanup changed during freeze");
+      if (existing?.leaseToken) {
+        throw new Error("Dedicated storage cleanup is currently leased");
       }
-    } else {
-      await tx.aiStorageCleanup.create({
-        data: {
-          objectKey: expected.objectKey,
-          aiJobId: null,
-          leaseToken: null,
-          state: "cleanup",
-          notBefore: delayedUntil,
-        },
-      } as never);
+      if (existing) {
+        const adjusted = await tx.aiStorageCleanup.updateMany({
+          where: {
+            objectKey: expected.objectKey,
+            leaseToken: null,
+            notBefore: existing.notBefore,
+          },
+          data: {
+            aiJobId: null,
+            state: "cleanup",
+            notBefore:
+              existing.notBefore.getTime() > delayedUntil.getTime()
+                ? existing.notBefore
+                : delayedUntil,
+          },
+        } as never);
+        if (adjusted.count !== 1) {
+          throw new Error("Dedicated storage cleanup changed during freeze");
+        }
+      } else {
+        await tx.aiStorageCleanup.create({
+          data: {
+            objectKey: expected.objectKey,
+            aiJobId: null,
+            leaseToken: null,
+            state: "cleanup",
+            notBefore: delayedUntil,
+          },
+        } as never);
+      }
     }
-  }
-  return true;
+    return true;
   };
   return prisma ? run(prisma) : startRetryableTransaction(run);
 }
@@ -1831,16 +2253,10 @@ export async function listStorageUploadsStartedBefore({
           ],
         },
         {
-          OR: [
-            { cleanupLeaseUntil: null },
-            { cleanupLeaseUntil: { lte: now } },
-          ],
+          OR: [{ cleanupLeaseUntil: null }, { cleanupLeaseUntil: { lte: now } }],
         },
         {
-          OR: [
-            { creationLeaseUntil: null },
-            { creationLeaseUntil: { lte: now } },
-          ],
+          OR: [{ creationLeaseUntil: null }, { creationLeaseUntil: { lte: now } }],
         },
         { completionState: { not: "completing" } },
         { completionState: { not: "retry" } },
@@ -1873,5 +2289,5 @@ export async function sumStorageUploadSizeByUserId({
     where: { userId, completedFileId: null },
     _sum: { size: true },
   });
-  return (result._sum.size ?? BigInt(0)) + await sumGitReservedBytes(userId, db);
+  return (result._sum.size ?? BigInt(0)) + (await sumGitReservedBytes(userId, db));
 }

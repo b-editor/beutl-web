@@ -9,9 +9,7 @@ function clientFor(...responses: Array<{ rows: unknown[] }>) {
 describe("fresh Cockroach database preflight", () => {
   it("accepts an empty public schema", async () => {
     await expect(
-      assertFreshCockroachDatabase(
-        clientFor({ rows: [] }, { rows: [{ exists: false }] }),
-      ),
+      assertFreshCockroachDatabase(clientFor({ rows: [] }, { rows: [{ exists: false }] })),
     ).resolves.toBeUndefined();
   });
 
@@ -19,24 +17,26 @@ describe("fresh Cockroach database preflight", () => {
     ["a public user table", { object_kind: "table_or_view", object_name: "User" }],
     ["a public enum", { object_kind: "user_defined_type", object_name: "Role" }],
     ["a public user-defined type", { object_kind: "user_defined_type", object_name: "money_usd" }],
-    ["a public multirange type", { object_kind: "user_defined_type", object_name: "money_multirange" }],
+    [
+      "a public multirange type",
+      { object_kind: "user_defined_type", object_name: "money_multirange" },
+    ],
     ["a public sequence", { object_kind: "sequence", object_name: "User_id_seq" }],
-    ["a public materialized view", { object_kind: "materialized_view", object_name: "active_users" }],
+    [
+      "a public materialized view",
+      { object_kind: "materialized_view", object_name: "active_users" },
+    ],
     ["a public routine", { object_kind: "routine", object_name: "refresh_users" }],
   ])("rejects %s", async (_description, object) => {
-    await expect(
-      assertFreshCockroachDatabase(clientFor({ rows: [object] })),
-    ).rejects.toThrow("empty public schema");
+    await expect(assertFreshCockroachDatabase(clientFor({ rows: [object] }))).rejects.toThrow(
+      "empty public schema",
+    );
   });
 
   it("allows an empty _prisma_migrations table", async () => {
     await expect(
       assertFreshCockroachDatabase(
-        clientFor(
-          { rows: [] },
-          { rows: [{ exists: true }] },
-          { rows: [{ count: 0 }] },
-        ),
+        clientFor({ rows: [] }, { rows: [{ exists: true }] }, { rows: [{ count: 0 }] }),
       ),
     ).resolves.toBeUndefined();
   });
@@ -47,9 +47,7 @@ describe("fresh Cockroach database preflight", () => {
       assertFreshCockroachDatabase({
         query: async (query: string) => {
           queries.push(query);
-          return queries.length === 1
-            ? { rows: [] }
-            : { rows: [{ exists: false }] };
+          return queries.length === 1 ? { rows: [] } : { rows: [{ exists: false }] };
         },
       }),
     ).resolves.toBeUndefined();
@@ -65,11 +63,7 @@ describe("fresh Cockroach database preflight", () => {
   it("rejects applied migration rows", async () => {
     await expect(
       assertFreshCockroachDatabase(
-        clientFor(
-          { rows: [] },
-          { rows: [{ exists: true }] },
-          { rows: [{ count: 1 }] },
-        ),
+        clientFor({ rows: [] }, { rows: [{ exists: true }] }, { rows: [{ count: 1 }] }),
       ),
     ).rejects.toThrow("no applied migrations");
   });

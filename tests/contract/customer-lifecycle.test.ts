@@ -38,26 +38,21 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@beutl/db", () => ({
-  createVerifiedCustomerMappingIfAbsent:
-    mocks.createVerifiedCustomerMappingIfAbsent,
+  createVerifiedCustomerMappingIfAbsent: mocks.createVerifiedCustomerMappingIfAbsent,
   beginStripeCustomerProvisioning: mocks.beginStripeCustomerProvisioning,
   findAccountDeletionIntentByUserId: mocks.findAccountDeletionIntentByUserId,
-  inspectAccountDeletionBillingBlockers:
-    mocks.inspectAccountDeletionBillingBlockers,
+  inspectAccountDeletionBillingBlockers: mocks.inspectAccountDeletionBillingBlockers,
   countUnboundAccountDeletionCheckoutAttempts: mocks.countUnboundAccountDeletionCheckoutAttempts,
   countActiveStripeCustomerProvisioning: mocks.countActiveStripeCustomerProvisioning,
   findBillingOfferById: mocks.findBillingOfferById,
   findBoundSubscriptionCheckoutAttemptsForAccountDeletion:
     mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion,
   findCustomerByUserId: mocks.findCustomerByUserId,
-  findStripeCustomerOwnershipByStripeId:
-    mocks.findStripeCustomerOwnershipByStripeId,
-  markStripeCustomerOwnershipVerified:
-    mocks.markStripeCustomerOwnershipVerified,
+  findStripeCustomerOwnershipByStripeId: mocks.findStripeCustomerOwnershipByStripeId,
+  markStripeCustomerOwnershipVerified: mocks.markStripeCustomerOwnershipVerified,
   recordBillingRefundCancellation: mocks.recordBillingRefundCancellation,
   recordStripeCustomerProvisioningRemote: mocks.recordStripeCustomerProvisioningRemote,
-  replaceCustomerMappingWithVerifiedOwnership:
-    mocks.replaceCustomerMappingWithVerifiedOwnership,
+  replaceCustomerMappingWithVerifiedOwnership: mocks.replaceCustomerMappingWithVerifiedOwnership,
   scheduleBillingRefundAttempt: mocks.scheduleBillingRefundAttempt,
   scheduleStripeCustomerProvisioningCleanup: mocks.scheduleStripeCustomerProvisioningCleanup,
   settleStripeCustomerProvisioning: mocks.settleStripeCustomerProvisioning,
@@ -181,16 +176,18 @@ function proSubscription() {
     },
     latest_invoice: "in_bound",
     items: {
-      data: [{
-        quantity: 1,
-        price: {
-          id: "price_pro",
-          product: "prod_pro",
-          unit_amount: 2_000,
-          currency: "usd",
-          recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+      data: [
+        {
+          quantity: 1,
+          price: {
+            id: "price_pro",
+            product: "prod_pro",
+            unit_amount: 2_000,
+            currency: "usd",
+            recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+          },
         },
-      }],
+      ],
     },
   };
 }
@@ -286,9 +283,9 @@ describe("application-owned Stripe customer lifecycle", () => {
       userId: "user-1",
       stripeId: "cus_new",
     });
-    expect(
-      mocks.createVerifiedCustomerMappingIfAbsent.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.updateCustomer.mock.invocationCallOrder[0]);
+    expect(mocks.createVerifiedCustomerMappingIfAbsent.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.updateCustomer.mock.invocationCallOrder[0],
+    );
   });
 
   it("keeps a verified mapped customer and its active subscriptions", async () => {
@@ -330,17 +327,12 @@ describe("application-owned Stripe customer lifecycle", () => {
     ).rejects.toThrow("without verified ownership");
     expect(mocks.createCustomer).not.toHaveBeenCalled();
     expect(mocks.replaceCustomerMappingWithVerifiedOwnership).not.toHaveBeenCalled();
-    expect(mocks.updateCustomer).not.toHaveBeenCalledWith(
-      "cus_legacy",
-      expect.anything(),
-    );
+    expect(mocks.updateCustomer).not.toHaveBeenCalledWith("cus_legacy", expect.anything());
   });
 
   it("refuses replacement when any open legacy Checkout session is unowned", async () => {
     mocks.findCustomerByUserId
-      .mockResolvedValueOnce(
-        mapping("cus_legacy", legacyOwnership("cus_legacy")),
-      )
+      .mockResolvedValueOnce(mapping("cus_legacy", legacyOwnership("cus_legacy")))
       .mockResolvedValueOnce(mapping("cus_new"));
     mocks.retrieveCustomer.mockResolvedValueOnce({
       id: "cus_legacy",
@@ -360,10 +352,12 @@ describe("application-owned Stripe customer lifecycle", () => {
         has_more: false,
       });
 
-    await expect(createOrRetrieveOwnedCustomerId({
-      userId: "user-1",
-      email: "owner@example.com",
-    })).rejects.toThrow("without verified ownership");
+    await expect(
+      createOrRetrieveOwnedCustomerId({
+        userId: "user-1",
+        email: "owner@example.com",
+      }),
+    ).rejects.toThrow("without verified ownership");
 
     expect(mocks.listCheckoutSessions).not.toHaveBeenCalled();
     expect(mocks.expireCheckoutSession).not.toHaveBeenCalled();
@@ -397,8 +391,9 @@ describe("application-owned Stripe customer lifecycle", () => {
   });
 
   it("refuses conflicting Stripe metadata instead of claiming the Customer", async () => {
-    mocks.findCustomerByUserId
-      .mockResolvedValueOnce(mapping("cus_legacy", legacyOwnership("cus_legacy")));
+    mocks.findCustomerByUserId.mockResolvedValueOnce(
+      mapping("cus_legacy", legacyOwnership("cus_legacy")),
+    );
     mocks.retrieveCustomer.mockResolvedValueOnce({
       id: "cus_legacy",
       deleted: false,
@@ -412,17 +407,12 @@ describe("application-owned Stripe customer lifecycle", () => {
       }),
     ).rejects.toThrow("without verified ownership");
     expect(mocks.replaceCustomerMappingWithVerifiedOwnership).not.toHaveBeenCalled();
-    expect(mocks.updateCustomer).not.toHaveBeenCalledWith(
-      "cus_legacy",
-      expect.anything(),
-    );
+    expect(mocks.updateCustomer).not.toHaveBeenCalledWith("cus_legacy", expect.anything());
   });
 
   it("does not create a duplicate customer on retryable retrieval failure", async () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    mocks.retrieveCustomer.mockRejectedValue(
-      new Error("Stripe temporarily unavailable"),
-    );
+    mocks.retrieveCustomer.mockRejectedValue(new Error("Stripe temporarily unavailable"));
 
     await expect(
       createOrRetrieveOwnedCustomerId({
@@ -519,9 +509,7 @@ describe("application-owned Stripe customer lifecycle", () => {
   });
 
   it("does not compensate a customer whose mapping committed before email sync failed", async () => {
-    mocks.findCustomerByUserId
-      .mockResolvedValueOnce(null)
-      .mockResolvedValue(mapping("cus_new"));
+    mocks.findCustomerByUserId.mockResolvedValueOnce(null).mockResolvedValue(mapping("cus_new"));
     mocks.updateCustomer.mockRejectedValue(new Error("Stripe email sync failed"));
 
     await expect(
@@ -596,12 +584,26 @@ describe("application-owned Stripe customer lifecycle", () => {
   it("expires top-up Sessions without misclassifying them as Pro cleanup", async () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
     mocks.findStripeCustomerOwnershipByStripeId.mockResolvedValue(legacyOwnership("cus_existing"));
-    mocks.retrieveCustomer.mockResolvedValue({ id: "cus_existing", deleted: false, metadata: ownerMetadata() });
+    mocks.retrieveCustomer.mockResolvedValue({
+      id: "cus_existing",
+      deleted: false,
+      metadata: ownerMetadata(),
+    });
     let checkoutOpen = true;
     mocks.listCheckoutSessions.mockImplementation(async ({ status }: any) => ({
-      data: status === "open" && checkoutOpen
-        ? [{ id: "cs_topup", metadata: { ...ownerMetadata(), billingOfferId: "offer_topup", topUpAttemptId: "topup-1" } }]
-        : [],
+      data:
+        status === "open" && checkoutOpen
+          ? [
+              {
+                id: "cs_topup",
+                metadata: {
+                  ...ownerMetadata(),
+                  billingOfferId: "offer_topup",
+                  topUpAttemptId: "topup-1",
+                },
+              },
+            ]
+          : [],
       has_more: false,
     }));
     mocks.expireCheckoutSession.mockImplementation(async () => {
@@ -609,46 +611,83 @@ describe("application-owned Stripe customer lifecycle", () => {
       return { status: "expired" };
     });
     mocks.setTopUpCheckoutSession.mockResolvedValue("already-bound");
-    await expect(closeStripeCustomerForAccountDeletion({ userId: "user-1", stripeCustomerId: "cus_existing", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") })).resolves.toMatchObject({ status: "closed" });
-    expect(mocks.setTopUpCheckoutSession).toHaveBeenCalledWith(expect.objectContaining({
-      attemptId: "topup-1",
-      stripeCheckoutSessionId: "cs_topup",
-    }));
+    await expect(
+      closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        stripeCustomerId: "cus_existing",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      }),
+    ).resolves.toMatchObject({ status: "closed" });
+    expect(mocks.setTopUpCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attemptId: "topup-1",
+        stripeCheckoutSessionId: "cs_topup",
+      }),
+    );
     expect(mocks.expireCheckoutSession).toHaveBeenCalledWith("cs_topup");
   });
 
   it.each([
-    ["paymentIntent", "missing"], ["charge", "missing"], ["subscription", "missing"],
-    ["paymentIntent", "unavailable"], ["charge", "unavailable"], ["subscription", "unavailable"],
-  ] as const)("fails closed when a recent completion's %s retrieval is %s", async (kind, failure) => {
-    const failed = (message: string) => failure === "missing" ? Object.assign(new Error(message), resourceMissing) : new Error(message);
-    mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    const metadata = kind === "subscription"
-      ? { ...ownerMetadata(), billingOfferId: "offer_pro_v1", planId: "pro" }
-      : { ...ownerMetadata(), beutlPurchaseKind: "package", packageId: "package-1" };
-    mocks.listCheckoutSessions.mockImplementation(async ({ status }: any) => ({
-      data: status === "complete" ? [{ id: "cs_recent", metadata, payment_intent: "pi_recent", subscription: "sub_recent" }] : [],
-      has_more: false,
-    }));
-    if (kind === "paymentIntent") mocks.retrievePaymentIntent.mockRejectedValue(failed("PI unavailable"));
-    else mocks.retrievePaymentIntent.mockResolvedValue({ id: "pi_recent", latest_charge: "ch_recent" });
-    if (kind === "charge") mocks.retrieveCharge.mockRejectedValue(failed("charge unavailable"));
-    else mocks.retrieveCharge.mockResolvedValue({ id: "ch_recent", created: 2_000_000_000 });
-    if (kind === "subscription") mocks.retrieveSubscription.mockRejectedValue(failed("subscription unavailable"));
+    ["paymentIntent", "missing"],
+    ["charge", "missing"],
+    ["subscription", "missing"],
+    ["paymentIntent", "unavailable"],
+    ["charge", "unavailable"],
+    ["subscription", "unavailable"],
+  ] as const)(
+    "fails closed when a recent completion's %s retrieval is %s",
+    async (kind, failure) => {
+      const failed = (message: string) =>
+        failure === "missing"
+          ? Object.assign(new Error(message), resourceMissing)
+          : new Error(message);
+      mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
+      const metadata =
+        kind === "subscription"
+          ? { ...ownerMetadata(), billingOfferId: "offer_pro_v1", planId: "pro" }
+          : { ...ownerMetadata(), beutlPurchaseKind: "package", packageId: "package-1" };
+      mocks.listCheckoutSessions.mockImplementation(async ({ status }: any) => ({
+        data:
+          status === "complete"
+            ? [
+                {
+                  id: "cs_recent",
+                  metadata,
+                  payment_intent: "pi_recent",
+                  subscription: "sub_recent",
+                },
+              ]
+            : [],
+        has_more: false,
+      }));
+      if (kind === "paymentIntent")
+        mocks.retrievePaymentIntent.mockRejectedValue(failed("PI unavailable"));
+      else
+        mocks.retrievePaymentIntent.mockResolvedValue({
+          id: "pi_recent",
+          latest_charge: "ch_recent",
+        });
+      if (kind === "charge") mocks.retrieveCharge.mockRejectedValue(failed("charge unavailable"));
+      else mocks.retrieveCharge.mockResolvedValue({ id: "ch_recent", created: 2_000_000_000 });
+      if (kind === "subscription")
+        mocks.retrieveSubscription.mockRejectedValue(failed("subscription unavailable"));
 
-    const closing = closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") });
+      const closing = closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      });
 
-    // A missing object is evidence against ownership. Stripe being unreachable
-    // is not, and is reported as the failure it is.
-    if (failure === "missing") await expect(closing).resolves.toMatchObject({ status: "owner-mismatch" });
-    else await expect(closing).rejects.toThrow("unavailable");
-    expect(mocks.deleteCustomer).not.toHaveBeenCalled();
-  });
+      // A missing object is evidence against ownership. Stripe being unreachable
+      // is not, and is reported as the failure it is.
+      if (failure === "missing")
+        await expect(closing).resolves.toMatchObject({ status: "owner-mismatch" });
+      else await expect(closing).rejects.toThrow("unavailable");
+      expect(mocks.deleteCustomer).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not close a metadata-free legacy customer", async () => {
-    mocks.findStripeCustomerOwnershipByStripeId.mockResolvedValue(
-      legacyOwnership("cus_legacy"),
-    );
+    mocks.findStripeCustomerOwnershipByStripeId.mockResolvedValue(legacyOwnership("cus_legacy"));
     mocks.retrieveCustomer.mockResolvedValue({
       id: "cus_legacy",
       deleted: false,
@@ -665,7 +704,8 @@ describe("application-owned Stripe customer lifecycle", () => {
     });
 
     await expect(
-      closeStripeCustomerForAccountDeletion({ deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      closeStripeCustomerForAccountDeletion({
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
         userId: "user-1",
         stripeCustomerId: "cus_legacy",
       }),
@@ -680,23 +720,25 @@ describe("application-owned Stripe customer lifecycle", () => {
 
   it("queues compensation before deleting a customer when a bound Checkout completes during expiry", async () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([{
-      planId: "pro",
-      billingOfferId: "offer_pro_v1",
-      stripeCheckoutSessionId: "cs_bound",
-    }]);
+    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
+      {
+        planId: "pro",
+        billingOfferId: "offer_pro_v1",
+        stripeCheckoutSessionId: "cs_bound",
+      },
+    ]);
     mocks.checkoutRetrieve
       .mockResolvedValueOnce(proCheckoutSession("open"))
       .mockResolvedValueOnce(proCheckoutSession("complete"));
-    mocks.expireCheckoutSession.mockRejectedValue(
-      new Error("Checkout Session is no longer open"),
-    );
+    mocks.expireCheckoutSession.mockRejectedValue(new Error("Checkout Session is no longer open"));
     mocks.invoicePaymentList.mockResolvedValue({
-      data: [{
-        id: "ip_bound",
-        amount_paid: 2_000,
-        payment: { type: "payment_intent", payment_intent: "pi_bound" },
-      }],
+      data: [
+        {
+          id: "ip_bound",
+          amount_paid: 2_000,
+          payment: { type: "payment_intent", payment_intent: "pi_bound" },
+        },
+      ],
       has_more: false,
     });
     mocks.listSubscriptions.mockResolvedValue({
@@ -712,11 +754,14 @@ describe("application-owned Stripe customer lifecycle", () => {
       },
     );
 
-    await closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") });
+    await closeStripeCustomerForAccountDeletion({
+      userId: "user-1",
+      deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+    });
 
-    expect(
-      mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion,
-    ).toHaveBeenCalledWith({ userId: "user-1" });
+    expect(mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion).toHaveBeenCalledWith({
+      userId: "user-1",
+    });
     expect(mocks.checkoutRetrieve).toHaveBeenNthCalledWith(1, "cs_bound", {
       expand: ["line_items.data.price"],
     });
@@ -745,33 +790,35 @@ describe("application-owned Stripe customer lifecycle", () => {
       prisma: { transaction: true },
     });
     expect(mocks.recordBillingRefundCancellation).toHaveBeenCalledTimes(2);
-    expect(
-      mocks.scheduleBillingRefundAttempt.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.cancelSubscription.mock.invocationCallOrder[0]);
-    expect(
+    expect(mocks.scheduleBillingRefundAttempt.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.cancelSubscription.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    );
+    expect(mocks.cancelSubscription.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.recordBillingRefundCancellation.mock.invocationCallOrder[0],
     );
-    expect(
-      mocks.recordBillingRefundCancellation.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.deleteCustomer.mock.invocationCallOrder[0]);
+    expect(mocks.recordBillingRefundCancellation.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.deleteCustomer.mock.invocationCallOrder[0],
+    );
   });
 
   it("keeps the customer and bound Checkout handle when compensation cannot persist", async () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([{
-      planId: "pro",
-      billingOfferId: "offer_pro_v1",
-      stripeCheckoutSessionId: "cs_bound",
-    }]);
+    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
+      {
+        planId: "pro",
+        billingOfferId: "offer_pro_v1",
+        stripeCheckoutSessionId: "cs_bound",
+      },
+    ]);
     mocks.checkoutRetrieve.mockResolvedValue(proCheckoutSession("complete"));
     mocks.invoicePaymentList.mockResolvedValue({
-      data: [{
-        id: "ip_bound",
-        amount_paid: 2_000,
-        payment: { type: "payment_intent", payment_intent: "pi_bound" },
-      }],
+      data: [
+        {
+          id: "ip_bound",
+          amount_paid: 2_000,
+          payment: { type: "payment_intent", payment_intent: "pi_bound" },
+        },
+      ],
       has_more: false,
     });
     mocks.scheduleBillingRefundAttempt.mockRejectedValue(
@@ -779,7 +826,10 @@ describe("application-owned Stripe customer lifecycle", () => {
     );
 
     await expect(
-      closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") }),
+      closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      }),
     ).rejects.toThrow("refund persistence unavailable");
 
     expect(mocks.cancelSubscription).not.toHaveBeenCalled();
@@ -788,24 +838,31 @@ describe("application-owned Stripe customer lifecycle", () => {
 
   it("does not delete a customer until bound Checkout cancellation is durably recorded", async () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([{
-      planId: "pro",
-      billingOfferId: "offer_pro_v1",
-      stripeCheckoutSessionId: "cs_bound",
-    }]);
+    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
+      {
+        planId: "pro",
+        billingOfferId: "offer_pro_v1",
+        stripeCheckoutSessionId: "cs_bound",
+      },
+    ]);
     mocks.checkoutRetrieve.mockResolvedValue(proCheckoutSession("complete"));
     mocks.invoicePaymentList.mockResolvedValue({
-      data: [{
-        id: "ip_bound",
-        amount_paid: 2_000,
-        payment: { type: "payment_intent", payment_intent: "pi_bound" },
-      }],
+      data: [
+        {
+          id: "ip_bound",
+          amount_paid: 2_000,
+          payment: { type: "payment_intent", payment_intent: "pi_bound" },
+        },
+      ],
       has_more: false,
     });
     mocks.recordBillingRefundCancellation.mockResolvedValue(false);
 
     await expect(
-      closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") }),
+      closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      }),
     ).rejects.toThrow("Failed to persist account-deletion cancellation");
 
     expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalled();
@@ -821,18 +878,22 @@ describe("application-owned Stripe customer lifecycle", () => {
 
   it("does not delete a customer when bound Checkout cancellation remains non-terminal", async () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([{
-      planId: "pro",
-      billingOfferId: "offer_pro_v1",
-      stripeCheckoutSessionId: "cs_bound",
-    }]);
+    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
+      {
+        planId: "pro",
+        billingOfferId: "offer_pro_v1",
+        stripeCheckoutSessionId: "cs_bound",
+      },
+    ]);
     mocks.checkoutRetrieve.mockResolvedValue(proCheckoutSession("complete"));
     mocks.invoicePaymentList.mockResolvedValue({
-      data: [{
-        id: "ip_bound",
-        amount_paid: 2_000,
-        payment: { type: "payment_intent", payment_intent: "pi_bound" },
-      }],
+      data: [
+        {
+          id: "ip_bound",
+          amount_paid: 2_000,
+          payment: { type: "payment_intent", payment_intent: "pi_bound" },
+        },
+      ],
       has_more: false,
     });
     mocks.cancelSubscription.mockResolvedValue({
@@ -841,7 +902,10 @@ describe("application-owned Stripe customer lifecycle", () => {
     });
 
     await expect(
-      closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") }),
+      closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      }),
     ).rejects.toThrow("Subscription sub_bound remains active after cancellation");
 
     expect(mocks.recordBillingRefundCancellation).not.toHaveBeenCalled();
@@ -850,11 +914,13 @@ describe("application-owned Stripe customer lifecycle", () => {
 
   it("does not delete a customer when the bound Checkout fails ownership validation", async () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([{
-      planId: "pro",
-      billingOfferId: "offer_pro_v1",
-      stripeCheckoutSessionId: "cs_bound",
-    }]);
+    mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
+      {
+        planId: "pro",
+        billingOfferId: "offer_pro_v1",
+        stripeCheckoutSessionId: "cs_bound",
+      },
+    ]);
     mocks.checkoutRetrieve.mockResolvedValue({
       ...proCheckoutSession("complete"),
       metadata: {
@@ -865,7 +931,10 @@ describe("application-owned Stripe customer lifecycle", () => {
     });
 
     await expect(
-      closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") }),
+      closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      }),
     ).rejects.toThrow("failed ownership validation");
 
     expect(mocks.scheduleBillingRefundAttempt).not.toHaveBeenCalled();
@@ -881,12 +950,13 @@ describe("application-owned Stripe customer lifecycle", () => {
       object: "list",
       url: "/v1/subscriptions",
     });
-    mocks.cancelSubscription.mockRejectedValue(
-      new Error("Stripe temporarily unavailable"),
-    );
+    mocks.cancelSubscription.mockRejectedValue(new Error("Stripe temporarily unavailable"));
 
     await expect(
-      closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") }),
+      closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      }),
     ).rejects.toThrow("Stripe temporarily unavailable");
     expect(mocks.deleteCustomer).not.toHaveBeenCalled();
   });
@@ -905,7 +975,10 @@ describe("application-owned Stripe customer lifecycle", () => {
     });
 
     await expect(
-      closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") }),
+      closeStripeCustomerForAccountDeletion({
+        userId: "user-1",
+        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+      }),
     ).rejects.toThrow("Subscription sub_active remains active after cancellation");
 
     expect(mocks.deleteCustomer).not.toHaveBeenCalled();
@@ -927,7 +1000,10 @@ describe("application-owned Stripe customer lifecycle", () => {
         url: "/v1/subscriptions",
       });
 
-    await closeStripeCustomerForAccountDeletion({ userId: "user-1", deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z") });
+    await closeStripeCustomerForAccountDeletion({
+      userId: "user-1",
+      deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
+    });
 
     expect(mocks.listSubscriptions).toHaveBeenNthCalledWith(2, {
       customer: "cus_existing",
@@ -939,9 +1015,7 @@ describe("application-owned Stripe customer lifecycle", () => {
   });
 
   it("treats a definitively missing snapshotted customer as already closed", async () => {
-    mocks.findStripeCustomerOwnershipByStripeId.mockResolvedValue(
-      verifiedOwnership("cus_missing"),
-    );
+    mocks.findStripeCustomerOwnershipByStripeId.mockResolvedValue(verifiedOwnership("cus_missing"));
     mocks.retrieveCustomer.mockRejectedValue(resourceMissing);
 
     await expect(

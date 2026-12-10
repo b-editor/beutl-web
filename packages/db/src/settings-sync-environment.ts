@@ -6,10 +6,7 @@ import {
   SETTINGS_SYNC_SETTINGS_DOCUMENT,
   type SettingsSyncDocumentContent,
 } from "@beutl/core";
-import {
-  getSettingsSyncDocument,
-  putSettingsSyncDocumentWithRevision,
-} from "./settings-sync";
+import { getSettingsSyncDocument, putSettingsSyncDocumentWithRevision } from "./settings-sync";
 
 // As many as the desktop app makes for the same change.
 const MAX_CONFLICT_RETRIES = 3;
@@ -67,13 +64,15 @@ export async function removeSettingsSyncEnvironment(
   // The entry goes first: without it that environment stops syncing, and a
   // failure after this point leaves only values nothing reads.
   const entry = await updateDocument(userId, SETTINGS_SYNC_ENVIRONMENTS_DOCUMENT, (content) =>
-    removeSettingsSyncEnvironmentEntry(content, environmentId));
+    removeSettingsSyncEnvironmentEntry(content, environmentId),
+  );
   if (entry === "unsupported" || entry === "conflict") return entry;
 
   // The values go even when the entry was already gone, so that calling again
   // finishes a removal that stopped here.
   const values = await updateDocument(userId, SETTINGS_SYNC_SETTINGS_DOCUMENT, (content) =>
-    removeSettingsSyncEnvironmentValues(content, environmentId));
+    removeSettingsSyncEnvironmentValues(content, environmentId),
+  );
   // A `settings` document in an unknown format stays as it is: nothing reads
   // the values of an environment that is not listed.
   return values === "conflict" ? "conflict" : "removed";

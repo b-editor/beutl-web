@@ -13,13 +13,13 @@ const compilerOptions = {
 const resolutionCache = ts.createModuleResolutionCache(root, (path) => path, compilerOptions);
 
 function sourceFiles(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const child = join(directory, entry.name);
-    if (entry.isDirectory()) return sourceFiles(child);
-    return /\.[cm]?[jt]sx?$/u.test(entry.name) && !entry.name.endsWith(".d.ts")
-      ? [child]
-      : [];
-  }).sort();
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const child = join(directory, entry.name);
+      if (entry.isDirectory()) return sourceFiles(child);
+      return /\.[cm]?[jt]sx?$/u.test(entry.name) && !entry.name.endsWith(".d.ts") ? [child] : [];
+    })
+    .sort();
 }
 
 function isWithin(file: string, directory: string): boolean {
@@ -27,19 +27,29 @@ function isWithin(file: string, directory: string): boolean {
 }
 
 for (const name of ["core", "db", "stripe"]) {
-  const directory = name === "stripe"
-    ? resolve(root, "apps/web/src/lib/stripe")
-    : resolve(root, "packages", name, "src");
+  const directory =
+    name === "stripe"
+      ? resolve(root, "apps/web/src/lib/stripe")
+      : resolve(root, "packages", name, "src");
   const files = sourceFiles(directory);
   // Include type-only dependencies: lower layers must not know application types.
-  const imports = new Map(files.map((file) => [
-    file,
-    ts.preProcessFile(readFileSync(file, "utf8"), true, true).importedFiles.map(({ fileName }) => {
-      const target = ts.resolveModuleName(fileName, file, compilerOptions, ts.sys, resolutionCache)
-        .resolvedModule?.resolvedFileName;
-      return { specifier: fileName, target: target && resolve(target) };
-    }),
-  ]));
+  const imports = new Map(
+    files.map((file) => [
+      file,
+      ts
+        .preProcessFile(readFileSync(file, "utf8"), true, true)
+        .importedFiles.map(({ fileName }) => {
+          const target = ts.resolveModuleName(
+            fileName,
+            file,
+            compilerOptions,
+            ts.sys,
+            resolutionCache,
+          ).resolvedModule?.resolvedFileName;
+          return { specifier: fileName, target: target && resolve(target) };
+        }),
+    ]),
+  );
 
   describe(`${name} module boundaries`, () => {
     it("depends only on its own modules and lower workspace layers", () => {
@@ -59,7 +69,8 @@ for (const name of ["core", "db", "stripe"]) {
           );
           if (name === "stripe") {
             expect(specifier, context).not.toMatch(/^@\/app(?:\/|$)/u);
-            if (target) expect(isWithin(target, resolve(root, "apps/web/src/app")), context).toBe(false);
+            if (target)
+              expect(isWithin(target, resolve(root, "apps/web/src/app")), context).toBe(false);
             continue;
           }
           if (name === "core") expect(specifier, context).not.toMatch(/^@prisma\//u);
@@ -68,8 +79,10 @@ for (const name of ["core", "db", "stripe"]) {
           }
           if (specifier.startsWith(".") || specifier.startsWith("@beutl/")) {
             expect(target, context).toBeDefined();
-            expect(allowedDirectories.some((allowed) => target && isWithin(target, allowed)), context)
-              .toBe(true);
+            expect(
+              allowedDirectories.some((allowed) => target && isWithin(target, allowed)),
+              context,
+            ).toBe(true);
           }
         }
       }
@@ -81,8 +94,11 @@ for (const name of ["core", "db", "stripe"]) {
       function visit(file: string): void {
         const start = active.indexOf(file);
         if (start !== -1) {
-          throw new Error(`Module cycle: ${[...active.slice(start), file]
-            .map((path) => relative(root, path)).join(" -> ")}`);
+          throw new Error(
+            `Module cycle: ${[...active.slice(start), file]
+              .map((path) => relative(root, path))
+              .join(" -> ")}`,
+          );
         }
         if (visited.has(file)) return;
         active.push(file);
@@ -105,7 +121,11 @@ it("uses exported API subpaths from Web and Admin", () => {
   };
   for (const app of ["web", "admin"]) {
     for (const file of sourceFiles(resolve(root, "apps", app, "src"))) {
-      for (const { fileName: specifier } of ts.preProcessFile(readFileSync(file, "utf8"), true, true).importedFiles) {
+      for (const { fileName: specifier } of ts.preProcessFile(
+        readFileSync(file, "utf8"),
+        true,
+        true,
+      ).importedFiles) {
         const context = `${relative(root, file)} -> ${specifier}`;
         expect(specifier, context).not.toBe("@beutl/api");
         if (specifier.startsWith("@beutl/api/")) {

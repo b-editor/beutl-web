@@ -11,13 +11,15 @@ export async function findBoundSubscriptionCheckoutAttemptsForAccountDeletion({
 }: {
   userId: string;
   prisma?: PrismaTransaction;
-}): Promise<Array<{
-  planId: string;
-  tier: string | null;
-  billingOfferId: string;
-  stripeCheckoutSessionId: string;
-}>> {
-  const db = prisma ?? await getDb();
+}): Promise<
+  Array<{
+    planId: string;
+    tier: string | null;
+    billingOfferId: string;
+    stripeCheckoutSessionId: string;
+  }>
+> {
+  const db = prisma ?? (await getDb());
   const attempts = await db.subscriptionCheckoutAttempt.findMany({
     where: { userId, stripeCheckoutSessionId: { not: null } },
     select: {
@@ -30,11 +32,13 @@ export async function findBoundSubscriptionCheckoutAttemptsForAccountDeletion({
   return attempts.flatMap((attempt) =>
     attempt.stripeCheckoutSessionId === null
       ? []
-      : [{
-          planId: attempt.planId,
-          tier: attempt.tier,
-          billingOfferId: attempt.billingOfferId,
-          stripeCheckoutSessionId: attempt.stripeCheckoutSessionId,
-        }],
+      : [
+          {
+            planId: attempt.planId,
+            tier: attempt.tier,
+            billingOfferId: attempt.billingOfferId,
+            stripeCheckoutSessionId: attempt.stripeCheckoutSessionId,
+          },
+        ],
   );
 }

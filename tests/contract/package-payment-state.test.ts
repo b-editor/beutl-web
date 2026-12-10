@@ -32,8 +32,7 @@ function createPaymentStatePrisma() {
   let userExists = true;
   let deletedAttemptCustomer: string | null = null;
   const refundOutboxes: unknown[] = [];
-  const packageKey = (userId: string, packageId: string) =>
-    `${userId}:${packageId}`;
+  const packageKey = (userId: string, packageId: string) => `${userId}:${packageId}`;
   const clone = (history: History): History => ({
     ...history,
     revokedAt: history.revokedAt ? new Date(history.revokedAt) : null,
@@ -79,13 +78,7 @@ function createPaymentStatePrisma() {
       histories.set(history.paymentId, history);
       return clone(history);
     },
-    update: async ({
-      where,
-      data,
-    }: {
-      where: { paymentId: string };
-      data: Partial<History>;
-    }) => {
+    update: async ({ where, data }: { where: { paymentId: string }; data: Partial<History> }) => {
       const history = histories.get(where.paymentId);
       if (!history) {
         throw new Error("missing payment");
@@ -122,10 +115,7 @@ function createPaymentStatePrisma() {
       create: { userId: string; packageId: string; paymentManaged: boolean };
       update: { paymentManaged?: boolean };
     }) => {
-      const key = packageKey(
-        where.userId_packageId.userId,
-        where.userId_packageId.packageId,
-      );
+      const key = packageKey(where.userId_packageId.userId, where.userId_packageId.packageId);
       if (!packages.has(key)) {
         packages.set(key, { paymentManaged: create.paymentManaged });
       } else if (update.paymentManaged !== undefined) {
@@ -162,11 +152,14 @@ function createPaymentStatePrisma() {
     findFirst: async () => null,
   };
   const packageCheckoutAttempt = {
-    findFirst: async () => deletedAttemptCustomer ? { customerId: deletedAttemptCustomer } : null,
+    findFirst: async () => (deletedAttemptCustomer ? { customerId: deletedAttemptCustomer } : null),
   };
   const packagePaymentRefundAttempt = {
     findUnique: async () => null,
-    create: async ({ data }: any) => { refundOutboxes.push(data); return data; },
+    create: async ({ data }: any) => {
+      refundOutboxes.push(data);
+      return data;
+    },
     update: async ({ data }: any) => data,
   };
   const prisma = {
@@ -185,12 +178,8 @@ function createPaymentStatePrisma() {
       }) => Promise<T>,
     ) => {
       transactionAttempts++;
-      const historiesSnapshot = new Map(
-        [...histories].map(([key, value]) => [key, clone(value)]),
-      );
-      const packagesSnapshot = new Map(
-        [...packages].map(([key, value]) => [key, { ...value }]),
-      );
+      const historiesSnapshot = new Map([...histories].map(([key, value]) => [key, clone(value)]));
+      const packagesSnapshot = new Map([...packages].map(([key, value]) => [key, { ...value }]));
       try {
         return await callback({
           package: packageDelegate,
@@ -243,7 +232,9 @@ function createPaymentStatePrisma() {
     setDeletedAttempt(customerId: string | null) {
       deletedAttemptCustomer = customerId;
     },
-    refunds() { return refundOutboxes; },
+    refunds() {
+      return refundOutboxes;
+    },
     removePackage(userId: string, packageId: string) {
       packages.delete(packageKey(userId, packageId));
     },
@@ -273,9 +264,7 @@ describe("package payment migration cutover", () => {
       "utf8",
     );
 
-    expect(migration).toContain(
-      'ADD COLUMN "paymentManaged" BOOL NOT NULL DEFAULT true;',
-    );
+    expect(migration).toContain('ADD COLUMN "paymentManaged" BOOL NOT NULL DEFAULT true;');
     expect(migration).not.toContain('UPDATE "UserPackage"');
   });
 
@@ -755,18 +744,31 @@ describe("package payment entitlement state", () => {
     store.setUserExists(false);
     await expect(recordSuccess("pi_deleted")).resolves.toBeUndefined();
     expect(store.history("pi_deleted")).toBeNull();
-    expect(store.refunds()).toEqual(expect.arrayContaining([
-      expect.objectContaining({ paymentIntentId: "pi_deleted", userId: "user-1", packageId: "package-1", amount: 1_000, currency: "usd" }),
-    ]));
+    expect(store.refunds()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          paymentIntentId: "pi_deleted",
+          userId: "user-1",
+          packageId: "package-1",
+          amount: 1_000,
+          currency: "usd",
+        }),
+      ]),
+    );
   });
 
   it("schedules a durable refund from a deleted attempt customer identity", async () => {
     store.setDeletedAttempt("cus_deleted");
     await expect(recordSuccess("pi_deleted_attempt")).resolves.toBeUndefined();
     expect(store.history("pi_deleted_attempt")).toBeNull();
-    expect(store.refunds()).toEqual(expect.arrayContaining([
-      expect.objectContaining({ paymentIntentId: "pi_deleted_attempt", customerId: "cus_deleted" }),
-    ]));
+    expect(store.refunds()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          paymentIntentId: "pi_deleted_attempt",
+          customerId: "cus_deleted",
+        }),
+      ]),
+    );
   });
 
   async function recordSuccess(paymentId: string) {

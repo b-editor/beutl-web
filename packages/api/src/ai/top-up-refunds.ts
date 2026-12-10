@@ -10,16 +10,10 @@ import {
   recordTopUpRefund,
   rescheduleTopUpRefundAttempt,
 } from "@beutl/db";
-import {
-  allowsStripePromotionCodes,
-  isZeroCostStripeCheckoutSessionAmount,
-} from "@beutl/core";
+import { allowsStripePromotionCodes, isZeroCostStripeCheckoutSessionAmount } from "@beutl/core";
 import Stripe from "stripe";
 import { createStripeClient } from "../stripe-client";
-import {
-  getCanonicalPaymentRefundState,
-  type CanonicalPaymentRefundState,
-} from "./refund-state";
+import { getCanonicalPaymentRefundState, type CanonicalPaymentRefundState } from "./refund-state";
 
 const TOP_UP_REFUND_LEASE_MS = 10 * 60 * 1_000;
 export const TOP_UP_REFUND_BASE_RETRY_MS = 5 * 60 * 1_000;
@@ -29,10 +23,7 @@ export const TOP_UP_REFUND_MAX_ATTEMPTS = 12;
 const TOP_UP_REFUND_BATCH_SIZE = 25;
 const MAX_ERROR_LENGTH = 2_000;
 
-type TopUpRefundStripeClient = Pick<
-  Stripe,
-  "checkout" | "paymentIntents" | "refunds"
->;
+type TopUpRefundStripeClient = Pick<Stripe, "checkout" | "paymentIntents" | "refunds">;
 
 type TopUpRefundProcessingResult = {
   inspected: number;
@@ -53,7 +44,7 @@ type AttemptOutcome =
   | "lost";
 
 function expandableId(value: { id: string } | string | null): string | null {
-  return typeof value === "string" ? value : value?.id ?? null;
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 function errorMessage(error: unknown): string {
@@ -63,10 +54,7 @@ function errorMessage(error: unknown): string {
 
 function retryDelay(attempts: number): number {
   const exponent = Math.min(Math.max(attempts - 1, 0), 6);
-  return Math.min(
-    TOP_UP_REFUND_BASE_RETRY_MS * 2 ** exponent,
-    TOP_UP_REFUND_MAX_RETRY_MS,
-  );
+  return Math.min(TOP_UP_REFUND_BASE_RETRY_MS * 2 ** exponent, TOP_UP_REFUND_MAX_RETRY_MS);
 }
 
 async function deferOrEscalate({
@@ -115,9 +103,7 @@ function managedTopUpRefunds(
   state: CanonicalPaymentRefundState,
   attemptId: string,
 ): Stripe.Refund[] {
-  return state.refunds.filter(
-    (refund) => refund.metadata?.topUpAttemptId === attemptId,
-  );
+  return state.refunds.filter((refund) => refund.metadata?.topUpAttemptId === attemptId);
 }
 
 async function recordCanonicalTopUpRefund({
@@ -157,10 +143,7 @@ async function resolvePaymentIntent({
   attempt: TopUpCheckoutAttempt;
   refundLeaseToken: string;
   now: Date;
-}): Promise<
-  | { outcome: "resolved"; stripePaymentIntentId: string }
-  | { outcome: AttemptOutcome }
-> {
+}): Promise<{ outcome: "resolved"; stripePaymentIntentId: string } | { outcome: AttemptOutcome }> {
   if (attempt.stripePaymentIntentId !== null) {
     return {
       outcome: "resolved",
@@ -173,10 +156,9 @@ async function resolvePaymentIntent({
     );
   }
 
-  const session = await stripe.checkout.sessions.retrieve(
-    attempt.stripeCheckoutSessionId,
-    { expand: ["payment_intent", "line_items.data.price"] },
-  );
+  const session = await stripe.checkout.sessions.retrieve(attempt.stripeCheckoutSessionId, {
+    expand: ["payment_intent", "line_items.data.price"],
+  });
   assertStripeOwner(
     `Checkout Session ${session.id}`,
     expandableId(session.customer),
@@ -190,15 +172,12 @@ async function resolvePaymentIntent({
       stripePaymentIntentId,
       refundLeaseToken,
     });
-    return attached
-      ? { outcome: "resolved", stripePaymentIntentId }
-      : { outcome: "lost" };
+    return attached ? { outcome: "resolved", stripePaymentIntentId } : { outcome: "lost" };
   }
 
   if (
     session.status === "complete" &&
-    (session.payment_status === "paid" ||
-      session.payment_status === "no_payment_required")
+    (session.payment_status === "paid" || session.payment_status === "no_payment_required")
   ) {
     const offer = await findBillingOfferById({ id: attempt.billingOfferId });
     const lines = session.line_items?.data;
@@ -251,9 +230,13 @@ async function resolvePaymentIntent({
   }
 
   if (session.status === "open") {
-    const expired = await stripe.checkout.sessions.expire(session.id, {}, {
-      idempotencyKey: `beutl:ai-top-up-expire:${attempt.id}`,
-    });
+    const expired = await stripe.checkout.sessions.expire(
+      session.id,
+      {},
+      {
+        idempotencyKey: `beutl:ai-top-up-expire:${attempt.id}`,
+      },
+    );
     if (
       expired.status !== "expired" ||
       expired.payment_status !== "unpaid" ||
@@ -330,12 +313,14 @@ async function processClaimedAttempt({
     });
   }
 
-  if (!await recordCanonicalTopUpRefund({
-    attempt: { ...attempt, stripePaymentIntentId: paymentIntent.id },
-    state,
-    refundLeaseToken,
-    now,
-  })) {
+  if (
+    !(await recordCanonicalTopUpRefund({
+      attempt: { ...attempt, stripePaymentIntentId: paymentIntent.id },
+      state,
+      refundLeaseToken,
+      now,
+    }))
+  ) {
     return "lost";
   }
   if (state.fullyRefunded) {
@@ -387,8 +372,7 @@ async function processClaimedAttempt({
       },
     },
     {
-      idempotencyKey:
-        `beutl:ai-top-up-refund:${attempt.id}:${state.succeededAmount}:${state.refundableAmount}`,
+      idempotencyKey: `beutl:ai-top-up-refund:${attempt.id}:${state.succeededAmount}:${state.refundableAmount}`,
     },
   );
   const attached = await attachTopUpRefundId({
@@ -405,23 +389,28 @@ async function processClaimedAttempt({
     stripe,
     stripePaymentIntentId: paymentIntent.id,
   });
-  if (!await recordCanonicalTopUpRefund({
-    attempt: {
-      ...attempt,
-      stripePaymentIntentId: paymentIntent.id,
-      refundId: refund.id,
-    },
-    state,
-    refundLeaseToken,
-    now,
-  })) {
+  if (
+    !(await recordCanonicalTopUpRefund({
+      attempt: {
+        ...attempt,
+        stripePaymentIntentId: paymentIntent.id,
+        refundId: refund.id,
+      },
+      state,
+      refundLeaseToken,
+      now,
+    }))
+  ) {
     return "lost";
   }
   if (state.fullyRefunded) {
     return "refunded";
   }
-  if (refund.status === "failed" || refund.status === "canceled" ||
-    refund.status === "requires_action") {
+  if (
+    refund.status === "failed" ||
+    refund.status === "canceled" ||
+    refund.status === "requires_action"
+  ) {
     const reason = `Stripe refund ${refund.id} reached ${refund.status}; an alternative refund method is required`;
     const marked = await markTopUpRefundInterventionRequired({
       attemptId: attempt.id,

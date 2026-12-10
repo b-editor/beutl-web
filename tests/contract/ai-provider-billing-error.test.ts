@@ -4,7 +4,11 @@ import {
   AiVideoSubmissionError,
   aiProviderFailureCode,
 } from "../../packages/api/src/ai/providers/errors";
-import { AI_JOB_FAILURE_MESSAGES, aiJobFailureMessage, publicAiJobError } from "../../packages/api/src/ai/job-errors";
+import {
+  AI_JOB_FAILURE_MESSAGES,
+  aiJobFailureMessage,
+  publicAiJobError,
+} from "../../packages/api/src/ai/job-errors";
 
 describe("provider billing refusal", () => {
   it("recognizes a definite Gateway 402 without relying on the SDK error name", () => {
@@ -19,8 +23,9 @@ describe("provider billing refusal", () => {
   });
 
   it("does not turn unrelated provider failures into billing errors", () => {
-    expect(aiProviderFailureCode(new AiProviderError("bad input", { httpStatus: 400 })))
-      .toBe("aiProviderError");
+    expect(aiProviderFailureCode(new AiProviderError("bad input", { httpStatus: 400 }))).toBe(
+      "aiProviderError",
+    );
     expect(aiProviderFailureCode(new Error("storage failed"))).toBe("aiProviderError");
   });
 

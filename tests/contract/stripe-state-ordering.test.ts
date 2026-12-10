@@ -69,14 +69,8 @@ describe("monotonic Stripe state persistence", () => {
             state.stripeSubscriptionId === where.stripeSubscriptionId &&
             state.stripeEventId === where.stripeEventId &&
             state.stripeObservationRank === where.stripeObservationRank &&
-            sameDate(
-              state.stripeEventCreatedAt,
-              where.stripeEventCreatedAt,
-            ) &&
-            sameDate(
-              state.stripeCanonicalObservedAt,
-              where.stripeCanonicalObservedAt,
-            );
+            sameDate(state.stripeEventCreatedAt, where.stripeEventCreatedAt) &&
+            sameDate(state.stripeCanonicalObservedAt, where.stripeCanonicalObservedAt);
           if (!matches) return { count: 0 };
           state = { ...state, ...data, updatedAt: new Date() };
           if (data.stripeEventId === "evt_new") {
@@ -85,8 +79,7 @@ describe("monotonic Stripe state persistence", () => {
           return { count: 1 };
         },
       },
-      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
-        await callback(prisma),
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) => await callback(prisma),
     };
     setDbProvider(async () => prisma as never);
 
@@ -251,10 +244,7 @@ describe("monotonic Stripe state persistence", () => {
               state.revision === where.revision &&
               state.progressionRank === where.progressionRank &&
               state.stripeEventId === where.stripeEventId &&
-              sameDate(
-                state.stripeEventCreatedAt,
-                where.stripeEventCreatedAt,
-              );
+              sameDate(state.stripeEventCreatedAt, where.stripeEventCreatedAt);
             if (!matches) return { count: 0 };
             state = { ...state, ...data, updatedAt: new Date() };
             if (data.status === terminalStatus) {
@@ -267,8 +257,7 @@ describe("monotonic Stripe state persistence", () => {
         creditTransaction: {
           findUnique: async () => null,
         },
-        $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
-          await callback(prisma),
+        $transaction: async (callback: (tx: unknown) => Promise<unknown>) => await callback(prisma),
       };
       setDbProvider(async () => prisma as never);
       const eventTime = new Date("2026-08-01T00:00:01.000Z");

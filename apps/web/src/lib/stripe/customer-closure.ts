@@ -11,10 +11,7 @@ import {
   setTopUpCheckoutSession,
   startRetryableTransaction,
 } from "@beutl/db";
-import {
-  subscriptionPlanOf,
-  type SubscriptionPlanDefinition,
-} from "@beutl/core";
+import { subscriptionPlanOf, type SubscriptionPlanDefinition } from "@beutl/core";
 import { isStripeResourceMissingError } from "./errors";
 import { createStripe } from "./config";
 import { getExpandableId, hasStripeOwnerMetadata } from "./ownership";
@@ -30,15 +27,10 @@ type CustomerClosureResult =
   | { status: "owner-mismatch"; customerId: string };
 
 function isTerminalSubscription(subscription: Stripe.Subscription): boolean {
-  return (
-    subscription.status === "canceled" ||
-    subscription.status === "incomplete_expired"
-  );
+  return subscription.status === "canceled" || subscription.status === "incomplete_expired";
 }
 
-type PersistedBillingOffer = NonNullable<
-  Awaited<ReturnType<typeof findBillingOfferById>>
->;
+type PersistedBillingOffer = NonNullable<Awaited<ReturnType<typeof findBillingOfferById>>>;
 
 function checkoutSessionMatchesBoundSubscriptionCheckout({
   plan,
@@ -212,15 +204,10 @@ async function resolveBoundSubscriptionCheckoutForAccountDeletion({
 
   if (checkoutSession.status === "open") {
     try {
-      checkoutSession = await stripe.checkout.sessions.expire(
-        attempt.stripeCheckoutSessionId,
-      );
+      checkoutSession = await stripe.checkout.sessions.expire(attempt.stripeCheckoutSessionId);
     } catch (error) {
       checkoutSession = await retrieveCheckoutSession();
-      if (
-        checkoutSession.status !== "complete" &&
-        checkoutSession.status !== "expired"
-      ) {
+      if (checkoutSession.status !== "complete" && checkoutSession.status !== "expired") {
         throw error;
       }
     }
@@ -264,19 +251,18 @@ async function resolveBoundSubscriptionCheckoutForAccountDeletion({
   }
 
   const stripeInvoiceId =
-    getExpandableId(checkoutSession.invoice) ??
-    getExpandableId(subscription.latest_invoice);
+    getExpandableId(checkoutSession.invoice) ?? getExpandableId(subscription.latest_invoice);
   const paymentIntentIds = stripeInvoiceId
     ? await listPaidInvoicePaymentIntentIds({ stripe, stripeInvoiceId })
     : new Set<string>();
   const refundAttempts = await startRetryableTransaction(async (prisma) => {
     const scheduled = [];
-    for (const stripePaymentIntentId of
-      paymentIntentIds.size > 0 ? [...paymentIntentIds] : [null]) {
+    for (const stripePaymentIntentId of paymentIntentIds.size > 0
+      ? [...paymentIntentIds]
+      : [null]) {
       const refundAttempt = await scheduleBillingRefundAttempt({
         disposition: plan.supersededDisposition,
-        sourceKey:
-          `${checkoutSession.id}:${stripePaymentIntentId ?? "no-payment"}`,
+        sourceKey: `${checkoutSession.id}:${stripePaymentIntentId ?? "no-payment"}`,
         stripeCustomerId: expectedCustomerId,
         stripeCheckoutSessionId: checkoutSession.id,
         stripeSubscriptionId: subscription.id,
@@ -341,12 +327,8 @@ export async function closeStripeCustomerForAccountDeletion({
   stripeCustomerId?: string | null;
   deletionAuthorizedAt: Date;
 }): Promise<CustomerClosureResult> {
-  const mapping =
-    stripeCustomerId === undefined
-      ? await findCustomerByUserId({ userId })
-      : null;
-  const customerId =
-    stripeCustomerId === undefined ? mapping?.stripeId : stripeCustomerId;
+  const mapping = stripeCustomerId === undefined ? await findCustomerByUserId({ userId }) : null;
+  const customerId = stripeCustomerId === undefined ? mapping?.stripeId : stripeCustomerId;
   if (!customerId) {
     return { status: "not-linked" };
   }
@@ -364,10 +346,14 @@ export async function closeStripeCustomerForAccountDeletion({
   if (proof === "mismatch") {
     return { status: "owner-mismatch", customerId: customer.id };
   }
-  if (await countActiveStripeCustomerProvisioning({ userId }) > 0) {
+  if ((await countActiveStripeCustomerProvisioning({ userId })) > 0) {
     throw new Error("Stripe Customer provisioning cleanup is pending");
   }
-  if (Object.values(await inspectAccountDeletionBillingBlockers({ userId })).some((count) => count > 0)) {
+  if (
+    Object.values(await inspectAccountDeletionBillingBlockers({ userId })).some(
+      (count) => count > 0,
+    )
+  ) {
     throw new Error("Checkout recovery is pending before Stripe Customer closure");
   }
 
@@ -384,17 +370,57 @@ export async function closeStripeCustomerForAccountDeletion({
   // completions; this closes the list/complete race without touching history.
   let openSessionCursor: string | undefined;
   for (;;) {
-    const sessions = await stripe.checkout.sessions.list({ customer: customer.id, status: "open", limit: 100, ...(openSessionCursor ? { starting_after: openSessionCursor } : {}) });
+    const sessions = await stripe.checkout.sessions.list({
+      customer: customer.id,
+      status: "open",
+      limit: 100,
+      ...(openSessionCursor ? { starting_after: openSessionCursor } : {}),
+    });
     for (const session of sessions.data) {
-      if (!hasStripeOwnerMetadata(session.metadata, userId)) return { status: "owner-mismatch", customerId: customer.id };
-      const isPackage = session.metadata?.beutlPurchaseKind === "package" && Boolean(session.metadata.packageId);
+      if (!hasStripeOwnerMetadata(session.metadata, userId))
+        return { status: "owner-mismatch", customerId: customer.id };
+      const isPackage =
+        session.metadata?.beutlPurchaseKind === "package" && Boolean(session.metadata.packageId);
       const isTopUp = Boolean(session.metadata?.topUpAttemptId);
-      const subscriptionPlan = Boolean(session.metadata?.billingOfferId) && !isTopUp ? (subscriptionPlanOf(session.metadata?.planId ?? "pro")?.id ?? null) : null;
-      if (isTopUp) { if (!session.metadata?.topUpAttemptId || (await setTopUpCheckoutSession({ attemptId: session.metadata.topUpAttemptId, stripeCheckoutSessionId: session.id, expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : new Date() })) === "not-stored") return { status: "owner-mismatch", customerId: customer.id }; }
-      else if (isPackage) await scheduleStripeCheckoutCleanup({ sessionId: session.id, userId, kind: "package", customerId: customer.id, packageId: session.metadata?.packageId, billingOfferId: null });
-      else if (subscriptionPlan) await scheduleStripeCheckoutCleanup({ sessionId: session.id, userId, kind: subscriptionPlan, customerId: customer.id, packageId: null, billingOfferId: session.metadata?.billingOfferId });
+      const subscriptionPlan =
+        Boolean(session.metadata?.billingOfferId) && !isTopUp
+          ? (subscriptionPlanOf(session.metadata?.planId ?? "pro")?.id ?? null)
+          : null;
+      if (isTopUp) {
+        if (
+          !session.metadata?.topUpAttemptId ||
+          (await setTopUpCheckoutSession({
+            attemptId: session.metadata.topUpAttemptId,
+            stripeCheckoutSessionId: session.id,
+            expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : new Date(),
+          })) === "not-stored"
+        )
+          return { status: "owner-mismatch", customerId: customer.id };
+      } else if (isPackage)
+        await scheduleStripeCheckoutCleanup({
+          sessionId: session.id,
+          userId,
+          kind: "package",
+          customerId: customer.id,
+          packageId: session.metadata?.packageId,
+          billingOfferId: null,
+        });
+      else if (subscriptionPlan)
+        await scheduleStripeCheckoutCleanup({
+          sessionId: session.id,
+          userId,
+          kind: subscriptionPlan,
+          customerId: customer.id,
+          packageId: null,
+          billingOfferId: session.metadata?.billingOfferId,
+        });
       else return { status: "owner-mismatch", customerId: customer.id };
-      try { await stripe.checkout.sessions.expire(session.id); } catch (error) { const current = await stripe.checkout.sessions.retrieve(session.id); if (current.status !== "complete" && current.status !== "expired") throw error; }
+      try {
+        await stripe.checkout.sessions.expire(session.id);
+      } catch (error) {
+        const current = await stripe.checkout.sessions.retrieve(session.id);
+        if (current.status !== "complete" && current.status !== "expired") throw error;
+      }
     }
     if (!sessions.has_more) break;
     openSessionCursor = sessions.data.at(-1)?.id;
@@ -403,37 +429,98 @@ export async function closeStripeCustomerForAccountDeletion({
 
   let recentCompleteCursor: string | undefined;
   for (;;) {
-    const completed = await stripe.checkout.sessions.list({ customer: customer.id, status: "complete", limit: 100, created: { gte: Math.max(0, Math.floor(deletionAuthorizedAt.getTime() / 1000) - 24 * 60 * 60 - 1) }, ...(recentCompleteCursor ? { starting_after: recentCompleteCursor } : {}) });
+    const completed = await stripe.checkout.sessions.list({
+      customer: customer.id,
+      status: "complete",
+      limit: 100,
+      created: {
+        gte: Math.max(0, Math.floor(deletionAuthorizedAt.getTime() / 1000) - 24 * 60 * 60 - 1),
+      },
+      ...(recentCompleteCursor ? { starting_after: recentCompleteCursor } : {}),
+    });
     for (const session of completed.data) {
-      if (!hasStripeOwnerMetadata(session.metadata, userId)) return { status: "owner-mismatch", customerId: customer.id };
-      const isPackage = session.metadata?.beutlPurchaseKind === "package" && Boolean(session.metadata.packageId);
+      if (!hasStripeOwnerMetadata(session.metadata, userId))
+        return { status: "owner-mismatch", customerId: customer.id };
+      const isPackage =
+        session.metadata?.beutlPurchaseKind === "package" && Boolean(session.metadata.packageId);
       const isTopUp = Boolean(session.metadata?.topUpAttemptId);
-      const subscriptionPlan = Boolean(session.metadata?.billingOfferId) && !isTopUp ? (subscriptionPlanOf(session.metadata?.planId ?? "pro")?.id ?? null) : null;
+      const subscriptionPlan =
+        Boolean(session.metadata?.billingOfferId) && !isTopUp
+          ? (subscriptionPlanOf(session.metadata?.planId ?? "pro")?.id ?? null)
+          : null;
       if (isPackage || isTopUp) {
-        const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+        const paymentIntentId =
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : session.payment_intent?.id;
         if (!paymentIntentId) return { status: "owner-mismatch", customerId: customer.id };
         let paymentIntent: Stripe.PaymentIntent;
-        try { paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId); } catch (error) { if (!isStripeResourceMissingError(error)) throw error; return { status: "owner-mismatch", customerId: customer.id }; }
-        const chargeId = typeof paymentIntent.latest_charge === "string" ? paymentIntent.latest_charge : paymentIntent.latest_charge?.id;
+        try {
+          paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+        } catch (error) {
+          if (!isStripeResourceMissingError(error)) throw error;
+          return { status: "owner-mismatch", customerId: customer.id };
+        }
+        const chargeId =
+          typeof paymentIntent.latest_charge === "string"
+            ? paymentIntent.latest_charge
+            : paymentIntent.latest_charge?.id;
         let charge: Stripe.Charge | null;
-        try { charge = chargeId ? await stripe.charges.retrieve(chargeId) : null; } catch (error) { if (!isStripeResourceMissingError(error)) throw error; return { status: "owner-mismatch", customerId: customer.id }; }
+        try {
+          charge = chargeId ? await stripe.charges.retrieve(chargeId) : null;
+        } catch (error) {
+          if (!isStripeResourceMissingError(error)) throw error;
+          return { status: "owner-mismatch", customerId: customer.id };
+        }
         if (!charge) return { status: "owner-mismatch", customerId: customer.id };
         if (charge.created < Math.floor(deletionAuthorizedAt.getTime() / 1000)) continue;
         if (isTopUp) {
-          if (!session.metadata?.topUpAttemptId || (await setTopUpCheckoutSession({ attemptId: session.metadata.topUpAttemptId, stripeCheckoutSessionId: session.id, expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : new Date() })) === "not-stored") return { status: "owner-mismatch", customerId: customer.id };
-        } else await scheduleStripeCheckoutCleanup({ sessionId: session.id, userId, kind: "package", customerId: customer.id, packageId: session.metadata?.packageId, billingOfferId: null });
+          if (
+            !session.metadata?.topUpAttemptId ||
+            (await setTopUpCheckoutSession({
+              attemptId: session.metadata.topUpAttemptId,
+              stripeCheckoutSessionId: session.id,
+              expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : new Date(),
+            })) === "not-stored"
+          )
+            return { status: "owner-mismatch", customerId: customer.id };
+        } else
+          await scheduleStripeCheckoutCleanup({
+            sessionId: session.id,
+            userId,
+            kind: "package",
+            customerId: customer.id,
+            packageId: session.metadata?.packageId,
+            billingOfferId: null,
+          });
       } else if (subscriptionPlan) {
-        const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+        const subscriptionId =
+          typeof session.subscription === "string"
+            ? session.subscription
+            : session.subscription?.id;
         if (!subscriptionId) return { status: "owner-mismatch", customerId: customer.id };
         let subscription: Stripe.Subscription;
-        try { subscription = await stripe.subscriptions.retrieve(subscriptionId); } catch (error) { if (!isStripeResourceMissingError(error)) throw error; return { status: "owner-mismatch", customerId: customer.id }; }
+        try {
+          subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        } catch (error) {
+          if (!isStripeResourceMissingError(error)) throw error;
+          return { status: "owner-mismatch", customerId: customer.id };
+        }
         if (subscription.created < Math.floor(deletionAuthorizedAt.getTime() / 1000)) continue;
-        await scheduleStripeCheckoutCleanup({ sessionId: session.id, userId, kind: subscriptionPlan, customerId: customer.id, packageId: null, billingOfferId: session.metadata?.billingOfferId });
+        await scheduleStripeCheckoutCleanup({
+          sessionId: session.id,
+          userId,
+          kind: subscriptionPlan,
+          customerId: customer.id,
+          packageId: null,
+          billingOfferId: session.metadata?.billingOfferId,
+        });
       } else return { status: "owner-mismatch", customerId: customer.id };
     }
     if (!completed.has_more) break;
     recentCompleteCursor = completed.data.at(-1)?.id;
-    if (!recentCompleteCursor) throw new Error("Stripe returned an empty completed Checkout page with has_more");
+    if (!recentCompleteCursor)
+      throw new Error("Stripe returned an empty completed Checkout page with has_more");
   }
 
   let startingAfter: string | undefined;
@@ -490,8 +577,13 @@ export async function closeStripeCustomerForAccountDeletion({
     startingAfter = lastSubscription.id;
   }
 
-  const finalOpen = await stripe.checkout.sessions.list({ customer: customer.id, status: "open", limit: 100 });
-  if (finalOpen.data.length > 0 || finalOpen.has_more) return { status: "owner-mismatch", customerId: customer.id };
+  const finalOpen = await stripe.checkout.sessions.list({
+    customer: customer.id,
+    status: "open",
+    limit: 100,
+  });
+  if (finalOpen.data.length > 0 || finalOpen.has_more)
+    return { status: "owner-mismatch", customerId: customer.id };
 
   try {
     await stripe.customers.del(

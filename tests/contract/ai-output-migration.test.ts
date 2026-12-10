@@ -9,25 +9,13 @@ const migrationUrl = new URL(
 describe("AI output ownership migration", () => {
   it("detaches shared, cross-owner, and duplicate legacy files before enforcing ownership", async () => {
     const sql = await readFile(migrationUrl, "utf8");
-    const sharedFileGuard = sql.indexOf(
-      '"File"."userId" <> "AiJob"."userId"',
-    );
-    const packageGuard = sql.indexOf(
-      '"Package"."iconFileId" = "File"."id"',
-    );
-    const profileGuard = sql.indexOf(
-      '"Profile"."iconFileId" = "File"."id"',
-    );
-    const screenshotGuard = sql.indexOf(
-      '"PackageScreenshot"."fileId" = "File"."id"',
-    );
-    const releaseGuard = sql.indexOf(
-      '"Release"."fileId" = "File"."id"',
-    );
-    const duplicateGuard = sql.indexOf('ROW_NUMBER() OVER');
-    const uniqueIndex = sql.indexOf(
-      'CREATE UNIQUE INDEX "AiJob_resultFileId_key"',
-    );
+    const sharedFileGuard = sql.indexOf('"File"."userId" <> "AiJob"."userId"');
+    const packageGuard = sql.indexOf('"Package"."iconFileId" = "File"."id"');
+    const profileGuard = sql.indexOf('"Profile"."iconFileId" = "File"."id"');
+    const screenshotGuard = sql.indexOf('"PackageScreenshot"."fileId" = "File"."id"');
+    const releaseGuard = sql.indexOf('"Release"."fileId" = "File"."id"');
+    const duplicateGuard = sql.indexOf("ROW_NUMBER() OVER");
+    const uniqueIndex = sql.indexOf('CREATE UNIQUE INDEX "AiJob_resultFileId_key"');
 
     for (const guard of [
       sharedFileGuard,

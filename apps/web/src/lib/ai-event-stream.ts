@@ -8,9 +8,7 @@ import { isApiErrorCode, type ApiErrorCode } from "@beutl/core";
 // ordinary JSON refusal — a request the API will not serve, decided before any
 // work starts — or a stream that ends in the answer.
 
-type AiStreamOutcome<TResult> =
-  | { ok: true; result: TResult }
-  | { ok: false; errorCode: string };
+type AiStreamOutcome<TResult> = { ok: true; result: TResult } | { ok: false; errorCode: string };
 
 type AiStreamHandlers = {
   /** Called for every event before the closing one. */
@@ -19,7 +17,8 @@ type AiStreamHandlers = {
 
 const EVENT_SEPARATOR = /\r?\n\r?\n/;
 const REFUNDED_PROVIDER_ERRORS: ReadonlySet<ApiErrorCode> = new Set([
-  "aiProviderError", "aiProviderBillingUnavailable",
+  "aiProviderError",
+  "aiProviderBillingUnavailable",
 ]);
 
 export async function runAiStream<TResult>(
@@ -56,7 +55,7 @@ export async function runAiStream<TResult>(
     // this caller requested a stream.
     if (response.ok) {
       try {
-        return { ok: true, result: await response.json() as TResult };
+        return { ok: true, result: (await response.json()) as TResult };
       } catch {
         // The job succeeded, but its replay did not arrive intact. Keep the
         // request recoverable under the same idempotency key.
@@ -135,11 +134,8 @@ function parseEvent(block: string): { event: string; data: unknown } | null {
 }
 
 function errorCodeIn(data: unknown): ApiErrorCode | null {
-  const code = typeof data === "object" &&
-    data !== null &&
-    "error_code" in data
-    ? data.error_code
-    : null;
+  const code =
+    typeof data === "object" && data !== null && "error_code" in data ? data.error_code : null;
   return isApiErrorCode(code) ? code : null;
 }
 
@@ -148,8 +144,11 @@ async function errorCodeOf(response: Response): Promise<string> {
     const code = errorCodeIn(await response.json());
     // Only these provider failures prove that a reservation was refunded.
     // Infrastructure failures may hide an already-paid job or its replay.
-    if (code === null || code === "unknown" ||
-      (response.status >= 500 && !REFUNDED_PROVIDER_ERRORS.has(code))) {
+    if (
+      code === null ||
+      code === "unknown" ||
+      (response.status >= 500 && !REFUNDED_PROVIDER_ERRORS.has(code))
+    ) {
       return "aiRequestInterrupted";
     }
     return code;

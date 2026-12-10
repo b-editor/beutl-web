@@ -22,9 +22,7 @@ export function eventStreamRequested(request: Request): boolean {
   return accept !== null && accept.toLowerCase().includes("text/event-stream");
 }
 
-export function eventStreamResponse(
-  run: (emit: SseEmitter) => Promise<void>,
-): Response {
+export function eventStreamResponse(run: (emit: SseEmitter) => Promise<void>): Response {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -39,16 +37,11 @@ export function eventStreamResponse(
           open = false;
         }
       };
-      const heartbeat = setInterval(
-        () => write(": keep-alive\n\n"),
-        HEARTBEAT_INTERVAL_MS,
-      );
+      const heartbeat = setInterval(() => write(": keep-alive\n\n"), HEARTBEAT_INTERVAL_MS);
 
       void (async () => {
         try {
-          await run((event, data) =>
-            write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
-          );
+          await run((event, data) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
         } catch (error) {
           // Failure handling may itself have failed, including the refund
           // transaction. Only the operation can emit a confirmed terminal

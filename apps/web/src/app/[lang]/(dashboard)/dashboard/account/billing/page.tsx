@@ -37,9 +37,7 @@ export default async function Page(props: {
   if (searchParams.portal === "returned") {
     // 同じ顧客にプランごとの契約があり得るので、全プランを読む。
     const results = await Promise.allSettled(
-      SUBSCRIPTION_PLAN_IDS.map((planId) =>
-        syncSubscriptionFromStripe(session.user.id, planId),
-      ),
+      SUBSCRIPTION_PLAN_IDS.map((planId) => syncSubscriptionFromStripe(session.user.id, planId)),
     );
     for (const result of results) {
       if (result.status === "rejected") {
@@ -51,8 +49,7 @@ export default async function Page(props: {
 
   let checkoutSuccess = false;
   if (
-    (searchParams.checkout === "success" ||
-      searchParams.checkout === "storage-success") &&
+    (searchParams.checkout === "success" || searchParams.checkout === "storage-success") &&
     typeof searchParams.session_id === "string"
   ) {
     try {
@@ -72,8 +69,7 @@ export default async function Page(props: {
         ? ("failed" as const)
         : searchParams.tier === "over-quota"
           ? ("over-quota" as const)
-          : searchParams.tier === "unavailable" ||
-              searchParams.checkout === "unavailable"
+          : searchParams.tier === "unavailable" || searchParams.checkout === "unavailable"
             ? ("unavailable" as const)
             : null;
 
@@ -106,30 +102,22 @@ export default async function Page(props: {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">{t("account:billing.title")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t("account:billing.description")}
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("account:billing.description")}</p>
       </div>
 
       {checkoutSuccess && (
         <Alert>
           <CheckCircle2 className="h-4 w-4" />
-          <AlertDescription>
-            {t("account:aiPlan.checkoutSuccess")}
-          </AlertDescription>
+          <AlertDescription>{t("account:aiPlan.checkoutSuccess")}</AlertDescription>
         </Alert>
       )}
       {tierNotice === "changed" && (
         <Alert>
           <CheckCircle2 className="h-4 w-4" />
-          <AlertDescription>
-            {t("account:storagePlan.tierChanged")}
-          </AlertDescription>
+          <AlertDescription>{t("account:storagePlan.tierChanged")}</AlertDescription>
         </Alert>
       )}
-      {(tierNotice === "failed" ||
-        tierNotice === "over-quota" ||
-        tierNotice === "unavailable") && (
+      {(tierNotice === "failed" || tierNotice === "over-quota" || tierNotice === "unavailable") && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
@@ -146,9 +134,7 @@ export default async function Page(props: {
       {(stripeUnavailable || billingDocumentsUnavailable) && (
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>
-            {t("account:billing.stripeUnavailableNotice")}
-          </AlertDescription>
+          <AlertDescription>{t("account:billing.stripeUnavailableNotice")}</AlertDescription>
         </Alert>
       )}
 

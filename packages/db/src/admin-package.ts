@@ -25,7 +25,7 @@ export async function listPackagesForAdmin({
   pageSize: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const mode = "insensitive" as const;
   const where = {
     published,
@@ -86,7 +86,7 @@ export async function getPackageDetailForAdmin({
   releasePage?: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const pkg = await db.package.findUnique({
     where: { id: packageId },
     select: {
@@ -129,9 +129,7 @@ export async function getPackageDetailForAdmin({
       _count: { select: { UserPackage: true, Release: true } },
     },
   });
-  return pkg
-    ? { ...pkg, user: { ...pkg.user, name: profileDisplayName(pkg.user.Profile) } }
-    : null;
+  return pkg ? { ...pkg, user: { ...pkg.user, name: profileDisplayName(pkg.user.Profile) } } : null;
 }
 
 // 公開状態を目的の値へ揃える。changed は実際に書き換えたかどうかで、既にその状態
@@ -145,7 +143,7 @@ export async function setPackagePublishedByAdmin({
   published: boolean;
   prisma?: PrismaTransaction;
 }): Promise<{ name: string; changed: boolean } | null> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.package.updateMany({
     where: { id: packageId, published: !published },
     data: { published },
@@ -165,26 +163,57 @@ export async function setReleasePublishedByAdmin({
   releaseId: string;
   published: boolean;
   prisma?: PrismaTransaction;
-}): Promise<
-  | { packageId: string; version: string; changed: boolean; missingFile: boolean; requiresUpload?: boolean }
-  | null
-> {
+}): Promise<{
+  packageId: string;
+  version: string;
+  changed: boolean;
+  missingFile: boolean;
+  requiresUpload?: boolean;
+} | null> {
   const run = async (db: PrismaTransaction) => {
-    const release = await db.release.findUnique({ where: { id: releaseId },
-      select: { id: true, packageId: true, version: true, published: true, artifactLocked: true,
-        nugetMetadata: true, fileId: true, package: { select: { audience: true } } } });
+    const release = await db.release.findUnique({
+      where: { id: releaseId },
+      select: {
+        id: true,
+        packageId: true,
+        version: true,
+        published: true,
+        artifactLocked: true,
+        nugetMetadata: true,
+        fileId: true,
+        package: { select: { audience: true } },
+      },
+    });
     if (!release) return null;
     const missingFile = published && release.fileId === null;
     // Migrated drafts were not validated by the backfill. Moderation cannot
     // reserve or lock their artifacts until an upload has indexed the nuspec.
-    if (published && !missingFile && !release.published && !release.artifactLocked && !release.nugetMetadata) {
-      return { packageId: release.packageId, version: release.version, changed: false, missingFile: false, requiresUpload: true };
+    if (
+      published &&
+      !missingFile &&
+      !release.published &&
+      !release.artifactLocked &&
+      !release.nugetMetadata
+    ) {
+      return {
+        packageId: release.packageId,
+        version: release.version,
+        changed: false,
+        missingFile: false,
+        requiresUpload: true,
+      };
     }
     const changed = !missingFile && release.published !== published;
     if (!missingFile && published) await reservePublishedReleaseIdentity(db, release);
     if (changed) {
-      await db.release.update({ where: { id: releaseId }, data: { published, ...(published ? { artifactLocked: true } : {}) } });
-      await refreshNugetPackageMetadata(db, { id: release.packageId, audience: release.package.audience });
+      await db.release.update({
+        where: { id: releaseId },
+        data: { published, ...(published ? { artifactLocked: true } : {}) },
+      });
+      await refreshNugetPackageMetadata(db, {
+        id: release.packageId,
+        audience: release.package.audience,
+      });
     }
     return { packageId: release.packageId, version: release.version, changed, missingFile };
   };

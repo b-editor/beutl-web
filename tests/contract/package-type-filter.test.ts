@@ -66,25 +66,14 @@ describe("package type derived from reserved tags", () => {
   });
 
   it("hides the reserved tags from the author's own tag list", () => {
-    expect(visiblePackageTags([MATERIAL_TAG, "fonts", "cc0"])).toEqual([
-      "fonts",
-      "cc0",
-    ]);
+    expect(visiblePackageTags([MATERIAL_TAG, "fonts", "cc0"])).toEqual(["fonts", "cc0"]);
     expect(visiblePackageTags(undefined)).toEqual([]);
   });
 
   it("replaces the kind markers rather than stacking them", () => {
-    expect(applyPackageType([MATERIAL_TAG, "fonts"], "template")).toEqual([
-      TEMPLATE_TAG,
-      "fonts",
-    ]);
-    expect(applyPackageType([TEMPLATE_TAG, "fonts"], "extension")).toEqual([
-      "fonts",
-    ]);
-    expect(applyPackageType(["fonts"], "material")).toEqual([
-      MATERIAL_TAG,
-      "fonts",
-    ]);
+    expect(applyPackageType([MATERIAL_TAG, "fonts"], "template")).toEqual([TEMPLATE_TAG, "fonts"]);
+    expect(applyPackageType([TEMPLATE_TAG, "fonts"], "extension")).toEqual(["fonts"]);
+    expect(applyPackageType(["fonts"], "material")).toEqual([MATERIAL_TAG, "fonts"]);
     expect(applyPackageType([MATERIAL_TAG, "fonts"], "both")).toEqual([
       MATERIAL_TAG,
       TEMPLATE_TAG,

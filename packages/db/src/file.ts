@@ -20,11 +20,11 @@ type FileReferenceSnapshot = {
 function hasLiveFileReference(references: FileReferenceSnapshot | null): boolean {
   return Boolean(
     references &&
-      ((references.Package?.length ?? 0) > 0 ||
-        (references.PackageScreenshot?.length ?? 0) > 0 ||
-        (references.Profile?.length ?? 0) > 0 ||
-        (references.Release?.length ?? 0) > 0 ||
-        references.aiJobResult),
+    ((references.Package?.length ?? 0) > 0 ||
+      (references.PackageScreenshot?.length ?? 0) > 0 ||
+      (references.Profile?.length ?? 0) > 0 ||
+      (references.Release?.length ?? 0) > 0 ||
+      references.aiJobResult),
   );
 }
 
@@ -43,7 +43,7 @@ export async function findFileForContentAccess({
   id: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const file = await db.file.findFirst({
     where: {
       id: fileId,
@@ -104,14 +104,8 @@ export async function findFileForContentAccess({
   return file;
 }
 
-export async function findFileForApi({
-  id,
-  prisma,
-}: {
-  id: string;
-  prisma?: PrismaTransaction;
-}) {
-  const db = prisma ?? await getDb();
+export async function findFileForApi({ id, prisma }: { id: string; prisma?: PrismaTransaction }) {
+  const db = prisma ?? (await getDb());
   const file = await db.file.findFirst({
     where: {
       id: id,
@@ -196,7 +190,7 @@ export async function availableStorageFileName({
   name: string;
   prisma?: PrismaTransaction;
 }): Promise<string> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   // The exact name is asked about on its own: a bounded, unordered page of
   // suffixed copies is not guaranteed to contain it.
   const exact = await db.file.findFirst({
@@ -263,7 +257,7 @@ export async function createFile({
   prisma?: PrismaTransaction;
   sha256?: string;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.file.create({
     data: {
       objectKey,
@@ -302,12 +296,23 @@ export async function deleteFileWithStorageCleanup({
       throw new Error(`Storage file ${fileId} is still in use`);
     }
 
-    await tx.aiStorageCleanup.create({ data: { objectKey: file.objectKey, aiJobId: null, state: "writing", notBefore: new Date(), leaseToken: null } } as never);
+    await tx.aiStorageCleanup.create({
+      data: {
+        objectKey: file.objectKey,
+        aiJobId: null,
+        state: "writing",
+        notBefore: new Date(),
+        leaseToken: null,
+      },
+    } as never);
     const deleted = await tx.file.deleteMany({
       where: { id: fileId, ...(userId ? { userId } : {}), aiJobResult: null },
     });
     if (deleted.count !== 1) throw new Error(`Storage file ${fileId} is owned by an AI job`);
-    await tx.aiStorageCleanup.updateMany({ where: { objectKey: file.objectKey, state: "writing", leaseToken: null }, data: { state: "cleanup", notBefore: new Date() } } as never);
+    await tx.aiStorageCleanup.updateMany({
+      where: { objectKey: file.objectKey, state: "writing", leaseToken: null },
+      data: { state: "cleanup", notBefore: new Date() },
+    } as never);
     return file;
   };
   return prisma ? run(prisma) : startRetryableTransaction(run);
@@ -432,11 +437,7 @@ export async function deleteUserFilesWithStorageCleanup({
     if (files.length !== uniqueIds.length) {
       return { kind: "notFound" as const };
     }
-    if (
-      files.some(
-        (file) => file.visibility === "DEDICATED" || hasLiveFileReference(file),
-      )
-    ) {
+    if (files.some((file) => file.visibility === "DEDICATED" || hasLiveFileReference(file))) {
       return { kind: "inUse" as const };
     }
 
@@ -530,7 +531,7 @@ export async function retrieveStorageFilesPage({
   if (!Number.isSafeInteger(pageSize) || pageSize < 1) {
     throw new RangeError("Storage listing page size must be a positive integer");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const query = listing.query.trim();
   const where: Prisma.FileWhereInput = {
     userId,
@@ -567,7 +568,7 @@ export async function countStorageFilesInFolders({
   prisma?: PrismaTransaction;
 }): Promise<number> {
   if (folderIds.length === 0) return 0;
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.file.count({
     where: { userId, aiJobResult: null, folderId: { in: [...folderIds] } },
   });
@@ -583,7 +584,7 @@ export async function findStorageFileByIdAndUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.file.findFirst({
     where: { id, userId },
     select: { id: true, name: true, size: true, objectKey: true, folderId: true },
@@ -617,7 +618,7 @@ export async function sumFileSizeByUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   // 一覧を必要としない使用量表示・アップロード可否判定用。行を引かずに合計
   // サイズだけを 1 クエリで取る。
   //
@@ -633,7 +634,7 @@ export async function sumFileSizeByUserId({
       size: true,
     },
   });
-  return (result._sum.size ?? BigInt(0)) + await sumGitCommittedBytes(userId, db);
+  return (result._sum.size ?? BigInt(0)) + (await sumGitCommittedBytes(userId, db));
 }
 
 /** Atomically enforce the file quota/count against committed files and active
@@ -673,14 +674,28 @@ export async function createFileWithStorageQuota({
         _sum: { size: true },
       } as never),
       countFilesByUserId({ userId, prisma: tx }),
-      tx.storageUpload.count({ where: { userId, completedFileId: null, abandonedAt: null } } as never),
+      tx.storageUpload.count({
+        where: { userId, completedFileId: null, abandonedAt: null },
+      } as never),
     ]);
-    const total = stored + BigInt(reserved._sum?.size ?? 0) +
-      await sumGitReservedBytes(userId, tx) + BigInt(size);
+    const total =
+      stored +
+      BigInt(reserved._sum?.size ?? 0) +
+      (await sumGitReservedBytes(userId, tx)) +
+      BigInt(size);
     const count = files + activeUploads;
     if (total > quotaBytes) return { kind: "overQuota" as const };
     if (count >= fileCountLimit) return { kind: "tooManyFiles" as const };
-    const created = await createFile({ userId, name, objectKey, size, mimeType, visibility, sha256, prisma: tx });
+    const created = await createFile({
+      userId,
+      name,
+      objectKey,
+      size,
+      mimeType,
+      visibility,
+      sha256,
+      prisma: tx,
+    });
     const settled = await tx.aiStorageCleanup.deleteMany({
       where: { objectKey, state: "writing", leaseToken: null },
     } as never);
@@ -695,13 +710,35 @@ export async function createFileWithStorageQuota({
 /** Commit a File and acknowledge its pre-registered storage write outbox in a
  * single transaction. */
 export async function createFileAndSettleStorageWrite({
-  userId, name, objectKey, size, mimeType, visibility, sha256, prisma,
+  userId,
+  name,
+  objectKey,
+  size,
+  mimeType,
+  visibility,
+  sha256,
+  prisma,
 }: {
-  userId: string; name: string; objectKey: string; size: number; mimeType: string;
-  visibility: "PUBLIC" | "PRIVATE" | "DEDICATED"; sha256?: string; prisma?: PrismaTransaction;
+  userId: string;
+  name: string;
+  objectKey: string;
+  size: number;
+  mimeType: string;
+  visibility: "PUBLIC" | "PRIVATE" | "DEDICATED";
+  sha256?: string;
+  prisma?: PrismaTransaction;
 }) {
   const run = async (tx: PrismaTransaction) => {
-    const created = await createFile({ userId, name, objectKey, size, mimeType, visibility, sha256, prisma: tx });
+    const created = await createFile({
+      userId,
+      name,
+      objectKey,
+      size,
+      mimeType,
+      visibility,
+      sha256,
+      prisma: tx,
+    });
     const settled = await tx.aiStorageCleanup.deleteMany({
       where: { objectKey, state: "writing", leaseToken: null },
     } as never);
@@ -746,10 +783,7 @@ export async function acquireFileStorageMoveLease({
   const updated = await db.file.updateMany({
     where: {
       id,
-      OR: [
-        { storageMoveLeaseUntil: null },
-        { storageMoveLeaseUntil: { lte: now } },
-      ],
+      OR: [{ storageMoveLeaseUntil: null }, { storageMoveLeaseUntil: { lte: now } }],
     },
     data: {
       storageMoveLeaseToken: leaseToken,

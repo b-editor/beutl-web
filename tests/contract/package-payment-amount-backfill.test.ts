@@ -16,26 +16,21 @@ describe("package payment amount backfill", () => {
   });
 
   it("lower-cases the currency", () => {
-    expect(
-      selectPackagePaymentAmount({ amount: 1_000, currency: "USD" }),
-    ).toEqual({ amount: 1_000, currency: "usd" });
+    expect(selectPackagePaymentAmount({ amount: 1_000, currency: "USD" })).toEqual({
+      amount: 1_000,
+      currency: "usd",
+    });
   });
 
   it("refuses an amount that cannot be a real charge", () => {
     expect(selectPackagePaymentAmount({ amount: 0, currency: "usd" })).toBeNull();
-    expect(
-      selectPackagePaymentAmount({ amount: -100, currency: "usd" }),
-    ).toBeNull();
-    expect(
-      selectPackagePaymentAmount({ amount: 10.5, currency: "usd" }),
-    ).toBeNull();
+    expect(selectPackagePaymentAmount({ amount: -100, currency: "usd" })).toBeNull();
+    expect(selectPackagePaymentAmount({ amount: 10.5, currency: "usd" })).toBeNull();
   });
 
   it("refuses a missing or blank currency", () => {
     expect(selectPackagePaymentAmount({ amount: 1_000 })).toBeNull();
-    expect(
-      selectPackagePaymentAmount({ amount: 1_000, currency: "  " }),
-    ).toBeNull();
+    expect(selectPackagePaymentAmount({ amount: 1_000, currency: "  " })).toBeNull();
   });
 
   it("recognises a deleted PaymentIntent so the backfill can skip it", () => {

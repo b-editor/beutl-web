@@ -1,9 +1,6 @@
 import { formatAmount, formatCount, formatDate, profileDisplayName } from "@beutl/core";
 import { formatBillingProductLabel } from "./billing-product";
-import type {
-  BillingDocumentLink,
-  SubscriptionPaymentRecord,
-} from "./stripe/billing-documents";
+import type { BillingDocumentLink, SubscriptionPaymentRecord } from "./stripe/billing-documents";
 
 export function packagePaymentReversalTranslationKey(payment: {
   revokedAt: Date | null;
@@ -83,11 +80,7 @@ function subscriptionReversalNote(
   }
   if (payment.refundedAmount > 0) {
     return t("account:billing.paymentPartiallyRefunded", {
-      amount: formatAmount(
-        payment.refundedAmount,
-        payment.amount.currency,
-        lang,
-      ),
+      amount: formatAmount(payment.refundedAmount, payment.amount.currency, lang),
     });
   }
   return null;
@@ -114,23 +107,21 @@ export function buildBillingHistory({
   t: Translate;
   lang: string;
 }): BillingHistoryEntry[] {
-  const subscriptionEntries = subscriptionPayments.map(
-    (payment): BillingHistoryEntry => ({
-      id: payment.id,
-      kind: "subscription",
-      paidAt: payment.paidAt,
-      product: formatBillingProductLabel(t, payment.product, {
-        tier: payment.tier,
-      }),
-      detail: t("account:billing.subscriptionPeriod", {
-        start: formatDate(payment.periodStart, lang),
-        end: formatDate(payment.periodEnd, lang),
-      }),
-      amount: payment.amount,
-      reversalNote: subscriptionReversalNote(payment, t, lang),
-      document: payment.document,
+  const subscriptionEntries = subscriptionPayments.map((payment): BillingHistoryEntry => ({
+    id: payment.id,
+    kind: "subscription",
+    paidAt: payment.paidAt,
+    product: formatBillingProductLabel(t, payment.product, {
+      tier: payment.tier,
     }),
-  );
+    detail: t("account:billing.subscriptionPeriod", {
+      start: formatDate(payment.periodStart, lang),
+      end: formatDate(payment.periodEnd, lang),
+    }),
+    amount: payment.amount,
+    reversalNote: subscriptionReversalNote(payment, t, lang),
+    document: payment.document,
+  }));
 
   const packageEntries = payments.map((payment): BillingHistoryEntry => {
     const pkg = packagesById.get(payment.packageId);
@@ -141,12 +132,8 @@ export function buildBillingHistory({
       paidAt: payment.createdAt,
       // UserPaymentHistory holds no relation to Package, so the only realistic
       // reason a lookup misses is that the package was deleted.
-      product: pkg
-        ? pkg.displayName || pkg.name
-        : t("account:billing.unknownPackage"),
-      detail:
-        profileDisplayName(pkg?.user.Profile) ||
-        t("account:billing.unknownSeller"),
+      product: pkg ? pkg.displayName || pkg.name : t("account:billing.unknownPackage"),
+      detail: profileDisplayName(pkg?.user.Profile) || t("account:billing.unknownSeller"),
       amount:
         payment.stripePaymentAmount !== null && payment.stripeCurrency !== null
           ? {
@@ -162,34 +149,31 @@ export function buildBillingHistory({
   // Credit top-ups are money-in events and belong in the payment history. The
   // usage side of the credit ledger stays out of the UI so a user cannot infer
   // what each AI operation costs.
-  const creditEntries = creditPurchases.map(
-    (purchase): BillingHistoryEntry => ({
-      id: purchase.id,
-      kind: "credit",
-      paidAt: purchase.createdAt,
-      product: t("account:billing.creditPurchase"),
-      // The purchased quantity is a fixed amount the user paid for, not a
-      // per-operation cost, so it is safe to show.
-      detail: t("account:billing.creditPurchaseAmount", {
-        credits: formatCount(purchase.creditAmount, lang),
-      }),
-      // A purchase written before the charge was captured has no amount to
-      // show, but dropping the row hides a receipt the user paid for. The
-      // package branch above renders the same state as an em dash.
-      amount:
-        purchase.stripePaymentAmount !== null &&
-        purchase.stripeCurrency !== null
-          ? {
-              value: purchase.stripePaymentAmount,
-              currency: purchase.stripeCurrency,
-            }
-          : null,
-      reversalNote: creditReversalNote(purchase, t, lang),
-      document: purchase.stripePaymentId
-        ? documentByPaymentIntentId.get(purchase.stripePaymentId) ?? null
-        : null,
+  const creditEntries = creditPurchases.map((purchase): BillingHistoryEntry => ({
+    id: purchase.id,
+    kind: "credit",
+    paidAt: purchase.createdAt,
+    product: t("account:billing.creditPurchase"),
+    // The purchased quantity is a fixed amount the user paid for, not a
+    // per-operation cost, so it is safe to show.
+    detail: t("account:billing.creditPurchaseAmount", {
+      credits: formatCount(purchase.creditAmount, lang),
     }),
-  );
+    // A purchase written before the charge was captured has no amount to
+    // show, but dropping the row hides a receipt the user paid for. The
+    // package branch above renders the same state as an em dash.
+    amount:
+      purchase.stripePaymentAmount !== null && purchase.stripeCurrency !== null
+        ? {
+            value: purchase.stripePaymentAmount,
+            currency: purchase.stripeCurrency,
+          }
+        : null,
+    reversalNote: creditReversalNote(purchase, t, lang),
+    document: purchase.stripePaymentId
+      ? (documentByPaymentIntentId.get(purchase.stripePaymentId) ?? null)
+      : null,
+  }));
 
   return [...subscriptionEntries, ...packageEntries, ...creditEntries].sort(
     (left, right) => right.paidAt.getTime() - left.paidAt.getTime(),

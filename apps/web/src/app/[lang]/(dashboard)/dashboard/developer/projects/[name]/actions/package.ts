@@ -99,8 +99,7 @@ export async function updateDescription({
     });
     if (!validated.success) {
       return {
-        message: validated.error.issues[0]?.message ??
-          t("developer:errors.invalidInput"),
+        message: validated.error.issues[0]?.message ?? t("developer:errors.invalidInput"),
         success: false,
       };
     }
@@ -231,18 +230,13 @@ export async function uploadIcon(formData: FormData): Promise<ActionResult> {
     }
     const id = formData.get("id") as string;
     return await sameUser(id, session.user.id, t, async () => {
-      const result = await createDedicatedFile(
-        session.user.id,
-        file,
-        t,
-        async (tx, record) => {
-          await replaceDevPackageIconFile({
-            packageId: id,
-            fileId: record.id,
-            prisma: tx,
-          });
-        },
-      );
+      const result = await createDedicatedFile(session.user.id, file, t, async (tx, record) => {
+        await replaceDevPackageIconFile({
+          packageId: id,
+          fileId: record.id,
+          prisma: tx,
+        });
+      });
       if (!result.success) {
         return {
           success: result.success,
@@ -270,7 +264,10 @@ export async function uploadIcon(formData: FormData): Promise<ActionResult> {
 export async function updateTag({
   packageId,
   tags,
-}: { packageId: string; tags: string[] }): Promise<ActionResult> {
+}: {
+  packageId: string;
+  tags: string[];
+}): Promise<ActionResult> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
@@ -278,9 +275,8 @@ export async function updateTag({
       // The kind is one or both reserved markers; anything else would be ambiguous,
       // and the client already refuses to type them, so reject it at the boundary too.
       const markers = tags.filter(isReservedPackageTag);
-      const bothPair = markers.length === 2
-        && markers.includes(MATERIAL_TAG)
-        && markers.includes(TEMPLATE_TAG);
+      const bothPair =
+        markers.length === 2 && markers.includes(MATERIAL_TAG) && markers.includes(TEMPLATE_TAG);
       if (markers.length > 2 || (markers.length === 2 && !bothPair)) {
         return {
           success: false,

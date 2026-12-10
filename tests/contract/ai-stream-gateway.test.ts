@@ -16,7 +16,9 @@ vi.mock("@beutl/api/app", async () => {
   return {
     v3: new Hono().all("/*", (c) => {
       forwarded.push(c.req.raw);
-      forwardedPrepared.push((c.env as { AI_IMAGE_PREPARED_OUTPAINT?: boolean })?.AI_IMAGE_PREPARED_OUTPAINT === true);
+      forwardedPrepared.push(
+        (c.env as { AI_IMAGE_PREPARED_OUTPAINT?: boolean })?.AI_IMAGE_PREPARED_OUTPAINT === true,
+      );
       return new Response("ok", {
         headers: { "content-type": "text/event-stream" },
       });

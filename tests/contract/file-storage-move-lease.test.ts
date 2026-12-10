@@ -35,24 +35,43 @@ describe("the lease a storage move holds on a File row", () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 0 });
     const findUnique = vi.fn().mockResolvedValueOnce({ id: "file-1" }).mockResolvedValueOnce(null);
     const prisma = { file: { updateMany, findUnique } } as never;
-    expect(await acquireFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe("busy");
-    expect(await acquireFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe("gone");
+    expect(await acquireFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe(
+      "busy",
+    );
+    expect(await acquireFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe(
+      "gone",
+    );
   });
 
   it("renews only a lease it still holds and that has not run out", async () => {
-    const updateMany = vi.fn().mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 });
+    const updateMany = vi
+      .fn()
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
     const prisma = { file: { updateMany } } as never;
-    expect(await renewFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe(true);
+    expect(await renewFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe(
+      true,
+    );
     expect(updateMany).toHaveBeenCalledWith({
       where: { id: "file-1", storageMoveLeaseToken: "t", storageMoveLeaseUntil: { gt: now } },
-      data: { storageMoveLeaseUntil: new Date(now.getTime() + FILE_STORAGE_MOVE_LEASE_MILLISECONDS) },
+      data: {
+        storageMoveLeaseUntil: new Date(now.getTime() + FILE_STORAGE_MOVE_LEASE_MILLISECONDS),
+      },
     });
-    expect(await renewFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe(false);
+    expect(await renewFileStorageMoveLease({ id: "file-1", leaseToken: "t", now, prisma })).toBe(
+      false,
+    );
   });
 
   it("releases only the lease it holds", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 0 });
-    expect(await releaseFileStorageMoveLease({ id: "file-1", leaseToken: "t", prisma: { file: { updateMany } } as never })).toBe(false);
+    expect(
+      await releaseFileStorageMoveLease({
+        id: "file-1",
+        leaseToken: "t",
+        prisma: { file: { updateMany } } as never,
+      }),
+    ).toBe(false);
     expect(updateMany).toHaveBeenCalledWith({
       where: { id: "file-1", storageMoveLeaseToken: "t" },
       data: { storageMoveLeaseToken: null, storageMoveLeaseUntil: null },

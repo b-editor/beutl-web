@@ -1,15 +1,5 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
-import {
-  AiProviderError,
-  translateSegments,
-} from "../../packages/api/src/ai/openrouter";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { AiProviderError, translateSegments } from "../../packages/api/src/ai/openrouter";
 
 // A completion as OpenRouter actually returns one: the envelope fields are
 // what the client validates before it looks at the content.
@@ -35,9 +25,7 @@ function chatCompletion(content: string, finishReason = "stop"): Response {
   );
 }
 
-function translationResponse(
-  segments: Array<{ id: string; text: string }>,
-): Response {
+function translationResponse(segments: Array<{ id: string; text: string }>): Response {
   return chatCompletion(JSON.stringify({ segments }));
 }
 
@@ -52,15 +40,29 @@ describe("OpenRouter subtitle translation contract", () => {
     vi.restoreAllMocks();
   });
 
-  it.each(["error", "length", "content_filter"])("rejects a %s completion even with valid JSON", async (reason) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(chatCompletion(
-      JSON.stringify({ segments: [{ id: "line-1", text: "こんにちは" }] }), reason,
-    )));
-    await expect(translateSegments({
-      model: "openai/gpt-4.1-mini", targetLanguage: "ja",
-      segments: [{ id: "line-1", text: "Hello" }],
-    })).rejects.toBeInstanceOf(AiProviderError);
-  });
+  it.each(["error", "length", "content_filter"])(
+    "rejects a %s completion even with valid JSON",
+    async (reason) => {
+      vi.stubGlobal(
+        "fetch",
+        vi
+          .fn()
+          .mockResolvedValue(
+            chatCompletion(
+              JSON.stringify({ segments: [{ id: "line-1", text: "こんにちは" }] }),
+              reason,
+            ),
+          ),
+      );
+      await expect(
+        translateSegments({
+          model: "openai/gpt-4.1-mini",
+          targetLanguage: "ja",
+          segments: [{ id: "line-1", text: "Hello" }],
+        }),
+      ).rejects.toBeInstanceOf(AiProviderError);
+    },
+  );
 
   it("sends the exact strict structured-output payload", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
@@ -91,9 +93,7 @@ describe("OpenRouter subtitle translation contract", () => {
     const request = fetchMock.mock.calls[0][0] as Request;
     expect(request.url).toBe("https://openrouter.ai/api/v1/chat/completions");
     expect(request.method).toBe("POST");
-    expect(request.headers.get("authorization")).toBe(
-      "Bearer test-openrouter-key",
-    );
+    expect(request.headers.get("authorization")).toBe("Bearer test-openrouter-key");
     expect(request.headers.get("content-type")).toContain("application/json");
     expect(await request.json()).toEqual({
       model: "openai/gpt-4.1-mini",
@@ -125,8 +125,7 @@ describe("OpenRouter subtitle translation contract", () => {
             properties: {
               segments: {
                 type: "array",
-                description:
-                  "One translated subtitle for every input segment.",
+                description: "One translated subtitle for every input segment.",
                 items: {
                   type: "object",
                   properties: {
@@ -137,8 +136,7 @@ describe("OpenRouter subtitle translation contract", () => {
                     },
                     text: {
                       type: "string",
-                      description:
-                        "Translated subtitle text with line breaks preserved.",
+                      description: "Translated subtitle text with line breaks preserved.",
                     },
                   },
                   required: ["id", "text"],
@@ -161,9 +159,7 @@ describe("OpenRouter subtitle translation contract", () => {
   it("uses the caller-supplied translation model and omits an unspecified source language", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(
-        translationResponse([{ id: "line-1", text: "Bonjour" }]),
-      );
+      .mockResolvedValue(translationResponse([{ id: "line-1", text: "Bonjour" }]));
     vi.stubGlobal("fetch", fetchMock);
 
     await translateSegments({
@@ -172,9 +168,10 @@ describe("OpenRouter subtitle translation contract", () => {
       model: "anthropic/claude-haiku-4.5",
     });
 
-    const payload = (await (
-      fetchMock.mock.calls[0][0] as Request
-    ).json()) as { model: string; messages: { content: string }[] };
+    const payload = (await (fetchMock.mock.calls[0][0] as Request).json()) as {
+      model: string;
+      messages: { content: string }[];
+    };
     expect(payload.model).toBe("anthropic/claude-haiku-4.5");
     expect(JSON.parse(payload.messages[1].content)).toEqual({
       targetLanguage: "fr",
@@ -185,9 +182,7 @@ describe("OpenRouter subtitle translation contract", () => {
   it("includes the caller glossary in the provider-visible payload", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(
-        translationResponse([{ id: "line-1", text: "世界" }]),
-      );
+      .mockResolvedValue(translationResponse([{ id: "line-1", text: "世界" }]));
     vi.stubGlobal("fetch", fetchMock);
 
     await translateSegments({
@@ -198,9 +193,9 @@ describe("OpenRouter subtitle translation contract", () => {
       model: "openai/gpt-4.1-mini",
     });
 
-    const payload = (await (
-      fetchMock.mock.calls[0][0] as Request
-    ).json()) as { messages: { content: string }[] };
+    const payload = (await (fetchMock.mock.calls[0][0] as Request).json()) as {
+      messages: { content: string }[];
+    };
     expect(JSON.parse(payload.messages[1].content)).toMatchObject({
       sourceLanguage: "en",
       targetLanguage: "ja",
@@ -209,10 +204,7 @@ describe("OpenRouter subtitle translation contract", () => {
   });
 
   it.each([
-    [
-      "a missing ID",
-      [{ id: "line-1", text: "一行目" }],
-    ],
+    ["a missing ID", [{ id: "line-1", text: "一行目" }]],
     [
       "an extra ID",
       [
@@ -243,10 +235,7 @@ describe("OpenRouter subtitle translation contract", () => {
       ],
     ],
   ])("rejects structured output containing %s", async (_, output) => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(translationResponse(output)),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(translationResponse(output)));
 
     await expect(
       translateSegments({
@@ -261,10 +250,7 @@ describe("OpenRouter subtitle translation contract", () => {
   });
 
   it("rejects malformed JSON in a successful completion", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(chatCompletion("not-json")),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(chatCompletion("not-json")));
 
     await expect(
       translateSegments({
@@ -275,10 +261,7 @@ describe("OpenRouter subtitle translation contract", () => {
   });
 
   it("wraps network failures as provider errors", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockRejectedValue(new TypeError("network unavailable")),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network unavailable")));
 
     await expect(
       translateSegments({

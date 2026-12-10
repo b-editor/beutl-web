@@ -29,13 +29,14 @@ describe("startUpload remote attach saga", () => {
     attach.mockReset();
   });
 
-  const request = () => startUpload({
-    userId: "integration-user",
-    id: crypto.randomUUID(),
-    name: "integration.bin",
-    mimeType: "application/octet-stream",
-    size: BigInt(10),
-  });
+  const request = () =>
+    startUpload({
+      userId: "integration-user",
+      id: crypto.randomUUID(),
+      name: "integration.bin",
+      mimeType: "application/octet-stream",
+      size: BigInt(10),
+    });
 
   it("retries a transient attach and returns only after it succeeds", async () => {
     attach.mockRejectedValueOnce(new Error("temporary database failure"));
@@ -59,5 +60,4 @@ describe("startUpload remote attach saga", () => {
     expect(abort).not.toHaveBeenCalled();
     expect([...state.storageUploads.values()][0]?.uploadId).toBe("remote-1");
   });
-
 });

@@ -39,9 +39,7 @@ describe("package PaymentIntent validation", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.findCustomerOwnersByStripeId.mockResolvedValue([
-      { userId: "user-1" },
-    ]);
+    mocks.findCustomerOwnersByStripeId.mockResolvedValue([{ userId: "user-1" }]);
     mocks.findPackage.mockResolvedValue({ id: "package-1" });
     retrieveCustomer.mockResolvedValue({
       id: "cus_1",
@@ -81,14 +79,8 @@ describe("package PaymentIntent validation", () => {
   });
 
   it.each([
-    [
-      { amount_received: 999 },
-      "payment status, amount, or currency is invalid",
-    ],
-    [
-      { status: "processing" },
-      "payment status, amount, or currency is invalid",
-    ],
+    [{ amount_received: 999 }, "payment status, amount, or currency is invalid"],
+    [{ status: "processing" }, "payment status, amount, or currency is invalid"],
   ])("refunds incomplete or invalid billing data", async (overrides, reason) => {
     await expect(
       resolvePackagePayment({

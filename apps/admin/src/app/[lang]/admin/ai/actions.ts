@@ -53,22 +53,42 @@ function parsePackageRefundInterventionInput(input: unknown) {
   return Number.isFinite(expectedUpdatedAt.getTime()) ? { id: value.id, expectedUpdatedAt } : null;
 }
 
-export async function resumePackagePaymentRefundInterventionAction(lang: string, input: unknown): Promise<ActionResult> {
+export async function resumePackagePaymentRefundInterventionAction(
+  lang: string,
+  input: unknown,
+): Promise<ActionResult> {
   const { t } = await getTranslation(lang);
   return await adminAction(async (session) => {
     const parsed = parsePackageRefundInterventionInput(input);
     const value = input as Record<string, unknown>;
-    if (!parsed || typeof value.operatorReason !== "string" || value.operatorReason.trim().length < 10 || typeof value.operatorEvidence !== "string" || value.operatorEvidence.trim().length < 10) return { success: false, message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired") };
+    if (
+      !parsed ||
+      typeof value.operatorReason !== "string" ||
+      value.operatorReason.trim().length < 10 ||
+      typeof value.operatorEvidence !== "string" ||
+      value.operatorEvidence.trim().length < 10
+    )
+      return {
+        success: false,
+        message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired"),
+      };
     const secret = process.env.STRIPE_SECRET_KEY;
-    if (!secret) return { success: false, message: t("admin:ai.interventions.messages.stripeNotConfigured") };
+    if (!secret)
+      return { success: false, message: t("admin:ai.interventions.messages.stripeNotConfigured") };
     const now = new Date();
     const transition = await startRetryableTransaction(async (tx) => {
       const result = await resumePackagePaymentRefundIntervention({ ...parsed, now, prisma: tx });
       if (result.status !== "resumed") return result;
-      await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.packagePaymentRefundInterventionResumed, details: `refundAttemptId: ${parsed.id}, updatedAt: ${parsed.expectedUpdatedAt.toISOString()}->${now.toISOString()}, reason: ${value.operatorReason}, evidence: ${value.operatorEvidence}`, prisma: tx });
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.admin.packagePaymentRefundInterventionResumed,
+        details: `refundAttemptId: ${parsed.id}, updatedAt: ${parsed.expectedUpdatedAt.toISOString()}->${now.toISOString()}, reason: ${value.operatorReason}, evidence: ${value.operatorEvidence}`,
+        prisma: tx,
+      });
       return result;
     });
-    if (transition.status !== "resumed") return { success: false, message: t("admin:ai.interventions.messages.resolutionChanged") };
+    if (transition.status !== "resumed")
+      return { success: false, message: t("admin:ai.interventions.messages.resolutionChanged") };
     const outcome = await reconcilePackagePaymentRefundAttempt({
       id: parsed.id,
       now,
@@ -89,9 +109,10 @@ export async function resumePackagePaymentRefundInterventionAction(lang: string,
     }
     return {
       success: false,
-      message: outcome.status === "intervention-required"
-        ? t("admin:ai.interventions.messages.packagePaymentRefundStillRequiresIntervention")
-        : t("admin:ai.interventions.messages.resolutionChanged"),
+      message:
+        outcome.status === "intervention-required"
+          ? t("admin:ai.interventions.messages.packagePaymentRefundStillRequiresIntervention")
+          : t("admin:ai.interventions.messages.resolutionChanged"),
     };
   });
 }
@@ -108,9 +129,10 @@ async function verifyCanonicalPaymentIntent(
   sessionId?: string,
 ): Promise<import("@beutl/db").PaymentIntentResolutionProof> {
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-  const paymentCustomer = typeof paymentIntent.customer === "string"
-    ? paymentIntent.customer
-    : paymentIntent.customer?.id;
+  const paymentCustomer =
+    typeof paymentIntent.customer === "string"
+      ? paymentIntent.customer
+      : paymentIntent.customer?.id;
   if (
     paymentCustomer !== expected.stripeCustomerId ||
     paymentIntent.metadata?.topUpAttemptId !== expected.topUpAttemptId ||
@@ -167,20 +189,47 @@ async function verifyCanonicalPaymentIntent(
 function parseStorageInterventionInput(input: unknown) {
   if (!input || typeof input !== "object") return null;
   const value = input as Record<string, unknown>;
-  if (typeof value.objectKey !== "string" || typeof value.uploadId !== "string" || typeof value.expectedRevision !== "number" || typeof value.expectedInterventionAt !== "string") return null;
+  if (
+    typeof value.objectKey !== "string" ||
+    typeof value.uploadId !== "string" ||
+    typeof value.expectedRevision !== "number" ||
+    typeof value.expectedInterventionAt !== "string"
+  )
+    return null;
   const expectedInterventionAt = new Date(value.expectedInterventionAt);
-  return Number.isSafeInteger(value.expectedRevision) && Number.isFinite(expectedInterventionAt.getTime()) ? { objectKey: value.objectKey, uploadId: value.uploadId, expectedRevision: value.expectedRevision, expectedInterventionAt } : null;
+  return Number.isSafeInteger(value.expectedRevision) &&
+    Number.isFinite(expectedInterventionAt.getTime())
+    ? {
+        objectKey: value.objectKey,
+        uploadId: value.uploadId,
+        expectedRevision: value.expectedRevision,
+        expectedInterventionAt,
+      }
+    : null;
 }
 
-export async function resumeStorageMultipartCleanup(lang: string, input: unknown): Promise<ActionResult> {
+export async function resumeStorageMultipartCleanup(
+  lang: string,
+  input: unknown,
+): Promise<ActionResult> {
   const { t } = await getTranslation(lang);
   return await adminAction(async (session) => {
     const parsed = parseStorageInterventionInput(input);
-    if (!parsed) return { success: false, message: t("admin:ai.interventions.messages.invalidInput") };
+    if (!parsed)
+      return { success: false, message: t("admin:ai.interventions.messages.invalidInput") };
     const result = await startRetryableTransaction(async (tx) => {
-      const transition = await resumeStorageMultipartIntervention({ ...parsed, now: new Date(), prisma: tx });
+      const transition = await resumeStorageMultipartIntervention({
+        ...parsed,
+        now: new Date(),
+        prisma: tx,
+      });
       if (transition.status === "conflict") return transition;
-      await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.storageMultipartInterventionResumed, details: `objectKey: ${parsed.objectKey}, uploadId: ${parsed.uploadId}, revision: ${parsed.expectedRevision}->${transition.revision}`, prisma: tx });
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.admin.storageMultipartInterventionResumed,
+        details: `objectKey: ${parsed.objectKey}, uploadId: ${parsed.uploadId}, revision: ${parsed.expectedRevision}->${transition.revision}`,
+        prisma: tx,
+      });
       return transition;
     });
     return result.status === "resumed"
@@ -189,18 +238,42 @@ export async function resumeStorageMultipartCleanup(lang: string, input: unknown
   });
 }
 
-export async function terminalizeStorageMultipartCleanup(lang: string, input: unknown): Promise<ActionResult> {
+export async function terminalizeStorageMultipartCleanup(
+  lang: string,
+  input: unknown,
+): Promise<ActionResult> {
   const { t } = await getTranslation(lang);
   return await adminAction(async (session) => {
     const parsed = parseStorageInterventionInput(input);
     const value = input as Record<string, unknown>;
-    if (!parsed || typeof value.operatorReason !== "string" || value.operatorReason.trim().length < 10 || typeof value.operatorEvidence !== "string" || value.operatorEvidence.trim().length < 10) {
-      return { success: false, message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired") };
+    if (
+      !parsed ||
+      typeof value.operatorReason !== "string" ||
+      value.operatorReason.trim().length < 10 ||
+      typeof value.operatorEvidence !== "string" ||
+      value.operatorEvidence.trim().length < 10
+    ) {
+      return {
+        success: false,
+        message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired"),
+      };
     }
     const result = await startRetryableTransaction(async (tx) => {
-      const transition = await terminalizeStorageMultipartIntervention({ ...parsed, now: new Date(), operatorUserId: session.user.id, operatorReason: value.operatorReason as string, operatorEvidence: value.operatorEvidence as string, prisma: tx });
+      const transition = await terminalizeStorageMultipartIntervention({
+        ...parsed,
+        now: new Date(),
+        operatorUserId: session.user.id,
+        operatorReason: value.operatorReason as string,
+        operatorEvidence: value.operatorEvidence as string,
+        prisma: tx,
+      });
       if (transition.status === "conflict" || transition.status === "unsafe") return transition;
-      await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.storageMultipartInterventionTerminalized, details: `objectKey: ${parsed.objectKey}, uploadId: ${parsed.uploadId}, revision: ${parsed.expectedRevision}, reason: ${value.operatorReason}, evidence: ${value.operatorEvidence}`, prisma: tx });
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.admin.storageMultipartInterventionTerminalized,
+        details: `objectKey: ${parsed.objectKey}, uploadId: ${parsed.uploadId}, revision: ${parsed.expectedRevision}, reason: ${value.operatorReason}, evidence: ${value.operatorEvidence}`,
+        prisma: tx,
+      });
       return transition;
     });
     return result.status === "terminalized"
@@ -212,46 +285,114 @@ export async function terminalizeStorageMultipartCleanup(lang: string, input: un
 function parseStorageUploadInterventionInput(input: unknown) {
   if (!input || typeof input !== "object") return null;
   const value = input as Record<string, unknown>;
-  if (typeof value.id !== "string" || typeof value.userId !== "string" || typeof value.objectKey !== "string" || typeof value.expectedRevision !== "number" || typeof value.expectedInterventionAt !== "string") return null;
+  if (
+    typeof value.id !== "string" ||
+    typeof value.userId !== "string" ||
+    typeof value.objectKey !== "string" ||
+    typeof value.expectedRevision !== "number" ||
+    typeof value.expectedInterventionAt !== "string"
+  )
+    return null;
   const expectedInterventionAt = new Date(value.expectedInterventionAt);
-  return Number.isSafeInteger(value.expectedRevision) && Number.isFinite(expectedInterventionAt.getTime()) ? { id: value.id, userId: value.userId, objectKey: value.objectKey, uploadId: typeof value.uploadId === "string" ? value.uploadId : null, expectedRevision: value.expectedRevision, expectedInterventionAt } : null;
+  return Number.isSafeInteger(value.expectedRevision) &&
+    Number.isFinite(expectedInterventionAt.getTime())
+    ? {
+        id: value.id,
+        userId: value.userId,
+        objectKey: value.objectKey,
+        uploadId: typeof value.uploadId === "string" ? value.uploadId : null,
+        expectedRevision: value.expectedRevision,
+        expectedInterventionAt,
+      }
+    : null;
 }
 
-export async function resumeStorageUploadInterventionAction(lang: string, input: unknown): Promise<ActionResult> {
+export async function resumeStorageUploadInterventionAction(
+  lang: string,
+  input: unknown,
+): Promise<ActionResult> {
   const { t } = await getTranslation(lang);
   return await adminAction(async (session) => {
     const parsed = parseStorageUploadInterventionInput(input);
     const value = input as Record<string, unknown>;
-    if (!parsed || typeof value.operatorReason !== "string" || value.operatorReason.trim().length < 10 || typeof value.operatorEvidence !== "string" || value.operatorEvidence.trim().length < 10) return { success: false, message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired") };
+    if (
+      !parsed ||
+      typeof value.operatorReason !== "string" ||
+      value.operatorReason.trim().length < 10 ||
+      typeof value.operatorEvidence !== "string" ||
+      value.operatorEvidence.trim().length < 10
+    )
+      return {
+        success: false,
+        message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired"),
+      };
     const operatorReason = value.operatorReason;
     const operatorEvidence = value.operatorEvidence;
     const result = await startRetryableTransaction(async (tx) => {
-      const transition = await resumeStorageUploadIntervention({ ...parsed, operatorUserId: session.user.id, operatorReason, operatorEvidence, now: new Date(), prisma: tx });
+      const transition = await resumeStorageUploadIntervention({
+        ...parsed,
+        operatorUserId: session.user.id,
+        operatorReason,
+        operatorEvidence,
+        now: new Date(),
+        prisma: tx,
+      });
       if (transition.status === "conflict" || transition.status === "unsafe") return transition;
-      await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.storageUploadInterventionResumed, details: `upload: ${parsed.id}, revision: ${parsed.expectedRevision}->${transition.revision}, reason: ${operatorReason}, evidence: ${operatorEvidence}`, prisma: tx });
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.admin.storageUploadInterventionResumed,
+        details: `upload: ${parsed.id}, revision: ${parsed.expectedRevision}->${transition.revision}, reason: ${operatorReason}, evidence: ${operatorEvidence}`,
+        prisma: tx,
+      });
       return transition;
     });
     return result.status === "resumed"
       ? { success: true, message: t("admin:ai.interventions.messages.uploadResumed") }
       : {
           success: false,
-          message: result.status === "unsafe"
-            ? t("admin:ai.interventions.messages.unsafe", { reason: result.reason, ...RAW })
-            : t("admin:ai.interventions.messages.resolutionChanged"),
+          message:
+            result.status === "unsafe"
+              ? t("admin:ai.interventions.messages.unsafe", { reason: result.reason, ...RAW })
+              : t("admin:ai.interventions.messages.resolutionChanged"),
         };
   });
 }
 
-export async function terminalizeStorageUploadInterventionAction(lang: string, input: unknown): Promise<ActionResult> {
+export async function terminalizeStorageUploadInterventionAction(
+  lang: string,
+  input: unknown,
+): Promise<ActionResult> {
   const { t } = await getTranslation(lang);
   return await adminAction(async (session) => {
     const parsed = parseStorageUploadInterventionInput(input);
     const value = input as Record<string, unknown>;
-    if (!parsed || typeof value.operatorReason !== "string" || value.operatorReason.trim().length < 10 || typeof value.operatorEvidence !== "string" || value.operatorEvidence.trim().length < 10) return { success: false, message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired") };
+    if (
+      !parsed ||
+      typeof value.operatorReason !== "string" ||
+      value.operatorReason.trim().length < 10 ||
+      typeof value.operatorEvidence !== "string" ||
+      value.operatorEvidence.trim().length < 10
+    )
+      return {
+        success: false,
+        message: t("admin:ai.interventions.messages.reasonAndEvidenceRequired"),
+      };
     const result = await startRetryableTransaction(async (tx) => {
-      const transition = await terminalizeStorageUploadIntervention({ ...parsed, now: new Date(), operatorUserId: session.user.id, operatorReason: value.operatorReason as string, operatorEvidence: value.operatorEvidence as string, prisma: tx });
+      const transition = await terminalizeStorageUploadIntervention({
+        ...parsed,
+        now: new Date(),
+        operatorUserId: session.user.id,
+        operatorReason: value.operatorReason as string,
+        operatorEvidence: value.operatorEvidence as string,
+        prisma: tx,
+      });
       if (transition.status === "conflict" || transition.status === "unsafe") return transition;
-      await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.storageUploadInterventionTerminalized, details: `upload: ${parsed.id}, revision: ${parsed.expectedRevision}, reason: ${value.operatorReason}, evidence: ${value.operatorEvidence}`, prisma: tx });
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.admin.storageUploadInterventionTerminalized,
+        details: `upload: ${parsed.id}, revision: ${parsed.expectedRevision}, reason: ${value.operatorReason}, evidence: ${value.operatorEvidence}`,
+        prisma: tx,
+      });
       return transition;
     });
     return result.status === "terminalized"
@@ -266,27 +407,47 @@ export async function terminalizeOrphanTopUpResolution(
 ): Promise<ActionResult & { terminalized?: boolean }> {
   const { t } = await getTranslation(lang);
   return await adminAction(async (session) => {
-    if (!input || typeof input !== "object") return { success: false, message: t("admin:ai.interventions.messages.invalidInput") };
+    if (!input || typeof input !== "object")
+      return { success: false, message: t("admin:ai.interventions.messages.invalidInput") };
     const value = input as Record<string, unknown>;
-    if (typeof value.topUpAttemptId !== "string" || typeof value.ownerUserId !== "string" || typeof value.stripeCustomerId !== "string" || typeof value.billingOfferId !== "string" || typeof value.expectedRevision !== "number" || !Number.isSafeInteger(value.expectedRevision) || typeof value.operatorReason !== "string" || value.operatorReason.trim().length < 10 || typeof value.operatorEvidence !== "string" || value.operatorEvidence.trim().length < 10) return { success: false, message: t("admin:ai.interventions.messages.resolutionIdentityAndEvidenceRequired") };
+    if (
+      typeof value.topUpAttemptId !== "string" ||
+      typeof value.ownerUserId !== "string" ||
+      typeof value.stripeCustomerId !== "string" ||
+      typeof value.billingOfferId !== "string" ||
+      typeof value.expectedRevision !== "number" ||
+      !Number.isSafeInteger(value.expectedRevision) ||
+      typeof value.operatorReason !== "string" ||
+      value.operatorReason.trim().length < 10 ||
+      typeof value.operatorEvidence !== "string" ||
+      value.operatorEvidence.trim().length < 10
+    )
+      return {
+        success: false,
+        message: t("admin:ai.interventions.messages.resolutionIdentityAndEvidenceRequired"),
+      };
     const secret = process.env.STRIPE_SECRET_KEY;
-    if (!secret) return { success: false, message: t("admin:ai.interventions.messages.stripeNotConfigured") };
+    if (!secret)
+      return { success: false, message: t("admin:ai.interventions.messages.stripeNotConfigured") };
     const leaseToken = crypto.randomUUID();
     let current: Awaited<ReturnType<typeof claimTopUpCheckoutResolutionOperatorLease>> = null;
     let releaseLease = true;
     try {
       const stripe = createStripeClient(secret);
       const now = new Date();
-      current = await startRetryableTransaction(async (tx) =>
-        await claimTopUpCheckoutResolutionOperatorLease({
-          topUpAttemptId: value.topUpAttemptId as string,
-          expectedRevision: value.expectedRevision as number,
-          leaseToken,
-          leaseExpiresAt: new Date(now.getTime() + 10 * 60_000),
-          now,
-          prisma: tx,
-        }));
-      if (!current) return { success: false, message: t("admin:ai.interventions.messages.resolutionChanged") };
+      current = await startRetryableTransaction(
+        async (tx) =>
+          await claimTopUpCheckoutResolutionOperatorLease({
+            topUpAttemptId: value.topUpAttemptId as string,
+            expectedRevision: value.expectedRevision as number,
+            leaseToken,
+            leaseExpiresAt: new Date(now.getTime() + 10 * 60_000),
+            now,
+            prisma: tx,
+          }),
+      );
+      if (!current)
+        return { success: false, message: t("admin:ai.interventions.messages.resolutionChanged") };
 
       let proof: import("@beutl/db").CanonicalResolutionProof;
       if (current.canonicalPaymentIntentId) {
@@ -300,17 +461,26 @@ export async function terminalizeOrphanTopUpResolution(
           current.canonicalSessionId,
           { expand: ["payment_intent"] },
         );
-        const sessionCustomer = typeof canonicalSession.customer === "string"
-          ? canonicalSession.customer
-          : canonicalSession.customer?.id;
-        if (sessionCustomer !== current.stripeCustomerId || canonicalSession.metadata?.topUpAttemptId !== current.topUpAttemptId || canonicalSession.metadata?.beutlUserId !== current.ownerUserId || canonicalSession.metadata?.billingOfferId !== current.billingOfferId) throw new Error("Canonical Checkout Session identity mismatch");
+        const sessionCustomer =
+          typeof canonicalSession.customer === "string"
+            ? canonicalSession.customer
+            : canonicalSession.customer?.id;
+        if (
+          sessionCustomer !== current.stripeCustomerId ||
+          canonicalSession.metadata?.topUpAttemptId !== current.topUpAttemptId ||
+          canonicalSession.metadata?.beutlUserId !== current.ownerUserId ||
+          canonicalSession.metadata?.billingOfferId !== current.billingOfferId
+        )
+          throw new Error("Canonical Checkout Session identity mismatch");
         if (canonicalSession.status === "expired") {
           proof = { kind: "session-expired", sessionId: canonicalSession.id, status: "expired" };
         } else {
-          const paymentIntentId = typeof canonicalSession.payment_intent === "string"
-            ? canonicalSession.payment_intent
-            : canonicalSession.payment_intent?.id;
-          if (canonicalSession.status !== "complete" || !paymentIntentId) throw new Error("Canonical Checkout Session remains unsettled");
+          const paymentIntentId =
+            typeof canonicalSession.payment_intent === "string"
+              ? canonicalSession.payment_intent
+              : canonicalSession.payment_intent?.id;
+          if (canonicalSession.status !== "complete" || !paymentIntentId)
+            throw new Error("Canonical Checkout Session remains unsettled");
           proof = await verifyCanonicalPaymentIntent(
             stripe,
             paymentIntentId,
@@ -358,10 +528,15 @@ export async function terminalizeOrphanTopUpResolution(
             checkedAt: checkedAt.toISOString(),
           };
         } else {
-          const sessions = discovery.status === "single"
-            ? [discovery.session]
-            : discovery.sessions;
-          const settled: Array<{ id: string; status: "expired" } | { id: string; status: "complete"; paymentProof: import("@beutl/db").PaymentIntentResolutionProof }> = [];
+          const sessions = discovery.status === "single" ? [discovery.session] : discovery.sessions;
+          const settled: Array<
+            | { id: string; status: "expired" }
+            | {
+                id: string;
+                status: "complete";
+                paymentProof: import("@beutl/db").PaymentIntentResolutionProof;
+              }
+          > = [];
           for (const listed of sessions) {
             let item = listed;
             if (listed.status === "open") {
@@ -372,17 +547,20 @@ export async function terminalizeOrphanTopUpResolution(
                 now: new Date(),
                 leaseExpiresAt: new Date(Date.now() + 10 * 60_000),
               });
-              if (!renewed) throw new Error("Top-up operator lease was lost before Session expiration");
+              if (!renewed)
+                throw new Error("Top-up operator lease was lost before Session expiration");
               item = await stripe.checkout.sessions.expire(listed.id);
             }
             if (item.status === "expired") {
               settled.push({ id: item.id, status: "expired" });
               continue;
             }
-            const paymentIntentId = typeof item.payment_intent === "string"
-              ? item.payment_intent
-              : item.payment_intent?.id;
-            if (item.status !== "complete" || !paymentIntentId) throw new Error("Stripe discovery contains an unsettled completed Session");
+            const paymentIntentId =
+              typeof item.payment_intent === "string"
+                ? item.payment_intent
+                : item.payment_intent?.id;
+            if (item.status !== "complete" || !paymentIntentId)
+              throw new Error("Stripe discovery contains an unsettled completed Session");
             const paymentProof = await verifyCanonicalPaymentIntent(
               stripe,
               paymentIntentId,
@@ -408,13 +586,35 @@ export async function terminalizeOrphanTopUpResolution(
       });
       if (!renewed) throw new Error("Top-up operator lease was lost before finalization");
       const result = await startRetryableTransaction(async (tx) => {
-        const transition = await terminalizeTopUpCheckoutResolutionOnly({ topUpAttemptId: current!.topUpAttemptId, ownerUserId: current!.ownerUserId, stripeCustomerId: current!.stripeCustomerId, billingOfferId: current!.billingOfferId, expectedRevision: current!.revision, operatorUserId: session.user.id, operatorReason: value.operatorReason as string, operatorEvidence: value.operatorEvidence as string, proof, operatorLeaseToken: leaseToken, prisma: tx });
+        const transition = await terminalizeTopUpCheckoutResolutionOnly({
+          topUpAttemptId: current!.topUpAttemptId,
+          ownerUserId: current!.ownerUserId,
+          stripeCustomerId: current!.stripeCustomerId,
+          billingOfferId: current!.billingOfferId,
+          expectedRevision: current!.revision,
+          operatorUserId: session.user.id,
+          operatorReason: value.operatorReason as string,
+          operatorEvidence: value.operatorEvidence as string,
+          proof,
+          operatorLeaseToken: leaseToken,
+          prisma: tx,
+        });
         if (transition.status === "conflict" || transition.status === "unsafe") return transition;
-        await addAuditLog({ userId: session.user.id, action: auditLogActions.admin.topUpCheckoutInterventionTerminalized, details: `resolution-only attemptId: ${value.topUpAttemptId}, revision: ${value.expectedRevision}->${transition.revision}`, prisma: tx });
+        await addAuditLog({
+          userId: session.user.id,
+          action: auditLogActions.admin.topUpCheckoutInterventionTerminalized,
+          details: `resolution-only attemptId: ${value.topUpAttemptId}, revision: ${value.expectedRevision}->${transition.revision}`,
+          prisma: tx,
+        });
         return transition;
       });
       if (result.status !== "terminalized") {
-        await releaseTopUpCheckoutResolutionOperatorLease({ topUpAttemptId: current.topUpAttemptId, leaseToken, expectedRevision: current.revision, absenceObservedAt: null });
+        await releaseTopUpCheckoutResolutionOperatorLease({
+          topUpAttemptId: current.topUpAttemptId,
+          leaseToken,
+          expectedRevision: current.revision,
+          absenceObservedAt: null,
+        });
         releaseLease = false;
       }
       return result.status === "terminalized"
@@ -425,18 +625,26 @@ export async function terminalizeOrphanTopUpResolution(
           }
         : {
             success: false,
-            message: result.status === "unsafe"
-              ? t("admin:ai.interventions.messages.unsafe", { reason: result.reason, ...RAW })
-              : t("admin:ai.interventions.messages.resolutionChanged"),
+            message:
+              result.status === "unsafe"
+                ? t("admin:ai.interventions.messages.unsafe", { reason: result.reason, ...RAW })
+                : t("admin:ai.interventions.messages.resolutionChanged"),
           };
     } catch (error) {
-      if (current && releaseLease) await releaseTopUpCheckoutResolutionOperatorLease({ topUpAttemptId: current.topUpAttemptId, leaseToken, expectedRevision: current.revision, absenceObservedAt: null });
+      if (current && releaseLease)
+        await releaseTopUpCheckoutResolutionOperatorLease({
+          topUpAttemptId: current.topUpAttemptId,
+          leaseToken,
+          expectedRevision: current.revision,
+          absenceObservedAt: null,
+        });
       return {
         success: false,
         message: t("admin:ai.interventions.messages.stripeVerificationFailed", {
-          reason: error instanceof Error
-            ? error.message
-            : t("admin:ai.interventions.common.unknownError"),
+          reason:
+            error instanceof Error
+              ? error.message
+              : t("admin:ai.interventions.common.unknownError"),
           ...RAW,
         }),
       };
@@ -471,21 +679,17 @@ export async function saveAiConfiguration(input: unknown, lang = "en"): Promise<
         loadAiModelCatalog({ prisma: tx }),
         listAiOperationModels({ prisma: tx }),
       ]);
-      const stored = new Map(
-        current.all().map((setting) => [setting.key, setting.value]),
-      );
+      const stored = new Map(current.all().map((setting) => [setting.key, setting.value]));
 
       const validated = validateAiConfigurationChanges(input, {
         currentSettingValueOf: (key) => stored.get(key) ?? "",
         storedModelsOf: (operation) =>
-          catalog
-            .list(operation)
-            .map((entry) => ({
-              modelId: entry.modelId,
-              provider: entry.provider,
-              priceUnits: entry.priceUnits,
-              enabled: true,
-            })),
+          catalog.list(operation).map((entry) => ({
+            modelId: entry.modelId,
+            provider: entry.provider,
+            priceUnits: entry.priceUnits,
+            enabled: true,
+          })),
         builtInModelsOf: (operation) => {
           const defaults = (
             AI_DEFAULT_OPERATION_MODELS as Record<
@@ -494,14 +698,16 @@ export async function saveAiConfiguration(input: unknown, lang = "en"): Promise<
             >
           )[operation];
           return defaults
-            ? [{
-                modelId: defaults.model,
-                // A built-in that names no provider runs on the default one,
-                // the same resolution the catalog makes.
-                provider: defaults.provider ?? DEFAULT_AI_PROVIDER_ID,
-                priceUnits: defaults.price,
-                enabled: true,
-              }]
+            ? [
+                {
+                  modelId: defaults.model,
+                  // A built-in that names no provider runs on the default one,
+                  // the same resolution the catalog makes.
+                  provider: defaults.provider ?? DEFAULT_AI_PROVIDER_ID,
+                  priceUnits: defaults.price,
+                  enabled: true,
+                },
+              ]
             : [];
         },
         // Dynamic provider-cost billing reserves a request-specific quote.
@@ -525,7 +731,8 @@ export async function saveAiConfiguration(input: unknown, lang = "en"): Promise<
             usagePercent: row.usagePercent,
             videoAudioRequired: row.videoAudioRequired,
             imageSizeMode: row.imageSizeMode as import("@beutl/core").AiImageSizeMode,
-            imageOutputTokenProfile: row.imageOutputTokenProfile as import("@beutl/core").AiImageOutputTokenProfile,
+            imageOutputTokenProfile:
+              row.imageOutputTokenProfile as import("@beutl/core").AiImageOutputTokenProfile,
             priceUnits: row.priceUnits,
             displayName: row.displayName,
             enabled: row.enabled,
@@ -565,9 +772,7 @@ export async function saveAiConfiguration(input: unknown, lang = "en"): Promise<
       }
 
       for (const draft of validated.models) {
-        const existing = storedRows.filter(
-          (row) => row.operation === draft.operation,
-        );
+        const existing = storedRows.filter((row) => row.operation === draft.operation);
         const submitted = new Set(draft.models.map((model) => model.modelId));
         for (const row of existing) {
           if (submitted.has(row.modelId)) continue;
@@ -592,8 +797,7 @@ export async function saveAiConfiguration(input: unknown, lang = "en"): Promise<
             before.usagePercent === model.usagePercent &&
             before.videoAudioRequired === (model.videoAudioRequired ?? null) &&
             before.imageSizeMode === (model.imageSizeMode ?? "aspect_ratio") &&
-            before.imageOutputTokenProfile ===
-              (model.imageOutputTokenProfile ?? "legacy") &&
+            before.imageOutputTokenProfile === (model.imageOutputTokenProfile ?? "legacy") &&
             before.priceUnits === model.priceUnits &&
             before.displayName === model.displayName &&
             before.enabled === model.enabled &&
@@ -659,9 +863,7 @@ export async function lookupAiModelCompatibility(input: unknown) {
   // before providers were told apart, which is the one that predates the
   // column.
   const resolvedProvider =
-    provider === undefined || provider === null
-      ? DEFAULT_MODEL_PROVIDER
-      : provider;
+    provider === undefined || provider === null ? DEFAULT_MODEL_PROVIDER : provider;
   if (typeof resolvedProvider !== "string" || resolvedProvider.length === 0) {
     return { success: false as const, message: "Invalid provider" };
   }

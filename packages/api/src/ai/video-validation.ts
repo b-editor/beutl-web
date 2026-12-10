@@ -33,11 +33,7 @@ class ParseBudget {
   private remaining = MAX_AI_VIDEO_PARSE_ITEMS;
 
   consume(items = 1): void {
-    if (
-      !Number.isSafeInteger(items) ||
-      items < 0 ||
-      items > this.remaining
-    ) {
+    if (!Number.isSafeInteger(items) || items < 0 || items > this.remaining) {
       throw new InvalidGeneratedVideoError(
         "Generated video exceeds the container parsing work limit",
       );
@@ -103,18 +99,14 @@ function parseIsoBoxes(
     let size: number;
     if (size32 === 1) {
       if (end - offset < 16) {
-        throw new InvalidGeneratedVideoError(
-          "Generated MP4 extended box is truncated",
-        );
+        throw new InvalidGeneratedVideoError("Generated MP4 extended box is truncated");
       }
       const high = view.getUint32(offset + 8);
       const low = view.getUint32(offset + 12);
       size = high * 0x1_0000_0000 + low;
       headerSize = 16;
       if (!Number.isSafeInteger(size)) {
-        throw new InvalidGeneratedVideoError(
-          "Generated MP4 box size is invalid",
-        );
+        throw new InvalidGeneratedVideoError("Generated MP4 box size is invalid");
       }
     } else if (size32 === 0) {
       size = end - offset;
@@ -124,9 +116,7 @@ function parseIsoBoxes(
 
     const boxEnd = offset + size;
     if (size < headerSize || boxEnd < offset || boxEnd > end) {
-      throw new InvalidGeneratedVideoError(
-        "Generated MP4 box size is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated MP4 box size is invalid");
     }
     boxes.push({ type, dataStart: offset + headerSize, end: boxEnd });
     offset = boxEnd;
@@ -138,11 +128,7 @@ function parseIsoBoxes(
   return boxes;
 }
 
-function exactlyOneBox(
-  boxes: IsoBox[],
-  type: string,
-  message: string,
-): IsoBox {
+function exactlyOneBox(boxes: IsoBox[], type: string, message: string): IsoBox {
   const matching = boxes.filter((box) => box.type === type);
   if (matching.length !== 1) {
     throw new InvalidGeneratedVideoError(message);
@@ -151,19 +137,14 @@ function exactlyOneBox(
 }
 
 function readUint64(view: DataView, offset: number): number {
-  const value =
-    view.getUint32(offset) * 0x1_0000_0000 + view.getUint32(offset + 4);
+  const value = view.getUint32(offset) * 0x1_0000_0000 + view.getUint32(offset + 4);
   if (!Number.isSafeInteger(value)) {
     throw new InvalidGeneratedVideoError("Generated MP4 integer is too large");
   }
   return value;
 }
 
-function readTimedFullBoxDuration(
-  bytes: Uint8Array,
-  box: IsoBox,
-  description: string,
-): number {
+function readTimedFullBoxDuration(bytes: Uint8Array, box: IsoBox, description: string): number {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = bytes[box.dataStart];
   let timescale: number;
@@ -175,14 +156,10 @@ function readTimedFullBoxDuration(
     timescale = view.getUint32(box.dataStart + 20);
     duration = readUint64(view, box.dataStart + 24);
   } else {
-    throw new InvalidGeneratedVideoError(
-      `Generated MP4 ${description} is invalid`,
-    );
+    throw new InvalidGeneratedVideoError(`Generated MP4 ${description} is invalid`);
   }
   if (timescale === 0 || duration === 0) {
-    throw new InvalidGeneratedVideoError(
-      `Generated MP4 ${description} has no duration`,
-    );
+    throw new InvalidGeneratedVideoError(`Generated MP4 ${description} has no duration`);
   }
   const seconds = duration / timescale;
   if (
@@ -190,18 +167,12 @@ function readTimedFullBoxDuration(
     seconds <= 0 ||
     seconds > MAX_AI_GENERATED_VIDEO_DURATION_SECONDS
   ) {
-    throw new InvalidGeneratedVideoError(
-      `Generated MP4 ${description} duration is invalid`,
-    );
+    throw new InvalidGeneratedVideoError(`Generated MP4 ${description} duration is invalid`);
   }
   return seconds;
 }
 
-function readTrackDuration(
-  bytes: Uint8Array,
-  box: IsoBox,
-  movieTimescale: number,
-): number {
+function readTrackDuration(bytes: Uint8Array, box: IsoBox, movieTimescale: number): number {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const version = bytes[box.dataStart];
   let trackId: number;
@@ -213,9 +184,7 @@ function readTrackDuration(
     trackId = view.getUint32(box.dataStart + 20);
     duration = readUint64(view, box.dataStart + 28);
   } else {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 video track header is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 video track header is invalid");
   }
   if (trackId === 0 || duration === 0) {
     throw new InvalidGeneratedVideoError(
@@ -228,9 +197,7 @@ function readTrackDuration(
     seconds <= 0 ||
     seconds > MAX_AI_GENERATED_VIDEO_DURATION_SECONDS
   ) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 video track duration is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 video track duration is invalid");
   }
   return seconds;
 }
@@ -247,15 +214,9 @@ function readTimedFullBoxTimescale(bytes: Uint8Array, box: IsoBox): number {
   throw new InvalidGeneratedVideoError("Generated MP4 timed header is invalid");
 }
 
-function assertDurationsConsistent(
-  description: string,
-  expected: number,
-  actual: number,
-): void {
+function assertDurationsConsistent(description: string, expected: number, actual: number): void {
   if (Math.abs(expected - actual) > VIDEO_DURATION_TOLERANCE_SECONDS) {
-    throw new InvalidGeneratedVideoError(
-      `Generated MP4 ${description} durations are inconsistent`,
-    );
+    throw new InvalidGeneratedVideoError(`Generated MP4 ${description} durations are inconsistent`);
   }
 }
 
@@ -291,21 +252,15 @@ const MP4_VIDEO_CONFIG_BOX: Record<string, string> = {
   mp4v: "esds",
 };
 
-function isValidCodecConfiguration(
-  bytes: Uint8Array,
-  sampleType: string,
-  box: IsoBox,
-): boolean {
+function isValidCodecConfiguration(bytes: Uint8Array, sampleType: string, box: IsoBox): boolean {
   const length = box.end - box.dataStart;
   switch (sampleType) {
     case "avc1":
     case "avc3":
-      return length >= 7 && bytes[box.dataStart] === 1 &&
-        (bytes[box.dataStart + 5] & 0x1f) > 0;
+      return length >= 7 && bytes[box.dataStart] === 1 && (bytes[box.dataStart + 5] & 0x1f) > 0;
     case "hvc1":
     case "hev1":
-      return length >= 23 && bytes[box.dataStart] === 1 &&
-        bytes[box.dataStart + 22] > 0;
+      return length >= 23 && bytes[box.dataStart] === 1 && bytes[box.dataStart + 22] > 0;
     case "vp08":
     case "vp09":
       return length >= 8 && hasNonZeroData(bytes, box.dataStart, box.end);
@@ -351,17 +306,13 @@ function parseVideoSampleDescriptions(
   budget: ParseBudget,
 ): Map<number, VideoSampleDescription> {
   if (box.end - box.dataStart < 8 || bytes[box.dataStart] !== 0) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample description table is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample description table is invalid");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entryCount = view.getUint32(box.dataStart + 4);
   const entries = parseIsoBoxes(bytes, box.dataStart + 8, box.end, budget);
   if (entryCount === 0 || entryCount !== entries.length) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample description count is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample description count is invalid");
   }
 
   const validDescriptions = new Map<number, VideoSampleDescription>();
@@ -372,26 +323,15 @@ function parseVideoSampleDescriptions(
     const width = view.getUint16(entry.dataStart + 24);
     const height = view.getUint16(entry.dataStart + 26);
     if (dataReferenceIndex === 0 || width === 0 || height === 0) continue;
-    const children = parseIsoBoxes(
-      bytes,
-      entry.dataStart + 78,
-      entry.end,
-      budget,
-    );
+    const children = parseIsoBoxes(bytes, entry.dataStart + 78, entry.end, budget);
     const configurations = children.filter((child) => child.type === configType);
     if (configurations.length === 1) {
-      const description = videoSampleDescription(
-        bytes,
-        entry.type,
-        configurations[0],
-      );
+      const description = videoSampleDescription(bytes, entry.type, configurations[0]);
       if (description) validDescriptions.set(index + 1, description);
     }
   }
   if (validDescriptions.size === 0) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 has no decodable video sample description",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 has no decodable video sample description");
   }
   return validDescriptions;
 }
@@ -402,15 +342,9 @@ type SampleSizes = {
   sizes: number[];
 };
 
-function parseSampleSizes(
-  bytes: Uint8Array,
-  box: IsoBox,
-  budget: ParseBudget,
-): SampleSizes {
+function parseSampleSizes(bytes: Uint8Array, box: IsoBox, budget: ParseBudget): SampleSizes {
   if (box.end - box.dataStart < 12 || bytes[box.dataStart] !== 0) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample size table is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample size table is invalid");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const fixedSize = view.getUint32(box.dataStart + 4);
@@ -421,24 +355,18 @@ function parseSampleSizes(
   budget.consume(count);
   if (fixedSize > 0) {
     if (box.end - box.dataStart !== 12) {
-      throw new InvalidGeneratedVideoError(
-        "Generated MP4 fixed sample size table is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated MP4 fixed sample size table is invalid");
     }
     return { count, fixedSize, sizes: [] };
   }
   if (box.end - box.dataStart !== 12 + count * 4) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 variable sample size table is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 variable sample size table is invalid");
   }
   const sizes: number[] = [];
   for (let index = 0; index < count; index++) {
     const size = view.getUint32(box.dataStart + 12 + index * 4);
     if (size === 0) {
-      throw new InvalidGeneratedVideoError(
-        "Generated MP4 contains an empty video sample",
-      );
+      throw new InvalidGeneratedVideoError("Generated MP4 contains an empty video sample");
     }
     sizes.push(size);
   }
@@ -453,17 +381,13 @@ function validateSampleTiming(
   timescale: number,
 ): number {
   if (box.end - box.dataStart < 8 || bytes[box.dataStart] !== 0) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample timing table is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample timing table is invalid");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entryCount = view.getUint32(box.dataStart + 4);
   budget.consume(entryCount);
   if (entryCount === 0 || box.end - box.dataStart !== 8 + entryCount * 8) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample timing count is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample timing count is invalid");
   }
   let timedSamples = 0;
   let totalDuration = 0;
@@ -480,15 +404,11 @@ function validateSampleTiming(
       timedSamples > sampleCount ||
       !Number.isSafeInteger(totalDuration)
     ) {
-      throw new InvalidGeneratedVideoError(
-        "Generated MP4 sample timing is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated MP4 sample timing is invalid");
     }
   }
   if (timedSamples !== sampleCount) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample timing does not cover its samples",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample timing does not cover its samples");
   }
   const seconds = totalDuration / timescale;
   if (
@@ -496,9 +416,7 @@ function validateSampleTiming(
     seconds <= 0 ||
     seconds > MAX_AI_GENERATED_VIDEO_DURATION_SECONDS
   ) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample duration is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample duration is invalid");
   }
   return seconds;
 }
@@ -516,17 +434,13 @@ function parseSampleToChunk(
   budget: ParseBudget,
 ): SampleToChunk[] {
   if (box.end - box.dataStart < 8 || bytes[box.dataStart] !== 0) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample-to-chunk table is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample-to-chunk table is invalid");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entryCount = view.getUint32(box.dataStart + 4);
   budget.consume(entryCount);
   if (entryCount === 0 || box.end - box.dataStart !== 8 + entryCount * 12) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 sample-to-chunk count is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 sample-to-chunk count is invalid");
   }
   const entries: SampleToChunk[] = [];
   for (let index = 0; index < entryCount; index++) {
@@ -543,49 +457,33 @@ function parseSampleToChunk(
       (index === 0 && entry.firstChunk !== 1) ||
       (index > 0 && entry.firstChunk <= entries[index - 1].firstChunk)
     ) {
-      throw new InvalidGeneratedVideoError(
-        "Generated MP4 sample-to-chunk entry is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated MP4 sample-to-chunk entry is invalid");
     }
     entries.push(entry);
   }
   return entries;
 }
 
-function parseChunkOffsets(
-  bytes: Uint8Array,
-  box: IsoBox,
-  budget: ParseBudget,
-): number[] {
+function parseChunkOffsets(bytes: Uint8Array, box: IsoBox, budget: ParseBudget): number[] {
   if (box.end - box.dataStart < 8 || bytes[box.dataStart] !== 0) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 chunk offset table is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 chunk offset table is invalid");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entryCount = view.getUint32(box.dataStart + 4);
   const entrySize = box.type === "co64" ? 8 : 4;
   budget.consume(entryCount);
   if (entryCount === 0 || box.end - box.dataStart !== 8 + entryCount * entrySize) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 chunk offset count is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 chunk offset count is invalid");
   }
   const offsets: number[] = [];
   for (let index = 0; index < entryCount; index++) {
     const offset = box.dataStart + 8 + index * entrySize;
-    offsets.push(
-      entrySize === 8 ? readUint64(view, offset) : view.getUint32(offset),
-    );
+    offsets.push(entrySize === 8 ? readUint64(view, offset) : view.getUint32(offset));
   }
   return offsets;
 }
 
-function readBigEndianInteger(
-  bytes: Uint8Array,
-  offset: number,
-  length: number,
-): number {
+function readBigEndianInteger(bytes: Uint8Array, offset: number, length: number): number {
   let value = 0;
   for (let index = 0; index < length; index++) {
     value = value * 256 + bytes[offset + index];
@@ -608,31 +506,23 @@ function validateLengthPrefixedNalSample(
   while (offset < end) {
     budget.consume();
     if (end - offset < lengthSize) {
-      throw new InvalidGeneratedVideoError(
-        "Generated MP4 video sample has a truncated NAL length",
-      );
+      throw new InvalidGeneratedVideoError("Generated MP4 video sample has a truncated NAL length");
     }
     const nalLength = readBigEndianInteger(bytes, offset, lengthSize);
     offset += lengthSize;
     const nalEnd = offset + nalLength;
     if (nalLength === 0 || nalEnd > end || nalEnd < offset) {
-      throw new InvalidGeneratedVideoError(
-        "Generated MP4 video sample has an invalid NAL unit",
-      );
+      throw new InvalidGeneratedVideoError("Generated MP4 video sample has an invalid NAL unit");
     }
 
     if (description.sampleType === "avc1" || description.sampleType === "avc3") {
       if (nalLength < 2) {
-        throw new InvalidGeneratedVideoError(
-          "Generated MP4 AVC sample has a truncated NAL unit",
-        );
+        throw new InvalidGeneratedVideoError("Generated MP4 AVC sample has a truncated NAL unit");
       }
       const header = bytes[offset];
       const nalType = header & 0x1f;
       if ((header & 0x80) !== 0 || nalType === 0 || nalType > 23) {
-        throw new InvalidGeneratedVideoError(
-          "Generated MP4 AVC sample has an invalid NAL header",
-        );
+        throw new InvalidGeneratedVideoError("Generated MP4 AVC sample has an invalid NAL header");
       }
       sawVideoSlice ||= nalType >= 1 && nalType <= 5;
       sawRandomAccessUnit ||= nalType === 5;
@@ -644,9 +534,7 @@ function validateLengthPrefixedNalSample(
       }
       const nalType = (bytes[offset] >> 1) & 0x3f;
       if ((bytes[offset] & 0x80) !== 0 || (bytes[offset + 1] & 0x07) === 0) {
-        throw new InvalidGeneratedVideoError(
-          "Generated MP4 HEVC sample has an invalid NAL header",
-        );
+        throw new InvalidGeneratedVideoError("Generated MP4 HEVC sample has an invalid NAL header");
       }
       sawVideoSlice ||= nalType <= 31;
       sawRandomAccessUnit ||= nalType >= 16 && nalType <= 21;
@@ -654,22 +542,14 @@ function validateLengthPrefixedNalSample(
     offset = nalEnd;
   }
   if (!sawVideoSlice) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 video sample has no coded video slice",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 video sample has no coded video slice");
   }
   return sawRandomAccessUnit;
 }
 
-function validateVp8Sample(
-  bytes: Uint8Array,
-  start: number,
-  end: number,
-): boolean {
+function validateVp8Sample(bytes: Uint8Array, start: number, end: number): boolean {
   if (end - start < 3 || ((bytes[start] >> 1) & 0x07) > 3) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 VP8 sample header is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 VP8 sample header is invalid");
   }
   const isKeyframe = (bytes[start] & 1) === 0;
   if (!isKeyframe) return false;
@@ -681,9 +561,7 @@ function validateVp8Sample(
     ((bytes[start + 6] | (bytes[start + 7] << 8)) & 0x3fff) === 0 ||
     ((bytes[start + 8] | (bytes[start + 9] << 8)) & 0x3fff) === 0
   ) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 VP8 keyframe is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 VP8 keyframe is invalid");
   }
   return true;
 }
@@ -704,14 +582,11 @@ class MostSignificantBitReader {
 
   read(count: number): number {
     if (count < 1 || count > 24 || this.bitOffset + count > this.endBit) {
-      throw new InvalidGeneratedVideoError(
-        `Generated ${this.description} header is truncated`,
-      );
+      throw new InvalidGeneratedVideoError(`Generated ${this.description} header is truncated`);
     }
     let value = 0;
     for (let index = 0; index < count; index++) {
-      value = value * 2 +
-        ((this.bytes[this.bitOffset >> 3] >> (7 - (this.bitOffset & 7))) & 1);
+      value = value * 2 + ((this.bytes[this.bitOffset >> 3] >> (7 - (this.bitOffset & 7))) & 1);
       this.bitOffset++;
     }
     return value;
@@ -727,9 +602,7 @@ function validateVp9Sample(
 ): boolean {
   const reader = new MostSignificantBitReader(bytes, start, end, "VP9 sample");
   if (reader.read(2) !== 2) {
-    throw new InvalidGeneratedVideoError(
-      "Generated VP9 sample frame marker is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated VP9 sample frame marker is invalid");
   }
   let profile = reader.read(1) | (reader.read(1) << 1);
   if (profile === 3) profile += reader.read(1);
@@ -743,9 +616,7 @@ function validateVp9Sample(
   reader.read(1); // error_resilient_mode
   if (!isKeyframe) return false;
   if (!showFrame || reader.read(24) !== 0x49_83_42) {
-    throw new InvalidGeneratedVideoError(
-      "Generated VP9 keyframe sync header is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated VP9 keyframe sync header is invalid");
   }
 
   if (profile >= 2) reader.read(1); // ten_or_twelve_bit
@@ -761,13 +632,8 @@ function validateVp9Sample(
         );
       }
     }
-  } else if (
-    (profile !== 1 && profile !== 3) ||
-    reader.read(1) !== 0
-  ) {
-    throw new InvalidGeneratedVideoError(
-      "Generated VP9 keyframe RGB configuration is invalid",
-    );
+  } else if ((profile !== 1 && profile !== 3) || reader.read(1) !== 0) {
+    throw new InvalidGeneratedVideoError("Generated VP9 keyframe RGB configuration is invalid");
   }
 
   const width = reader.read(16) + 1;
@@ -784,9 +650,7 @@ function validateVp9Sample(
     const renderWidth = reader.read(16) + 1;
     const renderHeight = reader.read(16) + 1;
     if (renderWidth === 0 || renderHeight === 0) {
-      throw new InvalidGeneratedVideoError(
-        "Generated VP9 keyframe render dimensions are invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated VP9 keyframe render dimensions are invalid");
     }
   }
   return true;
@@ -799,29 +663,16 @@ function hasNonZeroByte(bytes: Uint8Array, start: number, end: number): boolean 
   return false;
 }
 
-function validateAv1SequenceHeader(
-  bytes: Uint8Array,
-  start: number,
-  end: number,
-): void {
-  const reader = new MostSignificantBitReader(
-    bytes,
-    start,
-    end,
-    "AV1 sequence",
-  );
+function validateAv1SequenceHeader(bytes: Uint8Array, start: number, end: number): void {
+  const reader = new MostSignificantBitReader(bytes, start, end, "AV1 sequence");
   if (reader.read(3) > 2) {
-    throw new InvalidGeneratedVideoError(
-      "Generated AV1 sequence profile is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated AV1 sequence profile is invalid");
   }
   const stillPicture = reader.read(1) === 1;
   const reducedStillPictureHeader = reader.read(1) === 1;
   if (reducedStillPictureHeader) {
     if (!stillPicture) {
-      throw new InvalidGeneratedVideoError(
-        "Generated AV1 reduced sequence header is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated AV1 reduced sequence header is invalid");
     }
     reader.read(5); // seq_level_idx[0]
   }
@@ -843,36 +694,20 @@ function validateAv1Sample(
     const obuType = (header >> 3) & 0x0f;
     const hasExtension = (header & 0x04) !== 0;
     const hasSize = (header & 0x02) !== 0;
-    if (
-      (header & 0x81) !== 0 ||
-      obuType === 0 ||
-      (obuType >= 9 && obuType <= 14) ||
-      !hasSize
-    ) {
-      throw new InvalidGeneratedVideoError(
-        "Generated AV1 OBU header is invalid",
-      );
+    if ((header & 0x81) !== 0 || obuType === 0 || (obuType >= 9 && obuType <= 14) || !hasSize) {
+      throw new InvalidGeneratedVideoError("Generated AV1 OBU header is invalid");
     }
     let temporalId = 0;
     let spatialId = 0;
     if (hasExtension) {
       if (offset >= end) {
-        throw new InvalidGeneratedVideoError(
-          "Generated AV1 OBU extension is truncated",
-        );
+        throw new InvalidGeneratedVideoError("Generated AV1 OBU extension is truncated");
       }
       const extension = bytes[offset++];
       temporalId = extension >> 5;
       spatialId = (extension >> 3) & 0x03;
-      if (
-        (extension & 0x07) !== 0 ||
-        obuType === 1 ||
-        obuType === 2 ||
-        obuType === 8
-      ) {
-        throw new InvalidGeneratedVideoError(
-          "Generated AV1 OBU extension is invalid",
-        );
+      if ((extension & 0x07) !== 0 || obuType === 1 || obuType === 2 || obuType === 8) {
+        throw new InvalidGeneratedVideoError("Generated AV1 OBU extension is invalid");
       }
     }
     let size = 0;
@@ -898,16 +733,12 @@ function validateAv1Sample(
       obuEnd > end ||
       (size === 0 && obuType !== 2 && obuType !== 15)
     ) {
-      throw new InvalidGeneratedVideoError(
-        "Generated AV1 OBU size is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated AV1 OBU size is invalid");
     }
 
     if (obuType === 1) {
       if (sawFrameHeader || sawCompleteFrame || !hasNonZeroByte(bytes, offset, obuEnd)) {
-        throw new InvalidGeneratedVideoError(
-          "Generated AV1 sequence header is misplaced or empty",
-        );
+        throw new InvalidGeneratedVideoError("Generated AV1 sequence header is misplaced or empty");
       }
       validateAv1SequenceHeader(bytes, offset, obuEnd);
       sawSequenceHeader = true;
@@ -928,9 +759,7 @@ function validateAv1Sample(
       else sawCompleteFrame = true;
     } else if (obuType === 4 && sawFrameHeader) {
       if (size === 0 || !hasNonZeroByte(bytes, offset, obuEnd)) {
-        throw new InvalidGeneratedVideoError(
-          "Generated AV1 tile group is empty",
-        );
+        throw new InvalidGeneratedVideoError("Generated AV1 tile group is empty");
       }
       sawCompleteFrame = true;
       sawFrameHeader = false;
@@ -940,11 +769,7 @@ function validateAv1Sample(
   return sawSequenceHeader && sawCompleteFrame && !sawFrameHeader;
 }
 
-function validateMpeg4VisualSample(
-  bytes: Uint8Array,
-  start: number,
-  end: number,
-): boolean {
+function validateMpeg4VisualSample(bytes: Uint8Array, start: number, end: number): boolean {
   for (let offset = start; offset + 3 < end; offset++) {
     if (
       bytes[offset] === 0 &&
@@ -955,9 +780,7 @@ function validateMpeg4VisualSample(
       return true;
     }
   }
-  throw new InvalidGeneratedVideoError(
-    "Generated MP4 MPEG-4 Visual sample has no VOP start code",
-  );
+  throw new InvalidGeneratedVideoError("Generated MP4 MPEG-4 Visual sample has no VOP start code");
 }
 
 function validateMp4VideoSample(
@@ -972,13 +795,7 @@ function validateMp4VideoSample(
     case "avc3":
     case "hvc1":
     case "hev1":
-      return validateLengthPrefixedNalSample(
-        bytes,
-        start,
-        end,
-        description,
-        budget,
-      );
+      return validateLengthPrefixedNalSample(bytes, start, end, description, budget);
     case "vp08":
       return validateVp8Sample(bytes, start, end);
     case "vp09":
@@ -1014,29 +831,17 @@ function inspectVideoSampleTable(
   const boxes = parseIsoBoxes(bytes, sampleTable.dataStart, sampleTable.end, budget);
   const descriptions = parseVideoSampleDescriptions(
     bytes,
-    exactlyOneBox(
-      boxes,
-      "stsd",
-      "Generated MP4 video track has no sample descriptions",
-    ),
+    exactlyOneBox(boxes, "stsd", "Generated MP4 video track has no sample descriptions"),
     budget,
   );
   const sizes = parseSampleSizes(
     bytes,
-    exactlyOneBox(
-      boxes,
-      "stsz",
-      "Generated MP4 video track has no sample sizes",
-    ),
+    exactlyOneBox(boxes, "stsz", "Generated MP4 video track has no sample sizes"),
     budget,
   );
   const sampleDurationSeconds = validateSampleTiming(
     bytes,
-    exactlyOneBox(
-      boxes,
-      "stts",
-      "Generated MP4 video track has no sample timing",
-    ),
+    exactlyOneBox(boxes, "stts", "Generated MP4 video track has no sample timing"),
     sizes.count,
     budget,
     mediaTimescale,
@@ -1048,17 +853,11 @@ function inspectVideoSampleTable(
   );
   const sampleToChunk = parseSampleToChunk(
     bytes,
-    exactlyOneBox(
-      boxes,
-      "stsc",
-      "Generated MP4 video track has no sample-to-chunk table",
-    ),
+    exactlyOneBox(boxes, "stsc", "Generated MP4 video track has no sample-to-chunk table"),
     descriptions,
     budget,
   );
-  const offsetBoxes = boxes.filter(
-    (box) => box.type === "stco" || box.type === "co64",
-  );
+  const offsetBoxes = boxes.filter((box) => box.type === "stco" || box.type === "co64");
   if (offsetBoxes.length !== 1) {
     throw new InvalidGeneratedVideoError(
       "Generated MP4 video track has no unique chunk offset table",
@@ -1087,13 +886,10 @@ function inspectVideoSampleTable(
       const sampleSize = sizes.fixedSize || sizes.sizes[sampleIndex];
       const sampleEnd = sampleOffset + sampleSize;
       const range = mediaRanges.find(
-        (candidate) =>
-          sampleOffset >= candidate.start && sampleEnd <= candidate.end,
+        (candidate) => sampleOffset >= candidate.start && sampleEnd <= candidate.end,
       );
       if (!Number.isSafeInteger(sampleEnd) || !range) {
-        throw new InvalidGeneratedVideoError(
-          "Generated MP4 sample is outside its media payload",
-        );
+        throw new InvalidGeneratedVideoError("Generated MP4 sample is outside its media payload");
       }
       const description = descriptions.get(mapping.descriptionIndex);
       if (!description) {
@@ -1113,9 +909,7 @@ function inspectVideoSampleTable(
     }
   }
   if (sampleIndex !== sizes.count || !sawRandomAccessSample) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 has no meaningful decodable video sample",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 has no meaningful decodable video sample");
   }
 }
 
@@ -1129,9 +923,7 @@ function inspectMp4(bytes: Uint8Array): number {
     fileType.end - fileType.dataStart < 12 ||
     (fileType.end - fileType.dataStart) % 4 !== 0
   ) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 has no valid file type box",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 has no valid file type box");
   }
 
   const brands: string[] = [];
@@ -1140,21 +932,13 @@ function inspectMp4(bytes: Uint8Array): number {
     brands.push(ascii(bytes, offset, offset + 4));
   }
   if (!brands.some((brand) => MP4_BRANDS.has(brand))) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 has no compatible MP4 brand",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 has no compatible MP4 brand");
   }
   if (boxes.filter((box) => box.type === "ftyp").length !== 1) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 has duplicate file type boxes",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 has duplicate file type boxes");
   }
 
-  const movie = exactlyOneBox(
-    boxes,
-    "moov",
-    "Generated MP4 must contain exactly one movie box",
-  );
+  const movie = exactlyOneBox(boxes, "moov", "Generated MP4 must contain exactly one movie box");
   const mediaRanges = boxes
     .filter((box) => box.type === "mdat" && box.end > box.dataStart)
     .map((box) => ({ start: box.dataStart, end: box.end }));
@@ -1164,15 +948,11 @@ function inspectMp4(bytes: Uint8Array): number {
 
   const movieChildren = parseIsoBoxes(bytes, movie.dataStart, movie.end, budget);
   const movieHeader = exactlyOneBox(
-      movieChildren,
-      "mvhd",
-      "Generated MP4 has no unique movie header",
-    );
-  const movieDurationSeconds = readTimedFullBoxDuration(
-    bytes,
-    movieHeader,
-    "movie header",
+    movieChildren,
+    "mvhd",
+    "Generated MP4 has no unique movie header",
   );
+  const movieDurationSeconds = readTimedFullBoxDuration(bytes, movieHeader, "movie header");
   const movieTimescale = readTimedFullBoxTimescale(bytes, movieHeader);
 
   let sawVideoTrack = false;
@@ -1202,11 +982,7 @@ function inspectMp4(bytes: Uint8Array): number {
         "mdhd",
         "Generated MP4 video track has no unique media header",
       );
-      const mediaDurationSeconds = readTimedFullBoxDuration(
-        bytes,
-        mediaHeader,
-        "media header",
-      );
+      const mediaDurationSeconds = readTimedFullBoxDuration(bytes, mediaHeader, "media header");
       const mediaTimescale = readTimedFullBoxTimescale(bytes, mediaHeader);
       assertDurationsConsistent(
         "movie and video track",
@@ -1220,11 +996,7 @@ function inspectMp4(bytes: Uint8Array): number {
       );
       inspectVideoSampleTable(
         bytes,
-        exactlyOneBox(
-          mediaChildren,
-          "minf",
-          "Generated MP4 video track has no media information",
-        ),
+        exactlyOneBox(mediaChildren, "minf", "Generated MP4 video track has no media information"),
         mediaRanges,
         mediaTimescale,
         mediaDurationSeconds,
@@ -1234,9 +1006,7 @@ function inspectMp4(bytes: Uint8Array): number {
     }
   }
   if (!sawVideoTrack) {
-    throw new InvalidGeneratedVideoError(
-      "Generated MP4 has no structurally valid video track",
-    );
+    throw new InvalidGeneratedVideoError("Generated MP4 has no structurally valid video track");
   }
   // The movie header's, which every track was just checked against.
   return movieDurationSeconds;
@@ -1324,9 +1094,7 @@ function parseEbmlElements(
       elementEnd > end ||
       (size.unknown && !allowUnknownLast)
     ) {
-      throw new InvalidGeneratedVideoError(
-        "Generated WebM element size is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated WebM element size is invalid");
     }
     elements.push({
       id: id.value,
@@ -1336,19 +1104,13 @@ function parseEbmlElements(
     });
     offset = elementEnd;
     if (size.unknown && offset !== end) {
-      throw new InvalidGeneratedVideoError(
-        "Generated WebM has a non-final unknown-size element",
-      );
+      throw new InvalidGeneratedVideoError("Generated WebM has a non-final unknown-size element");
     }
   }
   return elements;
 }
 
-function exactlyOneElement(
-  elements: EbmlElement[],
-  id: number,
-  message: string,
-): EbmlElement {
+function exactlyOneElement(elements: EbmlElement[], id: number, message: string): EbmlElement {
   const matching = elements.filter((element) => element.id === id);
   if (matching.length !== 1) {
     throw new InvalidGeneratedVideoError(message);
@@ -1375,18 +1137,14 @@ function ebmlPaddedText(bytes: Uint8Array, element: EbmlElement): string {
 function ebmlUnsigned(bytes: Uint8Array, element: EbmlElement): number {
   const length = element.end - element.dataStart;
   if (length < 1 || length > 8) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM integer is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM integer is invalid");
   }
   let value = BigInt(0);
   for (let offset = element.dataStart; offset < element.end; offset++) {
     value = (value << BigInt(8)) | BigInt(bytes[offset]);
   }
   if (value > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM integer is too large",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM integer is too large");
   }
   return Number(value);
 }
@@ -1397,24 +1155,18 @@ function ebmlFloat(bytes: Uint8Array, element: EbmlElement): number {
     throw new InvalidGeneratedVideoError("Generated WebM float is invalid");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const value = length === 4
-    ? view.getFloat32(element.dataStart)
-    : view.getFloat64(element.dataStart);
+  const value =
+    length === 4 ? view.getFloat32(element.dataStart) : view.getFloat64(element.dataStart);
   if (!Number.isFinite(value)) {
     throw new InvalidGeneratedVideoError("Generated WebM float is invalid");
   }
   return value;
 }
 
-function ebmlUnsignedIsNonZero(
-  bytes: Uint8Array,
-  element: EbmlElement,
-): boolean {
+function ebmlUnsignedIsNonZero(bytes: Uint8Array, element: EbmlElement): boolean {
   const length = element.end - element.dataStart;
   if (length < 1 || length > 8) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM integer is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM integer is invalid");
   }
   return hasNonZeroData(bytes, element.dataStart, element.end);
 }
@@ -1433,91 +1185,53 @@ function inspectWebmTracks(
   tracks: EbmlElement,
   budget: ParseBudget,
 ): Map<number, WebmTrack> {
-  const entries = parseEbmlElements(
-    bytes,
-    tracks.dataStart,
-    tracks.end,
-    budget,
-  ).filter((element) => element.id === 0xae);
+  const entries = parseEbmlElements(bytes, tracks.dataStart, tracks.end, budget).filter(
+    (element) => element.id === 0xae,
+  );
   const trackMap = new Map<number, WebmTrack>();
   let sawVideoTrack = false;
   for (const entry of entries) {
     const fields = parseEbmlElements(bytes, entry.dataStart, entry.end, budget);
     const number = ebmlUnsigned(
       bytes,
-      exactlyOneElement(
-        fields,
-        0xd7,
-        "Generated WebM track has no unique track number",
-      ),
+      exactlyOneElement(fields, 0xd7, "Generated WebM track has no unique track number"),
     );
     const uidIsNonZero = ebmlUnsignedIsNonZero(
       bytes,
-      exactlyOneElement(
-        fields,
-        0x73c5,
-        "Generated WebM track has no unique track UID",
-      ),
+      exactlyOneElement(fields, 0x73c5, "Generated WebM track has no unique track UID"),
     );
     const type = ebmlUnsigned(
       bytes,
-      exactlyOneElement(
-        fields,
-        0x83,
-        "Generated WebM track has no unique track type",
-      ),
+      exactlyOneElement(fields, 0x83, "Generated WebM track has no unique track type"),
     );
     const codec = ebmlPaddedText(
       bytes,
-      exactlyOneElement(
-        fields,
-        0x86,
-        "Generated WebM track has no unique codec",
-      ),
+      exactlyOneElement(fields, 0x86, "Generated WebM track has no unique codec"),
     );
     if (number === 0 || !uidIsNonZero || trackMap.has(number)) {
-      throw new InvalidGeneratedVideoError(
-        "Generated WebM track identifier is invalid",
-      );
+      throw new InvalidGeneratedVideoError("Generated WebM track identifier is invalid");
     }
     const track: WebmTrack = { type, codec };
     if (type === 1) {
       if (!WEBM_VIDEO_CODECS.has(codec)) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM video codec is unsupported",
-        );
+        throw new InvalidGeneratedVideoError("Generated WebM video codec is unsupported");
       }
       const video = exactlyOneElement(
         fields,
         0xe0,
         "Generated WebM video track has no unique video settings",
       );
-      const videoFields = parseEbmlElements(
-        bytes,
-        video.dataStart,
-        video.end,
-        budget,
-      );
+      const videoFields = parseEbmlElements(bytes, video.dataStart, video.end, budget);
       const width = ebmlUnsigned(
         bytes,
-        exactlyOneElement(
-          videoFields,
-          0xb0,
-          "Generated WebM video track has no width",
-        ),
+        exactlyOneElement(videoFields, 0xb0, "Generated WebM video track has no width"),
       );
       const height = ebmlUnsigned(
         bytes,
-        exactlyOneElement(
-          videoFields,
-          0xba,
-          "Generated WebM video track has no height",
-        ),
+        exactlyOneElement(videoFields, 0xba, "Generated WebM video track has no height"),
       );
       if (width === 0 || height === 0) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM video dimensions are invalid",
-        );
+        throw new InvalidGeneratedVideoError("Generated WebM video dimensions are invalid");
       }
       track.width = width;
       track.height = height;
@@ -1526,9 +1240,7 @@ function inspectWebmTracks(
     trackMap.set(number, track);
   }
   if (!sawVideoTrack) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM has no structurally valid video track",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM has no structurally valid video track");
   }
   return trackMap;
 }
@@ -1541,9 +1253,7 @@ function validateWebmVideoSample(
   budget: ParseBudget,
 ): void {
   if (payloadEnd - payloadStart < 4 || !hasNonZeroData(bytes, payloadStart, payloadEnd)) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM video sample is not meaningful",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM video sample is not meaningful");
   }
   switch (track.codec) {
     case "V_VP8": {
@@ -1554,39 +1264,18 @@ function validateWebmVideoSample(
         bytes[payloadStart + 4] !== 0x01 ||
         bytes[payloadStart + 5] !== 0x2a
       ) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM VP8 keyframe is invalid",
-        );
+        throw new InvalidGeneratedVideoError("Generated WebM VP8 keyframe is invalid");
       }
-      const width =
-        (bytes[payloadStart + 6] | (bytes[payloadStart + 7] << 8)) & 0x3fff;
-      const height =
-        (bytes[payloadStart + 8] | (bytes[payloadStart + 9] << 8)) & 0x3fff;
-      if (
-        width === 0 ||
-        height === 0 ||
-        width !== track.width ||
-        height !== track.height
-      ) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM VP8 keyframe dimensions are invalid",
-        );
+      const width = (bytes[payloadStart + 6] | (bytes[payloadStart + 7] << 8)) & 0x3fff;
+      const height = (bytes[payloadStart + 8] | (bytes[payloadStart + 9] << 8)) & 0x3fff;
+      if (width === 0 || height === 0 || width !== track.width || height !== track.height) {
+        throw new InvalidGeneratedVideoError("Generated WebM VP8 keyframe dimensions are invalid");
       }
       return;
     }
     case "V_VP9":
-      if (
-        !validateVp9Sample(
-          bytes,
-          payloadStart,
-          payloadEnd,
-          track.width,
-          track.height,
-        )
-      ) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM VP9 block is not a keyframe",
-        );
+      if (!validateVp9Sample(bytes, payloadStart, payloadEnd, track.width, track.height)) {
+        throw new InvalidGeneratedVideoError("Generated WebM VP9 block is not a keyframe");
       }
       return;
     case "V_AV1":
@@ -1613,18 +1302,14 @@ function validateWebmBlock(
   }
   const track = tracks.get(trackNumber.value);
   if (!track) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM block references an unknown track",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM block references an unknown track");
   }
   const flags = bytes[element.dataStart + trackNumber.length + 2];
   if (track.type !== 1) {
     return { videoKeyframe: false };
   }
   if ((flags & 0x06) !== 0) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM video block uses unsupported lacing",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM video block uses unsupported lacing");
   }
   if (keyframe) {
     validateWebmVideoSample(bytes, track, headerEnd, element.end, budget);
@@ -1641,11 +1326,7 @@ function inspectWebmCluster(
   const fields = parseEbmlElements(bytes, cluster.dataStart, cluster.end, budget);
   const timestamp = ebmlUnsigned(
     bytes,
-    exactlyOneElement(
-      fields,
-      0xe7,
-      "Generated WebM cluster has no unique timestamp",
-    ),
+    exactlyOneElement(fields, 0xe7, "Generated WebM cluster has no unique timestamp"),
   );
   let sawBlock = false;
   let videoKeyframe = false;
@@ -1664,14 +1345,9 @@ function inspectWebmCluster(
         bytes.byteLength,
       ).getInt16(timestampOffset);
       if (relativeTimestamp < 0) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM block timestamp is invalid",
-        );
+        throw new InvalidGeneratedVideoError("Generated WebM block timestamp is invalid");
       }
-      maximumRelativeTimestamp = Math.max(
-        maximumRelativeTimestamp,
-        relativeTimestamp,
-      );
+      maximumRelativeTimestamp = Math.max(maximumRelativeTimestamp, relativeTimestamp);
       const result = validateWebmBlock(
         bytes,
         field,
@@ -1682,23 +1358,12 @@ function inspectWebmCluster(
       sawBlock = true;
       videoKeyframe ||= result.videoKeyframe;
     } else if (field.id === 0xa0) {
-      const groupFields = parseEbmlElements(
-        bytes,
-        field.dataStart,
-        field.end,
-        budget,
-      );
+      const groupFields = parseEbmlElements(bytes, field.dataStart, field.end, budget);
       const blocks = groupFields.filter((element) => element.id === 0xa1);
       if (blocks.length !== 1) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM block group has no unique block",
-        );
+        throw new InvalidGeneratedVideoError("Generated WebM block group has no unique block");
       }
-      const trackNumber = readEbmlSize(
-        bytes,
-        blocks[0].dataStart,
-        blocks[0].end,
-      );
+      const trackNumber = readEbmlSize(bytes, blocks[0].dataStart, blocks[0].end);
       const timestampOffset = blocks[0].dataStart + trackNumber.length;
       if (timestampOffset + 2 > blocks[0].end) {
         throw new InvalidGeneratedVideoError("Generated WebM block is invalid");
@@ -1709,14 +1374,9 @@ function inspectWebmCluster(
         bytes.byteLength,
       ).getInt16(timestampOffset);
       if (relativeTimestamp < 0) {
-        throw new InvalidGeneratedVideoError(
-          "Generated WebM block timestamp is invalid",
-        );
+        throw new InvalidGeneratedVideoError("Generated WebM block timestamp is invalid");
       }
-      maximumRelativeTimestamp = Math.max(
-        maximumRelativeTimestamp,
-        relativeTimestamp,
-      );
+      maximumRelativeTimestamp = Math.max(maximumRelativeTimestamp, relativeTimestamp);
       const result = validateWebmBlock(
         bytes,
         blocks[0],
@@ -1729,9 +1389,7 @@ function inspectWebmCluster(
     }
   }
   if (!sawBlock) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM cluster has no media block",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM cluster has no media block");
   }
   return { timestamp, maximumRelativeTimestamp, videoKeyframe };
 }
@@ -1744,9 +1402,7 @@ function inspectWebm(bytes: Uint8Array): number {
   }
   const headerSize = readEbmlSize(bytes, headerId.length, bytes.length);
   if (headerSize.unknown) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM header size is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM header size is invalid");
   }
   const headerStart = headerId.length + headerSize.length;
   const headerEnd = headerStart + headerSize.value;
@@ -1760,36 +1416,20 @@ function inspectWebm(bytes: Uint8Array): number {
     "Generated WebM document type is invalid",
   );
   if (ebmlPaddedText(bytes, documentType) !== "webm") {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM document type is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM document type is invalid");
   }
 
   const segmentId = readEbmlId(bytes, headerEnd, bytes.length);
   if (segmentId.value !== 0x18538067) {
     throw new InvalidGeneratedVideoError("Generated WebM has no segment");
   }
-  const segmentSize = readEbmlSize(
-    bytes,
-    headerEnd + segmentId.length,
-    bytes.length,
-  );
+  const segmentSize = readEbmlSize(bytes, headerEnd + segmentId.length, bytes.length);
   const segmentStart = headerEnd + segmentId.length + segmentSize.length;
-  const segmentEnd = segmentSize.unknown
-    ? bytes.length
-    : segmentStart + segmentSize.value;
+  const segmentEnd = segmentSize.unknown ? bytes.length : segmentStart + segmentSize.value;
   if (segmentEnd !== bytes.length || segmentStart >= segmentEnd) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM segment size is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM segment size is invalid");
   }
-  const segmentFields = parseEbmlElements(
-    bytes,
-    segmentStart,
-    segmentEnd,
-    budget,
-    true,
-  );
+  const segmentFields = parseEbmlElements(bytes, segmentStart, segmentEnd, budget, true);
   const info = exactlyOneElement(
     segmentFields,
     0x1549a966,
@@ -1805,9 +1445,7 @@ function inspectWebm(bytes: Uint8Array): number {
   const tracksIndex = segmentFields.indexOf(tracks);
   const clusterIndex = clusters.length > 0 ? segmentFields.indexOf(clusters[0]) : -1;
   if (clusterIndex < 0 || infoIndex > clusterIndex || tracksIndex > clusterIndex) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM segment is missing required elements",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM segment is missing required elements");
   }
   const infoFields = parseEbmlElements(bytes, info.dataStart, info.end, budget);
   const timestampScales = infoFields.filter((element) => element.id === 0x2ad7b1);
@@ -1816,27 +1454,16 @@ function inspectWebm(bytes: Uint8Array): number {
     timestampScales.length > 1 ||
     (timestampScales.length === 1 && ebmlUnsigned(bytes, timestampScales[0]) === 0)
   ) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM timestamp scale is invalid",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM timestamp scale is invalid");
   }
   if (durations.length !== 1) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM segment duration is missing or ambiguous",
-    );
+    throw new InvalidGeneratedVideoError("Generated WebM segment duration is missing or ambiguous");
   }
-  const timestampScale = timestampScales.length === 0
-    ? 1_000_000
-    : ebmlUnsigned(bytes, timestampScales[0]);
-  const durationSeconds = ebmlFloat(bytes, durations[0]) * timestampScale /
-    1_000_000_000;
-  if (
-    durationSeconds <= 0 ||
-    durationSeconds > MAX_AI_GENERATED_VIDEO_DURATION_SECONDS
-  ) {
-    throw new InvalidGeneratedVideoError(
-      "Generated WebM segment duration is invalid",
-    );
+  const timestampScale =
+    timestampScales.length === 0 ? 1_000_000 : ebmlUnsigned(bytes, timestampScales[0]);
+  const durationSeconds = (ebmlFloat(bytes, durations[0]) * timestampScale) / 1_000_000_000;
+  if (durationSeconds <= 0 || durationSeconds > MAX_AI_GENERATED_VIDEO_DURATION_SECONDS) {
+    throw new InvalidGeneratedVideoError("Generated WebM segment duration is invalid");
   }
 
   const trackMap = inspectWebmTracks(bytes, tracks, budget);
@@ -1846,9 +1473,7 @@ function inspectWebm(bytes: Uint8Array): number {
   for (const cluster of clusters) {
     const result = inspectWebmCluster(bytes, cluster, trackMap, budget);
     if (result.timestamp < lastTimestamp) {
-      throw new InvalidGeneratedVideoError(
-        "Generated WebM cluster timestamps are not monotonic",
-      );
+      throw new InvalidGeneratedVideoError("Generated WebM cluster timestamps are not monotonic");
     }
     lastTimestamp = result.timestamp;
     maximumBlockTimestamp = Math.max(
@@ -1857,8 +1482,7 @@ function inspectWebm(bytes: Uint8Array): number {
     );
     sawVideoKeyframe ||= result.videoKeyframe;
   }
-  const maximumBlockSeconds = maximumBlockTimestamp * timestampScale /
-    1_000_000_000;
+  const maximumBlockSeconds = (maximumBlockTimestamp * timestampScale) / 1_000_000_000;
   if (maximumBlockSeconds > durationSeconds + VIDEO_DURATION_TOLERANCE_SECONDS) {
     throw new InvalidGeneratedVideoError(
       "Generated WebM block timing exceeds its segment duration",
@@ -1886,15 +1510,10 @@ function sniffVideoMimeType(bytes: Uint8Array): GeneratedVideoMimeType {
   ) {
     return "video/webm";
   }
-  throw new InvalidGeneratedVideoError(
-    "Generated video is not an MP4 or WebM container",
-  );
+  throw new InvalidGeneratedVideoError("Generated video is not an MP4 or WebM container");
 }
 
-export function inspectGeneratedVideo(
-  value: ArrayBuffer,
-  declaredMimeType: string,
-): VideoMetadata {
+export function inspectGeneratedVideo(value: ArrayBuffer, declaredMimeType: string): VideoMetadata {
   if (value.byteLength === 0 || value.byteLength > MAX_AI_GENERATED_VIDEO_BYTES) {
     throw new InvalidGeneratedVideoError("Generated video size is invalid");
   }

@@ -20,11 +20,19 @@ export type GitMediaAction = "create" | "part" | "accept" | "cancel" | "complete
 
 /** Cron cleanup needs only storage, so it keeps running while the API is disabled. */
 export function gitStorageConfigured(env: GitEnvironment | undefined): boolean {
-  return !!env?.BEUTL_GIT_REPOSITORIES && !!env.BEUTL_S3_ENDPOINT && !!env.BEUTL_S3_REGION &&
-    !!env.BEUTL_S3_BUCKET && !!env.BEUTL_S3_ACCESS_KEY_ID && !!env.BEUTL_S3_SECRET_ACCESS_KEY;
+  return (
+    !!env?.BEUTL_GIT_REPOSITORIES &&
+    !!env.BEUTL_S3_ENDPOINT &&
+    !!env.BEUTL_S3_REGION &&
+    !!env.BEUTL_S3_BUCKET &&
+    !!env.BEUTL_S3_ACCESS_KEY_ID &&
+    !!env.BEUTL_S3_SECRET_ACCESS_KEY
+  );
 }
 
-export function gitAvailability(env: GitEnvironment | undefined): "disabled" | "unconfigured" | "ready" {
+export function gitAvailability(
+  env: GitEnvironment | undefined,
+): "disabled" | "unconfigured" | "ready" {
   if (env?.BEUTL_GIT_ENABLED !== "true") return "disabled";
   return gitStorageConfigured(env) ? "ready" : "unconfigured";
 }
@@ -49,9 +57,13 @@ export function gitRepositoryObject(env: GitEnvironment, repoId: string) {
   const namespace = env.BEUTL_GIT_REPOSITORIES;
   if (!namespace) throw new Error("Git Durable Object binding is missing");
   const stub = namespace.get(namespace.idFromName(repoId));
-  const admin = (method: string, path: string) => stub.fetch(new Request(`${INTERNAL_ORIGIN}/internal/git/${path}`, {
-    method, headers: { "x-beutl-repo-id": repoId, "x-beutl-git-scope": "admin" },
-  }));
+  const admin = (method: string, path: string) =>
+    stub.fetch(
+      new Request(`${INTERNAL_ORIGIN}/internal/git/${path}`, {
+        method,
+        headers: { "x-beutl-repo-id": repoId, "x-beutl-git-scope": "admin" },
+      }),
+    );
   return {
     /** 204 when storage is gone; 202 while the final multipart abort waits for its grace period. */
     cleanup: () => admin("DELETE", "cleanup"),
@@ -61,18 +73,30 @@ export function gitRepositoryObject(env: GitEnvironment, repoId: string) {
     forward: (request: Request, access: GitAccess) =>
       stub.fetch(new Request(request, { headers: accessHeaders(request.headers, access) })),
     /** Read-only history views; 404 when the ref, path or object does not exist. */
-    browse: (access: GitAccess, view: "refs" | "path" | "log" | "file", params: Record<string, string> = {},
-      options: { headers?: HeadersInit; method?: "GET" | "HEAD" } = {}) =>
-      stub.fetch(new Request(`${INTERNAL_ORIGIN}/internal/git/browse/${view}?${new URLSearchParams(params)}`, {
-        method: options.method, headers: accessHeaders(options.headers, access),
-      })),
+    browse: (
+      access: GitAccess,
+      view: "refs" | "path" | "log" | "file",
+      params: Record<string, string> = {},
+      options: { headers?: HeadersInit; method?: "GET" | "HEAD" } = {},
+    ) =>
+      stub.fetch(
+        new Request(
+          `${INTERNAL_ORIGIN}/internal/git/browse/${view}?${new URLSearchParams(params)}`,
+          {
+            method: options.method,
+            headers: accessHeaders(options.headers, access),
+          },
+        ),
+      ),
     /** LFS bodies stay in the Worker; the object only records reservations and receipts. */
     media: (access: GitAccess, oid: string, action: "status" | GitMediaAction, body?: unknown) =>
-      stub.fetch(new Request(`${INTERNAL_ORIGIN}/internal/git/media/${oid}/${action}`, {
-        method: action === "status" ? "GET" : "POST",
-        headers: accessHeaders({ "Content-Type": "application/json" }, access),
-        ...(action === "status" ? {} : { body: JSON.stringify(body) }),
-      })),
+      stub.fetch(
+        new Request(`${INTERNAL_ORIGIN}/internal/git/media/${oid}/${action}`, {
+          method: action === "status" ? "GET" : "POST",
+          headers: accessHeaders({ "Content-Type": "application/json" }, access),
+          ...(action === "status" ? {} : { body: JSON.stringify(body) }),
+        }),
+      ),
   };
 }
 

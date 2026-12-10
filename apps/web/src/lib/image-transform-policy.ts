@@ -8,6 +8,8 @@ export function freeImageTransformsEnabled(env: {
 
 /** The content route serves originals and bounded image presets. */
 export function isContentRequest(request: Request): boolean {
-  return (request.method === "GET" || request.method === "HEAD") &&
-    /^\/api\/contents\/[a-z\d_-]+\/?$/iu.test(new URL(request.url).pathname);
+  return (
+    (request.method === "GET" || request.method === "HEAD") &&
+    /^\/api\/contents\/[a-z\d_-]+\/?$/iu.test(new URL(request.url).pathname)
+  );
 }

@@ -27,10 +27,7 @@ async function listSourceFiles(directory: URL): Promise<URL[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = await Promise.all(
     entries.map(async (entry) => {
-      const child = new URL(
-        entry.isDirectory() ? `${entry.name}/` : entry.name,
-        directory,
-      );
+      const child = new URL(entry.isDirectory() ? `${entry.name}/` : entry.name, directory);
       if (entry.isDirectory()) {
         return await listSourceFiles(child);
       }

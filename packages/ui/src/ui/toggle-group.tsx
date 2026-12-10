@@ -11,9 +11,7 @@ import { cn } from "@beutl/core";
 import type { StyledPartProps } from "../lib/props";
 import { toggleVariants } from "./toggle";
 
-const ToggleGroupContext = React.createContext<
-  VariantProps<typeof toggleVariants>
->({
+const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants>>({
   size: "default",
   variant: "default",
 });
@@ -35,9 +33,7 @@ function ToggleGroup({
       className={cn("flex items-center justify-center gap-1", className)}
       {...props}
     >
-      <ToggleGroupContext value={{ variant, size }}>
-        {children}
-      </ToggleGroupContext>
+      <ToggleGroupContext value={{ variant, size }}>{children}</ToggleGroupContext>
     </ToggleGroupPrimitive>
   );
 }

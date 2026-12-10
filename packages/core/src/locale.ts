@@ -13,11 +13,7 @@ function toDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
-export function formatDate(
-  value: Date | string,
-  lang: string,
-  timeZone: string = UTC,
-): string {
+export function formatDate(value: Date | string, lang: string, timeZone: string = UTC): string {
   return new Intl.DateTimeFormat(toLocaleTag(lang), {
     year: "numeric",
     month: "short",
@@ -26,11 +22,7 @@ export function formatDate(
   }).format(toDate(value));
 }
 
-export function formatDateTime(
-  value: Date | string,
-  lang: string,
-  timeZone: string = UTC,
-): string {
+export function formatDateTime(value: Date | string, lang: string, timeZone: string = UTC): string {
   return new Intl.DateTimeFormat(toLocaleTag(lang), {
     year: "numeric",
     month: "short",

@@ -58,14 +58,16 @@ type ImageGeneration = Extract<
 >;
 
 /** `submitted: false` means the provider may have taken the job, so it stays queued. */
-type AiVideoRetryResult =
-  | { ok: true; job: ReservedAiJob; submitted: boolean }
-  | AiProviderFailure;
+type AiVideoRetryResult = { ok: true; job: ReservedAiJob; submitted: boolean } | AiProviderFailure;
 
 /** How a provider reaches this deployment; each caller derives it from its own request. */
 export type AiVideoRetryTarget = {
   mediaOrigin(): string | undefined | Promise<string | undefined>;
-  callbackUrl(jobId: string, nonce: string, provider: string): string | undefined | Promise<string | undefined>;
+  callbackUrl(
+    jobId: string,
+    nonce: string,
+    provider: string,
+  ): string | undefined | Promise<string | undefined>;
   signal?: AbortSignal;
 };
 
@@ -74,24 +76,21 @@ export type AiJobRetry =
   | { ok: true; kind: "image"; outcome: "existing"; job: ExistingAiJob }
   | { ok: true; kind: "video"; outcome: "existing"; job: ExistingAiJob }
   | {
-    ok: true;
-    kind: "image";
-    outcome: "reserved";
-    job: ReservedAiJob;
-    execute: ImageGeneration["execute"];
-  }
+      ok: true;
+      kind: "image";
+      outcome: "reserved";
+      job: ReservedAiJob;
+      execute: ImageGeneration["execute"];
+    }
   | {
-    ok: true;
-    kind: "video";
-    outcome: "reserved";
-    job: ReservedAiJob;
-    submit(target: AiVideoRetryTarget): Promise<AiVideoRetryResult>;
-  };
+      ok: true;
+      kind: "video";
+      outcome: "reserved";
+      job: ReservedAiJob;
+      submit(target: AiVideoRetryTarget): Promise<AiVideoRetryResult>;
+    };
 
-function refuse(
-  errorCode: ApiErrorCode,
-  status: AiJobRetryRefusal["status"],
-): AiJobRetryRefusal {
+function refuse(errorCode: ApiErrorCode, status: AiJobRetryRefusal["status"]): AiJobRetryRefusal {
   return { ok: false, errorCode, status };
 }
 
@@ -169,10 +168,7 @@ export async function prepareAiJobRetry({
   const replayInput = parseReplayableAiJobInput(job.kind, job.inputParams);
   if (!replayInput.success) return refuse("invalidRequestBody", 400);
   const input = replayInput.data;
-  if (
-    confirm &&
-    !(await confirm({ kind: job.kind, model: job.model, inputParams: input }))
-  ) {
+  if (confirm && !(await confirm({ kind: job.kind, model: job.model, inputParams: input }))) {
     return refuse("aiRequestChanged", 409);
   }
   // A rerun repeats the request, so it repeats the model too. If that model has
@@ -215,8 +211,9 @@ async function replayedRetry({
         ? imageRetryRequest(replay.data)
         : videoRetryRequest(replay.data);
     // A legacy source carries no model; the first retry recorded the default it used.
-    const identity = request &&
-      await retryIdentity(idempotencyKey, source.kind, source.model ?? existing.model, request);
+    const identity =
+      request &&
+      (await retryIdentity(idempotencyKey, source.kind, source.model ?? existing.model, request));
     if (identity?.requestFingerprint !== existing.requestFingerprint) {
       return refuse("aiRequestChanged", 409);
     }
@@ -275,10 +272,7 @@ function imageRetryRequest(input: ReplayInput): ImageRetryRequest | null {
     ) {
       return null;
     }
-    background =
-      input.background === "auto"
-        ? undefined
-        : (input.background as AiImageBackground);
+    background = input.background === "auto" ? undefined : (input.background as AiImageBackground);
   }
   let seed: number | undefined;
   if (input.seed !== undefined) {
@@ -379,17 +373,14 @@ async function prepareVideoRetry({
   // What the model accepts can have changed since the original run, and a
   // rerun that the provider now refuses would be charged for first.
   if (
-    unsupportedVideoRequestReason(
-      videoCapabilityOf(await loadAiVideoModelCapabilities(), model),
-      {
-        resolution: request.resolution,
-        durationSeconds: request.durationSeconds,
-        aspectRatio: request.aspectRatio,
-        generateAudio: request.generateAudio,
-        ...(request.seed === undefined ? {} : { seed: request.seed }),
-        promptCharacters: request.prompt.length,
-      },
-    )
+    unsupportedVideoRequestReason(videoCapabilityOf(await loadAiVideoModelCapabilities(), model), {
+      resolution: request.resolution,
+      durationSeconds: request.durationSeconds,
+      aspectRatio: request.aspectRatio,
+      generateAudio: request.generateAudio,
+      ...(request.seed === undefined ? {} : { seed: request.seed }),
+      promptCharacters: request.prompt.length,
+    })
   ) {
     return refuse("aiModelDoesNotSupportRequest", 400);
   }
@@ -417,7 +408,8 @@ async function prepareVideoRetry({
     kind: "video",
     outcome: "reserved",
     job: retried,
-    submit: (target) => submitVideoRetry({ userId, job: retried, model, request, callbackNonce, target }),
+    submit: (target) =>
+      submitVideoRetry({ userId, job: retried, model, request, callbackNonce, target }),
   };
 }
 
@@ -465,7 +457,10 @@ async function submitVideoRetry({
   } catch (error) {
     // The provider may have accepted the job; the shared settlement decides whether to refund.
     const handling = await settleVideoSubmissionFailure({
-      userId, jobId: job.id, provider: model.provider, error,
+      userId,
+      jobId: job.id,
+      provider: model.provider,
+      error,
     });
     return handling === "refund"
       ? { ok: false, errorCode: aiProviderFailureCode(error), status: 500 }

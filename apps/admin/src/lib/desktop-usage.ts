@@ -48,10 +48,7 @@ export function parseDesktopUsageRange(value: unknown): DesktopUsageRange {
     : "24h";
 }
 
-export function usageWindows(
-  range: DesktopUsageRange,
-  now: Date,
-): UsageWindow[] {
+export function usageWindows(range: DesktopUsageRange, now: Date): UsageWindow[] {
   const hours = { "1h": 1, "6h": 6, "24h": 24, "7d": 168 }[range];
   const step = hours <= 6 ? 300 : 3600;
   // Tempo rounds ranges to steps. Use complete buckets so the label and totals
@@ -70,9 +67,7 @@ export function usageQuery(measure: "count" | "duration_ms"): string {
   return (
     `{ resource.service.name = "Beutl" && ${USAGE_PREFIX}schema_version = 1 && ${USAGE_PREFIX}event != "session.started" }` +
     ` | sum_over_time(${USAGE_PREFIX}${measure}) by (` +
-    ["event", "tool", "feature", "outcome"]
-      .map((key) => USAGE_PREFIX + key)
-      .join(", ") +
+    ["event", "tool", "feature", "outcome"].map((key) => USAGE_PREFIX + key).join(", ") +
     ")"
   );
 }
@@ -97,47 +92,30 @@ export function parseUsageSeries(
   value: unknown,
   measure: "count" | "duration_ms" = "count",
 ): ParsedSeries[] {
-  const minimumValue =
-    measure === "duration_ms" ? -DURATION_ROUNDING_TOLERANCE_MS : 0;
+  const minimumValue = measure === "duration_ms" ? -DURATION_ROUNDING_TOLERANCE_MS : 0;
   if (
     !object(value) ||
-    (value.status !== undefined &&
-      value.status !== "COMPLETE" &&
-      value.status !== 0)
+    (value.status !== undefined && value.status !== "COMPLETE" && value.status !== 0)
   ) {
     throw new Error("Incomplete usage response");
   }
   if (object(value.metrics)) {
     const { totalJobs, completedJobs } = value.metrics;
-    if (
-      totalJobs !== undefined &&
-      Number(totalJobs) > Number(completedJobs ?? 0)
-    )
+    if (totalJobs !== undefined && Number(totalJobs) > Number(completedJobs ?? 0))
       throw new Error("Incomplete usage response");
   }
-  if ("error" in value || "errors" in value)
-    throw new Error("Invalid usage response");
+  if ("error" in value || "errors" in value) throw new Error("Invalid usage response");
   const series = value.series ?? [];
-  if (!Array.isArray(series) || series.length > 4096)
-    throw new Error("Invalid usage series");
+  if (!Array.isArray(series) || series.length > 4096) throw new Error("Invalid usage series");
   return series.map((item) => {
-    if (
-      !object(item) ||
-      !Array.isArray(item.labels) ||
-      !Array.isArray(item.samples)
-    )
+    if (!object(item) || !Array.isArray(item.labels) || !Array.isArray(item.samples))
       throw new Error("Invalid usage series");
     const labels: Record<string, string> = Object.create(null);
     for (const label of item.labels) {
-      if (
-        !object(label) ||
-        typeof label.key !== "string" ||
-        !object(label.value)
-      )
+      if (!object(label) || typeof label.key !== "string" || !object(label.value))
         throw new Error("Invalid usage label");
       const text = label.value.stringValue;
-      if (typeof text !== "string" || text.length > 256)
-        throw new Error("Invalid usage label");
+      if (typeof text !== "string" || text.length > 256) throw new Error("Invalid usage label");
       labels[label.key] = text;
     }
     if (item.samples.length > 2048) throw new Error("Too many usage samples");
@@ -172,11 +150,7 @@ export function buildUsageReport(
   const rows = new Map<string, UsageRow>();
   const activity = new Map<number, number>();
   for (const window of windows) {
-    for (
-      let time = window.start + window.step;
-      time <= window.end;
-      time += window.step
-    )
+    for (let time = window.start + window.step; time <= window.end; time += window.step)
       activity.set(time * 1000, 0);
   }
   for (const reply of replies) {
@@ -205,11 +179,7 @@ export function buildUsageReport(
           continue;
         if (reply.measure === "count") {
           row.count += sample.value;
-          if (
-            !event.startsWith("session.") &&
-            event !== "tool.opened" &&
-            event !== "effect.used"
-          ) {
+          if (!event.startsWith("session.") && event !== "tool.opened" && event !== "effect.used") {
             activity.set(
               sample.timestampMs,
               (activity.get(sample.timestampMs) ?? 0) + sample.value,
@@ -221,9 +191,7 @@ export function buildUsageReport(
     }
   }
   return {
-    rows: [...rows.values()]
-      .filter((row) => row.count > 0)
-      .sort((a, b) => b.count - a.count),
+    rows: [...rows.values()].filter((row) => row.count > 0).sort((a, b) => b.count - a.count),
     activity: [...activity]
       .sort(([a], [b]) => a - b)
       .map(([timestampMs, count]) => ({ timestampMs, count })),
@@ -237,8 +205,7 @@ export function rankUsage(
   key: (row: UsageRow) => string,
 ): { label: string; count: number }[] {
   const counts = new Map<string, number>();
-  for (const row of rows)
-    counts.set(key(row), (counts.get(key(row)) ?? 0) + row.count);
+  for (const row of rows) counts.set(key(row), (counts.get(key(row)) ?? 0) + row.count);
   return [...counts]
     .map(([label, count]) => ({ label, count }))
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));

@@ -38,9 +38,12 @@ beforeEach(() => {
 });
 
 describe("profile display names", () => {
-  it.each(["", "   ", "　"])("uses the profile username when the display name is %j", (displayName) => {
-    expect(profileDisplayName({ ...profile, displayName })).toBe(profile.userName);
-  });
+  it.each(["", "   ", "　"])(
+    "uses the profile username when the display name is %j",
+    (displayName) => {
+      expect(profileDisplayName({ ...profile, displayName })).toBe(profile.userName);
+    },
+  );
 
   it("leaves a missing profile unnamed", () => {
     expect(profileDisplayName(null)).toBeNull();
@@ -76,12 +79,18 @@ describe("profile display names", () => {
   });
 
   it("uses the profile for package owners in the admin list and detail", async () => {
-    expect((await listPackagesForAdmin({ page: 1, pageSize: 20 })).items[0].user.name).toBe(profile.displayName);
-    expect((await getPackageDetailForAdmin({ packageId: pkg.id }))?.user.name).toBe(profile.displayName);
+    expect((await listPackagesForAdmin({ page: 1, pageSize: 20 })).items[0].user.name).toBe(
+      profile.displayName,
+    );
+    expect((await getPackageDetailForAdmin({ packageId: pkg.id }))?.user.name).toBe(
+      profile.displayName,
+    );
   });
 
   it("uses the profile for subscription owners", async () => {
-    expect((await listSubscriptionsForAdmin({ page: 1, pageSize: 20 })).items[0].user.name).toBe(profile.displayName);
+    expect((await listSubscriptionsForAdmin({ page: 1, pageSize: 20 })).items[0].user.name).toBe(
+      profile.displayName,
+    );
   });
 
   it("does not reintroduce a provider name in admin lists when the profile is missing", async () => {

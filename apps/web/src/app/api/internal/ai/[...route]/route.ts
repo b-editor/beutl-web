@@ -32,16 +32,12 @@ export async function POST(request: Request): Promise<Response> {
   const url = new URL(request.url);
   url.pathname = url.pathname.replace(/^\/api\/internal\/ai\//, "/api/v3/ai/");
   const isImageEdit = url.pathname === "/api/v3/ai/images/edit";
-  const imageWorker = isImageEdit
-    ? getImageWorkerBinding()
-    : null;
-  const secret = imageWorker
-    ? process.env.AI_IMAGE_WORKER_JWT_SECRET
-    : process.env.JWT_SECRET;
+  const imageWorker = isImageEdit ? getImageWorkerBinding() : null;
+  const secret = imageWorker ? process.env.AI_IMAGE_WORKER_JWT_SECRET : process.env.JWT_SECRET;
   if (!secret) {
-    throw new Error(imageWorker
-      ? "AI_IMAGE_WORKER_JWT_SECRET is not configured"
-      : "JWT_SECRET is not configured");
+    throw new Error(
+      imageWorker ? "AI_IMAGE_WORKER_JWT_SECRET is not configured" : "JWT_SECRET is not configured",
+    );
   }
   const now = Math.floor(Date.now() / 1000);
   const token = await sign(

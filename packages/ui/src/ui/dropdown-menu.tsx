@@ -70,12 +70,7 @@ function DropdownMenuSubContent({
   className,
   ...props
 }: StyledPartProps<React.ComponentProps<typeof MenuSubContent>>) {
-  return (
-    <MenuSubContent
-      className={cn(menuContentClassName, "shadow-lg", className)}
-      {...props}
-    />
-  );
+  return <MenuSubContent className={cn(menuContentClassName, "shadow-lg", className)} {...props} />;
 }
 
 // ui-sdk runs onSelect for a pointer or keyboard selection. Enter and Space
@@ -88,12 +83,7 @@ function DropdownMenuItem({
 }: StyledPartProps<Omit<React.ComponentProps<typeof MenuItem>, "onClick">> & {
   inset?: boolean;
 }) {
-  return (
-    <MenuItem
-      className={cn(menuItemClassName, inset && "pl-8", className)}
-      {...props}
-    />
-  );
+  return <MenuItem className={cn(menuItemClassName, inset && "pl-8", className)} {...props} />;
 }
 
 function DropdownMenuCheckboxItem({
@@ -102,10 +92,7 @@ function DropdownMenuCheckboxItem({
   ...props
 }: StyledPartProps<React.ComponentProps<typeof MenuCheckboxItem>>) {
   return (
-    <MenuCheckboxItem
-      className={cn(menuIndicatorItemClassName, className)}
-      {...props}
-    >
+    <MenuCheckboxItem className={cn(menuIndicatorItemClassName, className)} {...props}>
       <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
         <MenuItemIndicator>
           <Check className="h-4 w-4" />
@@ -151,11 +138,7 @@ function DropdownMenuLabel({
 }) {
   return (
     <div
-      className={cn(
-        "px-2 py-1.5 text-sm font-semibold",
-        inset && "pl-8",
-        className,
-      )}
+      className={cn("px-2 py-1.5 text-sm font-semibold", inset && "pl-8", className)}
       {...props}
     />
   );
@@ -165,23 +148,12 @@ function DropdownMenuSeparator({
   className,
   ...props
 }: StyledPartProps<React.ComponentProps<typeof MenuSeparator>>) {
-  return (
-    <MenuSeparator
-      className={cn("-mx-1 my-1 h-px bg-muted", className)}
-      {...props}
-    />
-  );
+  return <MenuSeparator className={cn("-mx-1 my-1 h-px bg-muted", className)} {...props} />;
 }
 
-function DropdownMenuShortcut({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
+function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"span">) {
   return (
-    <span
-      className={cn("ml-auto text-xs tracking-widest opacity-60", className)}
-      {...props}
-    />
+    <span className={cn("ml-auto text-xs tracking-widest opacity-60", className)} {...props} />
   );
 }
 

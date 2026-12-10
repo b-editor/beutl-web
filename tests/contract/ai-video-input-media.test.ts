@@ -54,16 +54,22 @@ describe("serving the pictures a video request works from", () => {
       updatedAt: new Date(),
     } as never);
     objects = new Map();
-    put = vi.fn(async (key: string, value: ArrayBuffer, options?: {
-      httpMetadata?: { contentType?: string };
-    }) => {
-      objects.set(key, {
-        bytes: value,
-        ...(options?.httpMetadata?.contentType
-          ? { contentType: options.httpMetadata.contentType }
-          : {}),
-      });
-    });
+    put = vi.fn(
+      async (
+        key: string,
+        value: ArrayBuffer,
+        options?: {
+          httpMetadata?: { contentType?: string };
+        },
+      ) => {
+        objects.set(key, {
+          bytes: value,
+          ...(options?.httpMetadata?.contentType
+            ? { contentType: options.httpMetadata.contentType }
+            : {}),
+        });
+      },
+    );
     get = vi.fn(async (key: string) => {
       const object = objects.get(key);
       return object
@@ -82,9 +88,7 @@ describe("serving the pictures a video request works from", () => {
       origin: "https://beutl.beditor.net",
     });
 
-    expect(objectKey.startsWith(`${AI_VIDEO_INPUT_PREFIX}/${JOB_ID}/`)).toBe(
-      true,
-    );
+    expect(objectKey.startsWith(`${AI_VIDEO_INPUT_PREFIX}/${JOB_ID}/`)).toBe(true);
     expect(new URL(url).origin).toBe("https://beutl.beditor.net");
     expect(new URL(url).pathname).toBe(
       `/api/v3/ai/videos/media/${JOB_ID}/${objectKey.split("/").pop()}`,
@@ -107,14 +111,10 @@ describe("serving the pictures a video request works from", () => {
     const response = await makeApp().request(parsed.pathname + parsed.search);
 
     expect(response.status).toBe(200);
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(
-      new Uint8Array([1, 2, 3, 4]),
-    );
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
     // The stored type is not echoed back: a provider needs bytes, and handing
     // back a type a caller chose invites it being interpreted as markup.
-    expect(response.headers.get("content-type")).toBe(
-      "application/octet-stream",
-    );
+    expect(response.headers.get("content-type")).toBe("application/octet-stream");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   });
 
@@ -123,59 +123,64 @@ describe("serving the pictures a video request works from", () => {
     // to name another object in the bucket.
     objects.set("ai/image/secret/result.png", { bytes: PICTURE });
 
-    const response = await makeApp().request(
-      "/api/v3/ai/videos/media/..%2F..%2Fimage/secret",
-    );
+    const response = await makeApp().request("/api/v3/ai/videos/media/..%2F..%2Fimage/secret");
 
     expect(response.status).toBe(404);
     expect(get).not.toHaveBeenCalled();
   });
 
-  it.each(["motion", "references"])("carries an authorized media URL through %s submission", async (mode) => {
-    await createAndAttachVideoJob({
-      jobId: JOB_ID,
-      prompt: "move",
-      model: "gateway/model",
-      provider: "vercel-gateway",
-      durationSeconds: 2,
-      resolution: "720p",
-      callbackNonce: nonce.nonce,
-      callbackNonceHash: nonce.hash,
-      mediaOrigin: "https://beutl.beditor.net",
-      ...(mode === "motion"
-        ? {
-            mode: "motion" as const,
-            sourceVideo: { bytes: PICTURE, mimeType: "video/mp4" },
-            frameImages: [{
-              type: "image_url" as const,
-              image_url: { url: "data:image/png;base64,AQIDBA==" },
-              frame_type: "first_frame" as const,
-            }],
-          }
-        : {
-            inputReferences: [{
-              type: "image_url" as const,
-              image_url: { url: "data:video/mp4;base64,AQIDBA==" },
-              media_type: "video/mp4",
-            }],
-          }),
-    });
+  it.each(["motion", "references"])(
+    "carries an authorized media URL through %s submission",
+    async (mode) => {
+      await createAndAttachVideoJob({
+        jobId: JOB_ID,
+        prompt: "move",
+        model: "gateway/model",
+        provider: "vercel-gateway",
+        durationSeconds: 2,
+        resolution: "720p",
+        callbackNonce: nonce.nonce,
+        callbackNonceHash: nonce.hash,
+        mediaOrigin: "https://beutl.beditor.net",
+        ...(mode === "motion"
+          ? {
+              mode: "motion" as const,
+              sourceVideo: { bytes: PICTURE, mimeType: "video/mp4" },
+              frameImages: [
+                {
+                  type: "image_url" as const,
+                  image_url: { url: "data:image/png;base64,AQIDBA==" },
+                  frame_type: "first_frame" as const,
+                },
+              ],
+            }
+          : {
+              inputReferences: [
+                {
+                  type: "image_url" as const,
+                  image_url: { url: "data:video/mp4;base64,AQIDBA==" },
+                  media_type: "video/mp4",
+                },
+              ],
+            }),
+      });
 
-    const sent = startGatewayVideoJob.mock.calls[0][0] as AiVideoStartRequest;
-    const urls = [
-      ...(sent.sourceVideoUrl ? [sent.sourceVideoUrl] : []),
-      ...(sent.frameImages ?? []).map((frame) => frame.image_url.url),
-      ...(sent.inputReferences ?? []).map((reference) => reference.image_url.url),
-    ];
-    expect(urls).toHaveLength(mode === "motion" ? 2 : 1);
-    for (const url of urls) {
-      const parsed = new URL(url);
-      expect(parsed.searchParams.get("nonce")).toBe(nonce.nonce);
-      const response = await makeApp().request(parsed.pathname + parsed.search);
-      expect(response.status).toBe(200);
-      expect(await response.arrayBuffer()).toEqual(PICTURE);
-    }
-  });
+      const sent = startGatewayVideoJob.mock.calls[0][0] as AiVideoStartRequest;
+      const urls = [
+        ...(sent.sourceVideoUrl ? [sent.sourceVideoUrl] : []),
+        ...(sent.frameImages ?? []).map((frame) => frame.image_url.url),
+        ...(sent.inputReferences ?? []).map((reference) => reference.image_url.url),
+      ];
+      expect(urls).toHaveLength(mode === "motion" ? 2 : 1);
+      for (const url of urls) {
+        const parsed = new URL(url);
+        expect(parsed.searchParams.get("nonce")).toBe(nonce.nonce);
+        const response = await makeApp().request(parsed.pathname + parsed.search);
+        expect(response.status).toBe(200);
+        expect(await response.arrayBuffer()).toEqual(PICTURE);
+      }
+    },
+  );
 
   it("does not read storage for identifiers without the job's nonce", async () => {
     const { url } = await publishVideoInputMedia({
@@ -253,9 +258,7 @@ describe("serving the pictures a video request works from", () => {
   });
 
   it("names an object only from the two ids", () => {
-    expect(videoInputObjectKey(JOB_ID, "abc")).toBe(
-      `${AI_VIDEO_INPUT_PREFIX}/${JOB_ID}/abc`,
-    );
+    expect(videoInputObjectKey(JOB_ID, "abc")).toBe(`${AI_VIDEO_INPUT_PREFIX}/${JOB_ID}/abc`);
     expect(isVideoInputMediaId(JOB_ID)).toBe(true);
     expect(isVideoInputMediaId("../../etc")).toBe(false);
     expect(isVideoInputMediaId("")).toBe(false);

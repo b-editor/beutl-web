@@ -22,7 +22,9 @@ import {
   type AppDownload,
 } from "../../apps/web/src/lib/app-download";
 import { retrieveLatestAppReleaseForLanding } from "../../apps/web/src/lib/app-release";
-import DownloadCta, { type DownloadCtaProps } from "../../apps/web/src/components/landing/download-cta";
+import DownloadCta, {
+  type DownloadCtaProps,
+} from "../../apps/web/src/components/landing/download-cta";
 
 const appRequire = createRequire(new URL("../../apps/web/package.json", import.meta.url));
 const { renderToStaticMarkup } = appRequire("react-dom/server");
@@ -228,8 +230,9 @@ describe("latest release for the landing page", () => {
 
   it("picks the highest version by semver rather than by string order", async () => {
     db.findAppReleaseAssetVersions.mockResolvedValue(
-      ["1.1.0", "2.0.0-preview.8", "2.0.0-preview.10", "2.0.0-preview.9", "not-a-version"]
-        .flatMap((version) => [{ version }, { version }]),
+      ["1.1.0", "2.0.0-preview.8", "2.0.0-preview.10", "2.0.0-preview.9", "not-a-version"].flatMap(
+        (version) => [{ version }, { version }],
+      ),
     );
     db.findAppReleaseAssetsByVersion.mockResolvedValue(REGISTERED);
 
@@ -284,7 +287,11 @@ describe("download button", () => {
     otherDownloadsHref: "#download",
     texts: {
       download: "Download for free",
-      downloadFor: { win: "Download for Windows", osx: "Download for macOS", linux: "Download for Linux" },
+      downloadFor: {
+        win: "Download for Windows",
+        osx: "Download for macOS",
+        linux: "Download for Linux",
+      },
       otherDownloads: "Other platforms",
     },
     ...overrides,

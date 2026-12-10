@@ -13,19 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@beutl/ui/ui/dialog";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@beutl/ui/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@beutl/ui/ui/collapsible";
 import { Label } from "@beutl/ui/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Progress } from "@beutl/ui/ui/progress";
 import { Shimmer } from "@beutl/ui/ui/skeleton";
 import { useToast } from "@beutl/ui/use-toast";
@@ -42,12 +32,13 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { contentImageSources } from "@/lib/content-image";
-import { readVideoDurationSeconds, videoDurationStatus, type VideoDurationStatus } from "@/lib/ai-video-duration";
-import { listStorageFoldersAction, saveResultToStorageAction } from "./actions";
 import {
-  FolderTreePicker,
-  type PickableFolder,
-} from "../storage/folder-picker";
+  readVideoDurationSeconds,
+  videoDurationStatus,
+  type VideoDurationStatus,
+} from "@/lib/ai-video-duration";
+import { listStorageFoldersAction, saveResultToStorageAction } from "./actions";
+import { FolderTreePicker, type PickableFolder } from "../storage/folder-picker";
 
 export {
   canSubmitAiRequest,
@@ -88,10 +79,7 @@ export {
   type HeldModelCapabilitySnapshots,
   type PersistedAiRecoveryEntry,
 } from "@/lib/ai-screen";
-import {
-  acquireAiRecoveryEntry,
-  type AiRecoveryLockManager,
-} from "@/lib/ai-recovery-storage";
+import { acquireAiRecoveryEntry, type AiRecoveryLockManager } from "@/lib/ai-recovery-storage";
 import {
   aiRecoveryStorageScope,
   digestAiRequestSignature,
@@ -163,12 +151,8 @@ export function AiPageHeader({
           className="w-44 rounded-lg border bg-card p-3 text-card-foreground transition-colors hover:bg-accent/50"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-muted-foreground">
-              {t("dashboard:ai.monthlyUsage")}
-            </span>
-            <span className="text-sm font-bold tabular-nums">
-              {balance.usedPercent}%
-            </span>
+            <span className="text-xs text-muted-foreground">{t("dashboard:ai.monthlyUsage")}</span>
+            <span className="text-sm font-bold tabular-nums">{balance.usedPercent}%</span>
           </div>
           <Progress
             className={`mt-1.5 h-2 ${usageToneClass(balance)}`}
@@ -177,8 +161,7 @@ export function AiPageHeader({
             aria-label={t("dashboard:ai.monthlyUsage")}
           />
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {t("account:aiPlan.additionalCredits")}:{" "}
-            {formatCount(balance.additionalCredits, lang)}
+            {t("account:aiPlan.additionalCredits")}: {formatCount(balance.additionalCredits, lang)}
           </p>
         </Link>
       )}
@@ -189,13 +172,7 @@ export function AiPageHeader({
 // Why a screen cannot be used, and the one link that resolves it. Both cases
 // are dead ends without a way out: subscribing and buying credits both happen
 // on the billing page.
-export function AiAccessNotice({
-  lang,
-  reason,
-}: {
-  lang: string;
-  reason: AiBlockReason;
-}) {
+export function AiAccessNotice({ lang, reason }: { lang: string; reason: AiBlockReason }) {
   const { t } = useTranslation(lang);
   const isPlan = reason === "plan";
   // 提供が止まっている操作は、契約も残高も足しようがない。買い物へ誘導するのは
@@ -205,38 +182,26 @@ export function AiAccessNotice({
       <Alert>
         <TriangleAlert className="h-4 w-4" />
         <AlertTitle>{t("dashboard:ai.operationUnavailableTitle")}</AlertTitle>
-        <AlertDescription>
-          {t("dashboard:ai.operationUnavailableDescription")}
-        </AlertDescription>
+        <AlertDescription>{t("dashboard:ai.operationUnavailableDescription")}</AlertDescription>
       </Alert>
     );
   }
   return (
     <Alert variant={isPlan ? "default" : "destructive"}>
-      {isPlan ? (
-        <Lock className="h-4 w-4" />
-      ) : (
-        <TriangleAlert className="h-4 w-4" />
-      )}
+      {isPlan ? <Lock className="h-4 w-4" /> : <TriangleAlert className="h-4 w-4" />}
       <AlertTitle>
-        {isPlan
-          ? t("dashboard:ai.planRequiredTitle")
-          : t("dashboard:ai.balanceExhaustedTitle")}
+        {isPlan ? t("dashboard:ai.planRequiredTitle") : t("dashboard:ai.balanceExhaustedTitle")}
       </AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-3">
         <span>
-          {isPlan
-            ? t("dashboard:ai.planRequired")
-            : t("dashboard:ai.balanceExhaustedDescription")}
+          {isPlan ? t("dashboard:ai.planRequired") : t("dashboard:ai.balanceExhaustedDescription")}
         </span>
         <Button
           size="sm"
           variant={isPlan ? "default" : "outline"}
           render={<Link href={billingHref(lang)} prefetch={false} />}
         >
-          {isPlan
-            ? t("account:aiPlan.subscribe")
-            : t("account:aiPlan.buyCredits")}
+          {isPlan ? t("account:aiPlan.subscribe") : t("account:aiPlan.buyCredits")}
         </Button>
       </AlertDescription>
     </Alert>
@@ -262,32 +227,19 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 // so it leads every AI page rather than living only on the billing page. The
 // three figures sit side by side because a single label-and-value row leaves the
 // middle of a full-width card empty.
-export function AiUsageCard({
-  lang,
-  balance,
-}: {
-  lang: string;
-  balance: AiBalance;
-}) {
+export function AiUsageCard({ lang, balance }: { lang: string; balance: AiBalance }) {
   const { t } = useTranslation(lang);
   return (
     <Card className="p-6">
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat
-          label={t("dashboard:ai.monthlyUsage")}
-          value={`${balance.usedPercent}%`}
-        />
+        <Stat label={t("dashboard:ai.monthlyUsage")} value={`${balance.usedPercent}%`} />
         <Stat
           label={t("account:aiPlan.additionalCredits")}
           value={formatCount(balance.additionalCredits, lang)}
         />
         {balance.periodEnd && (
           <Stat
-            label={t(
-              balance.endsAtPeriodEnd
-                ? "dashboard:ai.planEnds"
-                : "dashboard:ai.nextReset",
-            )}
+            label={t(balance.endsAtPeriodEnd ? "dashboard:ai.planEnds" : "dashboard:ai.nextReset")}
             value={formatDate(balance.periodEnd, lang)}
           />
         )}
@@ -345,18 +297,20 @@ export function useVideoInputDurations(
   maximum: number | null,
 ): VideoDurationStatus {
   const needsDuration = minimum !== null || maximum !== null;
-  const checkedFiles = useMemo(() => needsDuration ? files : [], [files, needsDuration]);
+  const checkedFiles = useMemo(() => (needsDuration ? files : []), [files, needsDuration]);
   const [durations, setDurations] = useState<ReadonlyMap<File, number | null>>(new Map());
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.all(checkedFiles.map(async (file) => {
-      try {
-        return [file, await readVideoDurationSeconds(file, controller.signal)] as const;
-      } catch {
-        // A file the browser cannot decode simply has no known duration.
-        return [file, null] as const;
-      }
-    })).then((entries) => {
+    void Promise.all(
+      checkedFiles.map(async (file) => {
+        try {
+          return [file, await readVideoDurationSeconds(file, controller.signal)] as const;
+        } catch {
+          // A file the browser cannot decode simply has no known duration.
+          return [file, null] as const;
+        }
+      }),
+    ).then((entries) => {
       if (!controller.signal.aborted) setDurations(new Map(entries));
     });
     return () => controller.abort();
@@ -364,7 +318,13 @@ export function useVideoInputDurations(
   return videoDurationStatus(checkedFiles, durations, minimum, maximum);
 }
 
-export function VideoInputDurationNotice({ lang, status }: { lang: string; status: VideoDurationStatus }) {
+export function VideoInputDurationNotice({
+  lang,
+  status,
+}: {
+  lang: string;
+  status: VideoDurationStatus;
+}) {
   const { t } = useTranslation(lang);
   const error = status.error;
   if (!status.reading && !error) return null;
@@ -373,9 +333,19 @@ export function VideoInputDurationNotice({ lang, status }: { lang: string; statu
     : error?.reason === "tooShort"
       ? t("dashboard:ai.videoInputDurationTooShort", { name: error.fileName, minimum: error.limit })
       : error?.reason === "tooLong"
-        ? t("dashboard:ai.videoInputDurationTooLong", { name: error.fileName, maximum: error.limit })
+        ? t("dashboard:ai.videoInputDurationTooLong", {
+            name: error.fileName,
+            maximum: error.limit,
+          })
         : t("dashboard:ai.videoInputDurationUnreadable", { name: error?.fileName });
-  return <p role="status" className={error ? "break-words text-xs text-destructive" : "text-xs text-muted-foreground"}>{message}</p>;
+  return (
+    <p
+      role="status"
+      className={error ? "break-words text-xs text-destructive" : "text-xs text-muted-foreground"}
+    >
+      {message}
+    </p>
+  );
 }
 
 /**
@@ -392,13 +362,16 @@ export function useFileFingerprints(
   files: readonly File[],
   limit: number | ((file: File) => number),
 ): { contents: string[]; reading: boolean } {
-  const [read, setRead] = useState<{ files: readonly File[]; contents: string[] }>(
-    { files: [], contents: [] },
-  );
+  const [read, setRead] = useState<{ files: readonly File[]; contents: string[] }>({
+    files: [],
+    contents: [],
+  });
 
   useEffect(() => {
     let current = true;
-    void Promise.all(files.map((file) => fileFingerprint(file, typeof limit === "number" ? limit : limit(file))))
+    void Promise.all(
+      files.map((file) => fileFingerprint(file, typeof limit === "number" ? limit : limit(file))),
+    )
       .then((contents) => {
         if (current) setRead({ files, contents });
       })
@@ -409,8 +382,8 @@ export function useFileFingerprints(
     };
   }, [files, limit]);
 
-  const ready = read.files.length === files.length
-    && read.files.every((file, index) => file === files[index]);
+  const ready =
+    read.files.length === files.length && read.files.every((file, index) => file === files[index]);
   return {
     contents: ready ? read.contents : [],
     reading: files.length > 0 && !ready,
@@ -479,23 +452,26 @@ function writePersistedRecoveryEntry(
   entry: PersistedAiRecoveryEntry,
 ): boolean {
   try {
-    if (isAiRecoveryTombstoned(
-      window.localStorage.getItem(
-        recoveryTombstoneStorageKey(userId, operation, entry.digest, entry.key),
-      ),
-      entry.key,
-    )) return false;
+    if (
+      isAiRecoveryTombstoned(
+        window.localStorage.getItem(
+          recoveryTombstoneStorageKey(userId, operation, entry.digest, entry.key),
+        ),
+        entry.key,
+      )
+    )
+      return false;
     window.localStorage.setItem(
       recoveryEntryStorageKey(userId, operation, entry.digest, entry.key),
       serializeAiRecoveryEntries([entry]),
     );
-    const persisted = readAiRecoverySafely(
-      () => window.localStorage.getItem(
+    const persisted = readAiRecoverySafely(() =>
+      window.localStorage.getItem(
         recoveryEntryStorageKey(userId, operation, entry.digest, entry.key),
       ),
     );
-    return persisted.some((candidate) =>
-      candidate.digest === entry.digest && candidate.key === entry.key,
+    return persisted.some(
+      (candidate) => candidate.digest === entry.digest && candidate.key === entry.key,
     );
   } catch {
     // Browser storage is unavailable or full; the caller fails closed.
@@ -503,10 +479,7 @@ function writePersistedRecoveryEntry(
   }
 }
 
-function aiRecoveryLockName(
-  userId: string,
-  operation: string,
-): string {
+function aiRecoveryLockName(userId: string, operation: string): string {
   // Allocate every digest in one account/operation scope behind the same
   // lock. A per-digest lock prevents duplicate keys for one body, but two
   // different bodies could both observe slot 63 and overrun the physical
@@ -567,9 +540,7 @@ function removePersistedRecoveryEntry(
       recoveryTombstoneStorageKey(userId, operation, digest, key),
       serializeAiRecoveryTombstone(key),
     );
-    window.localStorage.removeItem(
-      recoveryEntryStorageKey(userId, operation, digest, key),
-    );
+    window.localStorage.removeItem(recoveryEntryStorageKey(userId, operation, digest, key));
     return true;
   } catch {
     // Browser storage is unavailable; the caller keeps the entry recoverable.
@@ -579,10 +550,7 @@ function removePersistedRecoveryEntry(
 
 type RecoveryTombstone = { key: string; settledAt: number };
 
-function readRecoveryTombstone(
-  raw: string | null,
-  now: number,
-): RecoveryTombstone | null {
+function readRecoveryTombstone(raw: string | null, now: number): RecoveryTombstone | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as {
@@ -609,10 +577,7 @@ function readRecoveryTombstone(
   }
 }
 
-function readPersistedRecovery(
-  userId: string,
-  operation: string,
-): PersistedAiRecoveryEntry[] {
+function readPersistedRecovery(userId: string, operation: string): PersistedAiRecoveryEntry[] {
   if (!userId || typeof window === "undefined") return [];
   const now = Date.now();
   const storage = window.localStorage;
@@ -634,8 +599,9 @@ function readPersistedRecovery(
     const tombstonePrefix = recoveryTombstoneStoragePrefix(userId, operation);
     // Snapshot keys before mutating localStorage; removing a key while walking
     // its live index skips the following key in some browser implementations.
-    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index))
-      .filter((key): key is string => key !== null);
+    const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
+      (key): key is string => key !== null,
+    );
     for (const key of keys) {
       if (key.startsWith(activePrefix)) activeKeys.push(key);
       else if (key.startsWith(tombstonePrefix)) tombstoneKeys.push(key);
@@ -683,19 +649,33 @@ function readPersistedRecovery(
     // session, while tombstones fence any late old-generation write.
     for (const key of activeKeys) {
       const entries = readAiRecoverySafely(() => storage.getItem(key), now);
-      if (entries.length === 0 || entries.every((entry) => !keepDigests.has(`${entry.digest}\u0000${entry.key}`))) {
-        try { storage.removeItem(key); } catch { /* best effort GC */ }
+      if (
+        entries.length === 0 ||
+        entries.every((entry) => !keepDigests.has(`${entry.digest}\u0000${entry.key}`))
+      ) {
+        try {
+          storage.removeItem(key);
+        } catch {
+          /* best effort GC */
+        }
       }
     }
     const keptTombstones = tombstoneKeys
       .map((key) => ({ key, tombstone: tombstones.get(key) }))
-      .filter((value): value is { key: string; tombstone: RecoveryTombstone } => value.tombstone !== undefined)
+      .filter(
+        (value): value is { key: string; tombstone: RecoveryTombstone } =>
+          value.tombstone !== undefined,
+      )
       .sort((left, right) => right.tombstone.settledAt - left.tombstone.settledAt)
       .slice(0, 2 * 64);
     const keepTombstones = new Set(keptTombstones.map((value) => value.key));
     for (const key of tombstoneKeys) {
       if (!keepTombstones.has(key)) {
-        try { storage.removeItem(key); } catch { /* best effort GC */ }
+        try {
+          storage.removeItem(key);
+        } catch {
+          /* best effort GC */
+        }
       }
     }
 
@@ -712,7 +692,10 @@ function readPersistedRecovery(
   }
 }
 
-export function useAiRequestNames(userId = "", operation = "unknown"): {
+export function useAiRequestNames(
+  userId = "",
+  operation = "unknown",
+): {
   ready: boolean;
   nameFor: (request: string) => string;
   holds: (request: string) => boolean;
@@ -756,18 +739,18 @@ export function useAiRequestNames(userId = "", operation = "unknown"): {
     requestDigestsRef.current = new Map();
     ensurePromisesRef.current.clear();
     acquirePromisesRef.current.clear();
-    const entries = typeof window === "undefined" || !userId
-      ? []
-      : readAiRecoverySafely(() => window.localStorage.getItem(recoveryStorageKey(userId, operation)));
+    const entries =
+      typeof window === "undefined" || !userId
+        ? []
+        : readAiRecoverySafely(() =>
+            window.localStorage.getItem(recoveryStorageKey(userId, operation)),
+          );
     let currentEntries = entries;
     if (typeof window !== "undefined" && userId) {
       // A mount-time cleanup must merge with what is in storage now. Writing
       // the array captured before another tab's update would erase that tab's
       // recovery key.
-      currentEntries = mergeAiRecoveryEntries(
-        readPersistedRecovery(userId, operation),
-        entries,
-      );
+      currentEntries = mergeAiRecoveryEntries(readPersistedRecovery(userId, operation), entries);
     }
     entriesRef.current = currentEntries;
     restoredRef.current = new Map(currentEntries.map((entry) => [entry.digest, entry]));
@@ -777,7 +760,9 @@ export function useAiRequestNames(userId = "", operation = "unknown"): {
       setNames(next);
       setReady(true);
     }
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [operation, userId]);
 
   useEffect(() => {
@@ -786,9 +771,8 @@ export function useAiRequestNames(userId = "", operation = "unknown"): {
     const prefix = recoveryEntryStoragePrefix(userId, operation);
     const tombstones = recoveryTombstoneStoragePrefix(userId, operation);
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== key
-        && !event.key?.startsWith(prefix)
-        && !event.key?.startsWith(tombstones)) return;
+      if (event.key !== key && !event.key?.startsWith(prefix) && !event.key?.startsWith(tombstones))
+        return;
       const next = readPersistedRecovery(userId, operation);
       entriesRef.current = next;
       restoredRef.current = new Map(next.map((entry) => [entry.digest, entry]));
@@ -830,199 +814,226 @@ export function useAiRequestNames(userId = "", operation = "unknown"): {
     return () => window.removeEventListener("storage", onStorage);
   }, [operation, userId]);
 
-  useEffect(() => { namesRef.current = names; }, [names]);
+  useEffect(() => {
+    namesRef.current = names;
+  }, [names]);
 
-  const acquireAndCommit = useCallback(async (
-    request: string,
-    model = "",
-    capability: unknown | null = null,
-  ): Promise<string> => {
-    if (!ready) return "";
-    const pending = acquirePromisesRef.current.get(request);
-    if (pending) return pending;
-    const requestGeneration = generationRef.current;
-    const task = (async () => {
-      const digest = await digestAiRequestSignature(request);
-      if (generationRef.current !== requestGeneration) return "";
-      requestDigestsRef.current.set(request, digest);
+  const acquireAndCommit = useCallback(
+    async (request: string, model = "", capability: unknown | null = null): Promise<string> => {
+      if (!ready) return "";
+      const pending = acquirePromisesRef.current.get(request);
+      if (pending) return pending;
+      const requestGeneration = generationRef.current;
+      const task = (async () => {
+        const digest = await digestAiRequestSignature(request);
+        if (generationRef.current !== requestGeneration) return "";
+        requestDigestsRef.current.set(request, digest);
 
-      const currentlyHeld = namesRef.current.held[request];
-      if (currentlyHeld) {
-        namesRef.current = { ...namesRef.current, sent: request };
-        setNames(namesRef.current);
-        return currentlyHeld;
+        const currentlyHeld = namesRef.current.held[request];
+        if (currentlyHeld) {
+          namesRef.current = { ...namesRef.current, sent: request };
+          setNames(namesRef.current);
+          return currentlyHeld;
+        }
+
+        const locks =
+          typeof navigator !== "undefined"
+            ? (navigator as Navigator & { locks?: AiRecoveryLockManager }).locks
+            : undefined;
+        const entry = await acquirePersistedRecoveryEntry({
+          userId,
+          operation,
+          digest,
+          model,
+          capability,
+          createKey: randomUuid,
+          locks,
+        });
+        if (!entry || generationRef.current !== requestGeneration) return "";
+
+        const current = namesRef.current;
+        if (current.held[request]) {
+          namesRef.current = { ...current, sent: request };
+          setNames(namesRef.current);
+          return current.held[request];
+        }
+        // The durable entry is written before this state becomes visible. A
+        // response-loss retry in another tab can therefore always discover the
+        // same identity, even if this render is torn down immediately.
+        const next: AiRequestNames = {
+          ...current,
+          held: { ...current.held, [request]: entry.key },
+          heldModels: { ...current.heldModels, [request]: entry.model },
+          heldCapabilities: {
+            ...current.heldCapabilities,
+            [request]: entry.capability,
+          },
+          sent: request,
+        };
+        namesRef.current = next;
+        setNames(next);
+        entriesRef.current = mergeAiRecoveryEntries(readPersistedRecovery(userId, operation), [
+          entry,
+        ]);
+        restoredRef.current.set(digest, entry);
+        return entry.key;
+      })();
+      acquirePromisesRef.current.set(request, task);
+      try {
+        return await task;
+      } finally {
+        if (acquirePromisesRef.current.get(request) === task) {
+          acquirePromisesRef.current.delete(request);
+        }
       }
+    },
+    [operation, ready, userId],
+  );
 
-      const locks = typeof navigator !== "undefined"
-        ? (navigator as Navigator & { locks?: AiRecoveryLockManager }).locks
-        : undefined;
-  const entry = await acquirePersistedRecoveryEntry({
-        userId,
-        operation,
+  const ensure = useCallback(
+    async (request: string): Promise<void> => {
+      if (!ready) return;
+      if (requestDigestsRef.current.has(request)) return;
+      const pending = ensurePromisesRef.current.get(request);
+      if (pending) return pending;
+      const requestGeneration = generationRef.current;
+      const task = (async () => {
+        const digest = await digestAiRequestSignature(request);
+        if (generationRef.current !== requestGeneration) return;
+        requestDigestsRef.current.set(request, digest);
+        const restored = restoredRef.current.get(digest);
+        if (!restored || request in namesRef.current.held) return;
+        const current = namesRef.current;
+        const restoredNames: AiRequestNames = {
+          ...current,
+          held: { ...current.held, [request]: restored.key },
+          heldModels: { ...current.heldModels, [request]: restored.model },
+          heldCapabilities: { ...current.heldCapabilities, [request]: restored.capability },
+        };
+        namesRef.current = restoredNames;
+        setNames(restoredNames);
+      })();
+      ensurePromisesRef.current.set(request, task);
+      try {
+        await task;
+      } finally {
+        if (ensurePromisesRef.current.get(request) === task) {
+          ensurePromisesRef.current.delete(request);
+        }
+      }
+    },
+    [ready],
+  );
+
+  const ensureAndGet = useCallback(
+    async (request: string): Promise<string> => {
+      const generation = generationRef.current;
+      await ensure(request);
+      if (generationRef.current !== generation || !ready) return "";
+      // This compatibility helper only returns a durable/held identity. It no
+      // longer exposes the private `next` UUID because that value has not gone
+      // through the lock-and-persist allocation protocol yet.
+      return namesRef.current.held[request] ?? "";
+    },
+    [ensure, ready],
+  );
+
+  const persist = useCallback(
+    (request: string, key: string, model: string, capability: unknown | null): void => {
+      if (!userId || typeof window === "undefined") return;
+      const digest = requestDigestsRef.current.get(request);
+      if (!digest) return;
+      const entry: PersistedAiRecoveryEntry = {
         digest,
+        key,
         model,
         capability,
-        createKey: randomUuid,
-        locks,
-  });
-      if (!entry || generationRef.current !== requestGeneration) return "";
-
-      const current = namesRef.current;
-      if (current.held[request]) {
-        namesRef.current = { ...current, sent: request };
-        setNames(namesRef.current);
-        return current.held[request];
-      }
-      // The durable entry is written before this state becomes visible. A
-      // response-loss retry in another tab can therefore always discover the
-      // same identity, even if this render is torn down immediately.
-      const next: AiRequestNames = {
-        ...current,
-        held: { ...current.held, [request]: entry.key },
-        heldModels: { ...current.heldModels, [request]: entry.model },
-        heldCapabilities: {
-          ...current.heldCapabilities,
-          [request]: entry.capability,
-        },
-        sent: request,
+        updatedAt: Date.now(),
       };
+      // Read at mutation time. The mount snapshot may be stale because another
+      // tab can commit a different request between renders.
+      entriesRef.current = mergeAiRecoveryEntries(readPersistedRecovery(userId, operation), [
+        entry,
+      ]);
+      writePersistedRecoveryEntry(userId, operation, entry);
+    },
+    [operation, userId],
+  );
+
+  const commit = useCallback(
+    (request: string, model = "", capability: unknown | null = null): void => {
+      const current = namesRef.current;
+      const next = reduceAiRequestRecovery(
+        current,
+        {
+          type: "commit",
+          request,
+          model,
+          capability,
+        },
+        randomUuid,
+      );
       namesRef.current = next;
       setNames(next);
-      entriesRef.current = mergeAiRecoveryEntries(
-        readPersistedRecovery(userId, operation),
-        [entry],
-      );
-      restoredRef.current.set(digest, entry);
-      return entry.key;
-    })();
-    acquirePromisesRef.current.set(request, task);
-    try {
-      return await task;
-    } finally {
-      if (acquirePromisesRef.current.get(request) === task) {
-        acquirePromisesRef.current.delete(request);
-      }
-    }
-  }, [operation, ready, userId]);
+      const key = next.held[request];
+      if (key) persist(request, key, model, capability);
+    },
+    [persist],
+  );
 
-  const ensure = useCallback(async (request: string): Promise<void> => {
-    if (!ready) return;
-    if (requestDigestsRef.current.has(request)) return;
-    const pending = ensurePromisesRef.current.get(request);
-    if (pending) return pending;
-    const requestGeneration = generationRef.current;
-    const task = (async () => {
-      const digest = await digestAiRequestSignature(request);
-      if (generationRef.current !== requestGeneration) return;
-      requestDigestsRef.current.set(request, digest);
-      const restored = restoredRef.current.get(digest);
-      if (!restored || request in namesRef.current.held) return;
+  const settle = useCallback(
+    (keeps: boolean): void => {
       const current = namesRef.current;
-      const restoredNames: AiRequestNames = {
-        ...current,
-        held: { ...current.held, [request]: restored.key },
-        heldModels: { ...current.heldModels, [request]: restored.model },
-        heldCapabilities: { ...current.heldCapabilities, [request]: restored.capability },
-      };
-      namesRef.current = restoredNames;
-      setNames(restoredNames);
-    })();
-    ensurePromisesRef.current.set(request, task);
-    try { await task; } finally {
-      if (ensurePromisesRef.current.get(request) === task) {
-        ensurePromisesRef.current.delete(request);
+      const sent = current.sent;
+      const next = reduceAiRequestRecovery(current, { type: "settle", keeps });
+      namesRef.current = next;
+      setNames(next);
+      if (!keeps && sent) {
+        const digest = requestDigestsRef.current.get(sent);
+        const settledKey = current.held[sent];
+        if (digest && settledKey) {
+          const latest = readPersistedRecovery(userId, operation);
+          entriesRef.current = removeAiRecoveryEntry(latest, digest);
+          removePersistedRecoveryEntry(userId, operation, digest, settledKey);
+        }
       }
-    }
-  }, [ready]);
-
-  const ensureAndGet = useCallback(async (request: string): Promise<string> => {
-    const generation = generationRef.current;
-    await ensure(request);
-    if (generationRef.current !== generation || !ready) return "";
-    // This compatibility helper only returns a durable/held identity. It no
-    // longer exposes the private `next` UUID because that value has not gone
-    // through the lock-and-persist allocation protocol yet.
-    return namesRef.current.held[request] ?? "";
-  }, [ensure, ready]);
-
-  const persist = useCallback((request: string, key: string, model: string, capability: unknown | null): void => {
-    if (!userId || typeof window === "undefined") return;
-    const digest = requestDigestsRef.current.get(request);
-    if (!digest) return;
-    const entry: PersistedAiRecoveryEntry = {
-      digest,
-      key,
-      model,
-      capability,
-      updatedAt: Date.now(),
-    };
-    // Read at mutation time. The mount snapshot may be stale because another
-    // tab can commit a different request between renders.
-    entriesRef.current = mergeAiRecoveryEntries(
-      readPersistedRecovery(userId, operation),
-      [entry],
-    );
-    writePersistedRecoveryEntry(userId, operation, entry);
-  }, [operation, userId]);
-
-  const commit = useCallback((request: string, model = "", capability: unknown | null = null): void => {
-    const current = namesRef.current;
-    const next = reduceAiRequestRecovery(current, {
-      type: "commit", request, model, capability,
-    }, randomUuid);
-    namesRef.current = next;
-    setNames(next);
-    const key = next.held[request];
-    if (key) persist(request, key, model, capability);
-  }, [persist]);
-
-  const settle = useCallback((keeps: boolean): void => {
-    const current = namesRef.current;
-    const sent = current.sent;
-    const next = reduceAiRequestRecovery(current, { type: "settle", keeps });
-    namesRef.current = next;
-    setNames(next);
-    if (!keeps && sent) {
-      const digest = requestDigestsRef.current.get(sent);
-      const settledKey = current.held[sent];
-      if (digest && settledKey) {
-        const latest = readPersistedRecovery(userId, operation);
-        entriesRef.current = removeAiRecoveryEntry(latest, digest);
-        removePersistedRecoveryEntry(userId, operation, digest, settledKey);
-      }
-    }
-  }, [operation, userId]);
+    },
+    [operation, userId],
+  );
 
   const restoredModelsKey = `${storageVersion}:${[...new Set(entriesRef.current.map((entry) => entry.model))].join("\u001f")}`;
-  return useMemo(() => ({
-    ready,
-    // Do not expose the private next UUID in a form field. A key becomes
-    // visible only after acquireAndCommit has durably persisted its digest
-    // record (or an existing record has been restored).
-    nameFor: (request: string) => namesRef.current.held[request] ?? "",
-    holds: (request: string) => holdsAiRequestName(namesRef.current, request),
-    holdsModel: (model: string) => holdsAiRequestModel(namesRef.current, model),
-    hasRestoredModel: (model: string) =>
-      entriesRef.current.some((entry) => entry.model === model),
-    restoredModels: () => [...new Set(entriesRef.current.map((entry) => entry.model))],
-    restoredModelsKey,
-    heldModels: () => heldAiRequestModels(namesRef.current),
-    heldRequestModels: () => heldAiRequestModelMap(namesRef.current),
-    heldRequestCapabilities: () => heldAiRequestCapabilityMap(namesRef.current),
-    heldCapabilityFor: (request: string) => heldAiRequestCapability(namesRef.current, request),
-    acquireAndCommit,
-    ensureAndGet,
-    modelsWithHeld: (models: readonly AiScreenModel[]) =>
-      modelsWithHeldRequests(models, [
-        ...heldAiRequestModels(namesRef.current),
-        ...entriesRef.current.map((entry) => entry.model),
-      ]),
-    ensure,
-    commit: (request: string) => commit(request),
-    commitWithModel: (request: string, model: string, capability?: unknown) =>
-      commit(request, model, capability ?? null),
-    settle,
-  }), [acquireAndCommit, commit, ensure, ensureAndGet, ready, restoredModelsKey, settle]);
+  return useMemo(
+    () => ({
+      ready,
+      // Do not expose the private next UUID in a form field. A key becomes
+      // visible only after acquireAndCommit has durably persisted its digest
+      // record (or an existing record has been restored).
+      nameFor: (request: string) => namesRef.current.held[request] ?? "",
+      holds: (request: string) => holdsAiRequestName(namesRef.current, request),
+      holdsModel: (model: string) => holdsAiRequestModel(namesRef.current, model),
+      hasRestoredModel: (model: string) =>
+        entriesRef.current.some((entry) => entry.model === model),
+      restoredModels: () => [...new Set(entriesRef.current.map((entry) => entry.model))],
+      restoredModelsKey,
+      heldModels: () => heldAiRequestModels(namesRef.current),
+      heldRequestModels: () => heldAiRequestModelMap(namesRef.current),
+      heldRequestCapabilities: () => heldAiRequestCapabilityMap(namesRef.current),
+      heldCapabilityFor: (request: string) => heldAiRequestCapability(namesRef.current, request),
+      acquireAndCommit,
+      ensureAndGet,
+      modelsWithHeld: (models: readonly AiScreenModel[]) =>
+        modelsWithHeldRequests(models, [
+          ...heldAiRequestModels(namesRef.current),
+          ...entriesRef.current.map((entry) => entry.model),
+        ]),
+      ensure,
+      commit: (request: string) => commit(request),
+      commitWithModel: (request: string, model: string, capability?: unknown) =>
+        commit(request, model, capability ?? null),
+      settle,
+    }),
+    [acquireAndCommit, commit, ensure, ensureAndGet, ready, restoredModelsKey, settle],
+  );
 }
 
 /**
@@ -1044,30 +1055,19 @@ export function useHeldModelCapabilities<T>(
   for (const [request, model] of Object.entries(heldRequestModels)) {
     if (!(request in snapshotsNext)) {
       const capability = heldCapabilities[request];
-      snapshotsNext[request] = capability === undefined
-        ? (capabilities?.[model] ?? null)
-        : capability as T | null;
+      snapshotsNext[request] =
+        capability === undefined ? (capabilities?.[model] ?? null) : (capability as T | null);
     }
   }
   for (const request of Object.keys(snapshotsNext)) {
     if (!(request in heldRequestModels)) delete snapshotsNext[request];
   }
   const merged = Array.isArray(heldModels)
-    ? mergeHeldModelCapabilities(
-      capabilities,
-      snapshotsNext,
-      heldModels,
-      observedModels,
-    )
-    : mergeHeldRequestCapabilities(
-      capabilities,
-      snapshotsNext,
-      heldRequestModels,
-    );
+    ? mergeHeldModelCapabilities(capabilities, snapshotsNext, heldModels, observedModels)
+    : mergeHeldRequestCapabilities(capabilities, snapshotsNext, heldRequestModels);
   snapshots.current = snapshotsNext;
   return merged;
 }
-
 
 // The idempotency key travels as a form field. Screens that can tell one
 // request from another pass a signature of it, so a name is kept for as long as
@@ -1081,13 +1081,7 @@ export function IdempotencyKeyField({ name }: { name: string }) {
 // the width a single column left empty and puts a fresh result on screen
 // without scrolling past the form that made it. Omitting `result` gives the
 // one-column form used by screens that produce nothing inline.
-export function AiWorkspace({
-  form,
-  result,
-}: {
-  form: ReactNode;
-  result?: ReactNode;
-}) {
+export function AiWorkspace({ form, result }: { form: ReactNode; result?: ReactNode }) {
   if (!result) {
     return <div className="max-w-4xl">{form}</div>;
   }
@@ -1102,13 +1096,7 @@ export function AiWorkspace({
 // Holds the right column open before the first run so the form does not jump
 // sideways when a result arrives. Hidden where the columns stack, since there
 // it would only push the form off screen.
-export function ResultPlaceholder({
-  icon: Icon,
-  label,
-}: {
-  icon: typeof Sparkles;
-  label: string;
-}) {
+export function ResultPlaceholder({ icon: Icon, label }: { icon: typeof Sparkles; label: string }) {
   return (
     <div className="hidden min-h-64 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center lg:flex">
       <Icon className="h-8 w-8 text-muted-foreground/60" />
@@ -1188,9 +1176,7 @@ export function AdvancedOptions({
         <ChevronRight className="mr-1 h-4 w-4 transition-transform duration-200 group-data-open/advanced:rotate-90" />
         {t("dashboard:ai.advancedOptions")}
       </CollapsibleTrigger>
-      <CollapsibleContent className="flex flex-col gap-4 pt-4">
-        {children}
-      </CollapsibleContent>
+      <CollapsibleContent className="flex flex-col gap-4 pt-4">{children}</CollapsibleContent>
     </Collapsible>
   );
 }
@@ -1328,13 +1314,7 @@ export function CopyButton({
   );
 }
 
-export function DownloadButton({
-  label,
-  onDownload,
-}: {
-  label: string;
-  onDownload: () => void;
-}) {
+export function DownloadButton({ label, onDownload }: { label: string; onDownload: () => void }) {
   return (
     <Button type="button" variant="outline" size="sm" onClick={onDownload}>
       <Download className="mr-2 h-4 w-4" />
@@ -1349,13 +1329,7 @@ export function DownloadButton({
 // press is one copy — after it lands the button stays on "saved" so a second
 // press does not quietly make a "(1)" twin — and a new result gets a fresh
 // button, because the key is the job.
-export function SaveToStorageButton({
-  lang,
-  jobId,
-}: {
-  lang: string;
-  jobId: string;
-}) {
+export function SaveToStorageButton({ lang, jobId }: { lang: string; jobId: string }) {
   const { t } = useTranslation(lang);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -1375,9 +1349,7 @@ export function SaveToStorageButton({
         onClick={() => setOpen(true)}
       >
         <FolderInput className="mr-2 h-4 w-4" />
-        {saved
-          ? t("dashboard:ai.savedToStorage")
-          : t("dashboard:ai.saveToStorage")}
+        {saved ? t("dashboard:ai.savedToStorage") : t("dashboard:ai.saveToStorage")}
       </Button>
       {open && (
         <SaveToStorageDialog
@@ -1488,9 +1460,7 @@ function SaveToStorageDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("dashboard:ai.saveToStorageTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("dashboard:ai.saveToStorageDescription")}
-          </DialogDescription>
+          <DialogDescription>{t("dashboard:ai.saveToStorageDescription")}</DialogDescription>
         </DialogHeader>
         {folders ? (
           <FolderTreePicker
@@ -1503,9 +1473,7 @@ function SaveToStorageDialog({
         ) : loadFailed ? (
           <Alert variant="destructive">
             <TriangleAlert className="h-4 w-4" />
-            <AlertDescription>
-              {t("dashboard:ai.foldersLoadFailed")}
-            </AlertDescription>
+            <AlertDescription>{t("dashboard:ai.foldersLoadFailed")}</AlertDescription>
           </Alert>
         ) : (
           <div className="flex flex-col gap-2 rounded-md border p-2">
@@ -1515,19 +1483,10 @@ function SaveToStorageDialog({
           </div>
         )}
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={pending}
-          >
+          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
             {t("cancel")}
           </Button>
-          <Button
-            type="button"
-            disabled={pending || folders === null}
-            onClick={() => void save()}
-          >
+          <Button type="button" disabled={pending || folders === null} onClick={() => void save()}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             {t("dashboard:ai.saveHere")}
           </Button>

@@ -35,8 +35,7 @@ function fixture({
   const client = {
     query: vi.fn(async (sql: string) => {
       if (sql.includes('FROM "_prisma_migrations"')) return { rows: history };
-      if (sql.includes("WHERE status IN"))
-        return { rows: [{ count: activeJobs }] };
+      if (sql.includes("WHERE status IN")) return { rows: [{ count: activeJobs }] };
       if (sql.startsWith("SELECT COUNT(*)")) {
         return {
           rows: [
@@ -68,16 +67,12 @@ describe("AI billing maintenance cutover", () => {
     const run = fixture();
     await expect(runAiUsageMigration(run)).rejects.toThrow("--writers-stopped");
     expect(run.deploy).not.toHaveBeenCalled();
-    expect(
-      run.client.query.mock.calls.some(([sql]) => sql.startsWith("ALTER")),
-    ).toBe(false);
+    expect(run.client.query.mock.calls.some(([sql]) => sql.startsWith("ALTER"))).toBe(false);
   });
 
   it("offers a read-only preflight without requesting maintenance", async () => {
     const run = fixture();
-    await expect(
-      runAiUsageMigration({ ...run, checkOnly: true }),
-    ).resolves.toEqual({
+    await expect(runAiUsageMigration({ ...run, checkOnly: true })).resolves.toEqual({
       pending: AI_USAGE_MIGRATIONS,
       needsMaintenance: true,
     });
@@ -86,17 +81,15 @@ describe("AI billing maintenance cutover", () => {
 
   it("refuses to migrate while paid jobs still need completion writers", async () => {
     const run = fixture({ activeJobs: "1" });
-    await expect(
-      runAiUsageMigration({ ...run, writersStopped: true }),
-    ).rejects.toThrow("Active AI jobs remain");
+    await expect(runAiUsageMigration({ ...run, writersStopped: true })).rejects.toThrow(
+      "Active AI jobs remain",
+    );
     expect(run.deploy).not.toHaveBeenCalled();
   });
 
   it("accepts a stopped and drained cutover that preserves ledger totals", async () => {
     const run = fixture();
-    await expect(
-      runAiUsageMigration({ ...run, writersStopped: true }),
-    ).resolves.toEqual({
+    await expect(runAiUsageMigration({ ...run, writersStopped: true })).resolves.toEqual({
       applied: AI_USAGE_MIGRATIONS,
       needsMaintenance: true,
     });
@@ -125,26 +118,22 @@ describe("AI billing maintenance cutover", () => {
 
   it("rejects a ledger mismatch and restores schema locks", async () => {
     const run = fixture({ changedLedger: true });
-    await expect(
-      runAiUsageMigration({ ...run, writersStopped: true }),
-    ).rejects.toThrow("unit totals changed");
+    await expect(runAiUsageMigration({ ...run, writersStopped: true })).rejects.toThrow(
+      "unit totals changed",
+    );
     expect(
-      run.client.query.mock.calls.filter(([sql]) =>
-        sql.startsWith("ALTER TABLE"),
-      ),
+      run.client.query.mock.calls.filter(([sql]) => sql.startsWith("ALTER TABLE")),
     ).toHaveLength(4);
   });
 
   it("restores every table lock after a partially applied DDL batch fails", async () => {
     const run = fixture();
     run.deploy.mockRejectedValueOnce(new Error("DDL failed"));
-    await expect(
-      runAiUsageMigration({ ...run, writersStopped: true }),
-    ).rejects.toThrow("DDL failed");
+    await expect(runAiUsageMigration({ ...run, writersStopped: true })).rejects.toThrow(
+      "DDL failed",
+    );
     expect(
-      run.client.query.mock.calls.filter(([sql]) =>
-        sql.startsWith("ALTER TABLE"),
-      ),
+      run.client.query.mock.calls.filter(([sql]) => sql.startsWith("ALTER TABLE")),
     ).toHaveLength(4);
   });
 
@@ -160,11 +149,12 @@ describe("AI billing maintenance cutover", () => {
   it("reopens the first billing migration's tables after its unlock was already applied", async () => {
     const run = fixture({ history: recoveredHistory() });
     run.deploy.mockImplementationOnce(async () => {
-      expect(run.client.query.mock.calls.filter(([sql]) => sql.includes("schema_locked = false")))
-        .toEqual([
-          ['ALTER TABLE "AiOperationModel" SET (schema_locked = false)'],
-          ['ALTER TABLE "AiJob" SET (schema_locked = false)'],
-        ]);
+      expect(
+        run.client.query.mock.calls.filter(([sql]) => sql.includes("schema_locked = false")),
+      ).toEqual([
+        ['ALTER TABLE "AiOperationModel" SET (schema_locked = false)'],
+        ['ALTER TABLE "AiJob" SET (schema_locked = false)'],
+      ]);
     });
 
     expect(await runAiUsageMigration({ ...run, writersStopped: true })).toEqual({
@@ -178,14 +168,17 @@ describe("AI billing maintenance cutover", () => {
     { checkOnly: true, writersStopped: false, activeJobs: "0", error: null },
     { checkOnly: false, writersStopped: false, activeJobs: "0", error: "--writers-stopped" },
     { checkOnly: false, writersStopped: true, activeJobs: "1", error: "Active AI jobs remain" },
-  ])("keeps retry unlocks behind preflight and maintenance gates %#", async ({ error, ...options }) => {
-    const run = fixture({ history: recoveredHistory(), activeJobs: options.activeJobs });
-    const result = runAiUsageMigration({ ...run, ...options });
-    if (error) await expect(result).rejects.toThrow(error);
-    else await expect(result).resolves.toMatchObject({ pending: AI_USAGE_MIGRATIONS.slice(1) });
-    expect(run.deploy).not.toHaveBeenCalled();
-    expect(run.client.query.mock.calls.some(([sql]) => sql.startsWith("ALTER"))).toBe(false);
-  });
+  ])(
+    "keeps retry unlocks behind preflight and maintenance gates %#",
+    async ({ error, ...options }) => {
+      const run = fixture({ history: recoveredHistory(), activeJobs: options.activeJobs });
+      const result = runAiUsageMigration({ ...run, ...options });
+      if (error) await expect(result).rejects.toThrow(error);
+      else await expect(result).resolves.toMatchObject({ pending: AI_USAGE_MIGRATIONS.slice(1) });
+      expect(run.deploy).not.toHaveBeenCalled();
+      expect(run.client.query.mock.calls.some(([sql]) => sql.startsWith("ALTER"))).toBe(false);
+    },
+  );
 
   it("restores all locks when the retry's second unlock fails", async () => {
     const run = fixture({ history: recoveredHistory() });
@@ -196,24 +189,28 @@ describe("AI billing maintenance cutover", () => {
       }
       return await query(sql);
     });
-    await expect(runAiUsageMigration({ ...run, writersStopped: true }))
-      .rejects.toThrow("Retry unlock failed");
+    await expect(runAiUsageMigration({ ...run, writersStopped: true })).rejects.toThrow(
+      "Retry unlock failed",
+    );
     expect(run.deploy).not.toHaveBeenCalled();
-    expect(run.client.query.mock.calls.filter(([sql]) => sql.includes("schema_locked = true")))
-      .toHaveLength(4);
+    expect(
+      run.client.query.mock.calls.filter(([sql]) => sql.includes("schema_locked = true")),
+    ).toHaveLength(4);
   });
 
   it("does not reopen first-migration tables when only the fractional migration is pending", async () => {
     const run = fixture({ history: AI_USAGE_MIGRATIONS.slice(0, 2).map(applied) });
     await runAiUsageMigration({ ...run, writersStopped: true });
-    expect(run.client.query.mock.calls.some(([sql]) => sql.includes("schema_locked = false"))).toBe(false);
+    expect(run.client.query.mock.calls.some(([sql]) => sql.includes("schema_locked = false"))).toBe(
+      false,
+    );
   });
 
   it("refuses success if the migration omitted a schema relock", async () => {
     const run = fixture({ locked: false });
-    await expect(
-      runAiUsageMigration({ ...run, writersStopped: true }),
-    ).rejects.toThrow("not schema-locked");
+    await expect(runAiUsageMigration({ ...run, writersStopped: true })).rejects.toThrow(
+      "not schema-locked",
+    );
   });
 
   it("rejects edits to already applied SQL", () => {
@@ -225,9 +222,9 @@ describe("AI billing maintenance cutover", () => {
   });
 
   it("leaves unrelated historical migration reconciliation outside this cutover", () => {
-    expect(
-      pendingAiUsageMigrations(migrations, [applied("historical-migration")]),
-    ).toEqual(AI_USAGE_MIGRATIONS);
+    expect(pendingAiUsageMigrations(migrations, [applied("historical-migration")])).toEqual(
+      AI_USAGE_MIGRATIONS,
+    );
   });
 
   it("ignores rolled-back attempts but requires recovery of an unresolved failure", () => {
@@ -253,10 +250,7 @@ describe("AI billing maintenance cutover", () => {
 
   it("does not apply unrelated pending migrations under this maintenance acknowledgement", () => {
     expect(() =>
-      pendingAiUsageMigrations(
-        [...migrations, { name: "other-migration", checksum: "other" }],
-        [],
-      ),
+      pendingAiUsageMigrations([...migrations, { name: "other-migration", checksum: "other" }], []),
     ).toThrow("prerequisite migrations separately");
   });
 });

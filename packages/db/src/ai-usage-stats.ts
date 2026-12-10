@@ -5,10 +5,7 @@
 // usable from any app that only has an account id.
 import { getDb } from "./provider";
 import { USAGE_UNIT_MICROS_PER_UNIT } from "@beutl/core";
-import {
-  decimalNumberRows,
-  decimalNumbers,
-} from "./decimal";
+import { decimalNumberRows, decimalNumbers } from "./decimal";
 import type { Prisma } from "@prisma/client";
 import type { PrismaTransaction } from "./transaction";
 
@@ -64,9 +61,7 @@ type ReservationAggregate = {
   reservedUnits: Prisma.Decimal;
 };
 
-function sumOf(
-  value: number | Prisma.Decimal | null | undefined,
-): number {
+function sumOf(value: number | Prisma.Decimal | null | undefined): number {
   return aggregateNumber(aggregateMicros(value));
 }
 
@@ -103,7 +98,7 @@ export async function getAiJobStatusCounts({
   since: Date;
   prisma?: PrismaTransaction;
 }): Promise<AiJobStatusCount[]> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.aiJob.groupBy({
     by: ["status"],
     where: {
@@ -133,7 +128,7 @@ export async function getAiJobUsageByKind({
   since: Date;
   prisma?: PrismaTransaction;
 }): Promise<AiJobKindUsage[]> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   // Fall back per job, before aggregating: legacy and actual-cost jobs can
   // share a group, and successful actual-cost jobs overwrite usageUnits.
   const rows = await db.$queryRaw<(ReservationAggregate & { kind: string })[]>`
@@ -158,7 +153,7 @@ export async function getAiUsageTotals({
   since: Date;
   prisma?: PrismaTransaction;
 }): Promise<AiUsageTotals> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.creditTransaction.groupBy({
     by: ["kind"],
     where: {
@@ -171,10 +166,7 @@ export async function getAiUsageTotals({
           createdAt: { gte: since },
           // Purchases/adjustments retain transaction-time semantics. Legacy
           // consumption without a job has no shared timestamp to use instead.
-          OR: [
-            { kind: { notIn: [...CONSUMPTION_KINDS] } },
-            { aiJobId: null },
-          ],
+          OR: [{ kind: { notIn: [...CONSUMPTION_KINDS] } }, { aiJobId: null }],
         },
       ],
     },
@@ -219,7 +211,7 @@ export async function getAdminCreditAdjustmentTotals({
   since: Date;
   prisma?: PrismaTransaction;
 }): Promise<{ granted: number; revoked: number }> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.creditTransaction.findMany({
     where: {
       kind: "admin_credit_adjustment",
@@ -254,7 +246,7 @@ export async function getAiBalanceTotals({
   now: Date;
   prisma?: PrismaTransaction;
 }): Promise<AiBalanceTotals> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   // Purchased credits and debt belong to no billing period, so they are counted
   // over every account. The monthly counter does belong to one, and it is only
   // cleared when the account next spends: a lapsed subscriber's row still holds
@@ -302,7 +294,7 @@ export async function getTopAiUsers({
   if (!Number.isSafeInteger(limit) || limit <= 0) {
     throw new RangeError("limit must be a positive integer");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   // Rank the combined legacy/new reservation totals in SQL before LIMIT;
   // limiting separate cohorts or sorting actual charges loses top users.
   const rows = await db.$queryRaw<(ReservationAggregate & { userId: string })[]>`
@@ -340,7 +332,7 @@ export async function countActiveSubscriptions({
   planId: string;
   prisma?: PrismaTransaction;
 }): Promise<ActiveSubscriptionCounts> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const activeWhere = {
     status: "active",
     planId,
@@ -424,10 +416,7 @@ export async function countActiveSubscriptions({
   const ineligible = new Map<string, string | null>();
   for (const hold of activeHolds) {
     const subscription = hold.user.subscriptions[0];
-    if (
-      !subscription ||
-      hold.stripeSubscriptionId !== subscription.stripeSubscriptionId
-    ) {
+    if (!subscription || hold.stripeSubscriptionId !== subscription.stripeSubscriptionId) {
       continue;
     }
     if (
@@ -464,7 +453,7 @@ export async function findCreditAccount({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const account = await db.creditAccount.findUnique({
     where: {
       userId,
@@ -500,7 +489,7 @@ export async function listCreditAccountUsageSnapshot({
   if (!Number.isSafeInteger(limit) || limit <= 0) {
     throw new RangeError("limit must be a positive integer");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.creditAccount.findMany({
     select: {
       monthlyUsageUsed: true,
@@ -529,7 +518,7 @@ export async function listRecentAiJobsByUserId({
   if (!Number.isSafeInteger(limit) || limit <= 0) {
     throw new RangeError("limit must be a positive integer");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.aiJob.findMany({
     where: {
       userId,
@@ -564,7 +553,7 @@ export async function listRecentCreditTransactionsByUserId({
   if (!Number.isSafeInteger(limit) || limit <= 0) {
     throw new RangeError("limit must be a positive integer");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.creditTransaction.findMany({
     where: {
       userId,

@@ -18,35 +18,34 @@ import {
 // shape is tested without a network call deciding the expectations.
 const listVideoModels = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return { ...actual, listVideoModels };
 });
 const listGatewayVideoModels = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/providers/vercel-gateway/models", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../packages/api/src/ai/providers/vercel-gateway/models")>();
+  const actual =
+    await importOriginal<
+      typeof import("../../packages/api/src/ai/providers/vercel-gateway/models")
+    >();
   return { ...actual, listGatewayVideoModels };
 });
 
 // What an image model takes is one lookup per model; the endpoint's shape is
 // tested without any of them going over the wire.
-const loadAiImageModelCapabilities = vi.hoisted(() =>
-  vi.fn(async () => new Map()),
-);
-vi.mock(
-  "../../packages/api/src/ai/image-model-capabilities",
-  async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("../../packages/api/src/ai/image-model-capabilities")
-    >();
-    return { ...actual, loadAiImageModelCapabilities };
-  },
-);
+const loadAiImageModelCapabilities = vi.hoisted(() => vi.fn(async () => new Map()));
+vi.mock("../../packages/api/src/ai/image-model-capabilities", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>();
+  return { ...actual, loadAiImageModelCapabilities };
+});
 
 import { v3 } from "@beutl/api/app";
 import { clearAiVideoModelCapabilitiesCache } from "../../packages/api/src/ai/video-model-capabilities";
-import { aiCapabilityKey, UNSTATED_VIDEO_INPUT_LIMITS } from "../../packages/api/src/ai/providers/types";
+import {
+  aiCapabilityKey,
+  UNSTATED_VIDEO_INPUT_LIMITS,
+} from "../../packages/api/src/ai/providers/types";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const USER_ID = "ai-capabilities-user";
@@ -59,8 +58,7 @@ function makeApp() {
 async function authHeaders() {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        USER_ID,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
       exp: Math.floor(Date.now() / 1_000) + 300,
     },
     JWT_SECRET,
@@ -71,12 +69,7 @@ async function authHeaders() {
 
 // A model entry as the endpoint reports it when the provider says nothing about
 // the model: every shape this service knows how to ask for stays on offer.
-function imageModel(
-  id: string,
-  displayName: string,
-  costTier: string | null,
-  isDefault: boolean,
-) {
+function imageModel(id: string, displayName: string, costTier: string | null, isDefault: boolean) {
   return {
     id,
     displayName,
@@ -190,9 +183,7 @@ describe("GET /api/v3/ai/capabilities", () => {
 
     // This is the point of the endpoint: swapping a model in the admin console
     // must not require a desktop release to stay in step.
-    expect(
-      (await response.json()).operations["video.generate"].models,
-    ).toEqual([
+    expect((await response.json()).operations["video.generate"].models).toEqual([
       {
         id: "google/veo-3.1-lite",
         promptToVideo: true,
@@ -298,65 +289,123 @@ describe("GET /api/v3/ai/capabilities", () => {
   });
 
   it("publishes source-video limits for desktop clients as well as the dashboard", async () => {
-    listGatewayVideoModels.mockResolvedValue([{
-      id: "gateway/editor",
-      supportedResolutions: null, supportedDurations: null, supportedAspectRatios: null,
-      supportedFrameImages: null, generateAudio: null, seed: null,
-      supportsVideoEditing: true,
-      inputLimits: {
-        maxImages: null, maxImageBytes: null, maxVideos: 1, maxVideoBytes: 1_000_000,
-        minVideoDurationSeconds: 2, maxVideoDurationSeconds: 10,
-        maxPromptCharacters: 500, maxTotalInputs: null,
+    listGatewayVideoModels.mockResolvedValue([
+      {
+        id: "gateway/editor",
+        supportedResolutions: null,
+        supportedDurations: null,
+        supportedAspectRatios: null,
+        supportedFrameImages: null,
+        generateAudio: null,
+        seed: null,
+        supportsVideoEditing: true,
+        inputLimits: {
+          maxImages: null,
+          maxImageBytes: null,
+          maxVideos: 1,
+          maxVideoBytes: 1_000_000,
+          minVideoDurationSeconds: 2,
+          maxVideoDurationSeconds: 10,
+          maxPromptCharacters: 500,
+          maxTotalInputs: null,
+        },
       },
-    }]);
+    ]);
     await upsertAiOperationModel({
-      operation: "video.edit", modelId: "gateway/editor", provider: "vercel-gateway",
-      priceUnits: 30, displayName: null, sortOrder: 0, enabled: true, updatedBy: "admin-1",
+      operation: "video.edit",
+      modelId: "gateway/editor",
+      provider: "vercel-gateway",
+      priceUnits: 30,
+      displayName: null,
+      sortOrder: 0,
+      enabled: true,
+      updatedBy: "admin-1",
     });
-    const response = await makeApp().request("/api/v3/ai/capabilities", { headers: await authHeaders() });
+    const response = await makeApp().request("/api/v3/ai/capabilities", {
+      headers: await authHeaders(),
+    });
     expect(response.status).toBe(200);
     expect((await response.json()).operations["video.edit"].models).toEqual([
       expect.objectContaining({
-        id: "gateway/editor", maxPromptLength: 500, maxSourceVideoBytes: 1_000_000,
-        minSourceVideoSeconds: 2, maxSourceVideoSeconds: 10,
+        id: "gateway/editor",
+        maxPromptLength: 500,
+        maxSourceVideoBytes: 1_000_000,
+        minSourceVideoSeconds: 2,
+        maxSourceVideoSeconds: 10,
       }),
     ]);
   });
 
   it("aligns desktop source durations and generation eligibility with the Web screen", async () => {
-    listGatewayVideoModels.mockResolvedValue([{
-      id: "gateway/motion", supportedResolutions: ["720p"], supportedDurations: [5, 10],
-      supportedAspectRatios: ["16:9"], supportedFrameImages: null, generateAudio: false, seed: false,
-      supportsPromptToVideo: false, supportsVideoExtension: true, supportsMotionControl: true,
-    }]);
+    listGatewayVideoModels.mockResolvedValue([
+      {
+        id: "gateway/motion",
+        supportedResolutions: ["720p"],
+        supportedDurations: [5, 10],
+        supportedAspectRatios: ["16:9"],
+        supportedFrameImages: null,
+        generateAudio: false,
+        seed: false,
+        supportsPromptToVideo: false,
+        supportsVideoExtension: true,
+        supportsMotionControl: true,
+      },
+    ]);
     for (const operation of ["video.generate", "video.extend", "video.motion"]) {
-      await upsertAiOperationModel({ operation, modelId: "gateway/motion", provider: "vercel-gateway",
-        priceUnits: 30, displayName: null, sortOrder: 0, enabled: true, updatedBy: "admin-1" });
+      await upsertAiOperationModel({
+        operation,
+        modelId: "gateway/motion",
+        provider: "vercel-gateway",
+        priceUnits: 30,
+        displayName: null,
+        sortOrder: 0,
+        enabled: true,
+        updatedBy: "admin-1",
+      });
     }
-    const response = await makeApp().request("/api/v3/ai/capabilities", { headers: await authHeaders() });
+    const response = await makeApp().request("/api/v3/ai/capabilities", {
+      headers: await authHeaders(),
+    });
     const body = await response.json();
     expect(body.operations["video.generate"].models).toEqual([]);
     expect(body.operations["video.extend"].models[0].durationsSeconds).toEqual([5, 10]);
     expect(body.operations["video.motion"].models[0].durationsSeconds).toEqual([5, 10]);
-    expect(body.operations["video.motion"].models[0].maxCharacterImageBytes).toBe(MAX_AI_VIDEO_FRAME_UPLOAD_BYTES);
+    expect(body.operations["video.motion"].models[0].maxCharacterImageBytes).toBe(
+      MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
+    );
   });
 
   it.each([1_000_000, MAX_AI_VIDEO_FRAME_UPLOAD_BYTES * 2])(
     "publishes the effective character-image limit for a motion model with %s bytes",
     async (maxImageBytes) => {
-      listGatewayVideoModels.mockResolvedValue([{
-        id: "gateway/motion-limited",
-        supportedResolutions: ["720p"], supportedDurations: [5], supportedAspectRatios: ["16:9"],
-        supportedFrameImages: null, generateAudio: false, seed: false,
-        supportsPromptToVideo: false, supportsMotionControl: true,
-        inputLimits: { ...UNSTATED_VIDEO_INPUT_LIMITS, maxImageBytes },
-      }]);
+      listGatewayVideoModels.mockResolvedValue([
+        {
+          id: "gateway/motion-limited",
+          supportedResolutions: ["720p"],
+          supportedDurations: [5],
+          supportedAspectRatios: ["16:9"],
+          supportedFrameImages: null,
+          generateAudio: false,
+          seed: false,
+          supportsPromptToVideo: false,
+          supportsMotionControl: true,
+          inputLimits: { ...UNSTATED_VIDEO_INPUT_LIMITS, maxImageBytes },
+        },
+      ]);
       await upsertAiOperationModel({
-        operation: "video.motion", modelId: "gateway/motion-limited", provider: "vercel-gateway",
-        priceUnits: 30, displayName: null, sortOrder: 0, enabled: true, updatedBy: "admin-1",
+        operation: "video.motion",
+        modelId: "gateway/motion-limited",
+        provider: "vercel-gateway",
+        priceUnits: 30,
+        displayName: null,
+        sortOrder: 0,
+        enabled: true,
+        updatedBy: "admin-1",
       });
 
-      const response = await makeApp().request("/api/v3/ai/capabilities", { headers: await authHeaders() });
+      const response = await makeApp().request("/api/v3/ai/capabilities", {
+        headers: await authHeaders(),
+      });
       expect(response.status).toBe(200);
       const motion = (await response.json()).operations["video.motion"];
       expect(motion.maxCharacterImageBytes).toBe(MAX_AI_VIDEO_FRAME_UPLOAD_BYTES);
@@ -392,9 +441,7 @@ describe("GET /api/v3/ai/capabilities", () => {
 
     // Display order is the administrator's. Actual request cost is not known
     // until the provider answers, so no static tier is advertised.
-    expect(
-      (await response.json()).operations["image.generate"].models,
-    ).toEqual([
+    expect((await response.json()).operations["image.generate"].models).toEqual([
       // Each carries what it takes as well, exactly as a video model does; a
       // model the provider says nothing about keeps every shape on offer.
       imageModel("dear/model", "Dear", null, true),
@@ -406,28 +453,52 @@ describe("GET /api/v3/ai/capabilities", () => {
   it("leaves out an image model that cannot serve the operation", async () => {
     // As the Web screens do, and as this endpoint does for video: a model every
     // request on is refused is not a choice.
-    const capabilityOf = (modelId: string, maxReferenceImages: number, aspectRatios: string[]) => [
-      aiCapabilityKey("vercel-gateway", modelId),
-      {
-        modelId, aspectRatios, backgrounds: ["auto"], seed: true,
-        inputReferences: maxReferenceImages > 0, maxReferenceImages, resolution: false,
-      },
-    ] as const;
-    loadAiImageModelCapabilities.mockResolvedValueOnce(new Map([
-      capabilityOf("google/language-model", 0, []),
-      capabilityOf("vendor/text-to-image", 0, ["1:1"]),
-      capabilityOf("vendor/editor", 4, ["1:1"]),
-    ]));
-    for (const operation of ["image.generate", "image.edit.restyle", "image.edit.remove_background"]) {
-      for (const [sortOrder, modelId] of ["google/language-model", "vendor/text-to-image", "vendor/editor"].entries()) {
+    const capabilityOf = (modelId: string, maxReferenceImages: number, aspectRatios: string[]) =>
+      [
+        aiCapabilityKey("vercel-gateway", modelId),
+        {
+          modelId,
+          aspectRatios,
+          backgrounds: ["auto"],
+          seed: true,
+          inputReferences: maxReferenceImages > 0,
+          maxReferenceImages,
+          resolution: false,
+        },
+      ] as const;
+    loadAiImageModelCapabilities.mockResolvedValueOnce(
+      new Map([
+        capabilityOf("google/language-model", 0, []),
+        capabilityOf("vendor/text-to-image", 0, ["1:1"]),
+        capabilityOf("vendor/editor", 4, ["1:1"]),
+      ]),
+    );
+    for (const operation of [
+      "image.generate",
+      "image.edit.restyle",
+      "image.edit.remove_background",
+    ]) {
+      for (const [sortOrder, modelId] of [
+        "google/language-model",
+        "vendor/text-to-image",
+        "vendor/editor",
+      ].entries()) {
         await upsertAiOperationModel({
-          operation, modelId, provider: "vercel-gateway", priceUnits: 4,
-          displayName: null, sortOrder, enabled: true, updatedBy: "admin-1",
+          operation,
+          modelId,
+          provider: "vercel-gateway",
+          priceUnits: 4,
+          displayName: null,
+          sortOrder,
+          enabled: true,
+          updatedBy: "admin-1",
         });
       }
     }
 
-    const response = await makeApp().request("/api/v3/ai/capabilities", { headers: await authHeaders() });
+    const response = await makeApp().request("/api/v3/ai/capabilities", {
+      headers: await authHeaders(),
+    });
     const { operations } = await response.json();
     const idsOf = (operation: string) =>
       operations[operation].models.map((model: { id: string }) => model.id);

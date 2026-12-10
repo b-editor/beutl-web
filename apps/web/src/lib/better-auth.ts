@@ -27,9 +27,7 @@ export async function createAuthWithPrisma() {
     }),
     secret: process.env.BETTER_AUTH_SECRET,
     baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
-    trustedOrigins: [
-      process.env.BETTER_AUTH_URL || "http://localhost:3000",
-    ],
+    trustedOrigins: [process.env.BETTER_AUTH_URL || "http://localhost:3000"],
     emailAndPassword: {
       enabled: false,
     },
@@ -100,10 +98,13 @@ export async function createAuthWithPrisma() {
         trustedProviders: ["google"],
       },
     },
-    hooks: { before: createAuthMiddleware(async (ctx) => {
-      await authEmailRateLimitHook(ctx);
-      await nativeOAuthBefore(ctx);
-    }), after: nativeOAuthAfter },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        await authEmailRateLimitHook(ctx);
+        await nativeOAuthBefore(ctx);
+      }),
+      after: nativeOAuthAfter,
+    },
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // BETTER_AUTH_COOKIE_DOMAIN を設定したときだけ Domain 付きのセッションクッキーを
@@ -135,10 +136,14 @@ export async function createAuthWithPrisma() {
       },
       session: {
         create: {
-          before: async (session, ctx) => ({ data: {
-            ...session,
-            ...(ctx?.path === "/passkey/verify-authentication" ? { passkeyVerifiedAt: new Date() } : {}),
-          } }),
+          before: async (session, ctx) => ({
+            data: {
+              ...session,
+              ...(ctx?.path === "/passkey/verify-authentication"
+                ? { passkeyVerifiedAt: new Date() }
+                : {}),
+            },
+          }),
           after: async (session) => {
             await addAuditLog({
               userId: session.userId,

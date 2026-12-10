@@ -14,17 +14,10 @@ import {
   WandSparkles,
 } from "lucide-react";
 import Link from "next/link";
-import {
-  AiAccessNotice,
-  AiUsageCard,
-  type AiAccess,
-  type AiBalance,
-} from "./shared";
+import { AiAccessNotice, AiUsageCard, type AiAccess, type AiBalance } from "./shared";
 import { AI_IMAGE_EDIT_TASKS } from "@beutl/core";
 
-const IMAGE_EDIT_OPERATIONS = AI_IMAGE_EDIT_TASKS.map(
-  (task) => `image.edit.${task}`,
-);
+const IMAGE_EDIT_OPERATIONS = AI_IMAGE_EDIT_TASKS.map((task) => `image.edit.${task}`);
 
 export function AiFeatureLinks({
   lang,
@@ -121,9 +114,7 @@ export function AiFeatureLinks({
           const unaffordable =
             access.canUseAi &&
             feature.operations.length > 0 &&
-            !feature.operations.some(
-              (operation) => access.availability[operation],
-            );
+            !feature.operations.some((operation) => access.availability[operation]);
           return (
             <Link
               key={feature.slug}
@@ -141,9 +132,7 @@ export function AiFeatureLinks({
               </div>
               <div>
                 <p className="font-bold">{feature.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {feature.description}
-                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{feature.description}</p>
               </div>
             </Link>
           );

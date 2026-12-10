@@ -17,10 +17,7 @@ import {
   updateNativeAppAuthForHandler,
   startRetryableTransaction,
 } from "@beutl/db";
-import {
-  createNativeRefreshToken,
-  rotateNativeRefreshTokenByToken,
-} from "@beutl/db";
+import { createNativeRefreshToken, rotateNativeRefreshTokenByToken } from "@beutl/db";
 import { isAllowedNativeAuthContinueUrl, nativeAuthCallbackUrl } from "@beutl/core";
 import { sign } from "hono/jwt";
 
@@ -131,20 +128,16 @@ async function encryptRefreshToken(token: string) {
     Buffer.from(token, "utf8"),
   );
 
-  const encoded = Buffer.concat([iv, salt, new Uint8Array(encrypted)]).toString(
-    "base64",
-  );
+  const encoded = Buffer.concat([iv, salt, new Uint8Array(encrypted)]).toString("base64");
   return `${REFRESH_TOKEN_PREFIX}${encoded}`;
 }
 
 async function createJwtToken(userId: string) {
   const exp =
-    Math.floor(Date.now() / 1000) +
-    60 * Number.parseInt(process.env.JWT_EXPIRATION_MINUTES ?? "5");
+    Math.floor(Date.now() / 1000) + 60 * Number.parseInt(process.env.JWT_EXPIRATION_MINUTES ?? "5");
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        userId,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": userId,
       jti: crypto.randomUUID(),
       iss: process.env.JWT_ISSUER,
       aud: process.env.JWT_AUDIENCE,
@@ -171,15 +164,11 @@ async function prepareRefreshToken() {
 
 function createRefreshTokenCandidate() {
   const rawToken = crypto.randomUUID();
-  const expirationDays = Number.parseInt(
-    process.env.JWT_REFRESH_TOKEN_EXPIRATION_DAYS ?? "30",
-  );
+  const expirationDays = Number.parseInt(process.env.JWT_REFRESH_TOKEN_EXPIRATION_DAYS ?? "30");
   if (!Number.isFinite(expirationDays) || expirationDays <= 0) {
     throw new Error("JWT_REFRESH_TOKEN_EXPIRATION_DAYS is invalid");
   }
-  const expires = new Date(
-    Date.now() + 1000 * 60 * 60 * 24 * expirationDays,
-  );
+  const expires = new Date(Date.now() + 1000 * 60 * 60 * 24 * expirationDays);
   if (Number.isNaN(expires.getTime())) {
     throw new Error("JWT_REFRESH_TOKEN_EXPIRATION_DAYS is invalid");
   }
@@ -191,28 +180,24 @@ function createRefreshTokenCandidate() {
 }
 
 const app = new Hono()
-  .post(
-    "/createAuthUri",
-    zValidator("json", createAuthUriSchema),
-    async (c) => {
-      const { continue_uri } = c.req.valid("json");
+  .post("/createAuthUri", zValidator("json", createAuthUriSchema), async (c) => {
+    const { continue_uri } = c.req.valid("json");
 
-      const url = new URL(continue_uri);
-      if (!isAllowedNativeAuthContinueUrl(url)) {
-        return c.json(await apiErrorResponse("invalidRequestBody"), {
-          status: 400,
-        });
-      }
-      const auth = await createNativeAppAuth({
-        continueUrl: continue_uri,
+    const url = new URL(continue_uri);
+    if (!isAllowedNativeAuthContinueUrl(url)) {
+      return c.json(await apiErrorResponse("invalidRequestBody"), {
+        status: 400,
       });
-      const currentUrl = new URL(c.req.url);
-      return c.json({
-        auth_uri: `${currentUrl.origin}/account/native-auth/handler?identifier=${auth.id}`,
-        session_id: auth.sessionId,
-      });
-    },
-  )
+    }
+    const auth = await createNativeAppAuth({
+      continueUrl: continue_uri,
+    });
+    const currentUrl = new URL(c.req.url);
+    return c.json({
+      auth_uri: `${currentUrl.origin}/account/native-auth/handler?identifier=${auth.id}`,
+      session_id: auth.sessionId,
+    });
+  })
   // @deprecated Dead endpoint. The live native-auth handler is the page at
   // (auth-flow)/account/native-auth/handler/page.tsx (createAuthUri points there,
   // not at this API route). Kept until client telemetry confirms no desktop build
@@ -285,11 +270,8 @@ const app = new Hono()
       });
     }
 
-    const { exp: accessTokenExp, token: accessToken } =
-      await createJwtToken(rotation.userId);
-    const encryptedRefreshToken = await encryptRefreshToken(
-      rotation.refreshToken,
-    );
+    const { exp: accessTokenExp, token: accessToken } = await createJwtToken(rotation.userId);
+    const encryptedRefreshToken = await encryptRefreshToken(rotation.refreshToken);
 
     return c.json({
       token: accessToken,
@@ -318,9 +300,7 @@ const app = new Hono()
     // Keep cryptography outside the retryable database transaction. A failed
     // token write must roll back consumption so the code remains usable.
     const prepared = await prepareRefreshToken();
-    const { exp: accessTokenExp, token: accessToken } = await createJwtToken(
-      userId,
-    );
+    const { exp: accessTokenExp, token: accessToken } = await createJwtToken(userId);
     const refreshTokenFamilyId = crypto.randomUUID();
     const issued = await startRetryableTransaction(async (prisma) => {
       const consumed = await consumeNativeAppAuthCode({

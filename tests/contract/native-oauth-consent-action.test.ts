@@ -37,27 +37,38 @@ describe("native OAuth consent navigation", () => {
       message: "NEXT_REDIRECT",
       digest: expect.stringContaining(url),
     });
-    expect(mocks.consent).toHaveBeenCalledWith(expect.objectContaining({
-      asResponse: false,
-      request: expect.any(Request),
-      body: { accept, oauth_query: "signed-query" },
-    }));
+    expect(mocks.consent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        asResponse: false,
+        request: expect.any(Request),
+        body: { accept, oauth_query: "signed-query" },
+      }),
+    );
   });
 
   it("rejects an invalid authorization query without issuing consent", async () => {
     mocks.readQuery.mockResolvedValue(null);
-    await expect(consentToNativeOAuth("invalid-query", "user-1", true)).resolves.toEqual({ success: false });
+    await expect(consentToNativeOAuth("invalid-query", "user-1", true)).resolves.toEqual({
+      success: false,
+    });
     expect(mocks.consent).not.toHaveBeenCalled();
   });
 
-  it.each([null, { user: { id: "another-user" } }])("rejects an absent or changed session: %j", async (session) => {
-    mocks.getSession.mockResolvedValue(session);
-    await expect(consentToNativeOAuth("signed-query", "user-1", true)).resolves.toEqual({ success: false });
-    expect(mocks.consent).not.toHaveBeenCalled();
-  });
+  it.each([null, { user: { id: "another-user" } }])(
+    "rejects an absent or changed session: %j",
+    async (session) => {
+      mocks.getSession.mockResolvedValue(session);
+      await expect(consentToNativeOAuth("signed-query", "user-1", true)).resolves.toEqual({
+        success: false,
+      });
+      expect(mocks.consent).not.toHaveBeenCalled();
+    },
+  );
 
   it("returns an inline failure when the provider rejects consent", async () => {
     mocks.consent.mockRejectedValue(new Error("Consent rejected"));
-    await expect(consentToNativeOAuth("signed-query", "user-1", true)).resolves.toEqual({ success: false });
+    await expect(consentToNativeOAuth("signed-query", "user-1", true)).resolves.toEqual({
+      success: false,
+    });
   });
 });

@@ -63,8 +63,7 @@ function makeApp() {
 async function authorization(userId: string) {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        userId,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": userId,
       exp: Math.floor(Date.now() / 1000) + 300,
     },
     JWT_SECRET,
@@ -127,9 +126,7 @@ describe("v3 file metadata access", () => {
   });
 
   it("keeps explicitly public metadata available anonymously", async () => {
-    dbMocks.findFileForApi.mockResolvedValue(
-      fileRecord({ visibility: "PUBLIC" }),
-    );
+    dbMocks.findFileForApi.mockResolvedValue(fileRecord({ visibility: "PUBLIC" }));
 
     expect((await requestFile()).status).toBe(200);
   });

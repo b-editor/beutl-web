@@ -58,16 +58,9 @@ const EASINGS: { easing: EasingName; color: string }[] = [
   },
 ];
 
-const AUDIO_CHIPS = [
-  "audioChipEq",
-  "audioChipCompressor",
-  "audioChipLimiter",
-  "audioChipDelay",
-];
+const AUDIO_CHIPS = ["audioChipEq", "audioChipCompressor", "audioChipLimiter", "audioChipDelay"];
 
-export default async function Home(props: {
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Home(props: { params: Promise<{ lang: string }> }) {
   const { lang } = await props.params;
   const [{ t }, packages, release, requestHeaders] = await Promise.all([
     getTranslation(lang),
@@ -111,10 +104,7 @@ export default async function Home(props: {
         }}
       />
 
-      <ShowcaseSection
-        label={t("main:showcaseLabel")}
-        caption={t("main:showcaseCaption")}
-      />
+      <ShowcaseSection label={t("main:showcaseLabel")} caption={t("main:showcaseCaption")} />
 
       <FeaturesToc lang={lang} />
 
@@ -228,10 +218,7 @@ export default async function Home(props: {
         headline={t("main:extensibleHeadline")}
         body={t("main:extensibleText")}
         extra={
-          <Link
-            href={`/${lang}/store`}
-            className={cn(LP_BUTTON_GHOST, "mt-6")}
-          >
+          <Link href={`/${lang}/store`} className={cn(LP_BUTTON_GHOST, "mt-6")}>
             {t("main:browseExtensions")}
           </Link>
         }
@@ -244,10 +231,7 @@ export default async function Home(props: {
         headline={t("main:agentHeadline")}
         body={t("main:agentText")}
       >
-        <AgentDemoVideo
-          label={t("main:agentVideoLabel")}
-          caption={t("main:agentVideoCaption")}
-        />
+        <AgentDemoVideo label={t("main:agentVideoLabel")} caption={t("main:agentVideoCaption")} />
       </FeatureSection>
 
       <DownloadSection

@@ -26,13 +26,7 @@ export async function fetchDesktopUsage(
   if (!endpoint || !username || !token) return { status: "notConfigured" };
   try {
     const base = new URL(endpoint);
-    if (
-      base.protocol !== "https:" ||
-      base.username ||
-      base.password ||
-      base.search ||
-      base.hash
-    )
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash)
       return { status: "unavailable" };
     const windows = usageWindows(range, now);
     const reports: UsageReport[] = [];
@@ -41,13 +35,8 @@ export async function fetchDesktopUsage(
     for (const window of windows) {
       // Give each day its own budget so earlier days cannot abort later ones.
       const deadline = AbortSignal.timeout(20_000);
-      const fetchQuery = async (
-        measure: "count" | "duration_ms",
-        query: string,
-      ) => {
-        const url = new URL(
-          base.toString().replace(/\/$/, "") + "/api/metrics/query_range",
-        );
+      const fetchQuery = async (measure: "count" | "duration_ms", query: string) => {
+        const url = new URL(base.toString().replace(/\/$/, "") + "/api/metrics/query_range");
         url.search = new URLSearchParams({
           q: query,
           start: String(window.start),
@@ -67,11 +56,7 @@ export async function fetchDesktopUsage(
         });
         if (!response.ok) throw new Error("Usage backend unavailable");
         const data: unknown = JSON.parse(
-          await readBoundedResponseText(
-            response,
-            8 * 1024 * 1024,
-            "Usage report",
-          ),
+          await readBoundedResponseText(response, 8 * 1024 * 1024, "Usage report"),
         );
         return { window, measure, data };
       };

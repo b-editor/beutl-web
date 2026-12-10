@@ -8,11 +8,13 @@ import { closeStripeCustomerForAdminAccountDeletion } from "@beutl/api";
 
 const NOW = new Date("2026-09-07T00:00:00.000Z");
 
-function fakeTransaction(overrides: {
-  storageAttempt?: Record<string, unknown> | null;
-  storageSubscription?: Record<string, unknown> | null;
-  storageBlockers?: number;
-} = {}) {
+function fakeTransaction(
+  overrides: {
+    storageAttempt?: Record<string, unknown> | null;
+    storageSubscription?: Record<string, unknown> | null;
+    storageBlockers?: number;
+  } = {},
+) {
   const cleanups: unknown[] = [];
   const tx: Record<string, unknown> = {
     customer: { findUnique: vi.fn().mockResolvedValue({ stripeId: "cus_1" }) },
@@ -20,9 +22,7 @@ function fakeTransaction(overrides: {
       findMany: vi
         .fn()
         .mockResolvedValue(
-          overrides.storageAttempt
-            ? [{ planId: "storage", ...overrides.storageAttempt }]
-            : [],
+          overrides.storageAttempt ? [{ planId: "storage", ...overrides.storageAttempt }] : [],
         ),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       count: vi.fn().mockResolvedValue(overrides.storageBlockers ?? 0),
@@ -85,15 +85,26 @@ describe("storage plan and account deletion", () => {
 
   it("freezes the bound storage attempt and schedules a storage cleanup", async () => {
     const { tx, cleanups } = fakeTransaction({
-      storageAttempt: { stripeCheckoutSessionId: "cs_storage", billingOfferId: "offer_100gb", customerId: "cus_1" },
+      storageAttempt: {
+        stripeCheckoutSessionId: "cs_storage",
+        billingOfferId: "offer_100gb",
+        customerId: "cus_1",
+      },
     });
 
     await prepareAccountDeletionOutboxes({ userId: "user-1", now: NOW, prisma: tx as never });
 
     expect(cleanups).toEqual([
-      expect.objectContaining({ kind: "storage", sessionId: "cs_storage", billingOfferId: "offer_100gb", userId: "user-1" }),
+      expect.objectContaining({
+        kind: "storage",
+        sessionId: "cs_storage",
+        billingOfferId: "offer_100gb",
+        userId: "user-1",
+      }),
     ]);
-    expect((tx.subscriptionCheckoutAttempt as { updateMany: ReturnType<typeof vi.fn> }).updateMany).toHaveBeenCalledWith({
+    expect(
+      (tx.subscriptionCheckoutAttempt as { updateMany: ReturnType<typeof vi.fn> }).updateMany,
+    ).toHaveBeenCalledWith({
       where: { userId: "user-1" },
       data: { expiresAt: NOW, accountDeletionAt: NOW },
     });
@@ -101,13 +112,18 @@ describe("storage plan and account deletion", () => {
 
   it("counts an unresolved storage attempt as a deletion blocker", async () => {
     const { tx } = fakeTransaction({ storageBlockers: 1 });
-    const blockers = await inspectAccountDeletionBillingBlockers({ userId: "user-1", prisma: tx as never });
+    const blockers = await inspectAccountDeletionBillingBlockers({
+      userId: "user-1",
+      prisma: tx as never,
+    });
     expect(blockers.subscriptionCheckout).toBe(1);
     expect(Object.values(blockers).reduce((a, b) => a + b, 0)).toBe(1);
   });
 
   it("blocks an administrator deletion while a storage subscription is live", async () => {
-    const { tx } = fakeTransaction({ storageSubscription: { status: "active", planId: "storage" } });
+    const { tx } = fakeTransaction({
+      storageSubscription: { status: "active", planId: "storage" },
+    });
     // The plan is named so the administrator is told to cancel the storage
     // subscription, not a Pro one the user may not have.
     await expect(
@@ -145,7 +161,12 @@ describe("storage plan and account deletion", () => {
                 {
                   id: "cs_storage_open",
                   status: "open",
-                  metadata: { ...owner, planId: "storage", billingOfferId: "offer_100gb", tier: "100gb" },
+                  metadata: {
+                    ...owner,
+                    planId: "storage",
+                    billingOfferId: "offer_100gb",
+                    tier: "100gb",
+                  },
                 },
               ],
               has_more: false,
@@ -169,7 +190,11 @@ describe("storage plan and account deletion", () => {
 
     expect(result.status).toBe("closed");
     expect(scheduled).toEqual([
-      expect.objectContaining({ kind: "storage", sessionId: "cs_storage_open", billingOfferId: "offer_100gb" }),
+      expect.objectContaining({
+        kind: "storage",
+        sessionId: "cs_storage_open",
+        billingOfferId: "offer_100gb",
+      }),
     ]);
     schedule.mockRestore();
   });

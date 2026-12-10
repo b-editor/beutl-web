@@ -167,9 +167,29 @@ describe("AI usage aggregates", () => {
     await settledReservation("user-a", "image", 3.125, 0.625);
     await settledReservation("user-b", "video", 1.75, 4.25);
     await settledReservation("user-a", "image", 0.125, 0);
-    await reserve({ userId: "user-a", jobId: "legacy", kind: "image", status: "succeeded", units: 0.5 });
-    await reserve({ userId: "user-c", jobId: "queued", kind: "image", status: "queued", units: 0.25, reservedUnits: 0.25 });
-    const failed = await reserve({ userId: "user-c", jobId: "failed", kind: "image", status: "failed", units: 1.125, reservedUnits: 1.125 });
+    await reserve({
+      userId: "user-a",
+      jobId: "legacy",
+      kind: "image",
+      status: "succeeded",
+      units: 0.5,
+    });
+    await reserve({
+      userId: "user-c",
+      jobId: "queued",
+      kind: "image",
+      status: "queued",
+      units: 0.25,
+      reservedUnits: 0.25,
+    });
+    const failed = await reserve({
+      userId: "user-c",
+      jobId: "failed",
+      kind: "image",
+      status: "failed",
+      units: 1.125,
+      reservedUnits: 1.125,
+    });
     await refundUsage({ userId: "user-c", aiJobId: failed.id, usagePeriod: PERIOD });
 
     expect(await getAiJobUsageByKind({ since: SINCE })).toEqual([
@@ -182,9 +202,21 @@ describe("AI usage aggregates", () => {
 
   it("ranks and limits users by combined legacy and new reservations", async () => {
     await settledReservation("user-a", "image", 3.125, 0.125);
-    await reserve({ userId: "user-a", jobId: "legacy-a", kind: "image", status: "succeeded", units: 2.25 });
+    await reserve({
+      userId: "user-a",
+      jobId: "legacy-a",
+      kind: "image",
+      status: "succeeded",
+      units: 2.25,
+    });
     await settledReservation("user-b", "video", 5.25, 20);
-    await reserve({ userId: "user-c", jobId: "legacy-c", kind: "image", status: "succeeded", units: 5.125 });
+    await reserve({
+      userId: "user-c",
+      jobId: "legacy-c",
+      kind: "image",
+      status: "succeeded",
+      units: 5.125,
+    });
     const old = await settledReservation("user-old", "video", 100, 100);
     memory.state.aiJobs.get(old.id)!.createdAt = new Date(SINCE.getTime() - 1);
 
@@ -200,11 +232,23 @@ describe("AI usage aggregates", () => {
 
   it("exposes reservations separately from actual usage in recent job rows", async () => {
     const settled = await settledReservation("user-a", "image", 3.125, 0.125);
-    const legacy = await reserve({ userId: "user-a", jobId: "legacy-a", kind: "image", status: "succeeded", units: 2.25 });
+    const legacy = await reserve({
+      userId: "user-a",
+      jobId: "legacy-a",
+      kind: "image",
+      status: "succeeded",
+      units: 2.25,
+    });
     const rows = await listRecentAiJobsByUserId({ userId: "user-a", limit: 10 });
 
-    expect(rows.find((row) => row.id === settled.id)).toMatchObject({ usageUnits: 0.125, reservedUnits: 3.125 });
-    expect(rows.find((row) => row.id === legacy.id)).toMatchObject({ usageUnits: 2.25, reservedUnits: 2.25 });
+    expect(rows.find((row) => row.id === settled.id)).toMatchObject({
+      usageUnits: 0.125,
+      reservedUnits: 3.125,
+    });
+    expect(rows.find((row) => row.id === legacy.id)).toMatchObject({
+      usageUnits: 2.25,
+      reservedUnits: 2.25,
+    });
   });
 
   it("reports consumption net of refunds across both balance sources", async () => {
@@ -236,33 +280,60 @@ describe("AI usage aggregates", () => {
     expect(totals.purchasedCredits).toBe(300);
   });
 
-  it.each([0, 0.625, 4.25])("keeps an old reservation's settlement to %s units out of a newer window", async (actual) => {
-    const old = await settledReservation("user-old", "image", 3.125, actual);
-    const beforeWindow = new Date(SINCE.getTime() - 1);
-    memory.state.aiJobs.get(old.id)!.createdAt = beforeWindow;
-    memory.state.creditTransactions.find((row) => row.aiJobId === old.id && row.kind === "usage")!.createdAt = beforeWindow;
-    // A current job must contribute its whole charge, not that charge plus an
-    // unrelated delta from the old job. Soft deletion does not erase spend.
-    const current = await settledReservation("user-new", "image", 2.5, 2.25);
-    memory.state.aiJobs.get(current.id)!.createdAt = SINCE;
-    memory.state.aiJobs.get(current.id)!.deletedAt = new Date();
+  it.each([0, 0.625, 4.25])(
+    "keeps an old reservation's settlement to %s units out of a newer window",
+    async (actual) => {
+      const old = await settledReservation("user-old", "image", 3.125, actual);
+      const beforeWindow = new Date(SINCE.getTime() - 1);
+      memory.state.aiJobs.get(old.id)!.createdAt = beforeWindow;
+      memory.state.creditTransactions.find(
+        (row) => row.aiJobId === old.id && row.kind === "usage",
+      )!.createdAt = beforeWindow;
+      // A current job must contribute its whole charge, not that charge plus an
+      // unrelated delta from the old job. Soft deletion does not erase spend.
+      const current = await settledReservation("user-new", "image", 2.5, 2.25);
+      memory.state.aiJobs.get(current.id)!.createdAt = SINCE;
+      memory.state.aiJobs.get(current.id)!.deletedAt = new Date();
 
-    expect((await getAiUsageTotals({ since: SINCE })).consumedUnits).toBe(2.25);
-    expect((await getAiUsageTotals({ since: beforeWindow })).consumedUnits).toBe(actual + 2.25);
-    expect((await getAiUsageTotals({ since: new Date(SINCE.getTime() + 1) })).consumedUnits).toBe(0);
-  });
+      expect((await getAiUsageTotals({ since: SINCE })).consumedUnits).toBe(2.25);
+      expect((await getAiUsageTotals({ since: beforeWindow })).consumedUnits).toBe(actual + 2.25);
+      expect((await getAiUsageTotals({ since: new Date(SINCE.getTime() + 1) })).consumedUnits).toBe(
+        0,
+      );
+    },
+  );
 
   it("keeps a delayed refund with its reservation across both balance sources", async () => {
-    await addPurchasedCredits({ userId: "user-a", amount: 300, stripePaymentId: "pi_delayed_refund" });
-    const old = await reserve({ userId: "user-a", jobId: "old", kind: "video", status: "failed", units: 600 });
+    await addPurchasedCredits({
+      userId: "user-a",
+      amount: 300,
+      stripePaymentId: "pi_delayed_refund",
+    });
+    const old = await reserve({
+      userId: "user-a",
+      jobId: "old",
+      kind: "video",
+      status: "failed",
+      units: 600,
+    });
     const beforeWindow = new Date(SINCE.getTime() - 1);
     memory.state.aiJobs.get(old.id)!.createdAt = beforeWindow;
-    memory.state.creditTransactions.find((row) => row.aiJobId === old.id && row.kind === "usage")!.createdAt = beforeWindow;
+    memory.state.creditTransactions.find(
+      (row) => row.aiJobId === old.id && row.kind === "usage",
+    )!.createdAt = beforeWindow;
     await refundUsage({ userId: "user-a", aiJobId: old.id, usagePeriod: PERIOD });
-    await reserve({ userId: "user-b", jobId: "new", kind: "image", status: "running", units: 1.25 });
+    await reserve({
+      userId: "user-b",
+      jobId: "new",
+      kind: "image",
+      status: "running",
+      units: 1.25,
+    });
 
     expect(await getAiUsageTotals({ since: SINCE })).toEqual({
-      consumedUnits: 1.25, purchasedCredits: 300, adminUsageAdjustment: 0,
+      consumedUnits: 1.25,
+      purchasedCredits: 300,
+      adminUsageAdjustment: 0,
     });
     expect((await getAiUsageTotals({ since: beforeWindow })).consumedUnits).toBe(1.25);
   });
@@ -271,38 +342,84 @@ describe("AI usage aggregates", () => {
     { units: 3.125, monthlyLimit: 20, purchased: 0, monthlyRefund: -3.125, creditRefund: 0 },
     { units: 25.375, monthlyLimit: 20, purchased: 10, monthlyRefund: -20, creditRefund: 5.375 },
     { units: 0.125, monthlyLimit: 0, purchased: 10, monthlyRefund: 0, creditRefund: 0.125 },
-  ])("cancels a failed $units-unit reservation in its creation window after renewal", async (test) => {
-    vi.useFakeTimers();
-    const userId = "user-refund-rollover";
-    const beforeRenewal = new Date(PERIOD.end.getTime() - 1_000);
-    const nextPeriod = { start: PERIOD.end, end: new Date(PERIOD.end.getTime() + 30 * 86_400_000) };
-    vi.setSystemTime(beforeRenewal);
-    if (test.purchased) {
-      await addPurchasedCredits({ userId, amount: test.purchased, stripePaymentId: "pi_refund_rollover" });
-    }
-    const old = await createAiJob({ userId, kind: "image", provider: "test", status: "failed", usageUnits: test.units, reservedUsageUnits: test.units });
-    await consumeUsage({ userId, aiJobId: old.id, amount: test.units, monthlyUsageLimit: test.monthlyLimit, usagePeriod: PERIOD });
+  ])(
+    "cancels a failed $units-unit reservation in its creation window after renewal",
+    async (test) => {
+      vi.useFakeTimers();
+      const userId = "user-refund-rollover";
+      const beforeRenewal = new Date(PERIOD.end.getTime() - 1_000);
+      const nextPeriod = {
+        start: PERIOD.end,
+        end: new Date(PERIOD.end.getTime() + 30 * 86_400_000),
+      };
+      vi.setSystemTime(beforeRenewal);
+      if (test.purchased) {
+        await addPurchasedCredits({
+          userId,
+          amount: test.purchased,
+          stripePaymentId: "pi_refund_rollover",
+        });
+      }
+      const old = await createAiJob({
+        userId,
+        kind: "image",
+        provider: "test",
+        status: "failed",
+        usageUnits: test.units,
+        reservedUsageUnits: test.units,
+      });
+      await consumeUsage({
+        userId,
+        aiJobId: old.id,
+        amount: test.units,
+        monthlyUsageLimit: test.monthlyLimit,
+        usagePeriod: PERIOD,
+      });
 
-    vi.setSystemTime(nextPeriod.start);
-    const current = await createAiJob({ userId, kind: "image", provider: "test", status: "running", usageUnits: 1.25 });
-    await consumeUsage({ userId, aiJobId: current.id, amount: 1.25, monthlyUsageLimit: 20, usagePeriod: nextPeriod });
-    expect((await getAiUsageTotals({ since: beforeRenewal })).consumedUnits).toBe(test.units + 1.25);
-    const refund = { userId, aiJobId: old.id, usagePeriod: nextPeriod };
-    await refundUsage(refund);
-    await refundUsage(refund);
+      vi.setSystemTime(nextPeriod.start);
+      const current = await createAiJob({
+        userId,
+        kind: "image",
+        provider: "test",
+        status: "running",
+        usageUnits: 1.25,
+      });
+      await consumeUsage({
+        userId,
+        aiJobId: current.id,
+        amount: 1.25,
+        monthlyUsageLimit: 20,
+        usagePeriod: nextPeriod,
+      });
+      expect((await getAiUsageTotals({ since: beforeRenewal })).consumedUnits).toBe(
+        test.units + 1.25,
+      );
+      const refund = { userId, aiJobId: old.id, usagePeriod: nextPeriod };
+      await refundUsage(refund);
+      await refundUsage(refund);
 
-    // Expired allowance never reduces new-period usage, but the failed job's
-    // entire reservation must disappear from consumption in its own cohort.
-    expect(await getCreditAccount({ userId })).toMatchObject({ monthlyUsageUsed: 1.25, purchasedCredits: test.purchased, purchasedCreditDebt: 0 });
-    expect((await getAiUsageTotals({ since: beforeRenewal })).consumedUnits).toBe(1.25);
-    expect((await getAiUsageTotals({ since: nextPeriod.start })).consumedUnits).toBe(1.25);
-    const rows = memory.state.creditTransactions.filter((row) => row.kind === "refund");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ usageAmount: test.monthlyRefund, creditAmount: test.creditRefund, usagePeriodStart: PERIOD.start, usagePeriodEnd: PERIOD.end });
-    expect(await getAiJobUsageByKind({ since: beforeRenewal })).toEqual([
-      { kind: "image", jobCount: 2, reservedUnits: test.units + 1.25 },
-    ]);
-  });
+      // Expired allowance never reduces new-period usage, but the failed job's
+      // entire reservation must disappear from consumption in its own cohort.
+      expect(await getCreditAccount({ userId })).toMatchObject({
+        monthlyUsageUsed: 1.25,
+        purchasedCredits: test.purchased,
+        purchasedCreditDebt: 0,
+      });
+      expect((await getAiUsageTotals({ since: beforeRenewal })).consumedUnits).toBe(1.25);
+      expect((await getAiUsageTotals({ since: nextPeriod.start })).consumedUnits).toBe(1.25);
+      const rows = memory.state.creditTransactions.filter((row) => row.kind === "refund");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        usageAmount: test.monthlyRefund,
+        creditAmount: test.creditRefund,
+        usagePeriodStart: PERIOD.start,
+        usagePeriodEnd: PERIOD.end,
+      });
+      expect(await getAiJobUsageByKind({ since: beforeRenewal })).toEqual([
+        { kind: "image", jobCount: 2, reservedUnits: test.units + 1.25 },
+      ]);
+    },
+  );
 
   it("retains transaction-time filtering for unlinked legacy consumption", async () => {
     for (const [kind, usageAmount, createdAt] of [
@@ -320,8 +437,20 @@ describe("AI usage aggregates", () => {
 
   it("keeps purchases and admin adjustments on transaction time even when linked to a job", async () => {
     const beforeWindow = new Date(SINCE.getTime() - 1);
-    const old = await createAiJob({ userId: "user-a", kind: "image", provider: "test", status: "succeeded", usageUnits: 1 });
-    const current = await createAiJob({ userId: "user-a", kind: "image", provider: "test", status: "succeeded", usageUnits: 1 });
+    const old = await createAiJob({
+      userId: "user-a",
+      kind: "image",
+      provider: "test",
+      status: "succeeded",
+      usageUnits: 1,
+    });
+    const current = await createAiJob({
+      userId: "user-a",
+      kind: "image",
+      provider: "test",
+      status: "succeeded",
+      usageUnits: 1,
+    });
     memory.state.aiJobs.get(old.id)!.createdAt = beforeWindow;
     for (const [aiJobId, kind, creditAmount, usageAmount, createdAt] of [
       [old.id, "purchase", 7, 0, SINCE],
@@ -336,7 +465,9 @@ describe("AI usage aggregates", () => {
       memory.state.creditTransactions.at(-1)!.createdAt = createdAt;
     }
     expect(await getAiUsageTotals({ since: SINCE })).toEqual({
-      consumedUnits: 0, purchasedCredits: 5, adminUsageAdjustment: 1.25,
+      consumedUnits: 0,
+      purchasedCredits: 5,
+      adminUsageAdjustment: 1.25,
     });
   });
 
@@ -450,9 +581,7 @@ describe("AI usage aggregates", () => {
     expect(await getTopAiUsers({ since: SINCE, limit: 1 })).toEqual([
       { userId: "user-b", jobCount: 2, reservedUnits: 340 },
     ]);
-    await expect(getTopAiUsers({ since: SINCE, limit: 0 })).rejects.toBeInstanceOf(
-      RangeError,
-    );
+    await expect(getTopAiUsers({ since: SINCE, limit: 0 })).rejects.toBeInstanceOf(RangeError);
   });
 
   it("totals the balances every account currently holds", async () => {
@@ -522,15 +651,9 @@ describe("AI usage aggregates", () => {
     }
 
     // The caller asks for two and gets three, which is how it knows more exist.
-    expect(
-      await listCreditAccountUsageSnapshot({ limit: 2 }),
-    ).toHaveLength(3);
-    expect(
-      await listCreditAccountUsageSnapshot({ limit: 10 }),
-    ).toHaveLength(3);
-    await expect(
-      listCreditAccountUsageSnapshot({ limit: 0 }),
-    ).rejects.toBeInstanceOf(RangeError);
+    expect(await listCreditAccountUsageSnapshot({ limit: 2 })).toHaveLength(3);
+    expect(await listCreditAccountUsageSnapshot({ limit: 10 })).toHaveLength(3);
+    await expect(listCreditAccountUsageSnapshot({ limit: 0 })).rejects.toBeInstanceOf(RangeError);
   });
 
   it("counts only subscriptions that are still within their period", async () => {
@@ -648,9 +771,9 @@ describe("AI usage aggregates", () => {
         billingOfferId: "offer-1",
       });
     }
-    const findMany = vi.fn().mockResolvedValue([
-      { userId: "user-deleting", user: { subscriptions: [{ tier: null }] } },
-    ]);
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([{ userId: "user-deleting", user: { subscriptions: [{ tier: null }] } }]);
     Object.assign(memory.prisma.accountDeletionIntent, { findMany });
 
     expect((await countActiveSubscriptions({ now, planId: "pro" })).total).toBe(1);
@@ -680,14 +803,8 @@ describe("AI usage report window", () => {
   });
 
   it("resolves each window to its start", () => {
-    expect(aiUsageRangeStart("24h", now)).toEqual(
-      new Date("2026-08-16T12:00:00.000Z"),
-    );
-    expect(aiUsageRangeStart("7d", now)).toEqual(
-      new Date("2026-08-10T12:00:00.000Z"),
-    );
-    expect(aiUsageRangeStart("90d", now)).toEqual(
-      new Date("2026-05-19T12:00:00.000Z"),
-    );
+    expect(aiUsageRangeStart("24h", now)).toEqual(new Date("2026-08-16T12:00:00.000Z"));
+    expect(aiUsageRangeStart("7d", now)).toEqual(new Date("2026-08-10T12:00:00.000Z"));
+    expect(aiUsageRangeStart("90d", now)).toEqual(new Date("2026-05-19T12:00:00.000Z"));
   });
 });

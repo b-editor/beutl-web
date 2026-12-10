@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  enqueueUserStorageCleanups,
-  setDbProvider,
-  StorageCleanupBusyError,
-} from "@beutl/db";
+import { enqueueUserStorageCleanups, setDbProvider, StorageCleanupBusyError } from "@beutl/db";
 
 type Written = {
   created: string[];
@@ -23,74 +19,73 @@ function providerFor(
   written: Written,
   completedUploads = false,
 ): void {
-  setDbProvider(async () => ({
-    file: {
-      findMany: async () => {
-        call(written);
-        return files.map((objectKey) => ({ objectKey }));
-      },
-    },
-    storageUpload: {
-      findMany: async () => {
-        call(written);
-        return uploads.map((objectKey, index) => ({
-          id: `storage-upload-${index}`,
-          userId: "user-1",
-          objectKey,
-          uploadId: `mp-${objectKey}`,
-          completedFileId: completedUploads ? `file-${objectKey}` : null,
-          abandonedAt: null,
-          createdAt: new Date("2026-08-08T00:00:00.000Z"),
-          startState: "active",
-          creationLeaseUntil: null,
-          creationLeaseToken: null,
-        }));
-      },
-      updateMany: async () => {
-        call(written);
-        return { count: 1 };
-      },
-    },
-    storageMultipartCleanup: {
-      createMany: async (args: {
-        data: Array<{ objectKey: string; uploadId: string }>;
-      }) => {
-        call(written);
-        written.multipartHandles?.push(...args.data);
-        return { count: args.data.length };
-      },
-    },
-    aiStorageCleanup: {
-      findMany: async () => {
-        call(written);
-        return [];
-      },
-      createMany: async (args: {
-        data: { objectKey: string }[];
-        skipDuplicates: boolean;
-      }) => {
-        call(written);
-        written.batches++;
-        for (const row of args.data) {
-          written.created.push(row.objectKey);
-        }
-        return { count: args.data.length };
-      },
-      updateMany: async (args: {
-        where: { objectKey: { in: string[] } | string };
-        data?: { notBefore?: Date };
-      }) => {
-        call(written);
-        const keys = typeof args.where.objectKey === "string"
-          ? [args.where.objectKey]
-          : args.where.objectKey.in;
-        if (args.data?.notBefore !== undefined) {
-          for (const key of keys) written.updated.push(key);
-        }
-        return { count: keys.length };
-      },
-    },
-  }) as never);
+  setDbProvider(
+    async () =>
+      ({
+        file: {
+          findMany: async () => {
+            call(written);
+            return files.map((objectKey) => ({ objectKey }));
+          },
+        },
+        storageUpload: {
+          findMany: async () => {
+            call(written);
+            return uploads.map((objectKey, index) => ({
+              id: `storage-upload-${index}`,
+              userId: "user-1",
+              objectKey,
+              uploadId: `mp-${objectKey}`,
+              completedFileId: completedUploads ? `file-${objectKey}` : null,
+              abandonedAt: null,
+              createdAt: new Date("2026-08-08T00:00:00.000Z"),
+              startState: "active",
+              creationLeaseUntil: null,
+              creationLeaseToken: null,
+            }));
+          },
+          updateMany: async () => {
+            call(written);
+            return { count: 1 };
+          },
+        },
+        storageMultipartCleanup: {
+          createMany: async (args: { data: Array<{ objectKey: string; uploadId: string }> }) => {
+            call(written);
+            written.multipartHandles?.push(...args.data);
+            return { count: args.data.length };
+          },
+        },
+        aiStorageCleanup: {
+          findMany: async () => {
+            call(written);
+            return [];
+          },
+          createMany: async (args: { data: { objectKey: string }[]; skipDuplicates: boolean }) => {
+            call(written);
+            written.batches++;
+            for (const row of args.data) {
+              written.created.push(row.objectKey);
+            }
+            return { count: args.data.length };
+          },
+          updateMany: async (args: {
+            where: { objectKey: { in: string[] } | string };
+            data?: { notBefore?: Date };
+          }) => {
+            call(written);
+            const keys =
+              typeof args.where.objectKey === "string"
+                ? [args.where.objectKey]
+                : args.where.objectKey.in;
+            if (args.data?.notBefore !== undefined) {
+              for (const key of keys) written.updated.push(key);
+            }
+            return { count: keys.length };
+          },
+        },
+      }) as never,
+  );
 }
 
 describe("account storage cleanup preparation", () => {
@@ -103,20 +98,11 @@ describe("account storage cleanup preparation", () => {
       updated: [],
       batches: 0,
     };
-    providerFor(
-      ["ai/image/job-1/output", "packages/user-1/archive"],
-      [],
-      written,
-    );
+    providerFor(["ai/image/job-1/output", "packages/user-1/archive"], [], written);
 
-    await expect(
-      enqueueUserStorageCleanups({ userId: "user-1", now }),
-    ).resolves.toBe(2);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).resolves.toBe(2);
 
-    expect(written.created).toEqual([
-      "ai/image/job-1/output",
-      "packages/user-1/archive",
-    ]);
+    expect(written.created).toEqual(["ai/image/job-1/output", "packages/user-1/archive"]);
     expect(written.updated).toEqual([]);
   });
 
@@ -136,14 +122,9 @@ describe("account storage cleanup preparation", () => {
       written,
     );
 
-    await expect(
-      enqueueUserStorageCleanups({ userId: "user-1", now }),
-    ).resolves.toBe(2);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).resolves.toBe(2);
 
-    expect(written.created).toEqual([
-      "packages/user-1/archive",
-      "storage/user-1/half-written",
-    ]);
+    expect(written.created).toEqual(["packages/user-1/archive", "storage/user-1/half-written"]);
     expect(written.multipartHandles).toEqual([
       {
         objectKey: "packages/user-1/archive",
@@ -180,9 +161,7 @@ describe("account storage cleanup preparation", () => {
       written,
     );
 
-    await expect(
-      enqueueUserStorageCleanups({ userId: "user-1", now }),
-    ).resolves.toBe(10_000);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).resolves.toBe(10_000);
 
     expect(written.created).toHaveLength(10_000);
     expect(written.batches).toBeLessThan(100);
@@ -199,9 +178,7 @@ describe("account storage cleanup preparation", () => {
     };
     providerFor(keys, keys, written, true);
 
-    await expect(
-      enqueueUserStorageCleanups({ userId: "user-1", now }),
-    ).resolves.toBe(10_000);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).resolves.toBe(10_000);
     expect(written.calls).toBeLessThan(100);
     expect(written.multipartHandles).toEqual([]);
   });
@@ -222,37 +199,44 @@ describe("account storage cleanup preparation", () => {
     }));
     const handles: Array<{ objectKey: string; uploadId: string }> = [];
     const objectCleanups: string[] = [];
-    setDbProvider(async () => ({
-      file: { findMany: async () => [] },
-      storageUpload: {
-        findMany: async () => rows,
-        updateMany: async ({ where, data }: { where: { id: string }; data: { abandonedAt: Date } }) => {
-          const row = rows.find((candidate) => candidate.id === where.id);
-          if (!row || row.abandonedAt) return { count: 0 };
-          row.abandonedAt = data.abandonedAt;
-          return { count: 1 };
-        },
-      },
-      storageMultipartCleanup: {
-        createMany: async ({ data }: { data: typeof handles }) => {
-          handles.push(...data);
-          return { count: data.length };
-        },
-      },
-      aiStorageCleanup: {
-        findMany: async () => [],
-        createMany: async ({ data }: { data: Array<{ objectKey: string }> }) => {
-          objectCleanups.push(...data.map((item) => item.objectKey));
-          return { count: data.length };
-        },
-        updateMany: async () => ({ count: 0 }),
-      },
-    }) as never);
+    setDbProvider(
+      async () =>
+        ({
+          file: { findMany: async () => [] },
+          storageUpload: {
+            findMany: async () => rows,
+            updateMany: async ({
+              where,
+              data,
+            }: {
+              where: { id: string };
+              data: { abandonedAt: Date };
+            }) => {
+              const row = rows.find((candidate) => candidate.id === where.id);
+              if (!row || row.abandonedAt) return { count: 0 };
+              row.abandonedAt = data.abandonedAt;
+              return { count: 1 };
+            },
+          },
+          storageMultipartCleanup: {
+            createMany: async ({ data }: { data: typeof handles }) => {
+              handles.push(...data);
+              return { count: data.length };
+            },
+          },
+          aiStorageCleanup: {
+            findMany: async () => [],
+            createMany: async ({ data }: { data: Array<{ objectKey: string }> }) => {
+              objectCleanups.push(...data.map((item) => item.objectKey));
+              return { count: data.length };
+            },
+            updateMany: async () => ({ count: 0 }),
+          },
+        }) as never,
+    );
 
-    await expect(enqueueUserStorageCleanups({ userId: "user-1", now }))
-      .resolves.toBe(1);
-    expect(rows.every((row) => row.abandonedAt?.getTime() === now.getTime()))
-      .toBe(true);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).resolves.toBe(1);
+    expect(rows.every((row) => row.abandonedAt?.getTime() === now.getTime())).toBe(true);
     expect(handles).toEqual([
       {
         objectKey,
@@ -295,30 +279,32 @@ describe("account storage cleanup preparation", () => {
       creationLeaseToken: "live-creator",
     };
     let multipartWrites = 0;
-    setDbProvider(async () => ({
-      file: { findMany: async () => [] },
-      storageUpload: {
-        findMany: async () => [row],
-        updateMany: async ({ data }: { data: { abandonedAt: Date } }) => {
-          row.abandonedAt = data.abandonedAt;
-          return { count: 1 };
-        },
-      },
-      storageMultipartCleanup: {
-        createMany: async () => {
-          multipartWrites++;
-          return { count: 0 };
-        },
-      },
-      aiStorageCleanup: {
-        findMany: async () => [],
-        createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
-        updateMany: async () => ({ count: 0 }),
-      },
-    }) as never);
+    setDbProvider(
+      async () =>
+        ({
+          file: { findMany: async () => [] },
+          storageUpload: {
+            findMany: async () => [row],
+            updateMany: async ({ data }: { data: { abandonedAt: Date } }) => {
+              row.abandonedAt = data.abandonedAt;
+              return { count: 1 };
+            },
+          },
+          storageMultipartCleanup: {
+            createMany: async () => {
+              multipartWrites++;
+              return { count: 0 };
+            },
+          },
+          aiStorageCleanup: {
+            findMany: async () => [],
+            createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
+            updateMany: async () => ({ count: 0 }),
+          },
+        }) as never,
+    );
 
-    await expect(enqueueUserStorageCleanups({ userId: "user-1", now }))
-      .resolves.toBe(1);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).resolves.toBe(1);
     expect(row.abandonedAt).toEqual(now);
     expect(row.creationLeaseToken).toBe("live-creator");
     expect(multipartWrites).toBe(0);
@@ -334,54 +320,60 @@ describe("account storage cleanup preparation", () => {
       state: "cleanup",
       notBefore: lease,
     };
-    setDbProvider(async () => ({
-      file: { findMany: async () => [{ objectKey }] },
-      storageUpload: {
-        findMany: async () => [{
-          id: "upload-1",
-          userId: "user-1",
-          objectKey,
-          uploadId: "multipart-1",
-          completedFileId: null,
-          abandonedAt: null,
-          createdAt: new Date("2026-08-08T00:00:00.000Z"),
-          startState: "active",
-          creationLeaseUntil: null,
-          creationLeaseToken: null,
-        }],
-        updateMany: async () => ({ count: 1 }),
-      },
-      storageMultipartCleanup: {
-        createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
-      },
-      aiStorageCleanup: {
-        findMany: async () => [{
-          ...existing,
-          leaseToken: "claim-token",
-        }],
-        createMany: async () => ({ count: 1 }),
-        updateMany: async (args: { where: any; data: any }) => {
-          updates.push(args);
-          const where = args.where;
-          const matchesLease =
-            existing.notBefore <= now || existing.state === "writing";
-          if (matchesLease) {
-            existing.aiJobId = args.data.aiJobId;
-            existing.state = args.data.state;
-            existing.notBefore = args.data.notBefore;
-          }
-          if (where.NOT?.notBefore && existing.notBefore > now) {
-            existing.aiJobId = args.data.aiJobId;
-            existing.state = args.data.state;
-          }
-          return { count: 1 };
-        },
-      },
-    }) as never);
+    setDbProvider(
+      async () =>
+        ({
+          file: { findMany: async () => [{ objectKey }] },
+          storageUpload: {
+            findMany: async () => [
+              {
+                id: "upload-1",
+                userId: "user-1",
+                objectKey,
+                uploadId: "multipart-1",
+                completedFileId: null,
+                abandonedAt: null,
+                createdAt: new Date("2026-08-08T00:00:00.000Z"),
+                startState: "active",
+                creationLeaseUntil: null,
+                creationLeaseToken: null,
+              },
+            ],
+            updateMany: async () => ({ count: 1 }),
+          },
+          storageMultipartCleanup: {
+            createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
+          },
+          aiStorageCleanup: {
+            findMany: async () => [
+              {
+                ...existing,
+                leaseToken: "claim-token",
+              },
+            ],
+            createMany: async () => ({ count: 1 }),
+            updateMany: async (args: { where: any; data: any }) => {
+              updates.push(args);
+              const where = args.where;
+              const matchesLease = existing.notBefore <= now || existing.state === "writing";
+              if (matchesLease) {
+                existing.aiJobId = args.data.aiJobId;
+                existing.state = args.data.state;
+                existing.notBefore = args.data.notBefore;
+              }
+              if (where.NOT?.notBefore && existing.notBefore > now) {
+                existing.aiJobId = args.data.aiJobId;
+                existing.state = args.data.state;
+              }
+              return { count: 1 };
+            },
+          },
+        }) as never,
+    );
 
-    await expect(
-      enqueueUserStorageCleanups({ userId: "user-1", now }),
-    ).rejects.toBeInstanceOf(StorageCleanupBusyError);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).rejects.toBeInstanceOf(
+      StorageCleanupBusyError,
+    );
     expect(existing.notBefore).toEqual(lease);
     expect(existing.state).toBe("cleanup");
     expect(updates).toHaveLength(0);
@@ -398,39 +390,44 @@ describe("account storage cleanup preparation", () => {
       notBefore: expired,
     };
     let updateCalls = 0;
-    setDbProvider(async () => ({
-      file: { findMany: async () => [{ objectKey }] },
-      storageUpload: {
-        findMany: async () => [{
-          id: "upload-1",
-          userId: "user-1",
-          objectKey,
-          uploadId: "multipart-1",
-          completedFileId: null,
-          abandonedAt: null,
-          createdAt: new Date("2026-08-08T00:00:00.000Z"),
-          startState: "active",
-          creationLeaseUntil: null,
-          creationLeaseToken: null,
-        }],
-        updateMany: async () => ({ count: 1 }),
-      },
-      storageMultipartCleanup: {
-        createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
-      },
-      aiStorageCleanup: {
-        findMany: async () => [existing],
-        createMany: async () => ({ count: 1 }),
-        updateMany: async () => {
-          updateCalls++;
-          return { count: 1 };
-        },
-      },
-    }) as never);
+    setDbProvider(
+      async () =>
+        ({
+          file: { findMany: async () => [{ objectKey }] },
+          storageUpload: {
+            findMany: async () => [
+              {
+                id: "upload-1",
+                userId: "user-1",
+                objectKey,
+                uploadId: "multipart-1",
+                completedFileId: null,
+                abandonedAt: null,
+                createdAt: new Date("2026-08-08T00:00:00.000Z"),
+                startState: "active",
+                creationLeaseUntil: null,
+                creationLeaseToken: null,
+              },
+            ],
+            updateMany: async () => ({ count: 1 }),
+          },
+          storageMultipartCleanup: {
+            createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
+          },
+          aiStorageCleanup: {
+            findMany: async () => [existing],
+            createMany: async () => ({ count: 1 }),
+            updateMany: async () => {
+              updateCalls++;
+              return { count: 1 };
+            },
+          },
+        }) as never,
+    );
 
-    await expect(
-      enqueueUserStorageCleanups({ userId: "user-1", now }),
-    ).rejects.toBeInstanceOf(StorageCleanupBusyError);
+    await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).rejects.toBeInstanceOf(
+      StorageCleanupBusyError,
+    );
     expect(updateCalls).toBe(0);
   });
 });

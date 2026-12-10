@@ -6,13 +6,7 @@ import { useTranslation } from "@beutl/ui/i18n-client";
 import { Button } from "@beutl/ui/ui/button";
 import { Checkbox } from "@beutl/ui/ui/checkbox";
 import { Input } from "@beutl/ui/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -78,7 +72,10 @@ export function StorageSearchForm({
         <Search className="mr-2 h-4 w-4" />
         {t("admin:storage.search.submit")}
       </Button>
-      <Select value={order} onValueChange={(next) => navigate({ order: next === "desc" ? "desc" : "asc" })}>
+      <Select
+        value={order}
+        onValueChange={(next) => navigate({ order: next === "desc" ? "desc" : "asc" })}
+      >
         <SelectTrigger className="w-40" aria-label={t("admin:storage.search.order")}>
           <SelectValue />
         </SelectTrigger>
@@ -132,7 +129,10 @@ export function MoveFileButton({
   );
 }
 
-type BatchTotals = Pick<MoveBatchOutcome, "scanned" | "moved" | "alreadyThere" | "missing" | "failed">;
+type BatchTotals = Pick<
+  MoveBatchOutcome,
+  "scanned" | "moved" | "alreadyThere" | "missing" | "failed"
+>;
 
 const emptyTotals = (): BatchTotals => ({
   scanned: 0,

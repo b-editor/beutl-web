@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { PACKAGE_PAYMENT_EVENT_RANK } from "@beutl/db";
-import {
-  resolvePackageCheckoutCompletionStatus,
-} from "../../apps/web/src/app/[lang]/(store)/store/[name]/checkout/complete/status";
+import { resolvePackageCheckoutCompletionStatus } from "../../apps/web/src/app/[lang]/(store)/store/[name]/checkout/complete/status";
 import {
   nextPackageCheckoutPollInterval,
   shouldPollPackageCheckoutCompletionStatus,
@@ -19,12 +17,8 @@ const activePayment = {
 
 describe("package checkout completion status", () => {
   it("shows success only for validated active fulfillment", () => {
-    expect(
-      resolvePackageCheckoutCompletionStatus("succeeded", activePayment),
-    ).toBe("succeeded");
-    expect(resolvePackageCheckoutCompletionStatus("succeeded", null)).toBe(
-      "processing",
-    );
+    expect(resolvePackageCheckoutCompletionStatus("succeeded", activePayment)).toBe("succeeded");
+    expect(resolvePackageCheckoutCompletionStatus("succeeded", null)).toBe("processing");
   });
 
   it("shows a completed refund instead of payment success", () => {
@@ -56,9 +50,9 @@ describe("package checkout completion status", () => {
   });
 
   it("keeps other Stripe statuses unchanged", () => {
-    expect(
-      resolvePackageCheckoutCompletionStatus("requires_payment_method", null),
-    ).toBe("requires_payment_method");
+    expect(resolvePackageCheckoutCompletionStatus("requires_payment_method", null)).toBe(
+      "requires_payment_method",
+    );
   });
 
   it("backs polling off to the configured maximum", () => {

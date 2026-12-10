@@ -21,7 +21,10 @@ const mocks = vi.hoisted(() => ({
   getAuthoritativeSession: vi.fn(),
 }));
 
-vi.mock("@/lib/auth-guard", () => ({ authenticated: vi.fn(), getAuthoritativeSession: mocks.getAuthoritativeSession }));
+vi.mock("@/lib/auth-guard", () => ({
+  authenticated: vi.fn(),
+  getAuthoritativeSession: mocks.getAuthoritativeSession,
+}));
 vi.mock("@beutl/next/language", () => ({
   getLanguage: vi.fn(async () => "en"),
 }));
@@ -54,9 +57,7 @@ vi.mock("@/lib/confirmation-token-flow", () => ({
 let updateEmail: (token: string, identifier: string) => Promise<void>;
 
 beforeAll(async () => {
-  const requireFromWeb = createRequire(
-    new URL("../../apps/web/package.json", import.meta.url),
-  );
+  const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock(requireFromWeb.resolve("next/navigation"), () => ({
     redirect: mocks.redirect,
     RedirectType: { replace: "replace" },
@@ -67,9 +68,8 @@ beforeAll(async () => {
   vi.doMock(requireFromWeb.resolve("next/headers"), () => ({
     headers: vi.fn(async () => new Headers()),
   }));
-  ({ updateEmail } = await import(
-    "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/email/actions"
-  ));
+  ({ updateEmail } =
+    await import("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/email/actions"));
 });
 
 describe("email update billing synchronization", () => {
@@ -85,7 +85,10 @@ describe("email update billing synchronization", () => {
       },
     };
     mocks.consumeConfirmationToken.mockResolvedValue(tokenResult);
-    mocks.getAuthoritativeSession.mockResolvedValue({ user: { id: "user-1" }, session: { id: "session-1" } });
+    mocks.getAuthoritativeSession.mockResolvedValue({
+      user: { id: "user-1" },
+      session: { id: "session-1" },
+    });
     mocks.validateConfirmationToken.mockResolvedValue(tokenResult);
     mocks.startTransaction.mockImplementation(
       async (callback: (tx: unknown) => Promise<unknown>) => {
@@ -106,9 +109,7 @@ describe("email update billing synchronization", () => {
       },
     );
 
-    await expect(
-      updateEmail("confirmation-token", "new@example.com"),
-    ).rejects.toMatchObject({
+    await expect(updateEmail("confirmation-token", "new@example.com")).rejects.toMatchObject({
       url: "/en/dashboard/account/email?status=emailUpdated",
     });
 
@@ -126,25 +127,20 @@ describe("email update billing synchronization", () => {
   it("keeps the committed email and explicitly records a Stripe sync failure", async () => {
     const syncError = new Error("Stripe temporarily unavailable");
     mocks.updateCustomerEmailIfExist.mockRejectedValue(syncError);
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    await expect(
-      updateEmail("confirmation-token", "new@example.com"),
-    ).rejects.toMatchObject({
+    await expect(updateEmail("confirmation-token", "new@example.com")).rejects.toMatchObject({
       url: "/en/dashboard/account/email?status=emailUpdated",
     });
 
-    expect(consoleError).toHaveBeenCalledWith(
-      "Stripe customer email synchronization failed",
-      { userId: "user-1", error: syncError },
-    );
+    expect(consoleError).toHaveBeenCalledWith("Stripe customer email synchronization failed", {
+      userId: "user-1",
+      error: syncError,
+    });
     expect(mocks.addAuditLog).toHaveBeenCalledWith({
       userId: "user-1",
       action: "account.emailChanged",
-      details:
-        "email: new@example.com, stripeCustomerEmailSync: failed",
+      details: "email: new@example.com, stripeCustomerEmailSync: failed",
     });
   });
 
@@ -152,9 +148,7 @@ describe("email update billing synchronization", () => {
     mocks.startTransaction.mockRejectedValue(new Error("database unavailable"));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    await expect(
-      updateEmail("confirmation-token", "new@example.com"),
-    ).rejects.toMatchObject({
+    await expect(updateEmail("confirmation-token", "new@example.com")).rejects.toMatchObject({
       url: "/en/dashboard/account/email?status=emailUpdateFailed",
     });
     expect(mocks.updateCustomerEmailIfExist).not.toHaveBeenCalled();
@@ -167,9 +161,7 @@ describe("email update billing synchronization", () => {
       reason: "invalid",
     });
 
-    await expect(
-      updateEmail("confirmation-token", "new@example.com"),
-    ).rejects.toMatchObject({
+    await expect(updateEmail("confirmation-token", "new@example.com")).rejects.toMatchObject({
       url: "/en/dashboard/account/email?status=emailUpdateFailed",
     });
 

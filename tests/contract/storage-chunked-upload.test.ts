@@ -15,10 +15,7 @@ import { fetchWithBodyLimit } from "@beutl/api/worker-body-limit";
 // The bucket a file is assembled in. R2 keeps the parts under an upload id and
 // joins them when told to, which is what lets a file arrive as several requests.
 const bucket = vi.hoisted(() => {
-  const uploads = new Map<
-    string,
-    { key: string; parts: Map<number, number>; aborted: boolean }
-  >();
+  const uploads = new Map<string, { key: string; parts: Map<number, number>; aborted: boolean }>();
   let nextId = 1;
   return {
     uploads,
@@ -89,9 +86,7 @@ import {
 } from "../../apps/web/src/lib/storage-upload-server";
 import { uploadPart } from "../../apps/web/src/lib/storage-upload-server";
 import { sha256OfStoredObject } from "../../packages/api/src/storage/uploads";
-import {
-  abandonStaleStorageUploads,
-} from "../../packages/api/src/storage-uploads";
+import { abandonStaleStorageUploads } from "../../packages/api/src/storage-uploads";
 import { reconcileAiStorageCleanups } from "../../packages/api/src/ai/storage";
 
 const USER_ID = "user-storage";
@@ -128,43 +123,95 @@ describe("uploading a file too large for one request", () => {
     vi.useRealTimers();
   });
 
-  it.each(["history", "lfs"])("preserves pending %s capacity when a multipart file completes after a quota reduction", async (kind) => {
-    const now = Date.now();
-    state.subscriptions.set(`${USER_ID}:storage`, {
-      userId: USER_ID, stripeSubscriptionId: "sub_storage", status: "active", planId: "storage", tier: "1tb",
-      billingOfferId: "offer_storage", currentPeriodStart: new Date(now - 60_000), currentPeriodEnd: new Date(now + 60_000),
-      cancelAtPeriodEnd: false, cancelAt: null, stripeEventId: null, stripeEventCreatedAt: null,
-      stripeCanonicalObservedAt: null, stripeObservationRank: null, createdAt: new Date(now), updatedAt: new Date(now),
-    });
-    state.files.set("existing", { id: "existing", userId: USER_ID, size: STORAGE_FREE_QUOTA_BYTES - 32,
-      objectKey: "existing", visibility: "PRIVATE", name: "existing", mimeType: "application/octet-stream" } as never);
-    const started = await startUpload({ userId: USER_ID, id: crypto.randomUUID(), name: "pending.bin",
-      mimeType: "application/octet-stream", size: 24n });
-    if (!started.ok) throw new Error(started.reason);
-    const part = await uploadPart({ userId: USER_ID, uploadId: started.upload.id, partNumber: 1,
-      contentLength: 24, body: streamOf(24) });
-    if (!part.ok) throw new Error(part.reason);
-    state.gitRepositories.set("repo", { ownerId: USER_ID, deletedAt: null,
-      historyBytes: 0n, historyReservedBytes: kind === "history" ? 16n : 0n } as never);
-    if (kind === "lfs") state.gitLfsStorage.set("repo:pending", { ownerId: USER_ID, verified: false, size: 16n });
-    state.subscriptions.clear();
-    const revision = state.storageRevisions.get(USER_ID) ?? 0;
-    expect(await finishUpload({ userId: USER_ID, uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: part.etag }] })).toEqual({ ok: false, reason: "insufficientStorageSpace" });
-    expect(state.files.size).toBe(1);
-    expect(state.storageRevisions.get(USER_ID)).toBeGreaterThan(revision);
-  });
+  it.each(["history", "lfs"])(
+    "preserves pending %s capacity when a multipart file completes after a quota reduction",
+    async (kind) => {
+      const now = Date.now();
+      state.subscriptions.set(`${USER_ID}:storage`, {
+        userId: USER_ID,
+        stripeSubscriptionId: "sub_storage",
+        status: "active",
+        planId: "storage",
+        tier: "1tb",
+        billingOfferId: "offer_storage",
+        currentPeriodStart: new Date(now - 60_000),
+        currentPeriodEnd: new Date(now + 60_000),
+        cancelAtPeriodEnd: false,
+        cancelAt: null,
+        stripeEventId: null,
+        stripeEventCreatedAt: null,
+        stripeCanonicalObservedAt: null,
+        stripeObservationRank: null,
+        createdAt: new Date(now),
+        updatedAt: new Date(now),
+      });
+      state.files.set("existing", {
+        id: "existing",
+        userId: USER_ID,
+        size: STORAGE_FREE_QUOTA_BYTES - 32,
+        objectKey: "existing",
+        visibility: "PRIVATE",
+        name: "existing",
+        mimeType: "application/octet-stream",
+      } as never);
+      const started = await startUpload({
+        userId: USER_ID,
+        id: crypto.randomUUID(),
+        name: "pending.bin",
+        mimeType: "application/octet-stream",
+        size: 24n,
+      });
+      if (!started.ok) throw new Error(started.reason);
+      const part = await uploadPart({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        partNumber: 1,
+        contentLength: 24,
+        body: streamOf(24),
+      });
+      if (!part.ok) throw new Error(part.reason);
+      state.gitRepositories.set("repo", {
+        ownerId: USER_ID,
+        deletedAt: null,
+        historyBytes: 0n,
+        historyReservedBytes: kind === "history" ? 16n : 0n,
+      } as never);
+      if (kind === "lfs")
+        state.gitLfsStorage.set("repo:pending", { ownerId: USER_ID, verified: false, size: 16n });
+      state.subscriptions.clear();
+      const revision = state.storageRevisions.get(USER_ID) ?? 0;
+      expect(
+        await finishUpload({
+          userId: USER_ID,
+          uploadId: started.upload.id,
+          parts: [{ partNumber: 1, etag: part.etag }],
+        }),
+      ).toEqual({ ok: false, reason: "insufficientStorageSpace" });
+      expect(state.files.size).toBe(1);
+      expect(state.storageRevisions.get(USER_ID)).toBeGreaterThan(revision);
+    },
+  );
 
   it("returns at the completion deadline and durably records an unknown provider outcome", async () => {
     vi.useFakeTimers();
-    const started = await startUpload({ userId: USER_ID, id: crypto.randomUUID(), name: "deadline.bin", mimeType: "application/octet-stream", size: BigInt(1) });
+    const started = await startUpload({
+      userId: USER_ID,
+      id: crypto.randomUUID(),
+      name: "deadline.bin",
+      mimeType: "application/octet-stream",
+      size: BigInt(1),
+    });
     if (!started.ok) throw new Error(started.reason);
     bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
       uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }),
       complete: () => new Promise<{ size: number }>(() => undefined),
       abort: vi.fn(),
     }));
-    const pending = finishUpload({ userId: USER_ID, uploadId: started.upload.id, parts: [{ partNumber: 1, etag: "etag-1" }] });
+    const pending = finishUpload({
+      userId: USER_ID,
+      uploadId: started.upload.id,
+      parts: [{ partNumber: 1, etag: "etag-1" }],
+    });
     await vi.advanceTimersByTimeAsync(30_000);
     await expect(pending).resolves.toEqual({ ok: false, reason: "uploadFailed" });
     expect(state.storageUploads.get(started.upload.id)?.completionState).toBe("unknown");
@@ -176,17 +223,32 @@ describe("uploading a file too large for one request", () => {
 
   it("does not re-complete after a timed-out provider call commits late", async () => {
     vi.useFakeTimers();
-    const started = await startUpload({ userId: USER_ID, id: crypto.randomUUID(), name: "late.bin", mimeType: "application/octet-stream", size: BigInt(4) });
+    const started = await startUpload({
+      userId: USER_ID,
+      id: crypto.randomUUID(),
+      name: "late.bin",
+      mimeType: "application/octet-stream",
+      size: BigInt(4),
+    });
     if (!started.ok) throw new Error(started.reason);
     let resolveComplete!: (value: { size: number }) => void;
-    const complete = vi.fn(() => new Promise<{ size: number }>((resolve) => { resolveComplete = resolve; }));
+    const complete = vi.fn(
+      () =>
+        new Promise<{ size: number }>((resolve) => {
+          resolveComplete = resolve;
+        }),
+    );
     bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
       uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }),
       complete,
       abort: vi.fn(),
     }));
 
-    const pending = finishUpload({ userId: USER_ID, uploadId: started.upload.id, parts: [{ partNumber: 1, etag: "etag-1" }] });
+    const pending = finishUpload({
+      userId: USER_ID,
+      uploadId: started.upload.id,
+      parts: [{ partNumber: 1, etag: "etag-1" }],
+    });
     await vi.advanceTimersByTimeAsync(30_000);
     await expect(pending).resolves.toEqual({ ok: false, reason: "uploadFailed" });
     const unknown = state.storageUploads.get(started.upload.id)!;
@@ -219,7 +281,13 @@ describe("uploading a file too large for one request", () => {
 
   it("bounds a deadline when lease renewal and unknown persistence both hang", async () => {
     vi.useFakeTimers();
-    const started = await startUpload({ userId: USER_ID, id: crypto.randomUUID(), name: "wedged-db.bin", mimeType: "application/octet-stream", size: BigInt(4) });
+    const started = await startUpload({
+      userId: USER_ID,
+      id: crypto.randomUUID(),
+      name: "wedged-db.bin",
+      mimeType: "application/octet-stream",
+      size: BigInt(4),
+    });
     if (!started.ok) throw new Error(started.reason);
     const complete = vi.fn(() => new Promise<{ size: number }>(() => undefined));
     bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
@@ -227,10 +295,18 @@ describe("uploading a file too large for one request", () => {
       complete,
       abort: vi.fn(),
     }));
-    const renew = vi.spyOn(storageDb, "renewStorageUploadCompletion").mockImplementation(() => new Promise<boolean>(() => undefined));
-    const persist = vi.spyOn(storageDb, "recordStorageUploadCompletionUnknown").mockImplementation(() => new Promise<never>(() => undefined));
+    const renew = vi
+      .spyOn(storageDb, "renewStorageUploadCompletion")
+      .mockImplementation(() => new Promise<boolean>(() => undefined));
+    const persist = vi
+      .spyOn(storageDb, "recordStorageUploadCompletionUnknown")
+      .mockImplementation(() => new Promise<never>(() => undefined));
 
-    const result = finishUpload({ userId: USER_ID, uploadId: started.upload.id, parts: [{ partNumber: 1, etag: "etag-1" }] });
+    const result = finishUpload({
+      userId: USER_ID,
+      uploadId: started.upload.id,
+      parts: [{ partNumber: 1, etag: "etag-1" }],
+    });
     await vi.advanceTimersByTimeAsync(35_000);
     await expect(result).resolves.toEqual({ ok: false, reason: "uploadFailed" });
     expect(renew).toHaveBeenCalled();
@@ -250,9 +326,12 @@ describe("uploading a file too large for one request", () => {
     });
     if (!started.ok) throw new Error(started.reason);
     let rejectComplete!: (error: unknown) => void;
-    const complete = vi.fn(() => new Promise<{ size: number }>((_, reject) => {
-      rejectComplete = reject;
-    }));
+    const complete = vi.fn(
+      () =>
+        new Promise<{ size: number }>((_, reject) => {
+          rejectComplete = reject;
+        }),
+    );
     bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
       uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }),
       complete,
@@ -315,28 +394,68 @@ describe("uploading a file too large for one request", () => {
     expect(bucketDeleted).toEqual([]);
   });
 
-  it.each(["false", "throw"] as const)("stops waiting when lease renewal returns %s", async (mode) => {
-    vi.useFakeTimers();
-    const started = await startUpload({ userId: USER_ID, id: crypto.randomUUID(), name: `renew-${mode}.bin`, mimeType: "application/octet-stream", size: BigInt(1) });
-    if (!started.ok) throw new Error(started.reason);
-    bucket.resumeMultipartUpload.mockImplementationOnce(() => ({ uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }), complete: () => new Promise<{ size: number }>(() => undefined), abort: vi.fn() }));
-    if (mode === "false") vi.spyOn(storageDb, "renewStorageUploadCompletion").mockResolvedValueOnce(false);
-    else vi.spyOn(storageDb, "renewStorageUploadCompletion").mockRejectedValueOnce(new Error("renew unavailable"));
-    const pending = finishUpload({ userId: USER_ID, uploadId: started.upload.id, parts: [{ partNumber: 1, etag: "etag-1" }] });
-    await vi.advanceTimersByTimeAsync(20_000);
-    await expect(pending).resolves.toEqual({ ok: false, reason: "uploadFailed" });
-    expect(state.storageUploads.get(started.upload.id)).toMatchObject({ completionState: "completing", completedFileId: null });
-    expect(vi.getTimerCount()).toBe(0);
-  });
+  it.each(["false", "throw"] as const)(
+    "stops waiting when lease renewal returns %s",
+    async (mode) => {
+      vi.useFakeTimers();
+      const started = await startUpload({
+        userId: USER_ID,
+        id: crypto.randomUUID(),
+        name: `renew-${mode}.bin`,
+        mimeType: "application/octet-stream",
+        size: BigInt(1),
+      });
+      if (!started.ok) throw new Error(started.reason);
+      bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
+        uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }),
+        complete: () => new Promise<{ size: number }>(() => undefined),
+        abort: vi.fn(),
+      }));
+      if (mode === "false")
+        vi.spyOn(storageDb, "renewStorageUploadCompletion").mockResolvedValueOnce(false);
+      else
+        vi.spyOn(storageDb, "renewStorageUploadCompletion").mockRejectedValueOnce(
+          new Error("renew unavailable"),
+        );
+      const pending = finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      });
+      await vi.advanceTimersByTimeAsync(20_000);
+      await expect(pending).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+      expect(state.storageUploads.get(started.upload.id)).toMatchObject({
+        completionState: "completing",
+        completedFileId: null,
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
 
   it("records unknown at the deadline when renewal hangs", async () => {
     vi.useFakeTimers();
-    const started = await startUpload({ userId: USER_ID, id: crypto.randomUUID(), name: "renew-hang.bin", mimeType: "application/octet-stream", size: BigInt(1) });
+    const started = await startUpload({
+      userId: USER_ID,
+      id: crypto.randomUUID(),
+      name: "renew-hang.bin",
+      mimeType: "application/octet-stream",
+      size: BigInt(1),
+    });
     if (!started.ok) throw new Error(started.reason);
     const complete = vi.fn(() => new Promise<{ size: number }>(() => undefined));
-    bucket.resumeMultipartUpload.mockImplementationOnce(() => ({ uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }), complete, abort: vi.fn() }));
-    vi.spyOn(storageDb, "renewStorageUploadCompletion").mockImplementation(() => new Promise<boolean>(() => undefined));
-    const pending = finishUpload({ userId: USER_ID, uploadId: started.upload.id, parts: [{ partNumber: 1, etag: "etag-1" }] });
+    bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
+      uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }),
+      complete,
+      abort: vi.fn(),
+    }));
+    vi.spyOn(storageDb, "renewStorageUploadCompletion").mockImplementation(
+      () => new Promise<boolean>(() => undefined),
+    );
+    const pending = finishUpload({
+      userId: USER_ID,
+      uploadId: started.upload.id,
+      parts: [{ partNumber: 1, etag: "etag-1" }],
+    });
     await vi.advanceTimersByTimeAsync(30_000);
     await expect(pending).resolves.toEqual({ ok: false, reason: "uploadFailed" });
     expect(complete).toHaveBeenCalledTimes(1);
@@ -344,14 +463,38 @@ describe("uploading a file too large for one request", () => {
   });
 
   it("does not claim completion when local handle construction fails", async () => {
-    const started = await startUpload({ userId: USER_ID, id: crypto.randomUUID(), name: "resume-retry.bin", mimeType: "application/octet-stream", size: BigInt(1) });
+    const started = await startUpload({
+      userId: USER_ID,
+      id: crypto.randomUUID(),
+      name: "resume-retry.bin",
+      mimeType: "application/octet-stream",
+      size: BigInt(1),
+    });
     if (!started.ok) throw new Error(started.reason);
     const complete = vi.fn(async () => ({ size: 1 }));
-    bucket.resumeMultipartUpload.mockImplementationOnce(() => { throw new Error("constructor unavailable"); });
-    await expect(finishUpload({ userId: USER_ID, uploadId: started.upload.id, parts: [{ partNumber: 1, etag: "etag-1" }] })).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+    bucket.resumeMultipartUpload.mockImplementationOnce(() => {
+      throw new Error("constructor unavailable");
+    });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadFailed" });
     expect(state.storageUploads.get(started.upload.id)?.completionState).toBe("idle");
-    bucket.resumeMultipartUpload.mockImplementationOnce(() => ({ uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }), complete, abort: vi.fn() }));
-    await expect(finishUpload({ userId: USER_ID, uploadId: started.upload.id, parts: [{ partNumber: 1, etag: "etag-1" }] })).resolves.toMatchObject({ ok: true });
+    bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
+      uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }),
+      complete,
+      abort: vi.fn(),
+    }));
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toMatchObject({ ok: true });
     expect(complete).toHaveBeenCalledTimes(1);
   });
 
@@ -369,41 +512,99 @@ describe("uploading a file too large for one request", () => {
   it.each([STORAGE_UPLOAD_PART_BYTES, 16 * 1024 * 1024])(
     "continues and completes uploads with a persisted %i-byte part size",
     async (partSize) => {
-      const intent = { userId: USER_ID, id: crypto.randomUUID(), name: "legacy.bin", mimeType: "application/octet-stream", size: BigInt(partSize * 2 + 1) };
+      const intent = {
+        userId: USER_ID,
+        id: crypto.randomUUID(),
+        name: "legacy.bin",
+        mimeType: "application/octet-stream",
+        size: BigInt(partSize * 2 + 1),
+      };
       const started = await startUpload(intent);
       expect(started.ok).toBe(true);
       if (!started.ok) return;
       const row = state.storageUploads.get(started.upload.id)!;
       // Recreate the persisted identity from the server that negotiated this size.
-      const digest = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify({
-        version: 1, ...intent, size: intent.size.toString(), partSize,
-        reservationKind: "multipart", visibility: "PRIVATE",
-      })))).toString("hex");
+      const digest = Buffer.from(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(
+            JSON.stringify({
+              version: 1,
+              ...intent,
+              size: intent.size.toString(),
+              partSize,
+              reservationKind: "multipart",
+              visibility: "PRIVATE",
+            }),
+          ),
+        ),
+      ).toString("hex");
       row.objectKey = row.objectKey.replace(/intent-[^/]+/u, `intent-${digest}`);
       bucket.uploads.get(row.uploadId!)!.key = row.objectKey;
       row.partSize = partSize;
-      await expect(startUpload(intent)).resolves.toMatchObject({ ok: true, upload: { id: row.id, partSize, partCount: 3 } });
-      await expect(startUpload({ ...intent, name: "different.bin" })).resolves.toMatchObject({ ok: false, conflict: true });
-      for (const [partNumber, length] of [[1, partSize], [2, partSize], [3, 1]]) {
+      await expect(startUpload(intent)).resolves.toMatchObject({
+        ok: true,
+        upload: { id: row.id, partSize, partCount: 3 },
+      });
+      await expect(startUpload({ ...intent, name: "different.bin" })).resolves.toMatchObject({
+        ok: false,
+        conflict: true,
+      });
+      for (const [partNumber, length] of [
+        [1, partSize],
+        [2, partSize],
+        [3, 1],
+      ]) {
         for (const prefix of ["/api/internal", "/api/v3"]) {
-          const request = new Request(`https://example.test${prefix}/storage/uploads/${row.id}/parts/${partNumber}`, {
-            method: "PUT", headers: { "content-length": String(length) }, body: streamOf(length), duplex: "half",
-          } as RequestInit & { duplex: "half" });
+          const request = new Request(
+            `https://example.test${prefix}/storage/uploads/${row.id}/parts/${partNumber}`,
+            {
+              method: "PUT",
+              headers: { "content-length": String(length) },
+              body: streamOf(length),
+              duplex: "half",
+            } as RequestInit & { duplex: "half" },
+          );
           const response = await fetchWithBodyLimit(request, {}, {}, async (bounded) => {
             // OpenNext restores the length after buffering; the API preserves it.
             const bytes = await bounded.arrayBuffer();
-            return Response.json(await uploadPart({ userId: USER_ID, uploadId: row.id, partNumber,
-              contentLength: bytes.byteLength, body: new Blob([bytes]).stream() }));
+            return Response.json(
+              await uploadPart({
+                userId: USER_ID,
+                uploadId: row.id,
+                partNumber,
+                contentLength: bytes.byteLength,
+                body: new Blob([bytes]).stream(),
+              }),
+            );
           });
           expect(response.status).toBe(200);
           expect(await response.json()).toEqual({ ok: true, etag: `etag-${partNumber}` });
         }
       }
-      await expect(uploadPart({ userId: USER_ID, uploadId: row.id, partNumber: 1, contentLength: partSize + 1, body: streamOf(0) }))
-        .resolves.toEqual({ ok: false, reason: "insufficientStorageSpace" });
-      await expect(uploadPart({ userId: USER_ID, uploadId: row.id, partNumber: 4, contentLength: 1, body: streamOf(1) }))
-        .resolves.toEqual({ ok: false, reason: "uploadNotFound" });
-      const completed = await finishUpload({ userId: USER_ID, uploadId: row.id, parts: [1, 2, 3].map(partNumber => ({ partNumber, etag: `etag-${partNumber}` })) });
+      await expect(
+        uploadPart({
+          userId: USER_ID,
+          uploadId: row.id,
+          partNumber: 1,
+          contentLength: partSize + 1,
+          body: streamOf(0),
+        }),
+      ).resolves.toEqual({ ok: false, reason: "insufficientStorageSpace" });
+      await expect(
+        uploadPart({
+          userId: USER_ID,
+          uploadId: row.id,
+          partNumber: 4,
+          contentLength: 1,
+          body: streamOf(1),
+        }),
+      ).resolves.toEqual({ ok: false, reason: "uploadNotFound" });
+      const completed = await finishUpload({
+        userId: USER_ID,
+        uploadId: row.id,
+        parts: [1, 2, 3].map((partNumber) => ({ partNumber, etag: `etag-${partNumber}` })),
+      });
       expect(completed.ok).toBe(true);
       if (completed.ok) expect(Number(completed.file.size)).toBe(partSize * 2 + 1);
     },
@@ -411,27 +612,42 @@ describe("uploading a file too large for one request", () => {
 
   it.each([
     ["a missing part", [{ partNumber: 1, etag: "etag-1" }]],
-    ["an extra part", [
-      { partNumber: 1, etag: "etag-1" },
-      { partNumber: 2, etag: "etag-2" },
-      { partNumber: 3, etag: "etag-3" },
-    ]],
-    ["a duplicate part", [
-      { partNumber: 1, etag: "etag-1" },
-      { partNumber: 1, etag: "etag-1-again" },
-    ]],
-    ["out-of-order parts", [
-      { partNumber: 2, etag: "etag-2" },
-      { partNumber: 1, etag: "etag-1" },
-    ]],
-    ["an empty ETag", [
-      { partNumber: 1, etag: "etag-1" },
-      { partNumber: 2, etag: "" },
-    ]],
-    ["an oversized ETag", [
-      { partNumber: 1, etag: "etag-1" },
-      { partNumber: 2, etag: "e".repeat(257) },
-    ]],
+    [
+      "an extra part",
+      [
+        { partNumber: 1, etag: "etag-1" },
+        { partNumber: 2, etag: "etag-2" },
+        { partNumber: 3, etag: "etag-3" },
+      ],
+    ],
+    [
+      "a duplicate part",
+      [
+        { partNumber: 1, etag: "etag-1" },
+        { partNumber: 1, etag: "etag-1-again" },
+      ],
+    ],
+    [
+      "out-of-order parts",
+      [
+        { partNumber: 2, etag: "etag-2" },
+        { partNumber: 1, etag: "etag-1" },
+      ],
+    ],
+    [
+      "an empty ETag",
+      [
+        { partNumber: 1, etag: "etag-1" },
+        { partNumber: 2, etag: "" },
+      ],
+    ],
+    [
+      "an oversized ETag",
+      [
+        { partNumber: 1, etag: "etag-1" },
+        { partNumber: 2, etag: "e".repeat(257) },
+      ],
+    ],
   ] as const)("refuses completion with %s before touching R2", async (_, parts) => {
     const started = await startUpload({
       userId: USER_ID,
@@ -443,11 +659,13 @@ describe("uploading a file too large for one request", () => {
     if (!started.ok) throw new Error(started.reason);
     bucket.resumeMultipartUpload.mockClear();
 
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: started.upload.id,
-      parts: [...parts],
-    })).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [...parts],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadFailed" });
 
     expect(bucket.resumeMultipartUpload).not.toHaveBeenCalled();
     expect(state.storageUploads.get(started.upload.id)).toMatchObject({
@@ -486,16 +704,19 @@ describe("uploading a file too large for one request", () => {
 
   it("hashes a stored object without buffering", async () => {
     const bytes = new TextEncoder().encode("release package");
-    setR2BucketProvider(() => ({
-      get: async () => ({
-        body: new ReadableStream<Uint8Array>({
-          start(controller) {
-            controller.enqueue(bytes);
-            controller.close();
-          },
-        }),
-      }),
-    }) as never);
+    setR2BucketProvider(
+      () =>
+        ({
+          get: async () => ({
+            body: new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(bytes);
+                controller.close();
+              },
+            }),
+          }),
+        }) as never,
+    );
 
     await expect(sha256OfStoredObject("release.nupkg")).resolves.toBe(
       createHash("sha256").update(bytes).digest("hex"),
@@ -503,22 +724,27 @@ describe("uploading a file too large for one request", () => {
   });
 
   it("gives up hashing a stalled object instead of failing the completion", async () => {
-    setR2BucketProvider(() => ({
-      get: async () => ({
-        body: new ReadableStream<Uint8Array>({
-          start() {
-            // Never enqueue or close: the hash probe must time out.
-          },
-        }),
-      }),
-    }) as never);
+    setR2BucketProvider(
+      () =>
+        ({
+          get: async () => ({
+            body: new ReadableStream<Uint8Array>({
+              start() {
+                // Never enqueue or close: the hash probe must time out.
+              },
+            }),
+          }),
+        }) as never,
+    );
 
     await expect(sha256OfStoredObject("stalled.nupkg", 10)).resolves.toBeUndefined();
   });
 
   it("presigns parts when the bucket supports direct uploads", async () => {
-    const presign = vi.fn(async (key: string, uploadId: string, partNumber: number) =>
-      `https://bucket.test/${encodeURIComponent(key)}?uploadId=${uploadId}&partNumber=${partNumber}`);
+    const presign = vi.fn(
+      async (key: string, uploadId: string, partNumber: number) =>
+        `https://bucket.test/${encodeURIComponent(key)}?uploadId=${uploadId}&partNumber=${partNumber}`,
+    );
     setR2BucketProvider(() => ({ ...bucket, presignUploadPart: presign }) as never);
     const started = await startUpload({
       userId: USER_ID,
@@ -635,8 +861,7 @@ describe("uploading a file too large for one request", () => {
     });
     if (!completed.ok) throw new Error(completed.reason);
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id }))
-      .toBe("cancelled");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id })).toBe("cancelled");
     const retried = await finishUpload({
       userId: USER_ID,
       uploadId: started.upload.id,
@@ -647,8 +872,7 @@ describe("uploading a file too large for one request", () => {
     if (!retried.ok) return;
     expect(retried.file.id).toBe(completed.file.id);
     expect(state.files.size).toBe(1);
-    expect(state.storageUploads.get(started.upload.id)?.completedFileId)
-      .toBe(completed.file.id);
+    expect(state.storageUploads.get(started.upload.id)?.completedFileId).toBe(completed.file.id);
   });
 
   it("refuses a part for an upload that is not the caller's", async () => {
@@ -743,8 +967,7 @@ describe("uploading a file too large for one request", () => {
     });
     if (!started.ok) throw new Error(started.reason);
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id }))
-      .toBe("cancelled");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id })).toBe("cancelled");
     expect(state.storageUploads.size).toBe(0);
     expect([...bucket.uploads.values()].every((upload) => upload.aborted)).toBe(true);
   });
@@ -760,8 +983,7 @@ describe("uploading a file too large for one request", () => {
     });
     if (!first.ok) throw new Error(first.reason);
     const firstKey = state.storageUploads.get(id)!.objectKey;
-    expect(await cancelUpload({ userId: USER_ID, uploadId: id }))
-      .toBe("cancelled");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: id })).toBe("cancelled");
 
     const second = await startUpload({
       userId: USER_ID,
@@ -824,13 +1046,15 @@ describe("uploading a file too large for one request", () => {
         },
       };
     });
-    await expect(uploadPart({
-      userId: USER_ID,
-      uploadId: row.id,
-      partNumber: 1,
-      body: streamOf(4_000),
-      contentLength: 4_000,
-    })).resolves.toMatchObject({ ok: true });
+    await expect(
+      uploadPart({
+        userId: USER_ID,
+        uploadId: row.id,
+        partNumber: 1,
+        body: streamOf(4_000),
+        contentLength: 4_000,
+      }),
+    ).resolves.toMatchObject({ ok: true });
     expect(activityWhenSent).toBeInstanceOf(Date);
 
     // The sweep claimed the row: the touch fails and nothing is sent.
@@ -841,13 +1065,15 @@ describe("uploading a file too large for one request", () => {
     });
     await expect(abandonStaleStorageUploads(new Date())).resolves.toMatchObject({ abandoned: 1 });
     const sends = bucket.resumeMultipartUpload.mock.calls.length;
-    await expect(uploadPart({
-      userId: USER_ID,
-      uploadId: row.id,
-      partNumber: 1,
-      body: streamOf(4_000),
-      contentLength: 4_000,
-    })).resolves.toEqual({ ok: false, reason: "uploadNotFound" });
+    await expect(
+      uploadPart({
+        userId: USER_ID,
+        uploadId: row.id,
+        partNumber: 1,
+        body: streamOf(4_000),
+        contentLength: 4_000,
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadNotFound" });
     expect(bucket.resumeMultipartUpload.mock.calls.length).toBe(sends);
   });
 
@@ -916,10 +1142,12 @@ describe("uploading a file too large for one request", () => {
       abandoned: 0,
       failed: 0,
     });
-    await expect(storageDb.enqueueUserStorageCleanups({
-      userId: USER_ID,
-      now: new Date(),
-    })).rejects.toBeInstanceOf(storageDb.StorageCleanupBusyError);
+    await expect(
+      storageDb.enqueueUserStorageCleanups({
+        userId: USER_ID,
+        now: new Date(),
+      }),
+    ).rejects.toBeInstanceOf(storageDb.StorageCleanupBusyError);
 
     expect(state.storageUploads.get(row.id)).toMatchObject({
       completionLeaseToken: "completion-owner-a",
@@ -931,14 +1159,19 @@ describe("uploading a file too large for one request", () => {
       ...state.storageUploads.get(row.id)!,
       completionLeaseUntil: new Date(Date.now() - 1),
     });
-    await expect(abandonStaleStorageUploads(new Date())).resolves.toEqual({ abandoned: 0, failed: 0 });
+    await expect(abandonStaleStorageUploads(new Date())).resolves.toEqual({
+      abandoned: 0,
+      failed: 0,
+    });
     expect(state.storageUploads.get(row.id)).toMatchObject({
       completionState: "unknown",
       completionLeaseToken: null,
       completionLeaseUntil: null,
       abandonedAt: null,
     });
-    await expect(storageDb.enqueueUserStorageCleanups({ userId: USER_ID, now: new Date() })).rejects.toBeInstanceOf(storageDb.StorageCleanupBusyError);
+    await expect(
+      storageDb.enqueueUserStorageCleanups({ userId: USER_ID, now: new Date() }),
+    ).rejects.toBeInstanceOf(storageDb.StorageCleanupBusyError);
     expect(bucketDeleted).toEqual([]);
   });
 
@@ -990,14 +1223,15 @@ describe("uploading a file too large for one request", () => {
 
     const settlementStartedAt = Date.now();
     const sweepNow = new Date(settlementStartedAt + 25 * 60 * 60 * 1000);
-    await expect(abandonStaleStorageUploads(sweepNow))
-      .resolves.toEqual({ abandoned: 1, failed: 0 });
+    await expect(abandonStaleStorageUploads(sweepNow)).resolves.toEqual({
+      abandoned: 1,
+      failed: 0,
+    });
     expect(bucketDeleted).toEqual([]);
     expect(state.storageUploads.size).toBe(0);
     const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
     expect(cleanup.notBefore.getTime()).toBeGreaterThanOrEqual(
-      settlementStartedAt +
-        storageDb.STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
+      settlementStartedAt + storageDb.STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
     );
     bucketObjects.set(tracked!.objectKey, { key: tracked!.objectKey });
 
@@ -1030,8 +1264,10 @@ describe("uploading a file too large for one request", () => {
     }));
 
     const sweepNow = new Date(Date.now() + 25 * 60 * 60 * 1000);
-    await expect(abandonStaleStorageUploads(sweepNow))
-      .resolves.toEqual({ abandoned: 1, failed: 0 });
+    await expect(abandonStaleStorageUploads(sweepNow)).resolves.toEqual({
+      abandoned: 1,
+      failed: 0,
+    });
     expect(state.storageUploads.size).toBe(0);
     const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
     await expect(reconcileAiStorageCleanups(cleanup.notBefore)).resolves.toEqual({
@@ -1061,9 +1297,7 @@ describe("uploading a file too large for one request", () => {
       },
     }));
 
-    const swept = await abandonStaleStorageUploads(
-      new Date(Date.now() + 25 * 60 * 60 * 1000),
-    );
+    const swept = await abandonStaleStorageUploads(new Date(Date.now() + 25 * 60 * 60 * 1000));
 
     expect(swept).toEqual({ abandoned: 0, failed: 1 });
     expect(state.storageUploads.size).toBe(1);
@@ -1144,8 +1378,7 @@ describe("uploading a file too large for one request", () => {
     expect(swept).toEqual({ abandoned: 0, failed: 0 });
     expect(state.storageUploads.size).toBe(1);
     expect(bucketDeleted).toHaveLength(0);
-    expect([...bucket.uploads.values()].every((upload) => !upload.aborted))
-      .toBe(true);
+    expect([...bucket.uploads.values()].every((upload) => !upload.aborted)).toBe(true);
   });
 
   it("retains a completed receipt after multipart cleanup until its File is removed", async () => {
@@ -1238,8 +1471,8 @@ describe("uploading a file too large for one request", () => {
     }));
     const concurrentFileId = "file-concurrent-completion";
     const recordUnknown = storageDb.recordStorageUploadCompletionUnknown;
-    vi.spyOn(storageDb, "recordStorageUploadCompletionUnknown")
-      .mockImplementationOnce(async (args) => {
+    vi.spyOn(storageDb, "recordStorageUploadCompletionUnknown").mockImplementationOnce(
+      async (args) => {
         // The concurrent receipt wins the generation CAS first. The failure
         // recorder must then lose, and this caller must return that same File
         // instead of changing the completed row back to unknown.
@@ -1265,7 +1498,8 @@ describe("uploading a file too large for one request", () => {
           completionRetryNotBefore: null,
         });
         return await recordUnknown(args);
-      });
+      },
+    );
 
     const result = await finishUpload({
       userId: USER_ID,
@@ -1278,8 +1512,7 @@ describe("uploading a file too large for one request", () => {
       file: { id: concurrentFileId },
     });
     expect(bucketDeleted).toEqual([]);
-    expect(state.storageUploads.get(tracked.id)?.completedFileId)
-      .toBe(concurrentFileId);
+    expect(state.storageUploads.get(tracked.id)?.completedFileId).toBe(concurrentFileId);
   });
 
   it("fails closed when complete and HEAD outcomes are both unknown", async () => {
@@ -1303,11 +1536,13 @@ describe("uploading a file too large for one request", () => {
     }));
     bucket.head.mockRejectedValueOnce(new Error("temporary HEAD outage"));
 
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadFailed" });
 
     state.storageUploads.set(tracked.id, {
       ...state.storageUploads.get(tracked.id)!,
@@ -1324,11 +1559,13 @@ describe("uploading a file too large for one request", () => {
     expect(bucketDeleted).toEqual([]);
 
     bucket.head.mockResolvedValueOnce({ size: 4 } as never);
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toMatchObject({ ok: true });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toMatchObject({ ok: true });
     expect(state.files.size).toBe(1);
   });
 
@@ -1352,11 +1589,13 @@ describe("uploading a file too large for one request", () => {
       abort: vi.fn(),
     }));
 
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadFailed" });
 
     expect(state.storageUploads.has(tracked.id)).toBe(true);
     expect(state.storageUploads.get(tracked.id)).toMatchObject({
@@ -1367,11 +1606,13 @@ describe("uploading a file too large for one request", () => {
     expect(bucketDeleted).toEqual([]);
     expect(state.aiStorageCleanups.has(tracked.objectKey)).toBe(false);
     expect(bucketDeleted).toEqual([]);
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadFailed" });
     expect(bucket.resumeMultipartUpload).toHaveBeenCalledTimes(1);
   });
 
@@ -1401,11 +1642,13 @@ describe("uploading a file too large for one request", () => {
       abort,
     }));
 
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadFailed" });
 
     expect(state.storageUploads.get(row.id)).toMatchObject({
       completionState: "retry",
@@ -1451,11 +1694,13 @@ describe("uploading a file too large for one request", () => {
       abort,
     }));
 
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toEqual({ ok: false, reason: "uploadFailed" });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: started.upload.id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadFailed" });
 
     expect(state.storageUploads.get(row.id)).toMatchObject({
       completionState: "completing",
@@ -1473,19 +1718,29 @@ describe("uploading a file too large for one request", () => {
 
   it("fences cleanup while completion is in flight", async () => {
     const started = await startUpload({
-      userId: USER_ID, id: crypto.randomUUID(), name: "fence.bin",
-      mimeType: "application/octet-stream", size: BigInt(4),
+      userId: USER_ID,
+      id: crypto.randomUUID(),
+      name: "fence.bin",
+      mimeType: "application/octet-stream",
+      size: BigInt(4),
     });
     if (!started.ok) throw new Error(started.reason);
     const part = await uploadPart({
-      userId: USER_ID, uploadId: started.upload.id, partNumber: 1,
-      contentLength: 4, body: streamOf(4),
+      userId: USER_ID,
+      uploadId: started.upload.id,
+      partNumber: 1,
+      contentLength: 4,
+      body: streamOf(4),
     });
     if (!part.ok) throw new Error(part.reason);
     let entered!: () => void;
-    const enteredPromise = new Promise<void>((resolve) => { entered = resolve; });
+    const enteredPromise = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
     let release!: () => void;
-    const releasePromise = new Promise<void>((resolve) => { release = resolve; });
+    const releasePromise = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const tracked = state.storageUploads.get(started.upload.id)!;
     bucket.resumeMultipartUpload.mockImplementationOnce(() => ({
       uploadPart: async () => ({ partNumber: 1, etag: "etag-1" }),
@@ -1497,16 +1752,24 @@ describe("uploading a file too large for one request", () => {
       },
       abort: vi.fn(),
     }));
-    const a = finishUpload({ userId: USER_ID, uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: part.etag }] });
-    await enteredPromise;
-    const b = await finishUpload({ userId: USER_ID, uploadId: started.upload.id,
-      parts: [{ partNumber: 1, etag: part.etag }] });
-    expect(b).toEqual({ ok: false, reason: "uploadFailed" });
-    await expect(storageDb.enqueueUserStorageCleanups({
+    const a = finishUpload({
       userId: USER_ID,
-      now: new Date(),
-    })).rejects.toBeInstanceOf(storageDb.StorageCleanupBusyError);
+      uploadId: started.upload.id,
+      parts: [{ partNumber: 1, etag: part.etag }],
+    });
+    await enteredPromise;
+    const b = await finishUpload({
+      userId: USER_ID,
+      uploadId: started.upload.id,
+      parts: [{ partNumber: 1, etag: part.etag }],
+    });
+    expect(b).toEqual({ ok: false, reason: "uploadFailed" });
+    await expect(
+      storageDb.enqueueUserStorageCleanups({
+        userId: USER_ID,
+        now: new Date(),
+      }),
+    ).rejects.toBeInstanceOf(storageDb.StorageCleanupBusyError);
     expect(bucketDeleted).toEqual([]);
     expect(state.storageUploads.get(started.upload.id)?.completionState).toBe("completing");
     release();
@@ -1545,11 +1808,13 @@ describe("uploading a file too large for one request", () => {
       abort: vi.fn(),
     }));
 
-    await expect(finishUpload({
-      userId: USER_ID,
-      uploadId: id,
-      parts: [{ partNumber: 1, etag: "etag-1" }],
-    })).resolves.toEqual({ ok: false, reason: "uploadNotFound" });
+    await expect(
+      finishUpload({
+        userId: USER_ID,
+        uploadId: id,
+        parts: [{ partNumber: 1, etag: "etag-1" }],
+      }),
+    ).resolves.toEqual({ ok: false, reason: "uploadNotFound" });
 
     expect(state.files.size).toBe(0);
     expect(state.storageUploads.get(id)).toMatchObject({
@@ -1610,8 +1875,7 @@ describe("uploading a file too large for one request", () => {
       ok: true,
       file: { id: replacementFileId },
     });
-    expect(state.storageUploads.get(id)?.completedFileId)
-      .toBe(replacementFileId);
+    expect(state.storageUploads.get(id)?.completedFileId).toBe(replacementFileId);
     expect(bucketDeleted).toEqual([]);
   });
 
@@ -1633,11 +1897,9 @@ describe("uploading a file too large for one request", () => {
       abandonedAt: new Date(),
     });
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id }))
-      .toBe("cancelled");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id })).toBe("cancelled");
 
-    expect([...bucket.uploads.values()].every((upload) => upload.aborted))
-      .toBe(true);
+    expect([...bucket.uploads.values()].every((upload) => upload.aborted)).toBe(true);
     expect(state.storageUploads.size).toBe(0);
   });
 
@@ -1659,8 +1921,7 @@ describe("uploading a file too large for one request", () => {
       },
     }));
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id }))
-      .toBe("pending");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: started.upload.id })).toBe("pending");
     // 行は残る。掃除がもう一度試せる唯一の手掛かりなので。
     expect(state.storageUploads.size).toBe(1);
   });
@@ -1678,35 +1939,36 @@ describe("uploading a file too large for one request", () => {
       partSize: STORAGE_UPLOAD_PART_BYTES,
     });
     const now = new Date();
-    expect(await storageDb.claimStorageUploadCreation({
-      id,
-      userId: USER_ID,
-      now,
-      leaseUntil: new Date(now.getTime() + 60_000),
-      leaseToken: "creator",
-    })).toBe(true);
+    expect(
+      await storageDb.claimStorageUploadCreation({
+        id,
+        userId: USER_ID,
+        now,
+        leaseUntil: new Date(now.getTime() + 60_000),
+        leaseToken: "creator",
+      }),
+    ).toBe(true);
     const multipart = await bucket.createMultipartUpload(objectKey);
     const originalClaim = storageDb.claimStorageUploadForAbandon;
-    vi.spyOn(storageDb, "claimStorageUploadForAbandon")
-      .mockImplementationOnce(async (args) => {
-        expect(await storageDb.attachStorageUploadRemote({
+    vi.spyOn(storageDb, "claimStorageUploadForAbandon").mockImplementationOnce(async (args) => {
+      expect(
+        await storageDb.attachStorageUploadRemote({
           id,
           userId: USER_ID,
           uploadId: multipart.uploadId,
           leaseToken: "creator",
-        })).toBe(true);
-        return await originalClaim(args);
-      });
+        }),
+      ).toBe(true);
+      return await originalClaim(args);
+    });
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: id }))
-      .toBe("pending");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: id })).toBe("pending");
     expect(state.storageUploads.get(id)).toMatchObject({
       uploadId: multipart.uploadId,
       abandonedAt: null,
     });
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: id }))
-      .toBe("cancelled");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: id })).toBe("cancelled");
     expect(bucket.uploads.get(multipart.uploadId)?.aborted).toBe(true);
     expect(state.storageUploads.has(id)).toBe(false);
   });
@@ -1730,8 +1992,9 @@ describe("uploading a file too large for one request", () => {
       },
     }));
 
-    await expect(cancelUpload({ userId: USER_ID, uploadId: started.upload.id }))
-      .resolves.toBe("cancelled");
+    await expect(cancelUpload({ userId: USER_ID, uploadId: started.upload.id })).resolves.toBe(
+      "cancelled",
+    );
     expect(bucketDeleted).toEqual([]);
     expect(state.storageUploads.size).toBe(0);
     const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
@@ -1763,8 +2026,9 @@ describe("uploading a file too large for one request", () => {
       },
     }));
 
-    await expect(cancelUpload({ userId: USER_ID, uploadId: started.upload.id }))
-      .resolves.toBe("cancelled");
+    await expect(cancelUpload({ userId: USER_ID, uploadId: started.upload.id })).resolves.toBe(
+      "cancelled",
+    );
     expect(state.storageUploads.size).toBe(0);
     const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
     await expect(reconcileAiStorageCleanups(cleanup.notBefore)).resolves.toEqual({
@@ -1805,8 +2069,7 @@ describe("uploading a file too large for one request", () => {
     // は、この行にぶつかって始まらない。
     const id = crypto.randomUUID();
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: id }))
-      .toBe("cancelled");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: id })).toBe("cancelled");
 
     const refused = await startUpload({
       userId: USER_ID,
@@ -1819,33 +2082,33 @@ describe("uploading a file too large for one request", () => {
     expect(refused).toEqual({ ok: false, reason: "uploadFailed" });
     // すぐには消さない。遅れて現れる開始を止めるために置いたものなので、その
     // 開始より先に消えては意味がない。
-    expect(await abandonStaleStorageUploads(new Date()))
-      .toEqual({ abandoned: 0, failed: 0 });
+    expect(await abandonStaleStorageUploads(new Date())).toEqual({ abandoned: 0, failed: 0 });
     expect(state.storageUploads.size).toBe(1);
 
     const later = new Date(Date.now() + 16 * 60 * 1000);
-    expect(await abandonStaleStorageUploads(later))
-      .toEqual({ abandoned: 1, failed: 0 });
+    expect(await abandonStaleStorageUploads(later)).toEqual({ abandoned: 1, failed: 0 });
     expect(state.storageUploads.size).toBe(0);
   });
 
   it("answers missing only when the upload row wins the race for the mark", async () => {
     // 墓標を置く一瞬前に行のほうが現れると、一意制約にぶつかる。それは「もう
     // 一度来れば普通の取り消しになる」という意味なので missing でよい。
-    vi.spyOn(storageDb, "createStorageUploadCancellationTombstone")
-      .mockRejectedValue(Object.assign(new Error("Unique constraint failed"), { code: "P2002" }));
+    vi.spyOn(storageDb, "createStorageUploadCancellationTombstone").mockRejectedValue(
+      Object.assign(new Error("Unique constraint failed"), { code: "P2002" }),
+    );
 
-    expect(await cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() }))
-      .toBe("missing");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() })).toBe("missing");
   });
 
   it("does not answer missing when the mark could not be written for another reason", async () => {
     // DB が落ちていたのを「そんなものは無い」と答えると、障害が 404 に紛れる。
-    vi.spyOn(storageDb, "createStorageUploadCancellationTombstone")
-      .mockRejectedValue(new Error("database unavailable"));
+    vi.spyOn(storageDb, "createStorageUploadCancellationTombstone").mockRejectedValue(
+      new Error("database unavailable"),
+    );
 
-    await expect(cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() }))
-      .rejects.toThrow("database unavailable");
+    await expect(cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() })).rejects.toThrow(
+      "database unavailable",
+    );
   });
 
   it("stops placing marks for uploads that never appear", async () => {
@@ -1856,8 +2119,7 @@ describe("uploading a file too large for one request", () => {
     }
 
     expect(state.storageUploads.size).toBe(16);
-    expect(await cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() }))
-      .toBe("missing");
+    expect(await cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() })).toBe("missing");
   });
 
   it("stops placing marks even when the cancellations arrive together", async () => {
@@ -1866,7 +2128,8 @@ describe("uploading a file too large for one request", () => {
     // 止まる。
     await Promise.all(
       Array.from({ length: 32 }, () =>
-        cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() })),
+        cancelUpload({ userId: USER_ID, uploadId: crypto.randomUUID() }),
+      ),
     );
 
     expect(state.storageUploads.size).toBe(16);
@@ -1952,8 +2215,7 @@ describe("uploading a file too large for one request", () => {
 
     expect(started).toEqual({ ok: false, reason: "tooManyFiles" });
     // 誰も知らないマルチパートを残さない。
-    expect([...bucket.uploads.values()].every((upload) => upload.aborted))
-      .toBe(true);
+    expect([...bucket.uploads.values()].every((upload) => upload.aborted)).toBe(true);
     expect(state.storageUploads.size).toBe(0);
   });
 
@@ -1978,24 +2240,25 @@ describe("uploading a file too large for one request", () => {
       throw new Error("database unavailable");
     });
 
-    await expect(startUpload({
-      userId: USER_ID,
-      id: crypto.randomUUID(),
-      name: "blocked.bin",
-      mimeType: "application/octet-stream",
-      size: BigInt(1_000),
-    })).rejects.toThrow("database unavailable");
+    await expect(
+      startUpload({
+        userId: USER_ID,
+        id: crypto.randomUUID(),
+        name: "blocked.bin",
+        mimeType: "application/octet-stream",
+        size: BigInt(1_000),
+      }),
+    ).rejects.toThrow("database unavailable");
     expect(bucket.createMultipartUpload).not.toHaveBeenCalled();
   });
 
   it("recovers attach commit-then-throw as an active start", async () => {
     const attach = storageDb.attachStorageUploadRemote;
-    vi.spyOn(storageDb, "attachStorageUploadRemote")
-      .mockImplementation(async (args) => {
-        const committed = await attach(args);
-        if (committed) throw new Error("attach response lost after commit");
-        return false;
-      });
+    vi.spyOn(storageDb, "attachStorageUploadRemote").mockImplementation(async (args) => {
+      const committed = await attach(args);
+      if (committed) throw new Error("attach response lost after commit");
+      return false;
+    });
 
     const result = await startUpload({
       userId: USER_ID,
@@ -2014,12 +2277,13 @@ describe("uploading a file too large for one request", () => {
   it("recovers fallback record commit-then-throw as an active start", async () => {
     const record = storageDb.recordStorageUploadRemoteAfterAttachFailure;
     vi.spyOn(storageDb, "attachStorageUploadRemote").mockResolvedValue(false);
-    vi.spyOn(storageDb, "recordStorageUploadRemoteAfterAttachFailure")
-      .mockImplementation(async (args) => {
+    vi.spyOn(storageDb, "recordStorageUploadRemoteAfterAttachFailure").mockImplementation(
+      async (args) => {
         const committed = await record(args);
         if (committed) throw new Error("record response lost after commit");
         return false;
-      });
+      },
+    );
 
     const result = await startUpload({
       userId: USER_ID,
@@ -2038,25 +2302,25 @@ describe("uploading a file too large for one request", () => {
   it("does not enqueue or abort when a committed attach cannot be reloaded", async () => {
     const attach = storageDb.attachStorageUploadRemote;
     const find = storageDb.findStorageUploadByIdAndUserId;
-    const findSpy = vi.spyOn(storageDb, "findStorageUploadByIdAndUserId")
-      .mockImplementation(find);
-    vi.spyOn(storageDb, "attachStorageUploadRemote")
-      .mockImplementation(async (args) => {
-        const committed = await attach(args);
-        if (committed) {
-          findSpy.mockRejectedValue(new Error("database read unavailable"));
-          throw new Error("attach response lost after commit");
-        }
-        return false;
-      });
+    const findSpy = vi.spyOn(storageDb, "findStorageUploadByIdAndUserId").mockImplementation(find);
+    vi.spyOn(storageDb, "attachStorageUploadRemote").mockImplementation(async (args) => {
+      const committed = await attach(args);
+      if (committed) {
+        findSpy.mockRejectedValue(new Error("database read unavailable"));
+        throw new Error("attach response lost after commit");
+      }
+      return false;
+    });
 
-    await expect(startUpload({
-      userId: USER_ID,
-      id: crypto.randomUUID(),
-      name: "unknown-commit.bin",
-      mimeType: "application/octet-stream",
-      size: BigInt(1_000),
-    })).rejects.toThrow("outcome could not be verified");
+    await expect(
+      startUpload({
+        userId: USER_ID,
+        id: crypto.randomUUID(),
+        name: "unknown-commit.bin",
+        mimeType: "application/octet-stream",
+        size: BigInt(1_000),
+      }),
+    ).rejects.toThrow("outcome could not be verified");
 
     expect([...state.storageUploads.values()][0]?.uploadId).toBeTruthy();
     expect(state.storageMultipartCleanups.size).toBe(0);
@@ -2066,8 +2330,8 @@ describe("uploading a file too large for one request", () => {
   it("detaches a handle recorded after account deletion froze its row", async () => {
     const record = storageDb.recordStorageUploadRemoteAfterAttachFailure;
     vi.spyOn(storageDb, "attachStorageUploadRemote").mockResolvedValue(false);
-    vi.spyOn(storageDb, "recordStorageUploadRemoteAfterAttachFailure")
-      .mockImplementation(async (args) => {
+    vi.spyOn(storageDb, "recordStorageUploadRemoteAfterAttachFailure").mockImplementation(
+      async (args) => {
         const committed = await record(args);
         const row = state.storageUploads.get(args.id);
         if (row) {
@@ -2078,15 +2342,18 @@ describe("uploading a file too large for one request", () => {
         }
         if (committed) throw new Error("record response lost after commit");
         return false;
-      });
+      },
+    );
 
-    await expect(startUpload({
-      userId: USER_ID,
-      id: crypto.randomUUID(),
-      name: "deleted-account.bin",
-      mimeType: "application/octet-stream",
-      size: BigInt(1_000),
-    })).rejects.toThrow("recorded for cleanup");
+    await expect(
+      startUpload({
+        userId: USER_ID,
+        id: crypto.randomUUID(),
+        name: "deleted-account.bin",
+        mimeType: "application/octet-stream",
+        size: BigInt(1_000),
+      }),
+    ).rejects.toThrow("recorded for cleanup");
 
     const [row] = [...state.storageUploads.values()];
     expect(row?.uploadId).toBeTruthy();
@@ -2100,19 +2367,20 @@ describe("uploading a file too large for one request", () => {
   });
 
   it("detaches a late handle after account deletion cascades its null-id row", async () => {
-    vi.spyOn(storageDb, "attachStorageUploadRemote")
-      .mockImplementation(async ({ id }) => {
-        state.storageUploads.delete(id);
-        return false;
-      });
+    vi.spyOn(storageDb, "attachStorageUploadRemote").mockImplementation(async ({ id }) => {
+      state.storageUploads.delete(id);
+      return false;
+    });
 
-    await expect(startUpload({
-      userId: USER_ID,
-      id: crypto.randomUUID(),
-      name: "late-after-cascade.bin",
-      mimeType: "application/octet-stream",
-      size: BigInt(1_000),
-    })).rejects.toThrow("recorded for cleanup");
+    await expect(
+      startUpload({
+        userId: USER_ID,
+        id: crypto.randomUUID(),
+        name: "late-after-cascade.bin",
+        mimeType: "application/octet-stream",
+        size: BigInt(1_000),
+      }),
+    ).rejects.toThrow("recorded for cleanup");
 
     expect(state.storageUploads.size).toBe(0);
     expect(state.storageMultipartCleanups.size).toBe(1);
@@ -2122,33 +2390,34 @@ describe("uploading a file too large for one request", () => {
     const id = crypto.randomUUID();
     let oldObjectKey = "";
     let replaced = false;
-    vi.spyOn(storageDb, "attachStorageUploadRemote")
-      .mockImplementation(async () => {
-        if (!replaced) {
-          const old = state.storageUploads.get(id)!;
-          oldObjectKey = old.objectKey;
-          state.storageUploads.set(id, {
-            ...old,
-            objectKey: `${old.objectKey}-replacement`,
-            name: "replacement.bin",
-            createdAt: new Date(old.createdAt.getTime() + 1),
-            uploadId: null,
-            startState: "creating",
-            creationLeaseToken: "replacement-creator",
-            creationLeaseUntil: new Date(Date.now() + 60_000),
-          });
-          replaced = true;
-        }
-        return false;
-      });
+    vi.spyOn(storageDb, "attachStorageUploadRemote").mockImplementation(async () => {
+      if (!replaced) {
+        const old = state.storageUploads.get(id)!;
+        oldObjectKey = old.objectKey;
+        state.storageUploads.set(id, {
+          ...old,
+          objectKey: `${old.objectKey}-replacement`,
+          name: "replacement.bin",
+          createdAt: new Date(old.createdAt.getTime() + 1),
+          uploadId: null,
+          startState: "creating",
+          creationLeaseToken: "replacement-creator",
+          creationLeaseUntil: new Date(Date.now() + 60_000),
+        });
+        replaced = true;
+      }
+      return false;
+    });
 
-    await expect(startUpload({
-      userId: USER_ID,
-      id,
-      name: "old-creator.bin",
-      mimeType: "application/octet-stream",
-      size: BigInt(1_000),
-    })).rejects.toThrow("recorded for cleanup");
+    await expect(
+      startUpload({
+        userId: USER_ID,
+        id,
+        name: "old-creator.bin",
+        mimeType: "application/octet-stream",
+        size: BigInt(1_000),
+      }),
+    ).rejects.toThrow("recorded for cleanup");
 
     expect(state.storageUploads.get(id)).toMatchObject({
       objectKey: `${oldObjectKey}-replacement`,
@@ -2167,16 +2436,26 @@ describe("uploading a file too large for one request", () => {
   it("converges duplicate starts on one remote multipart", async () => {
     const id = crypto.randomUUID();
     const outcomes = await Promise.all([
-      startUpload({ userId: USER_ID, id, name: "same.bin", mimeType: "application/octet-stream", size: BigInt(1_000) }),
-      startUpload({ userId: USER_ID, id, name: "loser.mp4", mimeType: "video/mp4", size: BigInt(1_000) }),
+      startUpload({
+        userId: USER_ID,
+        id,
+        name: "same.bin",
+        mimeType: "application/octet-stream",
+        size: BigInt(1_000),
+      }),
+      startUpload({
+        userId: USER_ID,
+        id,
+        name: "loser.mp4",
+        mimeType: "video/mp4",
+        size: BigInt(1_000),
+      }),
     ]);
     expect(bucket.createMultipartUpload).toHaveBeenCalledTimes(1);
     expect([...state.storageUploads.values()]).toHaveLength(1);
     const winner = [...state.storageUploads.values()][0]!;
     expect(winner.uploadId).toBeTruthy();
-    expect(bucket.createMultipartUpload.mock.calls[0]?.[0]).toBe(
-      winner.objectKey,
-    );
+    expect(bucket.createMultipartUpload.mock.calls[0]?.[0]).toBe(winner.objectKey);
     expect(bucket.createMultipartUpload.mock.calls[0]?.[1]).toEqual({
       httpMetadata: { contentType: winner.mimeType },
     });
@@ -2253,7 +2532,8 @@ describe("uploading a file too large for one request", () => {
         uploadId: "remote-winner",
         name: mismatch ? "other.bin" : "seed.bin",
       };
-      const find = vi.spyOn(storageDb, "findStorageUploadByIdAndUserId")
+      const find = vi
+        .spyOn(storageDb, "findStorageUploadByIdAndUserId")
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(raced as never);
@@ -2264,17 +2544,19 @@ describe("uploading a file too large for one request", () => {
 
       const result = await startUpload(request);
 
-      expect(result).toEqual(mismatch
-        ? { ok: false, reason: "uploadFailed", conflict: true }
-        : {
-          ok: true,
-          upload: {
-            id,
-            partSize: STORAGE_UPLOAD_PROXIED_PART_BYTES,
-            partCount: 1,
-            directUpload: false,
-          },
-        });
+      expect(result).toEqual(
+        mismatch
+          ? { ok: false, reason: "uploadFailed", conflict: true }
+          : {
+              ok: true,
+              upload: {
+                id,
+                partSize: STORAGE_UPLOAD_PROXIED_PART_BYTES,
+                partCount: 1,
+                directUpload: false,
+              },
+            },
+      );
       expect(bucket.createMultipartUpload).toHaveBeenCalledTimes(remoteCalls);
       find.mockRestore();
     },

@@ -6,9 +6,12 @@ function editForm(): FormData {
   form.set("task", "restyle");
   form.set("model", "openai/gpt-image-2");
   form.set("prompt", "Make the center blue");
-  form.set("file", new File([Uint8Array.of(1, 2, 3)], "source.png", {
-    type: "image/png",
-  }));
+  form.set(
+    "file",
+    new File([Uint8Array.of(1, 2, 3)], "source.png", {
+      type: "image/png",
+    }),
+  );
   return form;
 }
 
@@ -16,12 +19,14 @@ describe("dashboard image edit request", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("uses the authenticated dashboard API route with the original multipart file and key", async () => {
-    const fetch = vi.fn(async () => Response.json({
-      jobId: "job-1",
-      url: "https://beutl.example/api/contents/file-1",
-      fileName: "ai-edit-job-1.png",
-      contentType: "image/png",
-    }));
+    const fetch = vi.fn(async () =>
+      Response.json({
+        jobId: "job-1",
+        url: "https://beutl.example/api/contents/file-1",
+        fileName: "ai-edit-job-1.png",
+        contentType: "image/png",
+      }),
+    );
     vi.stubGlobal("fetch", fetch);
     const form = editForm();
     const outcome = await submitAiImageEdit(form, "edit-key-1");
@@ -49,33 +54,46 @@ describe("dashboard image edit request", () => {
     [500, "aiProviderError", false],
     [500, "aiProviderBillingUnavailable", false],
     [400, "aiModelUnavailable", false],
-  ] as const)("maps %s %s without losing a recoverable request", async (
-    status,
-    errorCode,
-    keepIdempotencyKey,
-  ) => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json(
-      { error_code: errorCode },
-      { status },
-    )));
-    expect(await submitAiImageEdit(editForm(), "edit-key-1"))
-      .toEqual({ ok: false, errorCode, keepIdempotencyKey });
-  });
+  ] as const)(
+    "maps %s %s without losing a recoverable request",
+    async (status, errorCode, keepIdempotencyKey) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json({ error_code: errorCode }, { status })),
+      );
+      expect(await submitAiImageEdit(editForm(), "edit-key-1")).toEqual({
+        ok: false,
+        errorCode,
+        keepIdempotencyKey,
+      });
+    },
+  );
 
   it("keeps the key after a lost or malformed response", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("connection lost"); }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("connection lost");
+      }),
+    );
     expect(await submitAiImageEdit(editForm(), "edit-key-1")).toEqual({
       ok: false,
       errorCode: "aiRequestInterrupted",
       keepIdempotencyKey: true,
     });
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("unavailable", { status: 503 })),
+    );
     expect(await submitAiImageEdit(editForm(), "edit-key-1")).toEqual({
       ok: false,
       errorCode: "aiRequestInterrupted",
       keepIdempotencyKey: true,
     });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ url: "missing job" })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ url: "missing job" })),
+    );
     expect(await submitAiImageEdit(editForm(), "edit-key-1")).toEqual({
       ok: false,
       errorCode: "aiRequestInterrupted",

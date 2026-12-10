@@ -1,10 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { describe, expect, it } from "vite-plus/test";
 
-const migrationsUrl = new URL(
-  "../../packages/db/prisma/migrations/",
-  import.meta.url,
-);
+const migrationsUrl = new URL("../../packages/db/prisma/migrations/", import.meta.url);
 
 async function readMigrations() {
   const directories = await readdir(migrationsUrl, { withFileTypes: true });
@@ -17,10 +14,7 @@ async function readMigrations() {
       .sort((left, right) => left.name.localeCompare(right.name))
       .map(async (entry) => ({
         name: entry.name,
-        sql: await readFile(
-          new URL(`${entry.name}/migration.sql`, migrationsUrl),
-          "utf8",
-        ),
+        sql: await readFile(new URL(`${entry.name}/migration.sql`, migrationsUrl), "utf8"),
       })),
   );
 }
@@ -38,8 +32,7 @@ function splitStatements(sql: string) {
       index += comment[0].length;
       continue;
     }
-    const quoted =
-      /^'(?:[^']|'')*'/.exec(rest) ?? /^(\$\w*\$)[\s\S]*?\1/.exec(rest);
+    const quoted = /^'(?:[^']|'')*'/.exec(rest) ?? /^(\$\w*\$)[\s\S]*?\1/.exec(rest);
     if (quoted) {
       current += quoted[0];
       index += quoted[0].length;
@@ -54,9 +47,7 @@ function splitStatements(sql: string) {
     index += 1;
   }
   statements.push(current);
-  return statements
-    .map((statement) => statement.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
+  return statements.map((statement) => statement.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
 // Prisma applies migrations with use_declarative_schema_changer = off, and
@@ -76,13 +67,9 @@ function findDdlOnLockedTables(migrations: { name: string; sql: string }[]) {
         if (locked.get(table)) violations.push(`${name}: ${table}`);
       };
       let match: RegExpExecArray | null;
-      if (
-        (match = /^CREATE TABLE (?:IF NOT EXISTS )?"([^"]+)"/i.exec(statement))
-      ) {
+      if ((match = /^CREATE TABLE (?:IF NOT EXISTS )?"([^"]+)"/i.exec(statement))) {
         if (!locked.has(match[1])) locked.set(match[1], false);
-      } else if (
-        (match = /^DROP TABLE (?:IF EXISTS )?"([^"]+)"/i.exec(statement))
-      ) {
+      } else if ((match = /^DROP TABLE (?:IF EXISTS )?"([^"]+)"/i.exec(statement))) {
         // The legacy schema changer drops a schema-locked table, and a table
         // whose foreign key references a locked one, without an unlock
         // (verified on Cockroach v26.2.5), so dropping only forgets the state.
@@ -95,15 +82,10 @@ function findDdlOnLockedTables(migrations: { name: string; sql: string }[]) {
       ) {
         locked.set(match[1], match[2].toLowerCase() === "true");
       } else if (
-        (match =
-          /^ALTER TABLE (?:IF EXISTS )?"([^"]+)"(?: RENAME TO "([^"]+)")?/i.exec(
-            statement,
-          ))
+        (match = /^ALTER TABLE (?:IF EXISTS )?"([^"]+)"(?: RENAME TO "([^"]+)")?/i.exec(statement))
       ) {
         alter(match[1]);
-        for (const [, referenced] of statement.matchAll(
-          /\bREFERENCES "([^"]+)"/gi,
-        )) {
+        for (const [, referenced] of statement.matchAll(/\bREFERENCES "([^"]+)"/gi)) {
           if (referenced !== match[1]) alter(referenced);
         }
         if (match[2]) {
@@ -111,18 +93,13 @@ function findDdlOnLockedTables(migrations: { name: string; sql: string }[]) {
           locked.delete(match[1]);
         }
       } else if (
-        (match =
-          /^CREATE (?:UNIQUE )?INDEX (?:IF NOT EXISTS )?"([^"]+)" ON "([^"]+)"/i.exec(
-            statement,
-          ))
-      ) {
-        indexTables.set(match[1], match[2]);
-        alter(match[2]);
-      } else if (
-        (match = /^DROP INDEX (?:IF EXISTS )?(?:"([^"]+)"@)?"([^"]+)"/i.exec(
+        (match = /^CREATE (?:UNIQUE )?INDEX (?:IF NOT EXISTS )?"([^"]+)" ON "([^"]+)"/i.exec(
           statement,
         ))
       ) {
+        indexTables.set(match[1], match[2]);
+        alter(match[2]);
+      } else if ((match = /^DROP INDEX (?:IF EXISTS )?(?:"([^"]+)"@)?"([^"]+)"/i.exec(statement))) {
         alter(match[1] ?? indexTables.get(match[2]) ?? match[2].split("_")[0]);
       }
     }
@@ -193,10 +170,7 @@ describe("Prisma migration chain", () => {
           migration.name === "20261008000000_add_subscription_grants"
             ? {
                 ...migration,
-                sql: migration.sql.replace(
-                  'ALTER TABLE "User" SET (schema_locked = false);',
-                  "",
-                ),
+                sql: migration.sql.replace('ALTER TABLE "User" SET (schema_locked = false);', ""),
               }
             : migration,
         ),

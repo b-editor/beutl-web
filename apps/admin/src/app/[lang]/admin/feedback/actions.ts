@@ -3,11 +3,7 @@
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import type { ActionResult } from "@beutl/core";
 import { adminAction } from "@/lib/auth-guard";
-import {
-  isFeedbackStatus,
-  startRetryableTransaction,
-  updateFeedbackStatus,
-} from "@beutl/db";
+import { isFeedbackStatus, startRetryableTransaction, updateFeedbackStatus } from "@beutl/db";
 import type { FeedbackStatus } from "@beutl/db";
 import { revalidatePath } from "next/cache";
 

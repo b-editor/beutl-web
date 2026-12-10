@@ -22,9 +22,7 @@ const translationOutputSchema = z
       z
         .object({
           id: z.string(),
-          text: z
-            .string()
-            .refine((value) => value.trim().length > 0),
+          text: z.string().refine((value) => value.trim().length > 0),
         })
         .strict(),
     ),
@@ -53,9 +51,7 @@ export function translationSystemPrompt({
     );
   }
   if (style?.maxLines) {
-    instructions.push(
-      `Use at most ${style.maxLines} lines per subtitle.`,
-    );
+    instructions.push(`Use at most ${style.maxLines} lines per subtitle.`);
   }
   if (style?.glossary && Object.keys(style.glossary).length > 0) {
     // The terms themselves stay in the user message with the segment text.
@@ -88,10 +84,7 @@ export function toTranslationPromptSegments(
   return segments.map((segment) => {
     const context = contexts?.[segment.id];
     if (!context) return segment;
-    const durationSeconds = Math.max(
-      Math.round((context.end - context.start) * 100) / 100,
-      0,
-    );
+    const durationSeconds = Math.max(Math.round((context.end - context.start) * 100) / 100, 0);
     return durationSeconds > 0 ? { ...segment, durationSeconds } : segment;
   });
 }
@@ -141,8 +134,7 @@ export function translationJsonSchema(segments: TranslationSegment[]) {
             },
             text: {
               type: "string" as const,
-              description:
-                "Translated subtitle text with line breaks preserved.",
+              description: "Translated subtitle text with line breaks preserved.",
             },
           },
           required: ["id", "text"],
@@ -167,9 +159,7 @@ export function parseTranslationContent(
   provider: string,
 ): TranslationSegment[] {
   if (text.length === 0) {
-    throw new AiProviderError(
-      `${provider} returned an invalid translation completion`,
-    );
+    throw new AiProviderError(`${provider} returned an invalid translation completion`);
   }
 
   let content: unknown;
@@ -194,17 +184,13 @@ export function parseTranslationContent(
   const translatedById = new Map<string, string>();
   for (const segment of output.data.segments) {
     if (!inputIds.has(segment.id) || translatedById.has(segment.id)) {
-      throw new AiProviderError(
-        `${provider} returned an invalid translation segment ID set`,
-      );
+      throw new AiProviderError(`${provider} returned an invalid translation segment ID set`);
     }
     translatedById.set(segment.id, segment.text);
   }
 
   if (translatedById.size !== inputSegments.length) {
-    throw new AiProviderError(
-      `${provider} returned an incomplete translation segment ID set`,
-    );
+    throw new AiProviderError(`${provider} returned an incomplete translation segment ID set`);
   }
 
   // エディタの読み手はこの長さを超えた切れ端を含む結果を丸ごと拒む。返ってきた

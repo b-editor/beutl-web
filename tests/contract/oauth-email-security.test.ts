@@ -15,12 +15,19 @@ vi.mock("@beutl/next/magic-link-email", () => ({ sendMagicLinkEmail: vi.fn() }))
 const ORIGIN = "http://localhost:3000";
 const SECRET = "oauth-email-security-test-secret-at-least-32-characters";
 const owner = {
-  id: "owner", name: "Owner", email: "owner@example.com", emailVerified: true,
-  createdAt: new Date(), updatedAt: new Date(),
+  id: "owner",
+  name: "Owner",
+  email: "owner@example.com",
+  emailVerified: true,
+  createdAt: new Date(),
+  updatedAt: new Date(),
 };
 const savedSession = {
-  id: "existing-session", token: "existing-session-token", userId: owner.id,
-  createdAt: new Date(), updatedAt: new Date(),
+  id: "existing-session",
+  token: "existing-session-token",
+  userId: owner.id,
+  createdAt: new Date(),
+  updatedAt: new Date(),
   expiresAt: new Date(Date.now() + 86_400_000),
 };
 
@@ -39,20 +46,32 @@ beforeEach(() => {
   profile = { id: 1234, login: "github-owner", email: owner.email };
   emails = [{ email: owner.email, primary: true, verified: true }];
   emailStatus = 200;
-  setDbProvider(async () => ({
-    profile: { findFirst: async () => null, create: async () => ({}) },
-  }) as never);
-  vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    if (url === "https://github.com/login/oauth/access_token") {
-      return Response.json({ access_token: "test-token", token_type: "bearer", scope: "read:user,user:email" });
-    }
-    if (url === "https://api.github.com/user") return Response.json(profile);
-    if (url === "https://api.github.com/user/emails") {
-      return Response.json(emailStatus === 200 ? emails : { message: "Forbidden" }, { status: emailStatus });
-    }
-    throw new Error(`Unexpected OAuth request: ${url}`);
-  }));
+  setDbProvider(
+    async () =>
+      ({
+        profile: { findFirst: async () => null, create: async () => ({}) },
+      }) as never,
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === "https://github.com/login/oauth/access_token") {
+        return Response.json({
+          access_token: "test-token",
+          token_type: "bearer",
+          scope: "read:user,user:email",
+        });
+      }
+      if (url === "https://api.github.com/user") return Response.json(profile);
+      if (url === "https://api.github.com/user/emails") {
+        return Response.json(emailStatus === 200 ? emails : { message: "Forbidden" }, {
+          status: emailStatus,
+        });
+      }
+      throw new Error(`Unexpected OAuth request: ${url}`);
+    }),
+  );
 });
 
 afterEach(() => {
@@ -63,10 +82,18 @@ afterEach(() => {
 async function setup(getAuth = getWebAuth, linked = false, existingUser = true) {
   const db = {
     user: existingUser ? [{ ...owner }] : [],
-    account: linked ? [{
-      id: "github-account", providerId: "github", accountId: "1234", userId: owner.id,
-      createdAt: new Date(), updatedAt: new Date(),
-    }] : [],
+    account: linked
+      ? [
+          {
+            id: "github-account",
+            providerId: "github",
+            accountId: "1234",
+            userId: owner.id,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        ]
+      : [],
     session: existingUser ? [{ ...savedSession }] : [],
     verification: [],
   };
@@ -81,22 +108,36 @@ async function setup(getAuth = getWebAuth, linked = false, existingUser = true) 
 
 async function completeOAuth(auth: Awaited<ReturnType<typeof setup>>["auth"], link = false) {
   const signature = createHmac("sha256", SECRET).update(savedSession.token).digest("base64");
-  const response = await auth.handler(new Request(`${ORIGIN}/api/auth/${link ? "link-social" : "sign-in/social"}`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json", origin: ORIGIN,
-      ...(link ? { cookie: `better-auth.session_token=${encodeURIComponent(`${savedSession.token}.${signature}`)}` } : {}),
-    },
-    body: JSON.stringify({ provider: "github", callbackURL: "/en/dashboard" }),
-  }));
+  const response = await auth.handler(
+    new Request(`${ORIGIN}/api/auth/${link ? "link-social" : "sign-in/social"}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: ORIGIN,
+        ...(link
+          ? {
+              cookie: `better-auth.session_token=${encodeURIComponent(`${savedSession.token}.${signature}`)}`,
+            }
+          : {}),
+      },
+      body: JSON.stringify({ provider: "github", callbackURL: "/en/dashboard" }),
+    }),
+  );
   expect(response.status).toBe(200);
   const authorization = new URL((await response.json()).url);
   const callback = new URL(`${ORIGIN}/api/auth/callback/github`);
   callback.searchParams.set("code", "test-code");
   callback.searchParams.set("state", authorization.searchParams.get("state")!);
-  return auth.handler(new Request(callback, {
-    headers: { cookie: response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ") },
-  }));
+  return auth.handler(
+    new Request(callback, {
+      headers: {
+        cookie: response.headers
+          .getSetCookie()
+          .map((cookie) => cookie.split(";")[0])
+          .join("; "),
+      },
+    }),
+  );
 }
 
 describe.each([
@@ -131,7 +172,9 @@ describe.each([
 
     const response = await completeOAuth(auth);
 
-    expect(new URL(response.headers.get("location")!).searchParams.get("error")).toBe("account_not_linked");
+    expect(new URL(response.headers.get("location")!).searchParams.get("error")).toBe(
+      "account_not_linked",
+    );
     expect(db.account).toEqual([]);
     expect(db.session).toEqual([savedSession]);
   });
@@ -142,7 +185,9 @@ describe.each([
     const response = await completeOAuth(auth);
 
     expect(response.headers.get("location")).toBe("/en/dashboard");
-    expect(db.account).toEqual([expect.objectContaining({ providerId: "github", accountId: "1234", userId: owner.id })]);
+    expect(db.account).toEqual([
+      expect.objectContaining({ providerId: "github", accountId: "1234", userId: owner.id }),
+    ]);
     expect(db.session).toHaveLength(2);
   });
 
@@ -152,31 +197,44 @@ describe.each([
 
     const response = await completeOAuth(auth, true);
 
-    expect(new URL(response.headers.get("location")!).searchParams.get("error")).toBe("githubEmailNotVerified");
+    expect(new URL(response.headers.get("location")!).searchParams.get("error")).toBe(
+      "githubEmailNotVerified",
+    );
     expect(db.account).toEqual([]);
-    expect(db.session).toEqual([expect.objectContaining({
-      id: savedSession.id, token: savedSession.token, userId: owner.id,
-    })]);
+    expect(db.session).toEqual([
+      expect.objectContaining({
+        id: savedSession.id,
+        token: savedSession.token,
+        userId: owner.id,
+      }),
+    ]);
   });
 });
 
 describe("GitHub user provisioning", () => {
-  it.each([false, true])("requires a verified email for a new user: verified=%s", async (verified) => {
-    const { auth, db } = await setup(getWebAuth, false, false);
-    emails[0].verified = verified;
+  it.each([false, true])(
+    "requires a verified email for a new user: verified=%s",
+    async (verified) => {
+      const { auth, db } = await setup(getWebAuth, false, false);
+      emails[0].verified = verified;
 
-    const response = await completeOAuth(auth);
+      const response = await completeOAuth(auth);
 
-    if (verified) {
-      expect(response.headers.get("location")).toBe("/en/dashboard");
-      expect(db.user).toEqual([expect.objectContaining({ email: owner.email, emailVerified: true })]);
-      expect(db.account).toHaveLength(1);
-      expect(db.session).toHaveLength(1);
-    } else {
-      expect(new URL(response.headers.get("location")!).searchParams.get("error")).toBe("githubEmailNotVerified");
-      expect(db.user).toEqual([]);
-      expect(db.account).toEqual([]);
-      expect(db.session).toEqual([]);
-    }
-  });
+      if (verified) {
+        expect(response.headers.get("location")).toBe("/en/dashboard");
+        expect(db.user).toEqual([
+          expect.objectContaining({ email: owner.email, emailVerified: true }),
+        ]);
+        expect(db.account).toHaveLength(1);
+        expect(db.session).toHaveLength(1);
+      } else {
+        expect(new URL(response.headers.get("location")!).searchParams.get("error")).toBe(
+          "githubEmailNotVerified",
+        );
+        expect(db.user).toEqual([]);
+        expect(db.account).toEqual([]);
+        expect(db.session).toEqual([]);
+      }
+    },
+  );
 });

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  formatCount,
-  formatDate,
-  formatDateTime,
-  toLocaleTag,
-} from "@beutl/core";
+import { formatCount, formatDate, formatDateTime, toLocaleTag } from "@beutl/core";
 
 describe("locale formatting", () => {
   it("maps ja to ja-JP and every other language to en-US", () => {
@@ -26,9 +21,7 @@ describe("locale formatting", () => {
   });
 
   it("shifts the calendar day when an explicit time zone is given", () => {
-    expect(
-      formatDate("2026-08-10T23:30:00.000Z", "ja", "Asia/Tokyo"),
-    ).toBe("2026年8月11日");
+    expect(formatDate("2026-08-10T23:30:00.000Z", "ja", "Asia/Tokyo")).toBe("2026年8月11日");
   });
 
   it("includes the time of day in formatDateTime", () => {

@@ -31,10 +31,7 @@ import type {
   ModelResponse,
   VideoModelsListResponse,
 } from "@openrouter/sdk/models";
-import {
-  OpenRouterError,
-  ResponseValidationError,
-} from "@openrouter/sdk/models/errors";
+import { OpenRouterError, ResponseValidationError } from "@openrouter/sdk/models/errors";
 import {
   estimateImageCost,
   estimateTranscriptionCost,
@@ -67,9 +64,7 @@ const MAX_CACHE_ENTRIES = 64;
 // Admin estimates use the dearest supported shape, while concrete reservations
 // use the submitted resolution and audio flag. AI_VIDEO_RESOLUTIONS is ordered
 // smallest first, so the last resolution both sides offer is the admin bound.
-function dearestOfferedResolution(
-  supported: readonly string[] | null | undefined,
-): string {
+function dearestOfferedResolution(supported: readonly string[] | null | undefined): string {
   const offered = AI_VIDEO_RESOLUTIONS.filter(
     (resolution) => !supported || supported.includes(resolution),
   );
@@ -217,9 +212,7 @@ function splitModelId(model: string): { author: string; slug: string } | null {
   };
 }
 
-function imageEndpointReferenceMaximum(
-  supportedParameters: unknown,
-): number {
+function imageEndpointReferenceMaximum(supportedParameters: unknown): number {
   if (
     typeof supportedParameters !== "object" ||
     supportedParameters === null ||
@@ -265,18 +258,12 @@ function imageEndpointEnumValues(
     "values" in descriptor &&
     Array.isArray(descriptor.values)
   ) {
-    return descriptor.values.filter(
-      (value): value is string => typeof value === "string",
-    );
+    return descriptor.values.filter((value): value is string => typeof value === "string");
   }
   return null;
 }
 
-function imageEndpointAccepts(
-  supportedParameters: unknown,
-  name: string,
-  value: string,
-): boolean {
+function imageEndpointAccepts(supportedParameters: unknown, name: string, value: string): boolean {
   if (
     typeof supportedParameters !== "object" ||
     supportedParameters === null ||
@@ -294,23 +281,16 @@ function imageEndpointSupportsOperation(
   modelPublishesAspectRatios: boolean,
 ): boolean {
   if (operation === "image.generate") {
-    const ratios = imageEndpointEnumValues(
-      supportedParameters,
-      "aspect_ratio",
-    );
+    const ratios = imageEndpointEnumValues(supportedParameters, "aspect_ratio");
     return ratios === undefined
       ? !modelPublishesAspectRatios
-      : ratios === null || ratios.length === 0 || ratios.some((ratio) =>
-          (AI_IMAGE_ASPECT_RATIOS as readonly string[]).includes(ratio)
-        );
+      : ratios === null ||
+          ratios.length === 0 ||
+          ratios.some((ratio) => (AI_IMAGE_ASPECT_RATIOS as readonly string[]).includes(ratio));
   }
   if (imageEndpointReferenceMaximum(supportedParameters) < 1) return false;
   if (operation === "image.edit.remove_background") {
-    return imageEndpointAccepts(
-      supportedParameters,
-      "background",
-      "transparent",
-    );
+    return imageEndpointAccepts(supportedParameters, "background", "transparent");
   }
   if (operation === "image.edit.upscale") {
     return imageEndpointAccepts(supportedParameters, "resolution", "4K");
@@ -344,24 +324,28 @@ async function estimateImageOperation(
     return { status: "unknown", reason: outcome.failure };
   }
   const response = outcome.value as ImageModelEndpointsResponse;
-  const modelPublishesAspectRatios = response.endpoints.some((endpoint) =>
-    (imageEndpointEnumValues(endpoint.supportedParameters, "aspect_ratio") ?? [])
-      .length > 0
+  const modelPublishesAspectRatios = response.endpoints.some(
+    (endpoint) =>
+      (imageEndpointEnumValues(endpoint.supportedParameters, "aspect_ratio") ?? []).length > 0,
   );
   const applicable = correlateEndpointCapabilities
     ? response.endpoints.filter((endpoint) => {
         const parameters = endpoint.supportedParameters;
-        if (!imageEndpointSupportsOperation(
-          parameters,
-          operation,
-          modelPublishesAspectRatios,
-        )) return false;
+        if (!imageEndpointSupportsOperation(parameters, operation, modelPublishesAspectRatios))
+          return false;
         if (!request) return true;
-        if ((request.referenceImages ?? referenceImages) > imageEndpointReferenceMaximum(parameters)) return false;
+        if (
+          (request.referenceImages ?? referenceImages) > imageEndpointReferenceMaximum(parameters)
+        )
+          return false;
         const ratios = imageEndpointEnumValues(parameters, "aspect_ratio");
-        if (request.aspectRatio && ratios?.length && !ratios.includes(request.aspectRatio)) return false;
-        return !request.background || request.background === "auto" ||
-          imageEndpointAccepts(parameters, "background", request.background);
+        if (request.aspectRatio && ratios?.length && !ratios.includes(request.aspectRatio))
+          return false;
+        return (
+          !request.background ||
+          request.background === "auto" ||
+          imageEndpointAccepts(parameters, "background", request.background)
+        );
       })
     : response.endpoints;
   const endpoints: ImagePricingEntry[][] = applicable.map((endpoint) =>
@@ -379,7 +363,7 @@ async function estimateImageOperation(
     ...(!request && correlateEndpointCapabilities && operation === "image.generate"
       ? {
           referenceImagesByEndpoint: applicable.map((endpoint) =>
-            imageEndpointReferenceMaximum(endpoint.supportedParameters)
+            imageEndpointReferenceMaximum(endpoint.supportedParameters),
           ),
         }
       : {}),
@@ -528,36 +512,44 @@ export async function loadAiCostEstimates({
   // the model. Keep the established fail-open behavior in that case: pricing
   // the service-wide maximum is conservative and does not misreport an outage
   // as proof that the model accepts no references.
-  const imageCapabilities = generationModels.length > 0
-    ? await loadAiImageModelCapabilities(generationModels, options.now)
-    : new Map<string, AiImageModelCapabilities>();
+  const imageCapabilities =
+    generationModels.length > 0
+      ? await loadAiImageModelCapabilities(generationModels, options.now)
+      : new Map<string, AiImageModelCapabilities>();
 
   const entries = await Promise.all(
-    pairs.map(async ({ operation, model, provider, imageOutputTokenProfile }): Promise<AiCostEstimateEntry> => {
-      try {
-        const estimate = await estimateOperation(
-          operation,
-          model,
-          provider,
-          imageCapabilities,
-          options,
-          request,
-          imageOutputTokenProfile,
-        );
-        return { operation, model, estimate };
-      } catch (error) {
-        console.warn("[ai-cost] estimate failed", {
-          operation,
-          model,
-          message: error instanceof Error ? error.message : String(error),
-        });
-        return {
-          operation,
-          model,
-          estimate: { status: "unknown", reason: "provider_unavailable" },
-        };
-      }
-    }),
+    pairs.map(
+      async ({
+        operation,
+        model,
+        provider,
+        imageOutputTokenProfile,
+      }): Promise<AiCostEstimateEntry> => {
+        try {
+          const estimate = await estimateOperation(
+            operation,
+            model,
+            provider,
+            imageCapabilities,
+            options,
+            request,
+            imageOutputTokenProfile,
+          );
+          return { operation, model, estimate };
+        } catch (error) {
+          console.warn("[ai-cost] estimate failed", {
+            operation,
+            model,
+            message: error instanceof Error ? error.message : String(error),
+          });
+          return {
+            operation,
+            model,
+            estimate: { status: "unknown", reason: "provider_unavailable" },
+          };
+        }
+      },
+    ),
   );
 
   return { fetchedAt: now, entries };
@@ -568,10 +560,7 @@ export async function loadAiCostEstimates({
 async function loadGatewayPricing(
   model: string,
   options: { force: boolean; now: number },
-): Promise<
-  | { ok: true; card: GatewayRateCard }
-  | { ok: false; reason: AiCostUnknownReason }
-> {
+): Promise<{ ok: true; card: GatewayRateCard } | { ok: false; reason: AiCostUnknownReason }> {
   const outcome = await fetchPricing(
     `gateway-rate-card:${model}`,
     async () => await loadGatewayRateCard(model),
@@ -642,9 +631,7 @@ async function estimateGatewayOperation(
       // any request pays, and naming the model as the "SKU" would read as a
       // shape that was chosen rather than one that was never offered.
       assumptions: [
-        ...(rate.label
-          ? [{ kind: "videoSku" as const, value: rate.label }]
-          : []),
+        ...(rate.label ? [{ kind: "videoSku" as const, value: rate.label }] : []),
         ...(rate.tokenCalculation
           ? [
               {
@@ -685,10 +672,11 @@ async function estimateOperation(
     if (operation.startsWith("image.")) {
       return await estimateGatewayImageOperation(
         model,
-        request?.referenceImages ?? (operation === "image.generate"
-          ? imageCapabilityOf(imageCapabilities, { modelId: model, provider })
-              ?.maxReferenceImages ?? AI_MAX_IMAGE_REFERENCES
-          : 1),
+        request?.referenceImages ??
+          (operation === "image.generate"
+            ? (imageCapabilityOf(imageCapabilities, { modelId: model, provider })
+                ?.maxReferenceImages ?? AI_MAX_IMAGE_REFERENCES)
+            : 1),
         options,
         request?.aspectRatio,
         outputTokenProfile,
@@ -709,13 +697,14 @@ async function estimateOperation(
     return await estimateImageOperation(
       model,
       operation,
-      request?.referenceImages ?? (operation === "image.generate"
-        ? imageCapabilityOf(imageCapabilities, { modelId: model, provider })
-            ?.maxReferenceImages ?? AI_MAX_IMAGE_REFERENCES
-        : 1),
-      request !== undefined || operation !== "image.generate" ||
-        imageCapabilityOf(imageCapabilities, { modelId: model, provider }) !==
-          undefined,
+      request?.referenceImages ??
+        (operation === "image.generate"
+          ? (imageCapabilityOf(imageCapabilities, { modelId: model, provider })
+              ?.maxReferenceImages ?? AI_MAX_IMAGE_REFERENCES)
+          : 1),
+      request !== undefined ||
+        operation !== "image.generate" ||
+        imageCapabilityOf(imageCapabilities, { modelId: model, provider }) !== undefined,
       options,
       request,
       outputTokenProfile,

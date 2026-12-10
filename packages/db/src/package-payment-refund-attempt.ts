@@ -25,11 +25,23 @@ export async function schedulePackagePaymentRefundAttempt({
   prisma?: PrismaTransaction;
 }) {
   const run = async (tx: PrismaTransaction) => {
-    const existing = await tx.packagePaymentRefundAttempt.findUnique({ where: { paymentIntentId } });
+    const existing = await tx.packagePaymentRefundAttempt.findUnique({
+      where: { paymentIntentId },
+    });
     if (existing) {
-      if (existing.amount !== amount || existing.currency !== currency.toLowerCase() || existing.customerId !== (customerId ?? null) || existing.userId !== (userId ?? null) || existing.packageId !== (packageId ?? null)) throw new Error(`Package refund ${paymentIntentId} identity conflict`);
+      if (
+        existing.amount !== amount ||
+        existing.currency !== currency.toLowerCase() ||
+        existing.customerId !== (customerId ?? null) ||
+        existing.userId !== (userId ?? null) ||
+        existing.packageId !== (packageId ?? null)
+      )
+        throw new Error(`Package refund ${paymentIntentId} identity conflict`);
       if (existing.status === "refunded" || existing.status === "intervention") return existing;
-      return await tx.packagePaymentRefundAttempt.update({ where: { id: existing.id }, data: { notBefore: existing.notBefore < now ? existing.notBefore : now } });
+      return await tx.packagePaymentRefundAttempt.update({
+        where: { id: existing.id },
+        data: { notBefore: existing.notBefore < now ? existing.notBefore : now },
+      });
     }
     return await tx.packagePaymentRefundAttempt.create({
       data: {
@@ -52,8 +64,12 @@ export async function listDuePackagePaymentRefundAttempts({
   now,
   limit = 50,
   prisma,
-}: { now: Date; limit?: number; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
+}: {
+  now: Date;
+  limit?: number;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
   return await db.packagePaymentRefundAttempt.findMany({
     where: {
       status: { in: [...ACTIVE_STATUSES] },
@@ -78,7 +94,7 @@ export async function claimPackagePaymentRefundAttempt({
   leaseExpiresAt: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.packagePaymentRefundAttempt.updateMany({
     where: {
       id,
@@ -101,8 +117,12 @@ export async function completePackagePaymentRefundAttempt({
   id,
   leaseToken,
   prisma,
-}: { id: string; leaseToken: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
+}: {
+  id: string;
+  leaseToken: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
   return await db.packagePaymentRefundAttempt.updateMany({
     where: { id, status: "retry", leaseToken },
     data: { status: "refunded", leaseToken: null, leaseExpiresAt: null },
@@ -122,7 +142,7 @@ export async function reschedulePackagePaymentRefundAttempt({
   lastError: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.packagePaymentRefundAttempt.updateMany({
     where: { id, status: "retry", leaseToken },
     data: { status: "required", notBefore, lastError, leaseToken: null, leaseExpiresAt: null },
@@ -140,7 +160,7 @@ export async function markPackagePaymentRefundIntervention({
   lastError: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.packagePaymentRefundAttempt.updateMany({
     where: { id, status: "retry", leaseToken },
     data: {
@@ -164,7 +184,7 @@ export async function listPackagePaymentRefundInterventions({
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) {
     throw new RangeError("Package refund intervention page size must be between 1 and 100");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const where = { status: "intervention" };
   const [items, total] = await Promise.all([
     db.packagePaymentRefundAttempt.findMany({
@@ -194,7 +214,7 @@ export async function resumePackagePaymentRefundIntervention({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const updated = await db.packagePaymentRefundAttempt.updateMany({
     where: { id, status: "intervention", updatedAt: expectedUpdatedAt },
     data: {

@@ -77,16 +77,13 @@ export function buildAiVideoScreenOptions(
         provider: model.provider,
         videoAudioRequired: model.videoAudioRequired,
       }),
-    )
+    ),
   );
   return { models, modelOptions: optionsFor(models, capabilities) };
 }
 
 /** The three modes that work from a video this service already holds. */
-export type AiSourceVideoOperation =
-  | "video.edit"
-  | "video.extend"
-  | "video.motion";
+export type AiSourceVideoOperation = "video.edit" | "video.extend" | "video.motion";
 
 export const AI_SOURCE_VIDEO_OPERATIONS: readonly AiSourceVideoOperation[] = [
   "video.edit",
@@ -120,10 +117,7 @@ export function buildAiSourceVideoScreenOptions(
         operation,
       ),
     );
-    return [
-      operation,
-      { models, modelOptions: optionsFor(models, capabilities) },
-    ] as const;
+    return [operation, { models, modelOptions: optionsFor(models, capabilities) }] as const;
   });
   return Object.fromEntries(byOperation) as Record<
     AiSourceVideoOperation,

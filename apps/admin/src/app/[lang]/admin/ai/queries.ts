@@ -1,6 +1,13 @@
 import "server-only";
 import { cache } from "react";
-import { getDb, listAiOperationModels, listPackagePaymentRefundInterventions, listStorageMultipartInterventions, listStorageUploadInterventions, listTopUpCheckoutInterventions } from "@beutl/db";
+import {
+  getDb,
+  listAiOperationModels,
+  listPackagePaymentRefundInterventions,
+  listStorageMultipartInterventions,
+  listStorageUploadInterventions,
+  listTopUpCheckoutInterventions,
+} from "@beutl/db";
 import {
   imageCapabilityOf,
   isImageModelUsableFor,
@@ -21,12 +28,16 @@ export const getAiSettings = cache(async () => await loadAiSettings());
 // The rows an administrator registered, exactly as stored. The page edits these
 // rather than the resolved catalog, so an operation with none shows an empty
 // list rather than the built-in fallback pretending to be a row.
-export const getAiOperationModels = cache(
-  async () => await listAiOperationModels(),
+export const getAiOperationModels = cache(async () => await listAiOperationModels());
+export const getStorageMultipartInterventions = cache(
+  async () => await listStorageMultipartInterventions(),
 );
-export const getStorageMultipartInterventions = cache(async () => await listStorageMultipartInterventions());
-export const getStorageUploadInterventions = cache(async () => await listStorageUploadInterventions());
-export const getTopUpCheckoutInterventions = cache(async () => await listTopUpCheckoutInterventions());
+export const getStorageUploadInterventions = cache(
+  async () => await listStorageUploadInterventions(),
+);
+export const getTopUpCheckoutInterventions = cache(
+  async () => await listTopUpCheckoutInterventions(),
+);
 export const getPackagePaymentRefundInterventions = cache(
   async (page: number, pageSize: number) =>
     await listPackagePaymentRefundInterventions({ page, pageSize }),
@@ -51,11 +62,7 @@ export const getUnusableVideoModels = cache(
     // Who runs a model decides what it takes, so the rows come through whole.
     models: readonly { modelId: string; provider: string; videoAudioRequired?: boolean | null }[],
   ) => {
-    return unusableVideoModelsFor(
-      operation,
-      models,
-      await loadAiVideoModelCapabilities(),
-    );
+    return unusableVideoModelsFor(operation, models, await loadAiVideoModelCapabilities());
   },
 );
 
@@ -78,11 +85,7 @@ export const getUnusableImageModels = cache(
     return new Set(
       models
         .filter(
-          (model) =>
-            !isImageModelUsableFor(
-              imageCapabilityOf(capabilities, model),
-              operation,
-            ),
+          (model) => !isImageModelUsableFor(imageCapabilityOf(capabilities, model), operation),
         )
         .map((model) => model.modelId),
     );

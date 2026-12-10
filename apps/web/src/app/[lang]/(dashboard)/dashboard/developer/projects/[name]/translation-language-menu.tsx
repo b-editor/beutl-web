@@ -2,12 +2,7 @@
 
 import { Check, Languages, Plus } from "lucide-react";
 import { Button } from "@beutl/ui/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@beutl/ui/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@beutl/ui/ui/dialog";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -41,18 +36,12 @@ export function TranslationLanguageMenu({
           <>
             <DropdownMenuItem onSelect={() => setLanguage(null)}>
               <Check
-                className={cn(
-                  "w-4 h-4 mr-2",
-                  language === null ? "opacity-100" : "opacity-0",
-                )}
+                className={cn("w-4 h-4 mr-2", language === null ? "opacity-100" : "opacity-0")}
               />
               {t("developer:translation.original")}
             </DropdownMenuItem>
             {addedLanguages.map((added) => (
-              <DropdownMenuItem
-                key={added.code}
-                onSelect={() => setLanguage(added.code)}
-              >
+              <DropdownMenuItem key={added.code} onSelect={() => setLanguage(added.code)}>
                 <Check
                   className={cn(
                     "w-4 h-4 mr-2",

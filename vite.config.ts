@@ -45,10 +45,7 @@ export default defineConfig({
       // 下の構造的なサブパス解決 (src/<subpath>) では一致しない。
       {
         find: /^@beutl\/ui\/use-toast$/,
-        replacement: path.resolve(
-          __dirname,
-          "packages/ui/src/hooks/use-toast.ts",
-        ),
+        replacement: path.resolve(__dirname, "packages/ui/src/hooks/use-toast.ts"),
       },
       ...workspacePackage("api"),
       ...workspacePackage("core"),

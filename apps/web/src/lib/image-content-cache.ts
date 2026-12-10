@@ -8,17 +8,23 @@ const IMAGE_CACHE_SECONDS = 24 * 60 * 60;
 const IMAGE_CACHE_NAME = "beutl-image-content-v1";
 
 export function canCacheImageBytes(contentType: string, size: bigint): boolean {
-  return contentType.startsWith("image/") && size > BigInt(0) && size <= BigInt(MAX_CACHED_IMAGE_BYTES);
+  return (
+    contentType.startsWith("image/") && size > BigInt(0) && size <= BigInt(MAX_CACHED_IMAGE_BYTES)
+  );
 }
 
 /** Only call after checking the file's current access policy. This stores bytes,
  * not an HTTP response that could bypass authentication or retain old metadata. */
-export async function getImageContentCache(request: Request, file: {
-  objectKey: string;
-  sha256?: string | null;
-  mimeType: string | null;
-  size: bigint;
-}, variant?: string): Promise<{
+export async function getImageContentCache(
+  request: Request,
+  file: {
+    objectKey: string;
+    sha256?: string | null;
+    mimeType: string | null;
+    size: bigint;
+  },
+  variant?: string,
+): Promise<{
   match(): Promise<Response | undefined>;
   put(response: Response): void;
 } | null> {
@@ -58,7 +64,10 @@ export async function getImageContentCache(request: Request, file: {
   const validLength = (response: Response) => {
     const length = response.headers.get("Content-Length");
     return variant
-      ? length !== null && /^\d+$/u.test(length) && Number(length) > 0 && Number(length) <= MAX_CACHED_IMAGE_BYTES
+      ? length !== null &&
+          /^\d+$/u.test(length) &&
+          Number(length) > 0 &&
+          Number(length) <= MAX_CACHED_IMAGE_BYTES
       : length === contentLength;
   };
 
@@ -86,9 +95,11 @@ export async function getImageContentCache(request: Request, file: {
           "Content-Type": "application/octet-stream",
         },
       });
-      waitUntil(cache.put(key, cached).catch((error) => {
-        console.error("Failed to write the image content cache", error);
-      }));
+      waitUntil(
+        cache.put(key, cached).catch((error) => {
+          console.error("Failed to write the image content cache", error);
+        }),
+      );
     },
   };
 }

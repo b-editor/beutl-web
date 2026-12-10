@@ -220,7 +220,12 @@ describe("storage plan checkout actions", () => {
     mocks.findCustomerByUserId.mockResolvedValue({
       userId: "user-1",
       stripeId: "cus_1",
-      ownership: { stripeId: "cus_1", userId: "user-1", migrationCohort: null, verifiedAt: new Date() },
+      ownership: {
+        stripeId: "cus_1",
+        userId: "user-1",
+        migrationCohort: null,
+        verifiedAt: new Date(),
+      },
     });
     mocks.reconcileSubscriptionObservation.mockResolvedValue({ applied: true, subscription: null });
     mocks.sumFileSizeByUserId.mockResolvedValue(BigInt(0));
@@ -233,7 +238,12 @@ describe("storage plan checkout actions", () => {
   it("creates a storage Checkout with the plan and tier in both metadata sets", async () => {
     await expect(createStorageCheckout(formWith("100gb"))).rejects.toThrow("NEXT_REDIRECT");
 
-    const expectedMetadata = { ...OWNER, planId: "storage", billingOfferId: "offer_100gb", tier: "100gb" };
+    const expectedMetadata = {
+      ...OWNER,
+      planId: "storage",
+      billingOfferId: "offer_100gb",
+      tier: "100gb",
+    };
     expect(mocks.checkoutCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: "subscription",
@@ -310,7 +320,15 @@ describe("storage plan checkout actions", () => {
           id: "sub_pro",
           status: "active",
           items: {
-            data: [{ quantity: 1, price: { id: "price_pro", recurring: { interval: "month", interval_count: 1, usage_type: "licensed" } } }],
+            data: [
+              {
+                quantity: 1,
+                price: {
+                  id: "price_pro",
+                  recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+                },
+              },
+            ],
           },
         },
       ],
@@ -393,9 +411,7 @@ describe("storage plan checkout actions", () => {
 
     beforeEach(() => {
       remotePrice = "price_100";
-      mocks.subscriptionRetrieve.mockImplementation(async () =>
-        stripeSubscription(remotePrice),
-      );
+      mocks.subscriptionRetrieve.mockImplementation(async () => stripeSubscription(remotePrice));
       mocks.subscriptionUpdate.mockImplementation(
         async (_id: string, params: { items: { price: string }[] }) => {
           remotePrice = params.items[0].price;
@@ -430,7 +446,9 @@ describe("storage plan checkout actions", () => {
           metadata: { ...OWNER, planId: "storage", billingOfferId: "offer_1tb", tier: "1tb" },
         }),
         expect.objectContaining({
-          idempotencyKey: expect.stringMatching(/^storage-tier-change:sub_storage:price_100:price_1tb:/),
+          idempotencyKey: expect.stringMatching(
+            /^storage-tier-change:sub_storage:price_100:price_1tb:/,
+          ),
         }),
       );
       expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
@@ -531,16 +549,23 @@ describe("storage plan checkout actions", () => {
 
     it("leaves the local row alone when Stripe declines the proration charge", async () => {
       mocks.subscriptionUpdate.mockRejectedValue(
-        Object.assign(new Error("Your card was declined."), { statusCode: 402, code: "card_declined" }),
+        Object.assign(new Error("Your card was declined."), {
+          statusCode: 402,
+          code: "card_declined",
+        }),
       );
       await expect(changeStorageTier(formWith("1tb"))).rejects.toThrow("NEXT_REDIRECT");
       expect(mocks.reconcileSubscriptionObservation).not.toHaveBeenCalled();
     });
 
     it("refuses a subscription that is not the user's or not active", async () => {
-      mocks.subscriptionRetrieve.mockResolvedValue(stripeSubscription("price_100", { status: "past_due" }));
+      mocks.subscriptionRetrieve.mockResolvedValue(
+        stripeSubscription("price_100", { status: "past_due" }),
+      );
       await expect(changeStorageTier(formWith("1tb"))).rejects.toThrow("NEXT_REDIRECT");
-      mocks.subscriptionRetrieve.mockResolvedValue(stripeSubscription("price_100", { customer: "cus_other" }));
+      mocks.subscriptionRetrieve.mockResolvedValue(
+        stripeSubscription("price_100", { customer: "cus_other" }),
+      );
       await expect(changeStorageTier(formWith("1tb"))).rejects.toThrow("NEXT_REDIRECT");
       mocks.subscriptionRetrieve.mockResolvedValue(
         stripeSubscription("price_100", { metadata: { ...OWNER, planId: "pro" } }),
@@ -585,9 +610,7 @@ describe("storage plan checkout actions", () => {
       status: "active",
       cancelAtPeriodEnd: storedCancellation,
     });
-    mocks.subscriptionRetrieve.mockResolvedValue(
-      stripeSubscription("price_100", remote),
-    );
+    mocks.subscriptionRetrieve.mockResolvedValue(stripeSubscription("price_100", remote));
     mocks.portalCreate.mockImplementation(async (params) => {
       if (params.flow_data?.type === "subscription_cancel") {
         throw new Error("Subscription is already scheduled for cancellation");
@@ -680,35 +703,41 @@ describe("storage plan checkout actions", () => {
     { cancel_at: 1_702_592_000 },
     { status: "canceled" },
     { status: "incomplete_expired" },
-  ])("retries portal management when cancellation races with session creation: %j", async (remote) => {
-    mocks.getSubscription.mockResolvedValue({
-      userId: "user-1",
-      stripeSubscriptionId: "sub_storage",
-      status: "active",
-    });
-    mocks.subscriptionRetrieve
-      .mockResolvedValueOnce(stripeSubscription("price_100"))
-      .mockResolvedValueOnce(stripeSubscription("price_100", remote));
-    mocks.portalCreate.mockRejectedValueOnce(
-      new Error("Subscription is already scheduled for cancellation"),
-    );
+  ])(
+    "retries portal management when cancellation races with session creation: %j",
+    async (remote) => {
+      mocks.getSubscription.mockResolvedValue({
+        userId: "user-1",
+        stripeSubscriptionId: "sub_storage",
+        status: "active",
+      });
+      mocks.subscriptionRetrieve
+        .mockResolvedValueOnce(stripeSubscription("price_100"))
+        .mockResolvedValueOnce(stripeSubscription("price_100", remote));
+      mocks.portalCreate.mockRejectedValueOnce(
+        new Error("Subscription is already scheduled for cancellation"),
+      );
 
-    await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
-      digest: "NEXT_REDIRECT;replace;https://billing.stripe.com/portal;307;",
-    });
-    expect(mocks.subscriptionRetrieve).toHaveBeenCalledTimes(2);
-    expect(mocks.portalCreate).toHaveBeenCalledTimes(2);
-    expect(mocks.portalCreate).toHaveBeenNthCalledWith(1, expect.objectContaining({
-      flow_data: expect.objectContaining({ type: "subscription_cancel" }),
-    }));
-    expect(mocks.portalCreate).toHaveBeenNthCalledWith(2, {
-      customer: "cus_1",
-      configuration: "bpc_safe",
-      return_url: "https://beutl.example/dashboard/account/billing?portal=returned",
-    });
-    expect(mocks.subscriptionCancel).not.toHaveBeenCalled();
-    expect(mocks.subscriptionUpdate).not.toHaveBeenCalled();
-  });
+      await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
+        digest: "NEXT_REDIRECT;replace;https://billing.stripe.com/portal;307;",
+      });
+      expect(mocks.subscriptionRetrieve).toHaveBeenCalledTimes(2);
+      expect(mocks.portalCreate).toHaveBeenCalledTimes(2);
+      expect(mocks.portalCreate).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          flow_data: expect.objectContaining({ type: "subscription_cancel" }),
+        }),
+      );
+      expect(mocks.portalCreate).toHaveBeenNthCalledWith(2, {
+        customer: "cus_1",
+        configuration: "bpc_safe",
+        return_url: "https://beutl.example/dashboard/account/billing?portal=returned",
+      });
+      expect(mocks.subscriptionCancel).not.toHaveBeenCalled();
+      expect(mocks.subscriptionUpdate).not.toHaveBeenCalled();
+    },
+  );
 
   describe("portal session creation failures", () => {
     const portalError = new Error("Portal session creation failed");
@@ -726,7 +755,10 @@ describe("storage plan checkout actions", () => {
     it.each([
       {},
       { cancel_at: 1_702_592_000, customer: "cus_other" },
-      { cancel_at: 1_702_592_000, metadata: { ...OWNER, beutlUserId: "user-2", planId: "storage" } },
+      {
+        cancel_at: 1_702_592_000,
+        metadata: { ...OWNER, beutlUserId: "user-2", planId: "storage" },
+      },
       { status: "canceled", metadata: { ...OWNER, planId: "pro" } },
     ])("preserves the error without an owned cancellation on re-read: %j", async (remote) => {
       mocks.subscriptionRetrieve
@@ -763,9 +795,7 @@ describe("storage plan checkout actions", () => {
       mocks.subscriptionRetrieve
         .mockResolvedValueOnce(stripeSubscription("price_100"))
         .mockResolvedValueOnce(stripeSubscription("price_100", { cancel_at_period_end: true }));
-      mocks.portalCreate
-        .mockRejectedValueOnce(portalError)
-        .mockRejectedValueOnce(retryError);
+      mocks.portalCreate.mockRejectedValueOnce(portalError).mockRejectedValueOnce(retryError);
 
       await expect(createStorageCancelPortalLink()).rejects.toBe(retryError);
       expect(mocks.subscriptionRetrieve).toHaveBeenCalledTimes(2);
@@ -786,16 +816,23 @@ describe("storage plan checkout actions", () => {
     expect(mocks.portalCreate).not.toHaveBeenCalled();
   });
 
-  it.each([null, "canceled", "incomplete_expired"])("does not open the portal with a terminal or absent stored subscription: %s", async (status) => {
-    mocks.getSubscription.mockResolvedValue(status === null ? null : {
-      userId: "user-1",
-      stripeSubscriptionId: "sub_storage",
-      status,
-    });
-    await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
-      digest: "NEXT_REDIRECT;replace;/dashboard/account/billing;307;",
-    });
-    expect(mocks.subscriptionRetrieve).not.toHaveBeenCalled();
-    expect(mocks.portalCreate).not.toHaveBeenCalled();
-  });
+  it.each([null, "canceled", "incomplete_expired"])(
+    "does not open the portal with a terminal or absent stored subscription: %s",
+    async (status) => {
+      mocks.getSubscription.mockResolvedValue(
+        status === null
+          ? null
+          : {
+              userId: "user-1",
+              stripeSubscriptionId: "sub_storage",
+              status,
+            },
+      );
+      await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
+        digest: "NEXT_REDIRECT;replace;/dashboard/account/billing;307;",
+      });
+      expect(mocks.subscriptionRetrieve).not.toHaveBeenCalled();
+      expect(mocks.portalCreate).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -62,11 +62,7 @@ describe("authenticated content caching", () => {
       outcome: "allowed",
       canUsePublicCache: false,
     });
-    expect(
-      contentCacheHeaders(
-        access.outcome === "allowed" && access.canUsePublicCache,
-      ),
-    ).toEqual({
+    expect(contentCacheHeaders(access.outcome === "allowed" && access.canUsePublicCache)).toEqual({
       "Cache-Control": "no-store",
       Vary: "Cookie, Authorization",
       "Content-Security-Policy": "default-src 'none'; sandbox",

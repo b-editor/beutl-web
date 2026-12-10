@@ -40,9 +40,7 @@ function isRetryableWriteConflict(error: unknown): boolean {
   return false;
 }
 
-export const startTransaction = async <T>(
-  callback: (tx: PrismaTransaction) => Promise<T>,
-) => {
+export const startTransaction = async <T>(callback: (tx: PrismaTransaction) => Promise<T>) => {
   const db = await getDb();
   return await db.$transaction(callback);
 };
@@ -58,10 +56,7 @@ export const startRetryableTransaction = async <T>(
     try {
       return await db.$transaction(callback, options);
     } catch (error) {
-      if (
-        attempt >= MAX_TRANSACTION_ATTEMPTS ||
-        !isRetryableWriteConflict(error)
-      ) {
+      if (attempt >= MAX_TRANSACTION_ATTEMPTS || !isRetryableWriteConflict(error)) {
         throw error;
       }
       await new Promise((resolve) => setTimeout(resolve, attempt * 10));

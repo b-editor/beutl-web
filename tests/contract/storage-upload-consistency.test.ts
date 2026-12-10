@@ -201,8 +201,7 @@ describe("storage upload consistency", () => {
     // ではない。消すと、直後に記録される File が消えたものを指すことになる。
     const uploadId = await begin();
     createFile.mockRejectedValueOnce(new Error("the database is unavailable"));
-    vi.spyOn(storageDb, "claimStorageUploadForAbandon")
-      .mockResolvedValueOnce(false);
+    vi.spyOn(storageDb, "claimStorageUploadForAbandon").mockResolvedValueOnce(false);
 
     await expect(
       finishUpload({
@@ -231,18 +230,19 @@ describe("storage upload consistency", () => {
     // The object is still there and the caller is told why, rather than the
     // cleanup failure hiding what actually went wrong.
     expect(error).toBeInstanceOf(AggregateError);
-    expect((error as AggregateError).errors.map((item) => (item as Error).message))
-      .toEqual([
-        "the database is unavailable",
-        "the object could not be deleted",
-      ]);
+    expect((error as AggregateError).errors.map((item) => (item as Error).message)).toEqual([
+      "the database is unavailable",
+      "the object could not be deleted",
+    ]);
   });
 
   it("keeps tracking when object deletion is unavailable", async () => {
     const uploadId = await begin();
     createFile.mockRejectedValueOnce(new Error("the database is unavailable"));
     setR2BucketProvider(() => ({ ...bucket, delete: undefined }) as never);
-    await expect(finishUpload({ userId: USER_ID, uploadId, parts: [{ partNumber: 1, etag: "etag-1" }] })).rejects.toThrow("could not be cleaned up");
+    await expect(
+      finishUpload({ userId: USER_ID, uploadId, parts: [{ partNumber: 1, etag: "etag-1" }] }),
+    ).rejects.toThrow("could not be cleaned up");
     expect(state.storageUploads.size).toBe(1);
   });
 
@@ -250,15 +250,30 @@ describe("storage upload consistency", () => {
     const uploadId = await begin();
     createFile.mockRejectedValueOnce(new Error("the database is unavailable"));
     bucket.state.deleteFails = true;
-    await expect(finishUpload({ userId: USER_ID, uploadId, parts: [{ partNumber: 1, etag: "etag-1" }] })).rejects.toBeInstanceOf(AggregateError);
+    await expect(
+      finishUpload({ userId: USER_ID, uploadId, parts: [{ partNumber: 1, etag: "etag-1" }] }),
+    ).rejects.toBeInstanceOf(AggregateError);
     expect(state.storageUploads.size).toBe(1);
   });
 
   it("keeps an over-quota row when cleanup delete is unavailable", async () => {
     const uploadId = await begin();
-    state.files.set("existing-large", { id: "existing-large", name: "large", size: STORAGE_FREE_QUOTA_BYTES, mimeType: "application/octet-stream", objectKey: "existing-large", userId: USER_ID, visibility: "PRIVATE", sha256: null, createdAt: new Date(), updatedAt: new Date() });
+    state.files.set("existing-large", {
+      id: "existing-large",
+      name: "large",
+      size: STORAGE_FREE_QUOTA_BYTES,
+      mimeType: "application/octet-stream",
+      objectKey: "existing-large",
+      userId: USER_ID,
+      visibility: "PRIVATE",
+      sha256: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
     setR2BucketProvider(() => ({ ...bucket, delete: undefined }) as never);
-    await expect(finishUpload({ userId: USER_ID, uploadId, parts: [{ partNumber: 1, etag: "etag-1" }] })).resolves.toEqual({ ok: false, reason: "insufficientStorageSpace" });
+    await expect(
+      finishUpload({ userId: USER_ID, uploadId, parts: [{ partNumber: 1, etag: "etag-1" }] }),
+    ).resolves.toEqual({ ok: false, reason: "insufficientStorageSpace" });
     expect(state.storageUploads.size).toBe(1);
   });
 });

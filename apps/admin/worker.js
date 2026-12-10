@@ -8,9 +8,14 @@ const worker = {
   async fetch(request, env, ctx) {
     // Admin actions carry form fields only; keep Next's default 1 MiB cap
     // outside OpenNext as well, before authentication or body buffering.
-    return fetchWithBodyLimit(request, env, ctx,
-      async (bounded, nextEnv, nextCtx) => openNext.fetch(bounded, await resolveWorkerSecrets(nextEnv), nextCtx),
-      1024 * 1024);
+    return fetchWithBodyLimit(
+      request,
+      env,
+      ctx,
+      async (bounded, nextEnv, nextCtx) =>
+        openNext.fetch(bounded, await resolveWorkerSecrets(nextEnv), nextCtx),
+      1024 * 1024,
+    );
   },
 };
 

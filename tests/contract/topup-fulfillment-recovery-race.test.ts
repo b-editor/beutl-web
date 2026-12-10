@@ -56,13 +56,14 @@ describe("top-up webhook versus multiple-Session recovery", () => {
           attempt.createLeaseToken === where.createLeaseToken &&
           attempt.stripeCheckoutSessionId === where.stripeCheckoutSessionId
             ? { id: attempt.id }
-            : null),
+            : null,
+        ),
         updateMany: vi.fn(async ({ where, data }: any) => {
           if (
             attempt.id !== where.id ||
-            (where.updatedAt &&
-              attempt.updatedAt.getTime() !== where.updatedAt.getTime())
-          ) return { count: 0 };
+            (where.updatedAt && attempt.updatedAt.getTime() !== where.updatedAt.getTime())
+          )
+            return { count: 0 };
           Object.assign(attempt, data, { updatedAt: new Date(now.getTime() + 1) });
           return { count: 1 };
         }),
@@ -81,22 +82,23 @@ describe("top-up webhook versus multiple-Session recovery", () => {
             (where.id !== undefined && row.id !== where.id) ||
             (where.revision !== undefined && row.revision !== where.revision) ||
             (where.status !== undefined && row.status !== where.status)
-          ) return { count: 0 };
+          )
+            return { count: 0 };
           const revision = data.revision;
           Object.assign(row, data, {
-            revision: revision?.increment
-              ? row.revision + revision.increment
-              : row.revision,
+            revision: revision?.increment ? row.revision + revision.increment : row.revision,
           });
           return { count: 1 };
         }),
       },
       topUpDuplicateRefundAttempt: {
         findUnique: vi.fn(async () => null),
-        findMany: vi.fn(async () => refunds.map((row) => ({
-          stripePaymentIntentId: row.stripePaymentIntentId,
-          status: row.status,
-        }))),
+        findMany: vi.fn(async () =>
+          refunds.map((row) => ({
+            stripePaymentIntentId: row.stripePaymentIntentId,
+            status: row.status,
+          })),
+        ),
         create: vi.fn(async ({ data }: any) => {
           const row = { id: "refund-1", ...data };
           refunds.push(row);
@@ -105,14 +107,16 @@ describe("top-up webhook versus multiple-Session recovery", () => {
       },
     };
 
-    await expect(fulfillTopUpCheckoutAttempt({
-      attemptId: "attempt-1",
-      stripePaymentIntentId: "pi-canonical",
-      stripePayment: { amount: 800, currency: "usd" },
-      stripeRefundState: { succeededAmount: 0, pendingAmount: 0 },
-      now,
-      prisma: tx as never,
-    })).resolves.toMatchObject({ status: "recovery-pending" });
+    await expect(
+      fulfillTopUpCheckoutAttempt({
+        attemptId: "attempt-1",
+        stripePaymentIntentId: "pi-canonical",
+        stripePayment: { amount: 800, currency: "usd" },
+        stripeRefundState: { succeededAmount: 0, pendingAmount: 0 },
+        now,
+        prisma: tx as never,
+      }),
+    ).resolves.toMatchObject({ status: "recovery-pending" });
     expect(attempt).toMatchObject({
       status: "open",
       createLeaseToken: "recovery-lease",
@@ -120,21 +124,25 @@ describe("top-up webhook versus multiple-Session recovery", () => {
     });
     expect(mocks.addPurchasedCredits).not.toHaveBeenCalled();
 
-    await expect(scheduleTopUpCheckoutResolution({
-      topUpAttemptId: "attempt-1",
-      recoveryLeaseToken: "recovery-lease",
-      ownerUserId: "user-1",
-      stripeCustomerId: "cus-1",
-      billingOfferId: "offer-1",
-      canonicalSessionId: "cs-canonical",
-      canonicalPaymentIntentId: "pi-canonical",
-      expectedPaymentIntents: [{
-        paymentIntentId: "pi-duplicate",
-        amount: 800,
-        currency: "usd",
-      }],
-      prisma: tx as never,
-    })).resolves.toMatchObject({
+    await expect(
+      scheduleTopUpCheckoutResolution({
+        topUpAttemptId: "attempt-1",
+        recoveryLeaseToken: "recovery-lease",
+        ownerUserId: "user-1",
+        stripeCustomerId: "cus-1",
+        billingOfferId: "offer-1",
+        canonicalSessionId: "cs-canonical",
+        canonicalPaymentIntentId: "pi-canonical",
+        expectedPaymentIntents: [
+          {
+            paymentIntentId: "pi-duplicate",
+            amount: 800,
+            currency: "usd",
+          },
+        ],
+        prisma: tx as never,
+      }),
+    ).resolves.toMatchObject({
       canonicalPaymentIntentId: "pi-canonical",
       status: "refund_pending",
     });
@@ -146,18 +154,20 @@ describe("top-up webhook versus multiple-Session recovery", () => {
     ]);
     refunds[0]!.status = "refunded";
 
-    await expect(finalizeTopUpCheckoutResolutionAtomically({
-      topUpAttemptId: "attempt-1",
-      recoveryLeaseToken: "recovery-lease",
-      finalization: {
-        outcome: "fulfill",
-        sessionId: "cs-canonical",
-        expiresAt: new Date(now.getTime() + 60_000),
-        paymentIntentId: "pi-canonical",
-        stripePayment: { amount: 800, currency: "usd" },
-      },
-      prisma: tx as never,
-    })).resolves.toBe(true);
+    await expect(
+      finalizeTopUpCheckoutResolutionAtomically({
+        topUpAttemptId: "attempt-1",
+        recoveryLeaseToken: "recovery-lease",
+        finalization: {
+          outcome: "fulfill",
+          sessionId: "cs-canonical",
+          expiresAt: new Date(now.getTime() + 60_000),
+          paymentIntentId: "pi-canonical",
+          stripePayment: { amount: 800, currency: "usd" },
+        },
+        prisma: tx as never,
+      }),
+    ).resolves.toBe(true);
     expect(attempt).toMatchObject({
       status: "fulfilled",
       stripeCheckoutSessionId: "cs-canonical",
@@ -199,9 +209,12 @@ describe("top-up webhook versus multiple-Session recovery", () => {
         findUnique: vi.fn(async () => null),
       },
       topUpDuplicateRefundAttempt: {
-        findUnique: vi.fn(async ({ where }: any) =>
-          duplicateRefunds.find((row) =>
-            row.stripePaymentIntentId === where.stripePaymentIntentId) ?? null),
+        findUnique: vi.fn(
+          async ({ where }: any) =>
+            duplicateRefunds.find(
+              (row) => row.stripePaymentIntentId === where.stripePaymentIntentId,
+            ) ?? null,
+        ),
         create: vi.fn(async ({ data }: any) => {
           const row = { id: "duplicate-refund-1", ...data };
           duplicateRefunds.push(row);
@@ -211,13 +224,15 @@ describe("top-up webhook versus multiple-Session recovery", () => {
     };
 
     for (let replay = 0; replay < 2; replay++) {
-      await expect(fulfillTopUpCheckoutAttempt({
-        attemptId: "fulfilled-attempt",
-        stripePaymentIntentId: "pi-duplicate",
-        stripePayment: { amount: 1_000, currency: "usd" },
-        stripeRefundState: { succeededAmount: 400, pendingAmount: 0 },
-        prisma: tx as never,
-      })).resolves.toEqual({ status: "duplicate-refund-required" });
+      await expect(
+        fulfillTopUpCheckoutAttempt({
+          attemptId: "fulfilled-attempt",
+          stripePaymentIntentId: "pi-duplicate",
+          stripePayment: { amount: 1_000, currency: "usd" },
+          stripeRefundState: { succeededAmount: 400, pendingAmount: 0 },
+          prisma: tx as never,
+        }),
+      ).resolves.toEqual({ status: "duplicate-refund-required" });
     }
 
     expect(duplicateRefunds).toEqual([

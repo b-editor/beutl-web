@@ -41,8 +41,7 @@ function makeApp() {
 async function authHeaders(userId = USER_ID) {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        userId,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": userId,
       exp: Math.floor(Date.now() / 1000) + 300,
     },
     JWT_SECRET,
@@ -181,10 +180,9 @@ describe("v3 AI job history contract", () => {
     });
     deleted.deletedAt = new Date("2026-08-06T00:00:00.000Z");
 
-    const firstResponse = await makeApp().request(
-      "/api/v3/ai/jobs?limit=2",
-      { headers: await authHeaders() },
-    );
+    const firstResponse = await makeApp().request("/api/v3/ai/jobs?limit=2", {
+      headers: await authHeaders(),
+    });
     expect(firstResponse.status).toBe(200);
     const first = await firstResponse.json();
     expect(first).toEqual({
@@ -296,10 +294,9 @@ describe("v3 AI job history contract", () => {
       createdAt: new Date("2026-08-10T00:00:00.000Z"),
     });
 
-    const response = await makeApp().request(
-      "/api/v3/ai/jobs?limit=100",
-      { headers: await authHeaders() },
-    );
+    const response = await makeApp().request("/api/v3/ai/jobs?limit=100", {
+      headers: await authHeaders(),
+    });
     expect(response.status).toBe(200);
     const { jobs } = await response.json();
     const byId = new Map(jobs.map((job: { id: string }) => [job.id, job]));
@@ -337,12 +334,15 @@ describe("v3 AI job history contract", () => {
         generateAudio: true,
       },
     });
-    expect(parseReplayableAiJobInput("image", { prompt: "keep  internal", size: "1024x1024" })).toEqual({
+    expect(
+      parseReplayableAiJobInput("image", { prompt: "keep  internal", size: "1024x1024" }),
+    ).toEqual({
       success: true,
       data: { prompt: "keep  internal", size: "1024x1024" },
     });
-    expect(parseReplayableAiJobInput("image", { prompt: " raw ", size: "1024x1024" }))
-      .toEqual({ success: false });
+    expect(parseReplayableAiJobInput("image", { prompt: " raw ", size: "1024x1024" })).toEqual({
+      success: false,
+    });
     expect(parseReplayableAiJobInput("video", { prompt: " raw " })).toEqual({ success: false });
   });
 
@@ -361,23 +361,18 @@ describe("v3 AI job history contract", () => {
       .map((job) => job.id)
       .sort((left, right) => (left === right ? 0 : left < right ? 1 : -1));
 
-    const firstResponse = await makeApp().request(
-      "/api/v3/ai/jobs?limit=2",
-      { headers: await authHeaders() },
-    );
+    const firstResponse = await makeApp().request("/api/v3/ai/jobs?limit=2", {
+      headers: await authHeaders(),
+    });
     const first = await firstResponse.json();
-    expect(first.jobs.map((job: { id: string }) => job.id)).toEqual(
-      expectedIds.slice(0, 2),
-    );
+    expect(first.jobs.map((job: { id: string }) => job.id)).toEqual(expectedIds.slice(0, 2));
 
     const secondResponse = await makeApp().request(
       `/api/v3/ai/jobs?limit=2&cursor=${encodeURIComponent(first.nextCursor)}`,
       { headers: await authHeaders() },
     );
     const second = await secondResponse.json();
-    expect(second.jobs.map((job: { id: string }) => job.id)).toEqual(
-      expectedIds.slice(2),
-    );
+    expect(second.jobs.map((job: { id: string }) => job.id)).toEqual(expectedIds.slice(2));
     expect(second.nextCursor).toBeNull();
   });
 
@@ -410,20 +405,18 @@ describe("v3 AI job history contract", () => {
       updatedAt: job.updatedAt.toISOString(),
     });
 
-    const otherResponse = await makeApp().request(
-      `/api/v3/ai/jobs/${job.id}`,
-      { headers: await authHeaders(OTHER_USER_ID) },
-    );
+    const otherResponse = await makeApp().request(`/api/v3/ai/jobs/${job.id}`, {
+      headers: await authHeaders(OTHER_USER_ID),
+    });
     expect(otherResponse.status).toBe(404);
     expect(await otherResponse.json()).toMatchObject({
       error_code: "aiJobNotFound",
     });
 
     job.deletedAt = new Date();
-    const deletedResponse = await makeApp().request(
-      `/api/v3/ai/jobs/${job.id}`,
-      { headers: await authHeaders() },
-    );
+    const deletedResponse = await makeApp().request(`/api/v3/ai/jobs/${job.id}`, {
+      headers: await authHeaders(),
+    });
     expect(deletedResponse.status).toBe(404);
   });
 
@@ -506,10 +499,10 @@ describe("v3 AI job history contract", () => {
       createdAt: new Date("2026-08-03T00:00:00.000Z"),
     });
 
-    const activeResponse = await makeApp().request(
-      `/api/v3/ai/jobs/${active.id}`,
-      { method: "DELETE", headers: await authHeaders() },
-    );
+    const activeResponse = await makeApp().request(`/api/v3/ai/jobs/${active.id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
     expect(activeResponse.status).toBe(409);
     expect(await activeResponse.json()).toMatchObject({
       error_code: "aiJobIsActive",
@@ -518,10 +511,10 @@ describe("v3 AI job history contract", () => {
     expect(deleteObject).not.toHaveBeenCalled();
 
     active.status = "failed";
-    const otherResponse = await makeApp().request(
-      `/api/v3/ai/jobs/${active.id}`,
-      { method: "DELETE", headers: await authHeaders(OTHER_USER_ID) },
-    );
+    const otherResponse = await makeApp().request(`/api/v3/ai/jobs/${active.id}`, {
+      method: "DELETE",
+      headers: await authHeaders(OTHER_USER_ID),
+    });
     expect(otherResponse.status).toBe(404);
     expect(active.deletedAt).toBeNull();
   });
@@ -602,9 +595,7 @@ describe("v3 AI job history contract", () => {
     const findFile = prisma.file.findFirst.bind(prisma.file);
     vi.spyOn(prisma.file, "findFirst").mockImplementation(async (args) => {
       const output = await findFile(args);
-      return output
-        ? { ...output, Package: [{ id: "package-1" }] }
-        : null;
+      return output ? { ...output, Package: [{ id: "package-1" }] } : null;
     });
 
     const response = await makeApp().request(`/api/v3/ai/jobs/${job.id}`, {
@@ -651,9 +642,7 @@ describe("v3 AI job history contract", () => {
     const findFile = prisma.file.findFirst.bind(prisma.file);
     vi.spyOn(prisma.file, "findFirst").mockImplementation(async (args) => {
       const output = await findFile(args);
-      return output
-        ? { ...output, Package: [{ id: "package-1" }] }
-        : null;
+      return output ? { ...output, Package: [{ id: "package-1" }] } : null;
     });
 
     const response = await makeApp().request(`/api/v3/ai/jobs/${job.id}`, {
@@ -666,9 +655,7 @@ describe("v3 AI job history contract", () => {
     expect(state.aiJobs.get(job.id)?.resultFileId).toBeNull();
     expect(state.aiStorageCleanups.has(file.objectKey)).toBe(false);
 
-    await expect(
-      reconcileAiJobs(new Date(Date.now() + 10 * 60 * 1000)),
-    ).resolves.toMatchObject({
+    await expect(reconcileAiJobs(new Date(Date.now() + 10 * 60 * 1000))).resolves.toMatchObject({
       cleanupInspected: 0,
       cleanupDeleted: 0,
       cleanupErrors: 0,
@@ -706,9 +693,7 @@ describe("v3 AI job history contract", () => {
     const findFile = prisma.file.findFirst.bind(prisma.file);
     vi.spyOn(prisma.file, "findFirst").mockImplementation(async (args) => {
       const output = await findFile(args);
-      return output
-        ? { ...output, Package: [{ id: "package-1" }] }
-        : null;
+      return output ? { ...output, Package: [{ id: "package-1" }] } : null;
     });
 
     await expect(
@@ -743,9 +728,7 @@ describe("v3 AI job history contract", () => {
       resultFileId: file.id,
     });
     deleteObject.mockRejectedValueOnce(new Error("R2 unavailable"));
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const response = await makeApp().request(`/api/v3/ai/jobs/${job.id}`, {
       method: "DELETE",
@@ -766,9 +749,7 @@ describe("v3 AI job history contract", () => {
     });
     expect(hidden.status).toBe(404);
 
-    const reconciliation = await reconcileAiJobs(
-      new Date(Date.now() + 1_000),
-    );
+    const reconciliation = await reconcileAiJobs(new Date(Date.now() + 1_000));
     expect(reconciliation).toMatchObject({
       cleanupInspected: 1,
       cleanupDeleted: 1,
@@ -824,10 +805,10 @@ describe("v3 AI job history contract", () => {
       ...transaction,
     }));
 
-    const response = await makeApp().request(
-      `/api/v3/ai/jobs/${reservation.job.id}`,
-      { method: "DELETE", headers: await authHeaders() },
-    );
+    const response = await makeApp().request(`/api/v3/ai/jobs/${reservation.job.id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ deleted: true });
     expect(deleteObject).toHaveBeenCalledOnce();
@@ -851,32 +832,24 @@ describe("v3 AI job history contract", () => {
     expect(state.creditTransactions).toEqual(ledgerBefore);
     expect(
       state.creditTransactions.some(
-        (transaction) =>
-          transaction.aiJobId === reservation.job.id &&
-          transaction.kind === "usage",
+        (transaction) => transaction.aiJobId === reservation.job.id && transaction.kind === "usage",
       ),
     ).toBe(true);
     expect(state.creditAccounts.get(USER_ID)?.monthlyUsageUsed).toBe(20);
 
-    const detail = await makeApp().request(
-      `/api/v3/ai/jobs/${reservation.job.id}`,
-      {
-        headers: await authHeaders(),
-      },
-    );
+    const detail = await makeApp().request(`/api/v3/ai/jobs/${reservation.job.id}`, {
+      headers: await authHeaders(),
+    });
     expect(detail.status).toBe(404);
     const list = await makeApp().request("/api/v3/ai/jobs", {
       headers: await authHeaders(),
     });
     expect(await list.json()).toEqual({ jobs: [], nextCursor: null });
 
-    const repeated = await makeApp().request(
-      `/api/v3/ai/jobs/${reservation.job.id}`,
-      {
-        method: "DELETE",
-        headers: await authHeaders(),
-      },
-    );
+    const repeated = await makeApp().request(`/api/v3/ai/jobs/${reservation.job.id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
     expect(repeated.status).toBe(200);
     expect(deleteObject).toHaveBeenCalledOnce();
   });
@@ -920,7 +893,8 @@ describe("v3 AI job history contract", () => {
       visibility: "PRIVATE",
     });
     state.aiJobs.get(job.id)!.resultFileId = file.id;
-    const status = vi.spyOn(videoProviderFor("vercel-gateway"), "status")
+    const status = vi
+      .spyOn(videoProviderFor("vercel-gateway"), "status")
       .mockImplementation(async (ref) => {
         expect(state.aiJobs.get(job.id)?.providerJobId).toBe("gateway-video-delete");
         expect(ref.providerJobId).toBe("gateway-video-delete");
@@ -955,7 +929,9 @@ describe("v3 AI job history contract", () => {
     });
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(30);
     expect(status).toHaveBeenCalledOnce();
-    expect(state.creditTransactions.filter((item) => item.kind === "usage_settlement")).toHaveLength(1);
+    expect(
+      state.creditTransactions.filter((item) => item.kind === "usage_settlement"),
+    ).toHaveLength(1);
     expect(deleteObject).toHaveBeenCalledWith("ai/video/pending-cost");
   });
 
@@ -998,7 +974,8 @@ describe("v3 AI job history contract", () => {
       visibility: "PRIVATE",
     });
     state.aiJobs.get(job.id)!.resultFileId = file.id;
-    const status = vi.spyOn(videoProviderFor("vercel-gateway"), "status")
+    const status = vi
+      .spyOn(videoProviderFor("vercel-gateway"), "status")
       .mockResolvedValue({ id: "gateway-video-pending-delete", status: "completed", error: null });
 
     const pending = await makeApp().request(`/api/v3/ai/jobs/${job.id}`, {
@@ -1027,12 +1004,20 @@ describe("v3 AI job history contract", () => {
       deletedAt: expect.any(Date),
     });
     expect(status).toHaveBeenCalledTimes(2);
-    expect(state.creditTransactions.filter((item) => item.kind === "usage_settlement")).toHaveLength(1);
-    expect(state.creditTransactions.filter((item) => item.kind === "usage_estimate_pending")).toHaveLength(1);
+    expect(
+      state.creditTransactions.filter((item) => item.kind === "usage_settlement"),
+    ).toHaveLength(1);
+    expect(
+      state.creditTransactions.filter((item) => item.kind === "usage_estimate_pending"),
+    ).toHaveLength(1);
 
-    expect(await correctEstimatedGatewayVideoUsage({
-      jobId: job.id, userId: USER_ID, providerCostUsd: "0.40",
-    })).toBe(true);
+    expect(
+      await correctEstimatedGatewayVideoUsage({
+        jobId: job.id,
+        userId: USER_ID,
+        providerCostUsd: "0.40",
+      }),
+    ).toBe(true);
     expect(state.aiJobs.get(job.id)).toMatchObject({
       providerJobId: null,
       usageUnits: 40,
@@ -1082,7 +1067,8 @@ describe("v3 AI job history contract", () => {
     state.files.get(file.id)!.createdAt = new Date(Date.now() - 16 * 60 * 1000);
     const started = Promise.withResolvers<void>();
     const resume = Promise.withResolvers<void>();
-    const status = vi.spyOn(videoProviderFor("vercel-gateway"), "status")
+    const status = vi
+      .spyOn(videoProviderFor("vercel-gateway"), "status")
       .mockImplementation(async (ref) => {
         started.resolve();
         await resume.promise;
@@ -1115,7 +1101,9 @@ describe("v3 AI job history contract", () => {
       providerJobId: null,
       deletedAt: expect.any(Date),
     });
-    expect(state.creditTransactions.filter((item) => item.kind === "usage_settlement")).toHaveLength(1);
+    expect(
+      state.creditTransactions.filter((item) => item.kind === "usage_settlement"),
+    ).toHaveLength(1);
   });
 
   it("retains an idempotency tombstone when a job is deleted", async () => {
@@ -1143,10 +1131,10 @@ describe("v3 AI job history contract", () => {
     if (!first.ok) throw new Error("AI job reservation failed");
     state.aiJobs.get(first.job.id)!.status = "failed";
 
-    const deleted = await makeApp().request(
-      `/api/v3/ai/jobs/${first.job.id}`,
-      { method: "DELETE", headers: await authHeaders() },
-    );
+    const deleted = await makeApp().request(`/api/v3/ai/jobs/${first.job.id}`, {
+      method: "DELETE",
+      headers: await authHeaders(),
+    });
     expect(deleted.status).toBe(200);
 
     const second = await createReservedAiJob({
@@ -1170,7 +1158,7 @@ describe("v3 AI job history contract", () => {
       deletedAt: expect.any(Date),
     });
     expect(
-      state.creditTransactions.filter(transaction => transaction.kind === "usage"),
+      state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
     ).toHaveLength(1);
   });
 });

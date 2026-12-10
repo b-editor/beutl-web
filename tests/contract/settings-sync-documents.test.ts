@@ -40,19 +40,21 @@ describe("settings sync document format", () => {
 
 describe("settings sync environments", () => {
   it("lists the environments in the document's order", () => {
-    const content = parsed(JSON.stringify({
-      schema: 1,
-      environments: {
-        [STUDIO]: {
-          name: "Studio PC",
-          os: "Windows",
-          clientVersion: "2.0.0-preview.17",
-          registeredAt: "2026-11-01T09:00:00+09:00",
-          lastSyncAt: "2026-12-01T18:30:00+09:00",
+    const content = parsed(
+      JSON.stringify({
+        schema: 1,
+        environments: {
+          [STUDIO]: {
+            name: "Studio PC",
+            os: "Windows",
+            clientVersion: "2.0.0-preview.17",
+            registeredAt: "2026-11-01T09:00:00+09:00",
+            lastSyncAt: "2026-12-01T18:30:00+09:00",
+          },
+          [LAPTOP]: { name: "Laptop", os: "OSX", clientVersion: "2.0.0-preview.16" },
         },
-        [LAPTOP]: { name: "Laptop", os: "OSX", clientVersion: "2.0.0-preview.16" },
-      },
-    }));
+      }),
+    );
 
     expect(readSettingsSyncEnvironments(content)).toEqual([
       {
@@ -62,7 +64,13 @@ describe("settings sync environments", () => {
         clientVersion: "2.0.0-preview.17",
         lastSyncAt: "2026-12-01T09:30:00.000Z",
       },
-      { id: LAPTOP, name: "Laptop", os: "OSX", clientVersion: "2.0.0-preview.16", lastSyncAt: null },
+      {
+        id: LAPTOP,
+        name: "Laptop",
+        os: "OSX",
+        clientVersion: "2.0.0-preview.16",
+        lastSyncAt: null,
+      },
     ]);
   });
 
@@ -98,14 +106,16 @@ describe("settings sync environments", () => {
   });
 
   it("removes only the named entry and keeps what it does not know", () => {
-    const content = parsed(JSON.stringify({
-      schema: 1,
-      future: { kept: true },
-      environments: {
-        [STUDIO]: { name: "Studio PC", future: 1 },
-        [LAPTOP]: { name: "Laptop" },
-      },
-    }));
+    const content = parsed(
+      JSON.stringify({
+        schema: 1,
+        future: { kept: true },
+        environments: {
+          [STUDIO]: { name: "Studio PC", future: 1 },
+          [LAPTOP]: { name: "Laptop" },
+        },
+      }),
+    );
 
     expect(removeSettingsSyncEnvironmentEntry(content, LAPTOP)).toBe(true);
 
@@ -134,12 +144,15 @@ describe("settings sync environments", () => {
     (id) => {
       const absent = parsed(`{"environments":{"${STUDIO}":{}}}`);
       expect(removeSettingsSyncEnvironmentEntry(absent, id)).toBe(false);
-      expect(removeSettingsSyncEnvironmentValues(parsed('{"values":{"a":{"environments":{}}}}'), id))
-        .toBe(false);
+      expect(
+        removeSettingsSyncEnvironmentValues(parsed('{"values":{"a":{"environments":{}}}}'), id),
+      ).toBe(false);
 
       const present = parsed(`{"environments":{"${id}":{"name":"odd"},"${STUDIO}":{}}}`);
-      expect(readSettingsSyncEnvironments(present).map((environment) => environment.id))
-        .toEqual([id, STUDIO]);
+      expect(readSettingsSyncEnvironments(present).map((environment) => environment.id)).toEqual([
+        id,
+        STUDIO,
+      ]);
       expect(removeSettingsSyncEnvironmentEntry(present, id)).toBe(true);
       expect(JSON.stringify(present)).toBe(`{"environments":{"${STUDIO}":{}}}`);
     },
@@ -148,27 +161,29 @@ describe("settings sync environments", () => {
 
 describe("settings sync environment values", () => {
   it("removes the environment's own values and keeps everything else", () => {
-    const content = parsed(JSON.stringify({
-      schema: 1,
-      future: [1, 2],
-      values: {
-        // Another environment's value and the default stay.
-        "View.Theme": { default: "Dark", environments: { [LAPTOP]: "Light", [STUDIO]: "Dark" } },
-        // The last own value takes the now empty `environments` with it.
-        "Editor.AutoSave": { default: true, environments: { [LAPTOP]: false } },
-        // A key left without any slot is removed.
-        "Editor.CachePath": { environments: { [LAPTOP]: "D:\\cache" } },
-        // A slot this code does not know keeps its key.
-        "Editor.Proxy": { future: 1, environments: { [LAPTOP]: "on" } },
-        // Untouched keys stay as they are, even when they are empty.
-        "View.Language": { default: "ja-JP" },
-        "View.Scale": { environments: { [STUDIO]: 1.5 } },
-        "Editor.Empty": {},
-        "Editor.EmptyOwn": { environments: {} },
-        "Editor.Odd": "text",
-        "Editor.OddOwn": { environments: [LAPTOP] },
-      },
-    }));
+    const content = parsed(
+      JSON.stringify({
+        schema: 1,
+        future: [1, 2],
+        values: {
+          // Another environment's value and the default stay.
+          "View.Theme": { default: "Dark", environments: { [LAPTOP]: "Light", [STUDIO]: "Dark" } },
+          // The last own value takes the now empty `environments` with it.
+          "Editor.AutoSave": { default: true, environments: { [LAPTOP]: false } },
+          // A key left without any slot is removed.
+          "Editor.CachePath": { environments: { [LAPTOP]: "D:\\cache" } },
+          // A slot this code does not know keeps its key.
+          "Editor.Proxy": { future: 1, environments: { [LAPTOP]: "on" } },
+          // Untouched keys stay as they are, even when they are empty.
+          "View.Language": { default: "ja-JP" },
+          "View.Scale": { environments: { [STUDIO]: 1.5 } },
+          "Editor.Empty": {},
+          "Editor.EmptyOwn": { environments: {} },
+          "Editor.Odd": "text",
+          "Editor.OddOwn": { environments: [LAPTOP] },
+        },
+      }),
+    );
 
     expect(removeSettingsSyncEnvironmentValues(content, LAPTOP)).toBe(true);
 
@@ -200,7 +215,10 @@ describe("settings sync environment values", () => {
   it.each([
     ["no values member", '{"schema":1}'],
     ["a values array", '{"values":[]}'],
-    ["no value of the environment", `{"values":{"View.Theme":{"default":"Dark","environments":{"${STUDIO}":"Light"}}}}`],
+    [
+      "no value of the environment",
+      `{"values":{"View.Theme":{"default":"Dark","environments":{"${STUDIO}":"Light"}}}}`,
+    ],
   ])("changes nothing in a document with %s", (_, text) => {
     const content = parsed(text);
 

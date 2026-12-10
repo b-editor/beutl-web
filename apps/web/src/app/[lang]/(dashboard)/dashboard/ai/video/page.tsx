@@ -8,9 +8,7 @@ import { buildAiVideoScreenOptions } from "../video-options";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: { params: Promise<{ lang: string }> }) {
   const { lang } = await props.params;
   const session = await authOrSignIn();
   const { t } = await getTranslation(lang);
@@ -25,10 +23,7 @@ export default async function Page(props: {
     capabilitiesPromise,
   ]);
 
-  const { models, modelOptions } = buildAiVideoScreenOptions(
-    access,
-    capabilities,
-  );
+  const { models, modelOptions } = buildAiVideoScreenOptions(access, capabilities);
 
   return (
     <div className="flex flex-col gap-6">

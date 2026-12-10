@@ -1,13 +1,7 @@
 import { addPurchasedCredits, type StripePaymentDetails } from "./credit-account";
-import {
-  allowsStripePromotionCodes,
-  isValidStripeCheckoutAmount,
-} from "@beutl/core";
+import { allowsStripePromotionCodes, isValidStripeCheckoutAmount } from "@beutl/core";
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 import { scheduleTopUpDuplicateRefundAttempt } from "./topup-duplicate-refund-attempt";
 
 const TOP_UP_REFUND_PROCESSING_STATUSES = [
@@ -23,18 +17,14 @@ const CHECKOUT_SLOT_TERMINAL_STATUSES = new Set([
   "expired",
 ]);
 
-const NON_REOPENABLE_REFUND_STATUSES = new Set([
-  "fulfilled",
-  "refunded",
-]);
+const NON_REOPENABLE_REFUND_STATUSES = new Set(["fulfilled", "refunded"]);
 
 function isRefundProcessingStatus(status: string): boolean {
   return TOP_UP_REFUND_PROCESSING_STATUSES.some((item) => item === status);
 }
 
 function isUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null &&
-    "code" in error && error.code === "P2002";
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 }
 
 async function expectedDuplicateRefundsAreSettled(
@@ -52,10 +42,14 @@ async function expectedDuplicateRefundsAreSettled(
       refundedAmount: true,
     },
   });
-  return ids.every((id) => rows.some((row) =>
-    row.stripePaymentIntentId === id &&
-    row.status === "refunded" &&
-    row.refundedAmount === row.amount));
+  return ids.every((id) =>
+    rows.some(
+      (row) =>
+        row.stripePaymentIntentId === id &&
+        row.status === "refunded" &&
+        row.refundedAmount === row.amount,
+    ),
+  );
 }
 
 export async function getOrCreateTopUpCheckoutAttempt({
@@ -121,9 +115,7 @@ export async function getOrCreateTopUpCheckoutAttempt({
           take: 2,
         });
         if (competing.some((attempt) => attempt.id !== active.id)) {
-          throw new Error(
-            "Multiple unresolved legacy top-up attempts require reconciliation",
-          );
+          throw new Error("Multiple unresolved legacy top-up attempts require reconciliation");
         }
         return active;
       }
@@ -139,9 +131,7 @@ export async function getOrCreateTopUpCheckoutAttempt({
       take: 2,
     });
     if (unresolved.length > 1) {
-      throw new Error(
-        "Multiple unresolved legacy top-up attempts require reconciliation",
-      );
+      throw new Error("Multiple unresolved legacy top-up attempts require reconciliation");
     }
     if (unresolved.length === 1) {
       const legacy = unresolved[0]!;
@@ -191,7 +181,10 @@ export async function getOrCreateTopUpCheckoutAttempt({
 }
 
 type TopUpCheckoutCreationClaim =
-  | { status: "claimed"; attempt: NonNullable<Awaited<ReturnType<typeof findTopUpCheckoutAttempt>>> }
+  | {
+      status: "claimed";
+      attempt: NonNullable<Awaited<ReturnType<typeof findTopUpCheckoutAttempt>>>;
+    }
   | { status: "busy" };
 
 export async function claimTopUpCheckoutCreation({
@@ -209,7 +202,7 @@ export async function claimTopUpCheckoutCreation({
   leaseExpiresAt: Date;
   prisma?: PrismaTransaction;
 }): Promise<TopUpCheckoutCreationClaim> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const claimed = await db.topUpCheckoutAttempt.updateMany({
     where: {
       id: attemptId,
@@ -219,10 +212,7 @@ export async function claimTopUpCheckoutCreation({
       recoveryInterventionAt: null,
       stripeCheckoutSessionId: null,
       status: { in: ["open", "payment_pending"] },
-      OR: [
-        { createLeaseExpiresAt: null },
-        { createLeaseExpiresAt: { lte: now } },
-      ],
+      OR: [{ createLeaseExpiresAt: null }, { createLeaseExpiresAt: { lte: now } }],
     },
     data: { createLeaseToken: leaseToken, createLeaseExpiresAt: leaseExpiresAt },
   });
@@ -245,7 +235,7 @@ export async function releaseTopUpCheckoutCreation({
   notBefore?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.topUpCheckoutAttempt.updateMany({
     where: { id: attemptId, createLeaseToken: leaseToken },
     data: {
@@ -307,7 +297,7 @@ export async function bindTopUpCheckoutCreation({
         refundNotBefore: new Date(),
       },
     });
-    return refund.count === 1 ? "stored-for-refund" as const : "not-stored" as const;
+    return refund.count === 1 ? ("stored-for-refund" as const) : ("not-stored" as const);
   };
   return prisma ? await run(prisma) : await startRetryableTransaction(run);
 }
@@ -325,7 +315,7 @@ export async function expireTopUpCheckoutAttempt({
   leaseToken?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.topUpCheckoutAttempt.updateMany({
     where: {
       id: attemptId,
@@ -333,9 +323,7 @@ export async function expireTopUpCheckoutAttempt({
       activeOwnerKey: ownerUserId,
       accountDeletionAt: null,
       status: { in: ["open", "payment_pending"] },
-      ...(stripeCheckoutSessionId === undefined
-        ? {}
-        : { stripeCheckoutSessionId }),
+      ...(stripeCheckoutSessionId === undefined ? {} : { stripeCheckoutSessionId }),
       ...(leaseToken === undefined ? {} : { createLeaseToken: leaseToken }),
     },
     data: {
@@ -404,57 +392,205 @@ export async function setTopUpCheckoutSession({
     select: { stripeCheckoutSessionId: true },
   });
   return current?.stripeCheckoutSessionId === stripeCheckoutSessionId
-    ? "already-bound" as const
-    : "not-stored" as const;
+    ? ("already-bound" as const)
+    : ("not-stored" as const);
 }
 
-export async function claimUnboundTopUpCheckoutRecoveries({ now, leaseToken, leaseExpiresAt, limit = 50, prisma }: { now: Date; leaseToken: string; leaseExpiresAt: Date; limit?: number; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  const rows = await db.topUpCheckoutAttempt.findMany({ where: { recoveryInterventionAt: null, stripeCheckoutSessionId: null, status: { notIn: ["fulfilled", "refunded", "refund_not_required", "expired"] }, AND: [{ OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }] }, { OR: [{ recoveryNotBefore: null }, { recoveryNotBefore: { lte: now } }] }, { OR: [{ createLeaseExpiresAt: null }, { createLeaseExpiresAt: { lte: now } }] }] }, take: limit });
+export async function claimUnboundTopUpCheckoutRecoveries({
+  now,
+  leaseToken,
+  leaseExpiresAt,
+  limit = 50,
+  prisma,
+}: {
+  now: Date;
+  leaseToken: string;
+  leaseExpiresAt: Date;
+  limit?: number;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  const rows = await db.topUpCheckoutAttempt.findMany({
+    where: {
+      recoveryInterventionAt: null,
+      stripeCheckoutSessionId: null,
+      status: { notIn: ["fulfilled", "refunded", "refund_not_required", "expired"] },
+      AND: [
+        { OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }] },
+        { OR: [{ recoveryNotBefore: null }, { recoveryNotBefore: { lte: now } }] },
+        { OR: [{ createLeaseExpiresAt: null }, { createLeaseExpiresAt: { lte: now } }] },
+      ],
+    },
+    take: limit,
+  });
   const claimed = [];
   for (const row of rows) {
-    const updated = await db.topUpCheckoutAttempt.updateMany({ where: { id: row.id, status: row.status, recoveryInterventionAt: null, stripeCheckoutSessionId: null, recoveryLeaseToken: row.recoveryLeaseToken, createLeaseToken: row.createLeaseToken, AND: [{ OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }] }, { OR: [{ createLeaseExpiresAt: null }, { createLeaseExpiresAt: { lte: now } }] }] }, data: { recoveryLeaseToken: leaseToken, recoveryLeaseExpiresAt: leaseExpiresAt, createLeaseToken: leaseToken, createLeaseExpiresAt: leaseExpiresAt, recoveryAttempts: { increment: 1 } } });
-    if (updated.count === 1) claimed.push({ ...row, recoveryLeaseToken: leaseToken, recoveryLeaseExpiresAt: leaseExpiresAt, createLeaseToken: leaseToken, createLeaseExpiresAt: leaseExpiresAt, recoveryAttempts: row.recoveryAttempts + 1 });
+    const updated = await db.topUpCheckoutAttempt.updateMany({
+      where: {
+        id: row.id,
+        status: row.status,
+        recoveryInterventionAt: null,
+        stripeCheckoutSessionId: null,
+        recoveryLeaseToken: row.recoveryLeaseToken,
+        createLeaseToken: row.createLeaseToken,
+        AND: [
+          { OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }] },
+          { OR: [{ createLeaseExpiresAt: null }, { createLeaseExpiresAt: { lte: now } }] },
+        ],
+      },
+      data: {
+        recoveryLeaseToken: leaseToken,
+        recoveryLeaseExpiresAt: leaseExpiresAt,
+        createLeaseToken: leaseToken,
+        createLeaseExpiresAt: leaseExpiresAt,
+        recoveryAttempts: { increment: 1 },
+      },
+    });
+    if (updated.count === 1)
+      claimed.push({
+        ...row,
+        recoveryLeaseToken: leaseToken,
+        recoveryLeaseExpiresAt: leaseExpiresAt,
+        createLeaseToken: leaseToken,
+        createLeaseExpiresAt: leaseExpiresAt,
+        recoveryAttempts: row.recoveryAttempts + 1,
+      });
   }
   return claimed;
 }
 
-export async function clearDetachedTopUpCheckoutRecovery({ attemptId, leaseToken, lastError, notBefore, prisma }: { attemptId: string; leaseToken: string; lastError?: string; notBefore?: Date; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  return await db.topUpCheckoutAttempt.updateMany({ where: { id: attemptId, recoveryLeaseToken: leaseToken, createLeaseToken: leaseToken }, data: { recoveryLeaseToken: null, recoveryLeaseExpiresAt: null, createLeaseToken: null, createLeaseExpiresAt: null, recoveryLastError: lastError ?? null, recoveryNotBefore: lastError ? (notBefore ?? new Date()) : null } });
+export async function clearDetachedTopUpCheckoutRecovery({
+  attemptId,
+  leaseToken,
+  lastError,
+  notBefore,
+  prisma,
+}: {
+  attemptId: string;
+  leaseToken: string;
+  lastError?: string;
+  notBefore?: Date;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  return await db.topUpCheckoutAttempt.updateMany({
+    where: { id: attemptId, recoveryLeaseToken: leaseToken, createLeaseToken: leaseToken },
+    data: {
+      recoveryLeaseToken: null,
+      recoveryLeaseExpiresAt: null,
+      createLeaseToken: null,
+      createLeaseExpiresAt: null,
+      recoveryLastError: lastError ?? null,
+      recoveryNotBefore: lastError ? (notBefore ?? new Date()) : null,
+    },
+  });
 }
 
-export async function completeDetachedTopUpCheckoutRecovery({ attemptId, leaseToken, stripeCheckoutSessionId, expiresAt, prisma }: { attemptId: string; leaseToken: string; stripeCheckoutSessionId: string; expiresAt: Date; prisma?: PrismaTransaction }) {
+export async function completeDetachedTopUpCheckoutRecovery({
+  attemptId,
+  leaseToken,
+  stripeCheckoutSessionId,
+  expiresAt,
+  prisma,
+}: {
+  attemptId: string;
+  leaseToken: string;
+  stripeCheckoutSessionId: string;
+  expiresAt: Date;
+  prisma?: PrismaTransaction;
+}) {
   const run = async (tx: PrismaTransaction) => {
     const attempt = await tx.topUpCheckoutAttempt.findUnique({ where: { id: attemptId } });
-    if (!attempt || attempt.recoveryLeaseToken !== leaseToken || attempt.createLeaseToken !== leaseToken || attempt.stripeCheckoutSessionId !== null) return "not-stored" as const;
-    const stored = await tx.topUpCheckoutAttempt.updateMany({ where: { id: attemptId, recoveryLeaseToken: leaseToken, createLeaseToken: leaseToken, stripeCheckoutSessionId: null, updatedAt: attempt.updatedAt }, data: { stripeCheckoutSessionId, expiresAt, status: attempt.accountDeletionAt === null ? attempt.status : "refund_required", ...(attempt.accountDeletionAt === null ? {} : { refundNotBefore: new Date() }), recoveryLeaseToken: null, recoveryLeaseExpiresAt: null, createLeaseToken: null, createLeaseExpiresAt: null, recoveryNotBefore: null, recoveryLastError: null } });
+    if (
+      !attempt ||
+      attempt.recoveryLeaseToken !== leaseToken ||
+      attempt.createLeaseToken !== leaseToken ||
+      attempt.stripeCheckoutSessionId !== null
+    )
+      return "not-stored" as const;
+    const stored = await tx.topUpCheckoutAttempt.updateMany({
+      where: {
+        id: attemptId,
+        recoveryLeaseToken: leaseToken,
+        createLeaseToken: leaseToken,
+        stripeCheckoutSessionId: null,
+        updatedAt: attempt.updatedAt,
+      },
+      data: {
+        stripeCheckoutSessionId,
+        expiresAt,
+        status: attempt.accountDeletionAt === null ? attempt.status : "refund_required",
+        ...(attempt.accountDeletionAt === null ? {} : { refundNotBefore: new Date() }),
+        recoveryLeaseToken: null,
+        recoveryLeaseExpiresAt: null,
+        createLeaseToken: null,
+        createLeaseExpiresAt: null,
+        recoveryNotBefore: null,
+        recoveryLastError: null,
+      },
+    });
     if (stored.count !== 1) return "not-stored" as const;
-    return attempt.accountDeletionAt === null ? "stored-for-checkout" as const : "stored-for-refund" as const;
+    return attempt.accountDeletionAt === null
+      ? ("stored-for-checkout" as const)
+      : ("stored-for-refund" as const);
   };
   return prisma ? await run(prisma) : await startRetryableTransaction(run);
 }
 
-export async function markDetachedTopUpCheckoutRecoveryIntervention({ attemptId, leaseToken, lastError, prisma }: { attemptId: string; leaseToken: string; lastError: string; prisma?: PrismaTransaction }) {
+export async function markDetachedTopUpCheckoutRecoveryIntervention({
+  attemptId,
+  leaseToken,
+  lastError,
+  prisma,
+}: {
+  attemptId: string;
+  leaseToken: string;
+  lastError: string;
+  prisma?: PrismaTransaction;
+}) {
   const run = async (tx: PrismaTransaction) => {
     const attempt = await tx.topUpCheckoutAttempt.findUnique({ where: { id: attemptId } });
-    if (!attempt || attempt.recoveryLeaseToken !== leaseToken || attempt.createLeaseToken !== leaseToken) return { count: 0 };
+    if (
+      !attempt ||
+      attempt.recoveryLeaseToken !== leaseToken ||
+      attempt.createLeaseToken !== leaseToken
+    )
+      return { count: 0 };
     const interventionAt = new Date();
-    const updated = await tx.topUpCheckoutAttempt.updateMany({ where: { id: attemptId, recoveryLeaseToken: leaseToken, createLeaseToken: leaseToken, updatedAt: attempt.updatedAt }, data: { recoveryInterventionAt: interventionAt, recoveryLastError: lastError, recoveryLeaseToken: null, recoveryLeaseExpiresAt: null, createLeaseToken: null, createLeaseExpiresAt: null } });
+    const updated = await tx.topUpCheckoutAttempt.updateMany({
+      where: {
+        id: attemptId,
+        recoveryLeaseToken: leaseToken,
+        createLeaseToken: leaseToken,
+        updatedAt: attempt.updatedAt,
+      },
+      data: {
+        recoveryInterventionAt: interventionAt,
+        recoveryLastError: lastError,
+        recoveryLeaseToken: null,
+        recoveryLeaseExpiresAt: null,
+        createLeaseToken: null,
+        createLeaseExpiresAt: null,
+      },
+    });
     if (updated.count !== 1) return { count: 0 };
-    const existing = await tx.topUpCheckoutResolution.findUnique({ where: { topUpAttemptId: attemptId } });
+    const existing = await tx.topUpCheckoutResolution.findUnique({
+      where: { topUpAttemptId: attemptId },
+    });
     if (!existing) {
-      await tx.topUpCheckoutResolution.create({ data: {
-        topUpAttemptId: attemptId,
-        ownerUserId: attempt.ownerUserId,
-        stripeCustomerId: attempt.stripeCustomerId,
-        billingOfferId: attempt.billingOfferId,
-        canonicalSessionId: null,
-        canonicalPaymentIntentId: attempt.stripePaymentIntentId,
-        expectedPaymentIntentIds: "[]",
-        status: "intervention",
-        lastError,
-      } });
+      await tx.topUpCheckoutResolution.create({
+        data: {
+          topUpAttemptId: attemptId,
+          ownerUserId: attempt.ownerUserId,
+          stripeCustomerId: attempt.stripeCustomerId,
+          billingOfferId: attempt.billingOfferId,
+          canonicalSessionId: null,
+          canonicalPaymentIntentId: attempt.stripePaymentIntentId,
+          expectedPaymentIntentIds: "[]",
+          status: "intervention",
+          lastError,
+        },
+      });
     } else {
       const resolutionUpdated = await tx.topUpCheckoutResolution.updateMany({
         where: { id: existing.id, topUpAttemptId: attemptId, revision: existing.revision },
@@ -469,11 +605,42 @@ export async function markDetachedTopUpCheckoutRecoveryIntervention({ attemptId,
   return prisma ? await run(prisma) : await startRetryableTransaction(run);
 }
 
-export async function markDetachedTopUpCheckoutRecoveryTerminal({ attemptId, leaseToken, prisma }: { attemptId: string; leaseToken: string; prisma?: PrismaTransaction }) {
+export async function markDetachedTopUpCheckoutRecoveryTerminal({
+  attemptId,
+  leaseToken,
+  prisma,
+}: {
+  attemptId: string;
+  leaseToken: string;
+  prisma?: PrismaTransaction;
+}) {
   const run = async (tx: PrismaTransaction) => {
     const attempt = await tx.topUpCheckoutAttempt.findUnique({ where: { id: attemptId } });
-    if (!attempt || attempt.recoveryLeaseToken !== leaseToken || attempt.createLeaseToken !== leaseToken || attempt.stripeCheckoutSessionId !== null) return { count: 0 };
-    return await tx.topUpCheckoutAttempt.updateMany({ where: { id: attemptId, recoveryLeaseToken: leaseToken, createLeaseToken: leaseToken, stripeCheckoutSessionId: null, updatedAt: attempt.updatedAt }, data: { status: attempt.accountDeletionAt === null ? "expired" : "refund_not_required", activeOwnerKey: null, recoveryLeaseToken: null, recoveryLeaseExpiresAt: null, createLeaseToken: null, createLeaseExpiresAt: null, recoveryNotBefore: null } });
+    if (
+      !attempt ||
+      attempt.recoveryLeaseToken !== leaseToken ||
+      attempt.createLeaseToken !== leaseToken ||
+      attempt.stripeCheckoutSessionId !== null
+    )
+      return { count: 0 };
+    return await tx.topUpCheckoutAttempt.updateMany({
+      where: {
+        id: attemptId,
+        recoveryLeaseToken: leaseToken,
+        createLeaseToken: leaseToken,
+        stripeCheckoutSessionId: null,
+        updatedAt: attempt.updatedAt,
+      },
+      data: {
+        status: attempt.accountDeletionAt === null ? "expired" : "refund_not_required",
+        activeOwnerKey: null,
+        recoveryLeaseToken: null,
+        recoveryLeaseExpiresAt: null,
+        createLeaseToken: null,
+        createLeaseExpiresAt: null,
+        recoveryNotBefore: null,
+      },
+    });
   };
   return prisma ? await run(prisma) : await startRetryableTransaction(run);
 }
@@ -544,8 +711,7 @@ export async function fulfillTopUpCheckoutAttempt({
         attempt.billingOffer.unitAmount,
         allowsStripePromotionCodes(attempt.paramsJson),
       ) ||
-      attempt.billingOffer.currency.toLowerCase() !==
-        stripePayment.currency.toLowerCase() ||
+      attempt.billingOffer.currency.toLowerCase() !== stripePayment.currency.toLowerCase() ||
       !Number.isSafeInteger(attempt.billingOffer.creditAmount) ||
       (attempt.billingOffer.creditAmount ?? 0) <= 0
     ) {
@@ -556,8 +722,7 @@ export async function fulfillTopUpCheckoutAttempt({
       !Number.isSafeInteger(stripeRefundState.pendingAmount) ||
       stripeRefundState.succeededAmount < 0 ||
       stripeRefundState.pendingAmount < 0 ||
-      stripeRefundState.succeededAmount + stripeRefundState.pendingAmount >
-        stripePayment.amount
+      stripeRefundState.succeededAmount + stripeRefundState.pendingAmount > stripePayment.amount
     ) {
       return { status: "invalid" as const };
     }
@@ -617,16 +782,10 @@ export async function fulfillTopUpCheckoutAttempt({
         return { status: "recovery-pending" as const };
       }
     }
-    if (
-      attempt.createLeaseToken !== null ||
-      attempt.recoveryLeaseToken !== null
-    ) {
+    if (attempt.createLeaseToken !== null || attempt.recoveryLeaseToken !== null) {
       return { status: "recovery-pending" as const };
     }
-    if (
-      stripeRefundState.succeededAmount > 0 ||
-      stripeRefundState.pendingAmount > 0
-    ) {
+    if (stripeRefundState.succeededAmount > 0 || stripeRefundState.pendingAmount > 0) {
       return { status: "refund-required" as const };
     }
 
@@ -646,10 +805,7 @@ export async function fulfillTopUpCheckoutAttempt({
           id: attempt.id,
           status: { in: ["open", "payment_pending"] },
           updatedAt: attempt.updatedAt,
-          OR: [
-            { stripePaymentIntentId: null },
-            { stripePaymentIntentId },
-          ],
+          OR: [{ stripePaymentIntentId: null }, { stripePaymentIntentId }],
         },
         data: {
           stripePaymentIntentId,
@@ -743,26 +899,19 @@ export async function requireTopUpRefund({
       return { count: 0 };
     }
 
-    const status = isRefundProcessingStatus(attempt.status)
-      ? attempt.status
-      : "refund_required";
+    const status = isRefundProcessingStatus(attempt.status) ? attempt.status : "refund_required";
     return await tx.topUpCheckoutAttempt.updateMany({
       where: {
         id: attemptId,
         status: attempt.status,
         updatedAt: attempt.updatedAt,
-        OR: [
-          { stripePaymentIntentId: null },
-          { stripePaymentIntentId },
-        ],
+        OR: [{ stripePaymentIntentId: null }, { stripePaymentIntentId }],
       },
       data: {
         stripePaymentIntentId,
         status,
         accountDeletionAt: attempt.accountDeletionAt ?? now,
-        refundNotBefore: attempt.refundInterventionAt === null
-          ? now
-          : attempt.refundNotBefore,
+        refundNotBefore: attempt.refundInterventionAt === null ? now : attempt.refundNotBefore,
         ...(attempt.status === "refund_not_required" || attempt.status === "expired"
           ? {
               refundId: null,
@@ -834,8 +983,7 @@ export async function recordTopUpRefund({
       if (
         !attempt ||
         attempt.status === "fulfilled" ||
-        (refundLeaseToken !== undefined &&
-          attempt.refundLeaseToken !== refundLeaseToken)
+        (refundLeaseToken !== undefined && attempt.refundLeaseToken !== refundLeaseToken)
       ) {
         return { count: 0 };
       }
@@ -844,14 +992,12 @@ export async function recordTopUpRefund({
           attempt.stripePaymentIntentId !== stripePaymentIntentId) ||
         (attempt.refundTargetAmount !== null &&
           attempt.refundTargetAmount !== refundTargetAmount) ||
-        (attempt.refundCurrency !== null &&
-          attempt.refundCurrency !== normalizedCurrency)
+        (attempt.refundCurrency !== null && attempt.refundCurrency !== normalizedCurrency)
       ) {
         throw new Error(`Top-up refund ${attemptId} conflicts with Stripe`);
       }
 
-      const reopening = attempt.status === "refund_not_required" ||
-        attempt.status === "expired";
+      const reopening = attempt.status === "refund_not_required" || attempt.status === "expired";
       const fullyRefunded = refundSucceededAmount === refundTargetAmount;
       if (attempt.status === "refunded") {
         return { count: 0 };
@@ -862,8 +1008,7 @@ export async function recordTopUpRefund({
       if (
         refundId !== null &&
         attempt.refundId === refundId &&
-        (attempt.refundStatus === "failed" ||
-          attempt.refundStatus === "canceled") &&
+        (attempt.refundStatus === "failed" || attempt.refundStatus === "canceled") &&
         refundStatus !== "failed" &&
         refundStatus !== "canceled"
       ) {
@@ -876,9 +1021,9 @@ export async function recordTopUpRefund({
           ? attempt.status
           : refundStatus === "failed" || refundStatus === "canceled"
             ? "refund_failed"
-          : refundPendingAmount > 0
-            ? "refund_pending"
-            : "refund_required";
+            : refundPendingAmount > 0
+              ? "refund_pending"
+              : "refund_required";
       const updated = await tx.topUpCheckoutAttempt.updateMany({
         where: {
           id: attempt.id,
@@ -939,10 +1084,7 @@ export async function recordTopUpRefund({
           if (
             resolution &&
             ["refund_pending", "intervention"].includes(resolution.status) &&
-            await expectedDuplicateRefundsAreSettled(
-              tx,
-              resolution.expectedPaymentIntentIds,
-            )
+            (await expectedDuplicateRefundsAreSettled(tx, resolution.expectedPaymentIntentIds))
           ) {
             const canonicalMatches =
               (!resolution.canonicalSessionId ||
@@ -993,16 +1135,10 @@ export async function listDueTopUpRefundAttempts({
       refundInterventionAt: null,
       AND: [
         {
-          OR: [
-            { refundNotBefore: null },
-            { refundNotBefore: { lte: now } },
-          ],
+          OR: [{ refundNotBefore: null }, { refundNotBefore: { lte: now } }],
         },
         {
-          OR: [
-            { refundLeaseExpiresAt: null },
-            { refundLeaseExpiresAt: { lte: now } },
-          ],
+          OR: [{ refundLeaseExpiresAt: null }, { refundLeaseExpiresAt: { lte: now } }],
         },
       ],
     },
@@ -1037,10 +1173,12 @@ export async function claimTopUpRefundAttempt({
     const attempt = await tx.topUpCheckoutAttempt.findUnique({
       where: { id: attemptId },
     });
-    const due = attempt?.refundNotBefore === null ||
+    const due =
+      attempt?.refundNotBefore === null ||
       (attempt?.refundNotBefore !== undefined &&
         attempt.refundNotBefore.getTime() <= now.getTime());
-    const leaseAvailable = attempt?.refundLeaseExpiresAt === null ||
+    const leaseAvailable =
+      attempt?.refundLeaseExpiresAt === null ||
       (attempt?.refundLeaseExpiresAt !== undefined &&
         attempt.refundLeaseExpiresAt.getTime() <= now.getTime());
     if (
@@ -1066,7 +1204,8 @@ export async function claimTopUpRefundAttempt({
           refundNotBefore: null,
           refundLeaseToken: null,
           refundLeaseExpiresAt: null,
-          refundLastError: attempt.refundLastError ??
+          refundLastError:
+            attempt.refundLastError ??
             `Automatic refund processing exhausted ${maxAttempts} attempts`,
         },
       });
@@ -1120,10 +1259,7 @@ export async function attachTopUpRefundPaymentIntent({
       status: { in: [...TOP_UP_REFUND_PROCESSING_STATUSES] },
       refundLeaseToken,
       refundInterventionAt: null,
-      OR: [
-        { stripePaymentIntentId: null },
-        { stripePaymentIntentId },
-      ],
+      OR: [{ stripePaymentIntentId: null }, { stripePaymentIntentId }],
     },
     data: { stripePaymentIntentId },
   });
@@ -1323,17 +1459,24 @@ export async function prepareTopUpsForAccountDeletion({
     if (!attempt || attempt.ownerUserId !== ownerUserId) {
       if (resolution.status !== "intervention") {
         const held = await prisma.topUpCheckoutResolution.updateMany({
-          where: { id: resolution.id, topUpAttemptId: resolution.topUpAttemptId, ownerUserId, revision: resolution.revision, status: "refund_pending" },
-          data: { status: "intervention", lastError: "Orphaned top-up resolution requires operator Stripe evidence", revision: { increment: 1 } },
+          where: {
+            id: resolution.id,
+            topUpAttemptId: resolution.topUpAttemptId,
+            ownerUserId,
+            revision: resolution.revision,
+            status: "refund_pending",
+          },
+          data: {
+            status: "intervention",
+            lastError: "Orphaned top-up resolution requires operator Stripe evidence",
+            revision: { increment: 1 },
+          },
         });
         if (held.count !== 1) throw new Error("Top-up deletion orphan intervention CAS lost");
       }
     } else if (
       ["refund_pending", "intervention"].includes(resolution.status) &&
-      await expectedDuplicateRefundsAreSettled(
-        prisma,
-        resolution.expectedPaymentIntentIds,
-      )
+      (await expectedDuplicateRefundsAreSettled(prisma, resolution.expectedPaymentIntentIds))
     ) {
       let nextStatus: "resolved" | "terminal" | null = null;
       const canonicalMatches =
@@ -1341,7 +1484,8 @@ export async function prepareTopUpsForAccountDeletion({
           resolution.canonicalSessionId === attempt.stripeCheckoutSessionId) &&
         (!resolution.canonicalPaymentIntentId ||
           resolution.canonicalPaymentIntentId === attempt.stripePaymentIntentId);
-      const mainRefundIsFull = attempt.status === "refunded" &&
+      const mainRefundIsFull =
+        attempt.status === "refunded" &&
         (attempt.refundTargetAmount ?? 0) > 0 &&
         attempt.refundSucceededAmount === attempt.refundTargetAmount &&
         attempt.refundPendingAmount === 0;

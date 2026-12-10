@@ -54,7 +54,12 @@ function bytes(content: object) {
   return new TextEncoder().encode(JSON.stringify(content)).byteLength;
 }
 
-async function write(userId: string, name: string, content: object, baseRevision: number | null = null) {
+async function write(
+  userId: string,
+  name: string,
+  content: object,
+  baseRevision: number | null = null,
+) {
   const result = await putSettingsSyncDocumentWithRevision({
     userId,
     name,
@@ -84,7 +89,10 @@ describe("settings sync dashboard actions", () => {
     mocks.signedIn = true;
     mocks.authenticated.mockReset();
     mocks.authenticated.mockImplementation(async (run) =>
-      mocks.signedIn ? run({ user: { id: OWNER } }) : { success: false, message: "Unauthenticated" });
+      mocks.signedIn
+        ? run({ user: { id: OWNER } })
+        : { success: false, message: "Unauthenticated" },
+    );
   });
 
   afterEach(() => {
@@ -158,21 +166,25 @@ describe("settings sync dashboard actions", () => {
       success: true,
       overview: {
         hasData: true,
-        rows: [{
-          id: "settings",
-          category: "settings",
-          count: 1,
-          size: bytes(withoutLaptop.settings),
-          updatedAt: expect.any(String),
-          deviceName: null,
-        }],
-        environments: [{
-          id: STUDIO,
-          name: "Studio PC",
-          os: "Windows",
-          clientVersion: null,
-          lastSyncAt: "2026-12-01T09:30:00.000Z",
-        }],
+        rows: [
+          {
+            id: "settings",
+            category: "settings",
+            count: 1,
+            size: bytes(withoutLaptop.settings),
+            updatedAt: expect.any(String),
+            deviceName: null,
+          },
+        ],
+        environments: [
+          {
+            id: STUDIO,
+            name: "Studio PC",
+            os: "Windows",
+            clientVersion: null,
+            lastSyncAt: "2026-12-01T09:30:00.000Z",
+          },
+        ],
       },
     });
   });

@@ -5,10 +5,7 @@
 // Everything here is pure so the forms can convert while the user types and the
 // conversions can be pinned by contract tests.
 
-import {
-  MAX_TRANSLATION_SEGMENTS,
-  SAFE_SEGMENT_ID_PATTERN,
-} from "@beutl/core";
+import { MAX_TRANSLATION_SEGMENTS, SAFE_SEGMENT_ID_PATTERN } from "@beutl/core";
 
 export type SubtitleCue = {
   start: number;
@@ -52,8 +49,7 @@ function splitTextAt(text: string, ratio: number): [string, string] {
   if (text.length < 2) return [text.trim(), ""];
   // Never 0 or text.length: a break at either end produces an empty cue, which
   // is the failure this split exists to avoid.
-  const clamp = (index: number) =>
-    Math.min(Math.max(index, 1), text.length - 1);
+  const clamp = (index: number) => Math.min(Math.max(index, 1), text.length - 1);
   const target = clamp(Math.round(text.length * ratio));
   const window = Math.max(4, Math.round(text.length * 0.15));
   let best = -1;
@@ -83,15 +79,11 @@ export function splitCueAtWord(
 ): [SubtitleCue, SubtitleCue] {
   const duration = Math.max(cue.end - cue.start, 0);
   const midpoint = cue.start + duration / 2;
-  const inside = words.filter(
-    (word) => word.start > cue.start && word.start < cue.end,
-  );
+  const inside = words.filter((word) => word.start > cue.start && word.start < cue.end);
   const boundary =
     inside.length > 0
       ? inside.reduce((best, word) =>
-          Math.abs(word.start - midpoint) < Math.abs(best.start - midpoint)
-            ? word
-            : best,
+          Math.abs(word.start - midpoint) < Math.abs(best.start - midpoint) ? word : best,
         ).start
       : midpoint;
   const ratio = duration > 0 ? (boundary - cue.start) / duration : 0.5;
@@ -373,10 +365,7 @@ function fromJson(text: string): SubtitleParseResult {
   );
   let nextNumberedId = 1;
   const takeNumberedId = () => {
-    while (
-      claimedIds.has(String(nextNumberedId)) ||
-      seenIds.has(String(nextNumberedId))
-    ) {
+    while (claimedIds.has(String(nextNumberedId)) || seenIds.has(String(nextNumberedId))) {
       nextNumberedId += 1;
     }
     return String(nextNumberedId++);
@@ -391,8 +380,7 @@ function fromJson(text: string): SubtitleParseResult {
     if (typeof record.text !== "string" || record.text.trim().length === 0) {
       return { ok: false, reason: "invalidSegment" };
     }
-    const id =
-      typeof record.id === "string" ? record.id : takeNumberedId();
+    const id = typeof record.id === "string" ? record.id : takeNumberedId();
     if (!SEGMENT_ID_PATTERN.test(id) || seenIds.has(id)) {
       return { ok: false, reason: "invalidSegment" };
     }
@@ -496,9 +484,7 @@ export function applyTranslationToCues(
   translated: TranslatableSegment[],
 ): SubtitleCue[] | null {
   if (cues.length !== segments.length) return null;
-  const cueById = new Map(
-    segments.map((segment, index) => [segment.id, cues[index]] as const),
-  );
+  const cueById = new Map(segments.map((segment, index) => [segment.id, cues[index]] as const));
   const retimed: SubtitleCue[] = [];
   for (const entry of translated) {
     const cue = cueById.get(entry.id);

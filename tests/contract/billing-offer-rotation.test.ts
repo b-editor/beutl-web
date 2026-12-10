@@ -16,9 +16,10 @@ describe("versioned billing offers", () => {
     const billingOffer = {
       findUnique: async ({ where }: any) => {
         if (where.stripePriceId) {
-          return [...offers.values()].find(
-            (offer) => offer.stripePriceId === where.stripePriceId,
-          ) ?? null;
+          return (
+            [...offers.values()].find((offer) => offer.stripePriceId === where.stripePriceId) ??
+            null
+          );
         }
         return offers.get(where.id) ?? null;
       },
@@ -64,8 +65,7 @@ describe("versioned billing offers", () => {
     };
     const prisma = {
       billingOffer,
-      $transaction: async (callback: (tx: unknown) => Promise<unknown>) =>
-        await callback(prisma),
+      $transaction: async (callback: (tx: unknown) => Promise<unknown>) => await callback(prisma),
     };
     setDbProvider(async () => prisma as never);
   });

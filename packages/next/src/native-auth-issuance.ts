@@ -7,7 +7,10 @@ type NativeAuthIssueResult =
   | { ok: false; reason: "rowNotFound" | "unsafeContinueUrl" };
 
 /** Called only after the consent action checks the current session. */
-export async function issueNativeAuthCodeForSession({ identifier, userId }: {
+export async function issueNativeAuthCodeForSession({
+  identifier,
+  userId,
+}: {
   identifier: string;
   userId: string;
 }): Promise<NativeAuthIssueResult> {

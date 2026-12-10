@@ -25,9 +25,16 @@ function requestFor(country?: string) {
 
 describe("country-based currency selection", () => {
   it.each([
-    "example.com", "203.0.113.1/json", "203.0.113.1?token=other",
-    "203.0.113.1#fragment", "../json", "999.1.2.3", "127.1",
-    "[2001:db8::1]", "2001:db8::xyz", "fe80::1%eth0",
+    "example.com",
+    "203.0.113.1/json",
+    "203.0.113.1?token=other",
+    "203.0.113.1#fragment",
+    "../json",
+    "999.1.2.3",
+    "127.1",
+    "[2001:db8::1]",
+    "2001:db8::xyz",
+    "fe80::1%eth0",
   ])("never sends an invalid IP to ipinfo (%s)", async (ip) => {
     vi.stubEnv("IPINFO_TOKEN", "test-token");
     const fetch = vi.fn();
@@ -76,8 +83,12 @@ describe("country-based currency selection", () => {
   });
 
   it.each([
-    ["JP", "JPY"], ["US", "USD"], ["GB", "GBP"],
-    ["CW", "XCG"], ["SX", "XCG"], ["VE", "VES"],
+    ["JP", "JPY"],
+    ["US", "USD"],
+    ["GB", "GBP"],
+    ["CW", "XCG"],
+    ["SX", "XCG"],
+    ["VE", "VES"],
   ])("uses the current currency for %s in Web and API", async (country, currency) => {
     const request = requestFor(country);
     expect(await guessWebCurrency()).toBe(currency);
@@ -90,13 +101,16 @@ describe("country-based currency selection", () => {
     expect(await guessApiCurrency(request)).toBeNull();
   });
 
-  it.each(["CW", "SX", "VE"])("keeps the configured fallback price when %s has no matching price", async (country) => {
-    const request = requestFor(country);
-    const fallback = { currency: "USD", price: 500, fallback: true };
-    const prices = [{ currency: "JPY", price: 750, fallback: false }, fallback];
-    expect(selectPricing(prices, await guessWebCurrency())).toBe(fallback);
-    expect(selectPricing(prices, await guessApiCurrency(request))).toBe(fallback);
-  });
+  it.each(["CW", "SX", "VE"])(
+    "keeps the configured fallback price when %s has no matching price",
+    async (country) => {
+      const request = requestFor(country);
+      const fallback = { currency: "USD", price: 500, fallback: true };
+      const prices = [{ currency: "JPY", price: 750, fallback: false }, fallback];
+      expect(selectPricing(prices, await guessWebCurrency())).toBe(fallback);
+      expect(selectPricing(prices, await guessApiCurrency(request))).toBe(fallback);
+    },
+  );
 
   it("selects a matching price in its declared currency", async () => {
     const request = requestFor("CW");

@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import type { LanguageLabel } from "@/lib/language-labels";
 
 // プロジェクト編集画面全体で共有する表示言語。原文 (null) を選ぶと従来どおり
@@ -65,9 +58,7 @@ export function TranslationModeProvider({
     return initial;
   });
   const [language, setLanguage] = useState<string | null>(
-    defaultLanguage && languages.some((l) => l.code === defaultLanguage)
-      ? defaultLanguage
-      : null,
+    defaultLanguage && languages.some((l) => l.code === defaultLanguage) ? defaultLanguage : null,
   );
   const addLanguage = useCallback((code: string) => {
     setAdded((current) => (current.includes(code) ? current : [...current, code]));
@@ -83,9 +74,7 @@ export function TranslationModeProvider({
     [language, languages, added, addLanguage],
   );
   return (
-    <TranslationModeContext.Provider value={value}>
-      {children}
-    </TranslationModeContext.Provider>
+    <TranslationModeContext.Provider value={value}>{children}</TranslationModeContext.Provider>
   );
 }
 

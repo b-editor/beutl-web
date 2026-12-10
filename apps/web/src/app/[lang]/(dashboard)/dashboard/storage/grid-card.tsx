@@ -6,13 +6,7 @@ import { type ComponentProps, useState } from "react";
 import { Checkbox } from "@beutl/ui/ui/checkbox";
 import { cn, formatBytes } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import {
-  contentUrl,
-  fileKind,
-  fileKindIcon,
-  hasThumbnail,
-  RAW,
-} from "./file-kind";
+import { contentUrl, fileKind, fileKindIcon, hasThumbnail, RAW } from "./file-kind";
 import {
   FolderActionsButton,
   RowActionsButton,
@@ -37,7 +31,16 @@ type FileCardProps = {
 
 // A context-menu trigger renders as the card, so the card passes the trigger's
 // ref and handlers on to its element.
-export function FileCard({ row, lang, busy, handlers, showCheckbox, location, className, ...rest }: FileCardProps) {
+export function FileCard({
+  row,
+  lang,
+  busy,
+  handlers,
+  showCheckbox,
+  location,
+  className,
+  ...rest
+}: FileCardProps) {
   const file = row.original;
   const { t } = useTranslation(lang);
   const kind = fileKind(file.mimeType);
@@ -99,10 +102,7 @@ export function FileCard({ row, lang, busy, handlers, showCheckbox, location, cl
       </div>
       <div className="flex items-center gap-2 px-3 py-2">
         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span
-          className="min-w-0 flex-1 truncate text-sm font-medium"
-          title={file.name}
-        >
+        <span className="min-w-0 flex-1 truncate text-sm font-medium" title={file.name}>
           {file.name}
         </span>
         <RowActionsButton
@@ -140,7 +140,15 @@ type FolderCardProps = {
   location?: string | null;
 } & ComponentProps<"div">;
 
-export function FolderCard({ folder, lang, busy, handlers, location, className, ...rest }: FolderCardProps) {
+export function FolderCard({
+  folder,
+  lang,
+  busy,
+  handlers,
+  location,
+  className,
+  ...rest
+}: FolderCardProps) {
   return (
     <div
       role="button"

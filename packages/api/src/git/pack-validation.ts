@@ -28,20 +28,31 @@ class Cursor {
 }
 
 function checkSize(size: number, maximum: number): void {
-  if (!Number.isSafeInteger(size) || size < 0) throw new GitPackValidationError("Invalid Git object size");
-  if (size > maximum) throw new GitPackLimitError("Expanded Git pack exceeds the memory limit; use Git LFS");
+  if (!Number.isSafeInteger(size) || size < 0)
+    throw new GitPackValidationError("Invalid Git object size");
+  if (size > maximum)
+    throw new GitPackLimitError("Expanded Git pack exceeds the memory limit; use Git LFS");
 }
 
 function consumeOperations(budget: { remaining: number }, count: number): void {
   budget.remaining -= count;
-  if (budget.remaining < 0) throw new GitPackLimitError("Git pack exceeds its delta operation budget");
+  if (budget.remaining < 0)
+    throw new GitPackLimitError("Git pack exceeds its delta operation budget");
 }
 
 function validateDelta(data: Uint8Array, budget?: { remaining: number }, base?: Uint8Array) {
   try {
     const header = readDeltaHeader(data);
     checkSize(Math.max(header.source, header.target), MAX_GIT_OBJECT_BYTES);
-    return { ...header, object: readDelta(data, header, base, budget ? () => consumeOperations(budget, 1) : undefined) };
+    return {
+      ...header,
+      object: readDelta(
+        data,
+        header,
+        base,
+        budget ? () => consumeOperations(budget, 1) : undefined,
+      ),
+    };
   } catch (error) {
     if (error instanceof GitDeltaError) throw new GitPackValidationError(error.message);
     throw error;
@@ -53,11 +64,18 @@ function inflateObject(data: Uint8Array, size: number) {
   try {
     // info supplies the consumed compressed length, including when more
     // entries follow. The output cap also catches a dishonest pack header.
-    inflated = inflateSync(data, { info: true, maxOutputLength: Math.max(1, size) }) as unknown as typeof inflated;
+    inflated = inflateSync(data, {
+      info: true,
+      maxOutputLength: Math.max(1, size),
+    }) as unknown as typeof inflated;
   } catch (error) {
     if ((error as { code?: string }).code === "ERR_BUFFER_TOO_LARGE")
       throw new GitPackLimitError("Git object exceeds its declared expansion limit");
-    if (["Z_DATA_ERROR", "Z_BUF_ERROR", "Z_NEED_DICT"].includes((error as { code?: string }).code ?? ""))
+    if (
+      ["Z_DATA_ERROR", "Z_BUF_ERROR", "Z_NEED_DICT"].includes(
+        (error as { code?: string }).code ?? "",
+      )
+    )
       throw new GitPackValidationError("Invalid compressed Git object");
     throw error;
   }
@@ -69,11 +87,19 @@ type GitObject = { type: GitObjectType; data: Uint8Array; oid?: string };
 type Delta = { offset: number; data: Uint8Array; object?: GitObject; record?: GitPackIndexRecord };
 export type ValidatedGitObject = GitObjectInfo & { data?: Uint8Array };
 
-export function validateGitPack(pack: Uint8Array, maximum: number, reader: GitObjectReader): Promise<Map<string, ValidatedGitObject>> {
+export function validateGitPack(
+  pack: Uint8Array,
+  maximum: number,
+  reader: GitObjectReader,
+): Promise<Map<string, ValidatedGitObject>> {
   return validatePack(pack, maximum, reader);
 }
 
-export async function validateAndIndexGitPack(pack: Uint8Array, maximum: number, reader: GitObjectReader) {
+export async function validateAndIndexGitPack(
+  pack: Uint8Array,
+  maximum: number,
+  reader: GitObjectReader,
+) {
   const records: GitPackIndexRecord[] = [];
   const objects = await validatePack(pack, maximum, reader, records);
   const index = pack.length ? buildGitPackIndex(records, pack.subarray(-20)) : new Uint8Array();
@@ -81,37 +107,60 @@ export async function validateAndIndexGitPack(pack: Uint8Array, maximum: number,
 }
 
 /** Bound expansion and keep non-blob contents for connectivity checks before storage. */
-async function validatePack(pack: Uint8Array, maximum: number, reader: GitObjectReader, records?: GitPackIndexRecord[]) {
+async function validatePack(
+  pack: Uint8Array,
+  maximum: number,
+  reader: GitObjectReader,
+  records?: GitPackIndexRecord[],
+) {
   const objects = new Map<string, ValidatedGitObject>();
   if (!pack.length) return objects;
-  if (createHash("sha1").update(pack.subarray(0, -20)).digest("hex") !== Buffer.from(pack.subarray(-20)).toString("hex"))
+  if (
+    createHash("sha1").update(pack.subarray(0, -20)).digest("hex") !==
+    Buffer.from(pack.subarray(-20)).toString("hex")
+  )
     throw new GitPackValidationError("Invalid Git pack checksum");
   const cursor = new Cursor(pack.subarray(0, -20));
   cursor.position = 12;
   const count = new DataView(pack.buffer, pack.byteOffset).getUint32(8);
-  const offsets = new Map<number, number>(), bases = new Map<string, number>();
-  const local = new Map<string | number, GitObject>(), ready: (string | number)[] = [];
-  const pending = new Map<string | number, Delta[]>(), queued = new Set<string | number>();
-  let next = 0, unresolved = 0;
+  const offsets = new Map<number, number>(),
+    bases = new Map<string, number>();
+  const local = new Map<string | number, GitObject>(),
+    ready: (string | number)[] = [];
+  const pending = new Map<string | number, Delta[]>(),
+    queued = new Set<string | number>();
+  let next = 0,
+    unresolved = 0;
   const publish = (object: GitObject, offset?: number) => {
-    const oid = object.oid ??= createHash("sha1").update(`${object.type} ${object.data.length}\0`).update(object.data).digest("hex");
+    const oid = (object.oid ??= createHash("sha1")
+      .update(`${object.type} ${object.data.length}\0`)
+      .update(object.data)
+      .digest("hex"));
     // An OID may have several encodings. The first one is enough: every
     // encoding yields the same object, and dependents replay only their own
     // delta instructions, not the encoding that produced their base.
     for (const key of offset === undefined ? [oid] : [oid, offset]) {
       if (local.has(key)) continue;
       local.set(key, object);
-      if (!queued.has(key)) { ready.push(key); queued.add(key); }
+      if (!queued.has(key)) {
+        ready.push(key);
+        queued.add(key);
+      }
     }
     return oid;
   };
   const resolve = () => {
     while (next < ready.length) {
-      const key = ready[next++], base = local.get(key)!; queued.delete(key);
+      const key = ready[next++],
+        base = local.get(key)!;
+      queued.delete(key);
       for (const delta of pending.get(key) ?? []) {
         if (delta.object) continue;
         // Replaying the delta is measured work; its cached base is not.
-        delta.object = { type: base.type, data: validateDelta(delta.data, deltaBudget, base.data).object! };
+        delta.object = {
+          type: base.type,
+          data: validateDelta(delta.data, deltaBudget, base.data).object!,
+        };
         unresolved--;
         const oid = publish(delta.object, delta.offset);
         if (delta.record) delta.record.oid = oid;
@@ -122,29 +171,39 @@ async function validatePack(pack: Uint8Array, maximum: number, reader: GitObject
   let expanded = 0;
   for (let index = 0; index < count; index++) {
     const start = cursor.position;
-    let value = cursor.byte(), size = value & 15, scale = 16;
+    let value = cursor.byte(),
+      size = value & 15,
+      scale = 16;
     const type = (value >> 4) & 7;
     while (value & 128) {
-      value = cursor.byte(); size += (value & 127) * scale; scale *= 128;
+      value = cursor.byte();
+      size += (value & 127) * scale;
+      scale *= 128;
       checkSize(size, MAX_GIT_OBJECT_BYTES);
     }
     checkSize(expanded + size, maximum);
     let base: string | number | undefined, baseSize: number | undefined;
     if (type === 6) {
-      value = cursor.byte(); let distance = value & 127;
+      value = cursor.byte();
+      let distance = value & 127;
       while (value & 128) {
-        value = cursor.byte(); distance = (distance + 1) * 128 + (value & 127);
-        if (!Number.isSafeInteger(distance)) throw new GitPackValidationError("Invalid Git delta offset");
+        value = cursor.byte();
+        distance = (distance + 1) * 128 + (value & 127);
+        if (!Number.isSafeInteger(distance))
+          throw new GitPackValidationError("Invalid Git delta offset");
       }
-      base = start - distance; baseSize = offsets.get(base);
-      if (baseSize === undefined) throw new GitPackValidationError("Git delta names no preceding base");
+      base = start - distance;
+      baseSize = offsets.get(base);
+      if (baseSize === undefined)
+        throw new GitPackValidationError("Git delta names no preceding base");
     } else if (type === 7) {
       base = "";
       for (let i = 0; i < 20; i++) base += cursor.byte().toString(16).padStart(2, "0");
-    } else if (type < 1 || type > 4) throw new GitPackValidationError("Unsupported Git object type");
+    } else if (type < 1 || type > 4)
+      throw new GitPackValidationError("Unsupported Git object type");
 
     const inflated = inflateObject(cursor.bytes.subarray(cursor.position), size);
-    const end = cursor.position += inflated.engine.bytesWritten;
+    const end = (cursor.position += inflated.engine.bytesWritten);
     let record: GitPackIndexRecord | undefined;
     if (records) {
       // Each physical entry gets a row, even if its OID is shared by another entry.
@@ -154,7 +213,8 @@ async function validatePack(pack: Uint8Array, maximum: number, reader: GitObject
     expanded += size;
     if (type === 6 || type === 7) {
       const delta = validateDelta(inflated.buffer, deltaBudget);
-      if (baseSize !== undefined && baseSize !== delta.source) throw new GitPackValidationError("Git delta base size mismatch");
+      if (baseSize !== undefined && baseSize !== delta.source)
+        throw new GitPackValidationError("Git delta base size mismatch");
       expanded += delta.target;
       offsets.set(start, delta.target);
       if (typeof base === "string") {
@@ -164,7 +224,8 @@ async function validatePack(pack: Uint8Array, maximum: number, reader: GitObject
       }
       const dependents = pending.get(base!) ?? [];
       dependents.push({ offset: start, data: inflated.buffer, record });
-      pending.set(base!, dependents); unresolved++;
+      pending.set(base!, dependents);
+      unresolved++;
     } else {
       const oid = publish({ type: OBJECT_TYPES[type], data: inflated.buffer }, start);
       if (record) record.oid = oid;
@@ -172,34 +233,43 @@ async function validatePack(pack: Uint8Array, maximum: number, reader: GitObject
     }
     checkSize(expanded, maximum);
   }
-  if (cursor.position !== cursor.bytes.length) throw new GitPackValidationError("Git pack object count mismatch");
+  if (cursor.position !== cursor.bytes.length)
+    throw new GitPackValidationError("Git pack object count mismatch");
   // Check the sizes of stored bases before applying incoming thin deltas.
   let lookupsRemaining = MAX_GIT_PACK_BASE_LOOKUPS;
   const consumeLookup = () => {
-    if (--lookupsRemaining < 0) throw new GitPackLimitError("Git pack exceeds its base lookup budget");
+    if (--lookupsRemaining < 0)
+      throw new GitPackLimitError("Git pack exceeds its base lookup budget");
   };
   const stored = new Map<string, { object?: GitObject; instructions?: Uint8Array }>();
   resolve();
   for (const [base, source] of bases) {
     if (local.has(base)) continue;
     const chain: string[] = [];
-    const info = await reader.info(base, consumeLookup, (size) => checkSize(size, MAX_GIT_OBJECT_BYTES), (oid, entry) => {
-      const key = entry.packId ?? oid;
-      chain.push(key);
-      // Cached entries cost nothing to revisit; their instructions were
-      // already charged when the first dependent loaded the chain.
-      if (stored.has(key)) return;
-      expanded += entry.size; checkSize(expanded, maximum);
-      const header = entry.headerLength ?? 0;
-      const data = inflateObject(entry.data, header + entry.size).buffer.subarray(header);
-      if (entry.base) {
-        const delta = validateDelta(data, deltaBudget);
-        expanded += delta.target; checkSize(expanded, maximum);
-        stored.set(key, { instructions: data });
-        return data;
-      }
-      stored.set(key, { object: { type: OBJECT_TYPES[entry.type], data } });
-    });
+    const info = await reader.info(
+      base,
+      consumeLookup,
+      (size) => checkSize(size, MAX_GIT_OBJECT_BYTES),
+      (oid, entry) => {
+        const key = entry.packId ?? oid;
+        chain.push(key);
+        // Cached entries cost nothing to revisit; their instructions were
+        // already charged when the first dependent loaded the chain.
+        if (stored.has(key)) return;
+        expanded += entry.size;
+        checkSize(expanded, maximum);
+        const header = entry.headerLength ?? 0;
+        const data = inflateObject(entry.data, header + entry.size).buffer.subarray(header);
+        if (entry.base) {
+          const delta = validateDelta(data, deltaBudget);
+          expanded += delta.target;
+          checkSize(expanded, maximum);
+          stored.set(key, { instructions: data });
+          return data;
+        }
+        stored.set(key, { object: { type: OBJECT_TYPES[entry.type], data } });
+      },
+    );
     if (!info) continue; // A later stored base may unlock an incoming delta producing this OID.
     if (info.size !== source) throw new GitPackValidationError("Git delta base size mismatch");
     for (let i = chain.length - 1; i >= 0; i--) {
@@ -207,14 +277,22 @@ async function validatePack(pack: Uint8Array, maximum: number, reader: GitObject
       if (!entry.instructions) continue;
       const baseObject = stored.get(chain[i + 1])!.object!;
       // Reconstructing a stored chain entry runs its instructions again.
-      entry.object = { type: baseObject.type, data: validateDelta(entry.instructions, deltaBudget, baseObject.data).object! };
+      entry.object = {
+        type: baseObject.type,
+        data: validateDelta(entry.instructions, deltaBudget, baseObject.data).object!,
+      };
       entry.instructions = undefined;
     }
     publish(stored.get(chain[0])!.object!);
     resolve();
   }
   if (unresolved) throw new GitPackValidationError("Git delta base is missing");
-  for (const [oid, object] of local) if (typeof oid === "string")
-    objects.set(oid, { type: object.type, size: object.data.byteLength, data: object.type === "blob" ? undefined : object.data });
+  for (const [oid, object] of local)
+    if (typeof oid === "string")
+      objects.set(oid, {
+        type: object.type,
+        size: object.data.byteLength,
+        data: object.type === "blob" ? undefined : object.data,
+      });
   return objects;
 }

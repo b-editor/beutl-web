@@ -50,7 +50,6 @@ export async function PUT(
   return Response.json({ partNumber, etag: outcome.etag });
 }
 
-
 // Ask for a short-lived URL that lets the browser send this part straight to
 // the bucket. The part body never passes through this Worker.
 export async function POST(

@@ -33,10 +33,7 @@ export function fromThisSite(request: Request): boolean {
 }
 
 export function unauthorizedResponse(): Response {
-  return Response.json(
-    { error_code: "authenticationIsRequired" },
-    { status: 401 },
-  );
+  return Response.json({ error_code: "authenticationIsRequired" }, { status: 401 });
 }
 
 /**

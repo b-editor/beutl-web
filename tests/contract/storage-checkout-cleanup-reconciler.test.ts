@@ -75,7 +75,13 @@ function completedStorageSession() {
     customer: "cus_1",
     subscription: "sub_storage",
     invoice: "in_1",
-    metadata: { beutlApplication: "beutl-web", beutlUserId: "u1", planId: "storage", billingOfferId: "offer_100gb", tier: "100gb" },
+    metadata: {
+      beutlApplication: "beutl-web",
+      beutlUserId: "u1",
+      planId: "storage",
+      billingOfferId: "offer_100gb",
+      tier: "100gb",
+    },
     line_items: { data: [{ quantity: 1, price: { id: "price_100" } }] },
   };
 }
@@ -91,36 +97,83 @@ describe("storage checkout cleanup", () => {
   });
 
   it("cancels and refunds a completed storage Session bound to a deleted account", async () => {
-    const row = { id: "c1", sessionId: "cs_storage", kind: "storage", userId: "u1", customerId: "cus_1", billingOfferId: "offer_100gb", packageId: null, attempts: 1 };
+    const row = {
+      id: "c1",
+      sessionId: "cs_storage",
+      kind: "storage",
+      userId: "u1",
+      customerId: "cus_1",
+      billingOfferId: "offer_100gb",
+      packageId: null,
+      attempts: 1,
+    };
     mocks.listDue.mockResolvedValue([row]);
     mocks.claim.mockResolvedValue({ ...row, attempts: 2 });
     const cancel = vi.fn().mockResolvedValue({ id: "sub_storage", status: "canceled" });
     const client = {
-      checkout: { sessions: { retrieve: vi.fn().mockResolvedValue(completedStorageSession()), expire: vi.fn() } },
+      checkout: {
+        sessions: {
+          retrieve: vi.fn().mockResolvedValue(completedStorageSession()),
+          expire: vi.fn(),
+        },
+      },
       subscriptions: {
-        retrieve: vi.fn().mockResolvedValue({ id: "sub_storage", status: "active", customer: "cus_1", metadata: { billingOfferId: "offer_100gb" } }),
+        retrieve: vi.fn().mockResolvedValue({
+          id: "sub_storage",
+          status: "active",
+          customer: "cus_1",
+          metadata: { billingOfferId: "offer_100gb" },
+        }),
         cancel,
       },
-      invoicePayments: { list: vi.fn().mockResolvedValue({ data: [{ payment: { payment_intent: "pi_1" } }], has_more: false }) },
+      invoicePayments: {
+        list: vi
+          .fn()
+          .mockResolvedValue({ data: [{ payment: { payment_intent: "pi_1" } }], has_more: false }),
+      },
       paymentIntents: { retrieve: vi.fn() },
     };
 
     const result = await reconcileStripeCheckoutCleanups(NOW, "sk_test", client as never);
 
-    expect(cancel).toHaveBeenCalledWith("sub_storage", { invoice_now: false, prorate: false }, expect.anything());
-    expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalledWith(
-      expect.objectContaining({ disposition: "account-delete-checkout-cleanup", stripeSubscriptionId: "sub_storage", stripePaymentIntentId: "pi_1" }),
+    expect(cancel).toHaveBeenCalledWith(
+      "sub_storage",
+      { invoice_now: false, prorate: false },
+      expect.anything(),
     );
-    expect(mocks.deleteStorageAttempt).toHaveBeenCalledWith({ stripeCheckoutSessionId: "cs_storage" });
+    expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        disposition: "account-delete-checkout-cleanup",
+        stripeSubscriptionId: "sub_storage",
+        stripePaymentIntentId: "pi_1",
+      }),
+    );
+    expect(mocks.deleteStorageAttempt).toHaveBeenCalledWith({
+      stripeCheckoutSessionId: "cs_storage",
+    });
     expect(result.completed).toBe(1);
   });
 
   it("refuses a cleanup row whose plan does not match the Session", async () => {
-    const row = { id: "c2", sessionId: "cs_storage", kind: "pro", userId: "u1", customerId: "cus_1", billingOfferId: "offer_100gb", packageId: null, attempts: 1 };
+    const row = {
+      id: "c2",
+      sessionId: "cs_storage",
+      kind: "pro",
+      userId: "u1",
+      customerId: "cus_1",
+      billingOfferId: "offer_100gb",
+      packageId: null,
+      attempts: 1,
+    };
     mocks.listDue.mockResolvedValue([row]);
     mocks.claim.mockResolvedValue({ ...row, attempts: 2 });
     const client = {
-      checkout: { sessions: { retrieve: vi.fn().mockResolvedValue(completedStorageSession()), expire: vi.fn() } },
+      checkout: {
+        sessions: {
+          retrieve: vi.fn().mockResolvedValue(completedStorageSession()),
+          expire: vi.fn(),
+        },
+      },
       subscriptions: { retrieve: vi.fn(), cancel: vi.fn() },
       invoicePayments: { list: vi.fn() },
       paymentIntents: { retrieve: vi.fn() },
@@ -129,7 +182,9 @@ describe("storage checkout cleanup", () => {
     const result = await reconcileStripeCheckoutCleanups(NOW, "sk_test", client as never);
 
     expect(client.subscriptions.cancel).not.toHaveBeenCalled();
-    expect(mocks.reschedule).toHaveBeenCalledWith(expect.objectContaining({ id: "c2", lastError: expect.stringContaining("plan mismatch") }));
+    expect(mocks.reschedule).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "c2", lastError: expect.stringContaining("plan mismatch") }),
+    );
     expect(result.pending).toBe(1);
   });
 
@@ -152,11 +207,24 @@ describe("storage checkout cleanup", () => {
       status: "open",
       mode: "subscription",
       customer: "cus_1",
-      metadata: { beutlApplication: "beutl-web", beutlUserId: "u1", planId: "storage", billingOfferId: "offer_100gb", tier: "100gb" },
+      metadata: {
+        beutlApplication: "beutl-web",
+        beutlUserId: "u1",
+        planId: "storage",
+        billingOfferId: "offer_100gb",
+        tier: "100gb",
+      },
       line_items: { data: [{ price: { id: "price_100" } }] },
     });
     const client = {
-      checkout: { sessions: { create, retrieve: vi.fn(), expire: vi.fn(), list: vi.fn().mockResolvedValue({ data: [], has_more: false }) } },
+      checkout: {
+        sessions: {
+          create,
+          retrieve: vi.fn(),
+          expire: vi.fn(),
+          list: vi.fn().mockResolvedValue({ data: [], has_more: false }),
+        },
+      },
       subscriptions: { retrieve: vi.fn(), cancel: vi.fn() },
       invoicePayments: { list: vi.fn() },
       paymentIntents: { retrieve: vi.fn() },
@@ -164,8 +232,16 @@ describe("storage checkout cleanup", () => {
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", client as never);
 
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ mode: "subscription" }), { idempotencyKey: "storage-checkout:key-storage" });
-    expect(mocks.completeDetachedStorage).toHaveBeenCalledWith(expect.objectContaining({ userId: "u1", planId: "storage", stripeCheckoutSessionId: "cs_recovered" }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ mode: "subscription" }), {
+      idempotencyKey: "storage-checkout:key-storage",
+    });
+    expect(mocks.completeDetachedStorage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "u1",
+        planId: "storage",
+        stripeCheckoutSessionId: "cs_recovered",
+      }),
+    );
     expect(mocks.rescheduleDetachedStorage).not.toHaveBeenCalled();
   });
 
@@ -190,7 +266,13 @@ describe("storage checkout cleanup", () => {
             status: "open",
             mode: "subscription",
             customer: "cus_1",
-            metadata: { beutlApplication: "beutl-web", beutlUserId: "u1", planId: "storage", billingOfferId: "offer_100gb", tier: "100gb" },
+            metadata: {
+              beutlApplication: "beutl-web",
+              beutlUserId: "u1",
+              planId: "storage",
+              billingOfferId: "offer_100gb",
+              tier: "100gb",
+            },
             line_items: { data: [{ price: { id: "price_100" } }] },
           }),
           retrieve: vi.fn(),
@@ -207,7 +289,10 @@ describe("storage checkout cleanup", () => {
 
     expect(mocks.completeDetachedStorage).not.toHaveBeenCalled();
     expect(mocks.rescheduleDetachedStorage).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "u1", lastError: expect.stringContaining("canonical validation") }),
+      expect.objectContaining({
+        userId: "u1",
+        lastError: expect.stringContaining("canonical validation"),
+      }),
     );
   });
 });

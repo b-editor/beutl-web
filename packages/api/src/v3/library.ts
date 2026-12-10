@@ -6,14 +6,16 @@ import { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { ownedPackageIds, packagePaied, paidPackageIds } from "../store-utils";
 import { guessCurrency } from "../currency";
-import { compareNugetVersions, localizedDisplayName, localizedReleaseDescription, localizedShortDescription } from "@beutl/core";
+import {
+  compareNugetVersions,
+  localizedDisplayName,
+  localizedReleaseDescription,
+  localizedShortDescription,
+} from "@beutl/core";
 import { getContentUrl } from "../content-url";
 import { selectPricing } from "@beutl/core";
 import { getLanguage } from "../lang-utils";
-import {
-  existsPaidPricingForPackage,
-  findPackagesForLibraryResponse,
-} from "@beutl/db";
+import { existsPaidPricingForPackage, findPackagesForLibraryResponse } from "@beutl/db";
 import { findReleasesForLibrary } from "@beutl/db";
 import { findUserForLibrary } from "@beutl/db";
 import {
@@ -38,7 +40,7 @@ async function createResponses(
   lang?: string,
 ) {
   const currency = await guessCurrency(request);
-  const displayLang = lang ?? await getLanguage(request);
+  const displayLang = lang ?? (await getLanguage(request));
   const found = await findPackagesForLibraryResponse({
     ids: pkgIds,
     currency,
@@ -66,47 +68,51 @@ async function createResponses(
   ]);
   const releasesById = new Map(releases.map((release) => [release.id, release]));
 
-  return await Promise.all(packages.map(async (pkg) => {
-    const profile = pkg.user.Profile;
-    const latestReleaseId = latestReleaseIds.get(pkg.id);
-    const latestRelease = latestReleaseId ? releasesById.get(latestReleaseId) : undefined;
-    const price = selectPricing(pkg.packagePricing, currency);
+  return await Promise.all(
+    packages.map(async (pkg) => {
+      const profile = pkg.user.Profile;
+      const latestReleaseId = latestReleaseIds.get(pkg.id);
+      const latestRelease = latestReleaseId ? releasesById.get(latestReleaseId) : undefined;
+      const price = selectPricing(pkg.packagePricing, currency);
 
-    return {
-      package: {
-        id: pkg.id,
-        name: pkg.name,
-        displayName: localizedDisplayName(pkg, displayLang) || null,
-        shortDescription: localizedShortDescription(pkg, displayLang),
-        tags: pkg.tags,
-        logoId: pkg.iconFileId,
-        logoUrl: await getContentUrl(pkg.iconFileId, request),
-        currency: price?.currency || null,
-        price: price?.price || null,
-        paid: paid.has(pkg.id),
-        owned: owned.has(pkg.id),
-        owner: {
-          id: pkg.userId,
-          name: profile?.userName || "",
-          displayName: profile?.displayName || "",
-          bio: profile?.bio || null,
-          iconId: profile?.iconFileId || null,
-          iconUrl: await getContentUrl(profile?.iconFileId, request),
+      return {
+        package: {
+          id: pkg.id,
+          name: pkg.name,
+          displayName: localizedDisplayName(pkg, displayLang) || null,
+          shortDescription: localizedShortDescription(pkg, displayLang),
+          tags: pkg.tags,
+          logoId: pkg.iconFileId,
+          logoUrl: await getContentUrl(pkg.iconFileId, request),
+          currency: price?.currency || null,
+          price: price?.price || null,
+          paid: paid.has(pkg.id),
+          owned: owned.has(pkg.id),
+          owner: {
+            id: pkg.userId,
+            name: profile?.userName || "",
+            displayName: profile?.displayName || "",
+            bio: profile?.bio || null,
+            iconId: profile?.iconFileId || null,
+            iconUrl: await getContentUrl(profile?.iconFileId, request),
+          },
         },
-      },
-      latestRelease: latestRelease
-        ? {
-          id: latestRelease.id,
-          version: latestRelease.version,
-          title: latestRelease.title,
-          description: localizedReleaseDescription(latestRelease, displayLang),
-          targetVersion: latestRelease.targetVersion,
-          fileId: latestRelease.fileId,
-          fileUrl: latestRelease.fileId ? await nugetFileUrl(latestRelease.fileId, userId) : null,
-        }
-        : null,
-    };
-  }));
+        latestRelease: latestRelease
+          ? {
+              id: latestRelease.id,
+              version: latestRelease.version,
+              title: latestRelease.title,
+              description: localizedReleaseDescription(latestRelease, displayLang),
+              targetVersion: latestRelease.targetVersion,
+              fileId: latestRelease.fileId,
+              fileUrl: latestRelease.fileId
+                ? await nugetFileUrl(latestRelease.fileId, userId)
+                : null,
+            }
+          : null,
+      };
+    }),
+  );
 }
 
 const app = new Hono()
@@ -179,13 +185,15 @@ const app = new Hono()
       userId: userId,
     });
 
-    const lang = c.req.query("lang") ?? await getLanguage(c.req.raw);
-    return c.json(await createResponses(
-      packages.map((pkg) => pkg.packageId),
-      userId,
-      c.req.raw,
-      lang,
-    ));
+    const lang = c.req.query("lang") ?? (await getLanguage(c.req.raw));
+    return c.json(
+      await createResponses(
+        packages.map((pkg) => pkg.packageId),
+        userId,
+        c.req.raw,
+        lang,
+      ),
+    );
   })
   .delete("/:name", async (c) => {
     const name = c.req.param("name");

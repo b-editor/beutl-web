@@ -2,13 +2,8 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { getUserId } from "../../api/auth";
 import { apiErrorResponse } from "../../api/error";
-import {
-  findReplayableAiJob,
-} from "../../ai/credits";
-import {
-  AiProviderError,
-  aiProviderFailureCode,
-} from "../../ai/openrouter";
+import { findReplayableAiJob } from "../../ai/credits";
+import { AiProviderError, aiProviderFailureCode } from "../../ai/openrouter";
 import { MAX_MODEL_ID_LENGTH } from "@beutl/core";
 import {
   isUploadLimitExceeded,
@@ -30,17 +25,16 @@ import {
   SAFE_SEGMENT_ID_PATTERN,
 } from "../../ai/subtitle-validation";
 
-
-const languageSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .refine(isIso6391LanguageCode);
+const languageSchema = z.string().trim().toLowerCase().refine(isIso6391LanguageCode);
 
 const translationContextSchema = z
   .object({
     groupId: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
-    partIndex: z.number().int().nonnegative().max(MAX_TRANSLATION_SEGMENTS - 1),
+    partIndex: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(MAX_TRANSLATION_SEGMENTS - 1),
     start: z.number().finite().nonnegative(),
     end: z.number().finite().positive(),
   })
@@ -79,10 +73,7 @@ const translationRequestSchema = z
   .object({
     sourceLanguage: languageSchema.optional(),
     targetLanguage: languageSchema,
-    segments: z
-      .array(translationSegmentSchema)
-      .min(1)
-      .max(MAX_TRANSLATION_SEGMENTS),
+    segments: z.array(translationSegmentSchema).min(1).max(MAX_TRANSLATION_SEGMENTS),
     style: translationStyleSchema.optional(),
     model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
   })
@@ -117,22 +108,25 @@ const translationRequestSchema = z
     }
   });
 
-const storedTranslationResultSchema = z.object({
-  version: z.literal(1),
-  kind: z.literal("translation"),
-  segments: z.array(z.object({
-    id: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
-    text: z.string().refine((value) => value.trim().length > 0),
-  }).passthrough()),
-}).passthrough();
+const storedTranslationResultSchema = z
+  .object({
+    version: z.literal(1),
+    kind: z.literal("translation"),
+    segments: z.array(
+      z
+        .object({
+          id: z.string().regex(SAFE_SEGMENT_ID_PATTERN),
+          text: z.string().refine((value) => value.trim().length > 0),
+        })
+        .passthrough(),
+    ),
+  })
+  .passthrough();
 
 function isJsonRequest(request: Request): boolean {
   return (
-    request.headers
-      .get("content-type")
-      ?.split(";", 1)[0]
-      .trim()
-      .toLowerCase() === "application/json"
+    request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() ===
+    "application/json"
   );
 }
 
@@ -141,10 +135,7 @@ function isJsonRequest(request: Request): boolean {
 async function answerFromExistingTranslation(
   c: Context,
   job: { id: string; status: string; resultFileId: string | null; error?: string | null },
-  {
-    userId,
-    segments,
-  }: { userId: string; segments: readonly { id: string }[] },
+  { userId, segments }: { userId: string; segments: readonly { id: string }[] },
 ) {
   if (job.status === "succeeded" && job.resultFileId) {
     const fileRecord = await getAiJobResultFile({ jobId: job.id, userId });
@@ -177,11 +168,7 @@ async function answerFromExistingTranslation(
     // キーを使い切ったものとして捨て、次の実行が新規課金になってしまう。
     return c.json(await apiErrorResponse("aiResultUnavailable"), { status: 503 });
   }
-  if (
-    job.status === "queued" ||
-    job.status === "running" ||
-    job.status === "finalizing"
-  ) {
+  if (job.status === "queued" || job.status === "running" || job.status === "finalizing") {
     return c.json(await apiErrorResponse("aiRequestInProgress"), { status: 409 });
   }
   return c.json(await apiErrorResponse(publicAiJobError(job.error)), { status: 500 });
@@ -217,13 +204,9 @@ const app = new Hono().post("/", async (c) => {
     });
   }
 
-  const { sourceLanguage, targetLanguage, segments, style } =
-    parsedRequest.data;
+  const { sourceLanguage, targetLanguage, segments, style } = parsedRequest.data;
   const catalog = await loadAiModelCatalog();
-  const selectedModel = catalog.resolve(
-    "subtitle.translate",
-    parsedRequest.data.model,
-  );
+  const selectedModel = catalog.resolve("subtitle.translate", parsedRequest.data.model);
 
   const requestIdentity = await getAiRequestIdentity({
     request: c.req.raw,
@@ -258,13 +241,16 @@ const app = new Hono().post("/", async (c) => {
   }
 
   const reservation = await prepareTranslation({
-    userId, model: selectedModel, identity: requestIdentity,
+    userId,
+    model: selectedModel,
+    identity: requestIdentity,
     input: {
       ...(sourceLanguage ? { sourceLanguage } : {}),
-      targetLanguage, segments,
-      contexts: Object.fromEntries(segments.flatMap((segment) =>
-        segment.context ? [[segment.id, segment.context]] : [],
-      )),
+      targetLanguage,
+      segments,
+      contexts: Object.fromEntries(
+        segments.flatMap((segment) => (segment.context ? [[segment.id, segment.context]] : [])),
+      ),
       ...(style ? { style } : {}),
     },
   });
@@ -289,13 +275,18 @@ const app = new Hono().post("/", async (c) => {
     | { ok: false; errorCode: "aiProviderError" | "aiProviderBillingUnavailable"; status: 500 }
   > => {
     const outcome = await reservation.execute({
-      signal: c.req.raw.signal, ...(onSegment ? { onSegment } : {}),
+      signal: c.req.raw.signal,
+      ...(onSegment ? { onSegment } : {}),
     });
     if (!outcome.ok) {
       if (!(outcome.error instanceof AiProviderError)) {
         console.error("Failed to persist AI translation result", outcome.error);
       }
-      return { ok: false as const, errorCode: aiProviderFailureCode(outcome.error), status: 500 as const };
+      return {
+        ok: false as const,
+        errorCode: aiProviderFailureCode(outcome.error),
+        status: 500 as const,
+      };
     }
     return { ok: true as const, payload: { jobId: job.id, segments: outcome.segments } };
   };

@@ -33,7 +33,10 @@ export function HelpPopover({
       >
         <CircleHelp className="size-4" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto text-sm">
+      <PopoverContent
+        align="start"
+        className="max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto text-sm"
+      >
         <p className="mb-2 font-medium">{title}</p>
         <div className="space-y-2 text-muted-foreground">{children}</div>
       </PopoverContent>

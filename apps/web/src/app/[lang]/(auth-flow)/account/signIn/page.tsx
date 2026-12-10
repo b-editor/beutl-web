@@ -5,25 +5,17 @@
 
 import { redirect } from "next/navigation";
 
-export default async function Page(
-  props: {
-    searchParams: Promise<{ returnUrl: string }>;
-    params: Promise<{ lang: string }>;
-  }
-) {
+export default async function Page(props: {
+  searchParams: Promise<{ returnUrl: string }>;
+  params: Promise<{ lang: string }>;
+}) {
   const params = await props.params;
 
-  const {
-    lang
-  } = params;
+  const { lang } = params;
 
   const searchParams = await props.searchParams;
 
-  const {
-    returnUrl
-  } = searchParams;
+  const { returnUrl } = searchParams;
 
-  redirect(
-    `/${lang}/account/native-auth/sign-in?returnUrl=${encodeURIComponent(returnUrl)}`,
-  );
+  redirect(`/${lang}/account/native-auth/sign-in?returnUrl=${encodeURIComponent(returnUrl)}`);
 }

@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { Button } from "@beutl/ui/ui/button";
 
-function buildHref(
-  basePath: string,
-  params: Record<string, string | undefined>,
-  page: number,
-) {
+function buildHref(basePath: string, params: Record<string, string | undefined>, page: number) {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value) search.set(key, value);

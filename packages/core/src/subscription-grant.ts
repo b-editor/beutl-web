@@ -72,9 +72,7 @@ export function subscriptionGrantPeriodAt(
   const start = addUtcMonths(grant.startsAt, months);
   const next = addUtcMonths(grant.startsAt, months + 1);
   const end =
-    grant.endsAt !== null && grant.endsAt.getTime() < next.getTime()
-      ? grant.endsAt
-      : next;
+    grant.endsAt !== null && grant.endsAt.getTime() < next.getTime() ? grant.endsAt : next;
   return { start, end };
 }
 
@@ -114,8 +112,7 @@ export function subscriptionStateOfGrant(
     currentPeriodStart: period.start,
     currentPeriodEnd: period.end,
     cancelAt: grant.endsAt,
-    cancelAtPeriodEnd:
-      grant.endsAt !== null && grant.endsAt.getTime() <= period.end.getTime(),
+    cancelAtPeriodEnd: grant.endsAt !== null && grant.endsAt.getTime() <= period.end.getTime(),
     entitlementHeld: false,
     grant: { id: grant.id, endsAt: grant.endsAt },
   };

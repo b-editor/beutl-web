@@ -34,9 +34,7 @@ export async function AllowanceDigest({
 
   const exhaustedPercent =
     distribution.measuredCount > 0
-      ? Math.round(
-          (distribution.exhaustedCount / distribution.measuredCount) * 100,
-        )
+      ? Math.round((distribution.exhaustedCount / distribution.measuredCount) * 100)
       : null;
 
   return (
@@ -56,10 +54,7 @@ export async function AllowanceDigest({
         `${t("admin:ai.usage.distribution.truncatedNote", {
           limit: formatNumber(USAGE_DISTRIBUTION_SCAN_LIMIT, lang),
         })} `}
-      <Link
-        className="underline hover:text-foreground"
-        href={`/${lang}/admin/ai/usage`}
-      >
+      <Link className="underline hover:text-foreground" href={`/${lang}/admin/ai/usage`}>
         {t("admin:ai.plan.digestLink")}
       </Link>
     </p>

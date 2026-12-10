@@ -137,9 +137,7 @@ describe("AI usage ledger", () => {
     });
 
     const purchases = await getCreditPurchasesByUserId({ userId: USER_ID });
-    const partial = purchases.find(
-      (item) => item.stripePaymentId === "pi_partial",
-    );
+    const partial = purchases.find((item) => item.stripePaymentId === "pi_partial");
     const full = purchases.find((item) => item.stripePaymentId === "pi_full");
 
     expect(partial).toMatchObject({
@@ -198,9 +196,7 @@ describe("AI usage ledger", () => {
     expect(account.monthlyUsageUsed).toBe(500);
     expect(account.purchasedCredits).toBe(100);
 
-    const usages = state.creditTransactions.filter(
-      (transaction) => transaction.kind === "usage",
-    );
+    const usages = state.creditTransactions.filter((transaction) => transaction.kind === "usage");
     expect(usages[0]).toMatchObject({
       creditAmount: 0,
       usageAmount: 300,
@@ -273,9 +269,7 @@ describe("AI usage ledger", () => {
     expect(account.monthlyUsageUsed).toBe(0);
     expect(account.purchasedCredits).toBe(0);
     expect(
-      state.creditTransactions.filter(
-        (transaction) => transaction.kind === "usage",
-      ),
+      state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
     ).toHaveLength(0);
   });
 
@@ -298,9 +292,7 @@ describe("AI usage ledger", () => {
     const account = await getCreditAccount({ userId: USER_ID });
     expect(account.monthlyUsageUsed).toBe(20);
     expect(
-      state.creditTransactions.filter(
-        (transaction) => transaction.kind === "usage",
-      ),
+      state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
     ).toHaveLength(1);
   });
 
@@ -332,9 +324,7 @@ describe("AI usage ledger", () => {
     const account = await getCreditAccount({ userId: USER_ID });
     expect(account.monthlyUsageUsed).toBe(0);
     expect(account.purchasedCredits).toBe(100);
-    const refunds = state.creditTransactions.filter(
-      (transaction) => transaction.kind === "refund",
-    );
+    const refunds = state.creditTransactions.filter((transaction) => transaction.kind === "refund");
     expect(refunds).toHaveLength(1);
     expect(refunds[0]).toMatchObject({
       creditAmount: 50,
@@ -367,9 +357,7 @@ describe("AI usage ledger", () => {
     expect(account.monthlyUsageUsed).toBe(0);
     expect(account.purchasedCredits).toBe(100);
     expect(
-      state.creditTransactions.find(
-        (transaction) => transaction.kind === "refund",
-      ),
+      state.creditTransactions.find((transaction) => transaction.kind === "refund"),
     ).toMatchObject({
       creditAmount: 50,
       usageAmount: -100,
@@ -420,9 +408,7 @@ describe("AI usage ledger", () => {
     expect(account.purchasedCredits).toBe(100);
     expect(account.purchasedCreditDebt).toBe(0);
     expect(
-      state.creditTransactions.find(
-        (transaction) => transaction.stripePaymentId === "pi_next",
-      ),
+      state.creditTransactions.find((transaction) => transaction.stripePaymentId === "pi_next"),
     ).toMatchObject({
       creditAmount: 500,
       debtAmount: -400,
@@ -457,9 +443,7 @@ describe("AI usage ledger", () => {
       status: "succeeded",
       active: true,
     });
-    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(
-      300,
-    );
+    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(300);
 
     await reconcilePurchasedCreditReversal({
       ...nextStripeObservation(),
@@ -478,13 +462,9 @@ describe("AI usage ledger", () => {
     expect(account.purchasedCredits).toBe(500);
     expect(account.purchasedCreditDebt).toBe(0);
     expect(
-      state.creditTransactions.filter(
-        (transaction) => transaction.kind === "purchase_reversal",
-      ),
+      state.creditTransactions.filter((transaction) => transaction.kind === "purchase_reversal"),
     ).toHaveLength(2);
-    expect(state.stripeCreditReversals.get("refund:re_partial")?.revision).toBe(
-      2,
-    );
+    expect(state.stripeCreditReversals.get("refund:re_partial")?.revision).toBe(2);
   });
 
   it("aggregates partial reversals, avoids per-event rounding, and caps overlap at the purchase", async () => {
@@ -526,9 +506,7 @@ describe("AI usage ledger", () => {
       status: "succeeded",
       active: true,
     });
-    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(
-      333,
-    );
+    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(333);
 
     await reconcile({
       kind: "refund",
@@ -537,9 +515,7 @@ describe("AI usage ledger", () => {
       status: "succeeded",
       active: true,
     });
-    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(
-      167,
-    );
+    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(167);
 
     await reconcile({
       kind: "dispute",
@@ -548,9 +524,7 @@ describe("AI usage ledger", () => {
       status: "needs_response",
       active: true,
     });
-    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(
-      0,
-    );
+    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(0);
 
     await reconcile({
       kind: "refund",
@@ -559,9 +533,7 @@ describe("AI usage ledger", () => {
       status: "failed",
       active: false,
     });
-    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(
-      0,
-    );
+    expect((await getCreditAccount({ userId: USER_ID })).purchasedCredits).toBe(0);
 
     await reconcile({
       kind: "dispute",
@@ -605,9 +577,7 @@ describe("AI usage ledger", () => {
     expect(account.purchasedCredits).toBe(250);
     expect(account.purchasedCreditDebt).toBe(0);
     expect(
-      state.creditTransactions.filter(
-        (transaction) => transaction.kind === "purchase_reversal",
-      ),
+      state.creditTransactions.filter((transaction) => transaction.kind === "purchase_reversal"),
     ).toHaveLength(1);
   });
 
@@ -636,9 +606,7 @@ describe("AI usage ledger", () => {
       status: "lost",
       active: true,
     });
-    expect((await getCreditAccount({ userId: USER_ID })).purchasedCreditDebt).toBe(
-      500,
-    );
+    expect((await getCreditAccount({ userId: USER_ID })).purchasedCreditDebt).toBe(500);
 
     await refundUsage({
       userId: USER_ID,
@@ -652,8 +620,7 @@ describe("AI usage ledger", () => {
     expect(
       state.creditTransactions.find(
         (transaction) =>
-          transaction.kind === "refund" &&
-          transaction.aiJobId === "job-refunded-after-reversal",
+          transaction.kind === "refund" && transaction.aiJobId === "job-refunded-after-reversal",
       ),
     ).toMatchObject({
       creditAmount: 500,

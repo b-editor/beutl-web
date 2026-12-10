@@ -15,9 +15,7 @@ const row = (overrides: Partial<AiModelDraftRow> = {}): AiModelDraftRow => ({
   ...overrides,
 });
 
-const snapshot = (
-  overrides: Partial<AiOperationModelSnapshot> = {},
-): AiOperationModelSnapshot => ({
+const snapshot = (overrides: Partial<AiOperationModelSnapshot> = {}): AiOperationModelSnapshot => ({
   modelId: "model-a",
   priceUnits: 10,
   displayName: null,
@@ -62,10 +60,7 @@ describe("AI model draft state", () => {
 
   it("keeps the first expected snapshot across a stale refresh and retry", () => {
     const baseline = [snapshot()];
-    const concurrent = [
-      ...baseline,
-      snapshot({ modelId: "model-b", sortOrder: 1 }),
-    ];
+    const concurrent = [...baseline, snapshot({ modelId: "model-b", sortOrder: 1 })];
     let drafts = reduceModelDrafts(new Map(), {
       type: "set",
       operation: "image.generate",
@@ -78,9 +73,7 @@ describe("AI model draft state", () => {
       type: "set",
       operation: "image.generate",
       rows: [row({ priceUnits: 30 })],
-      saved: concurrent.map((
-        { modelId, provider, priceUnits, displayName, enabled },
-      ) => ({
+      saved: concurrent.map(({ modelId, provider, priceUnits, displayName, enabled }) => ({
         modelId,
         provider,
         priceUnits,
@@ -124,21 +117,23 @@ describe("AI model draft state", () => {
     });
     expect(drafts.has("image.generate")).toBe(false);
     expect(reduceModelDrafts(drafts, { type: "clear" })).toEqual(new Map());
-    expect(reduceModelDrafts(
-      reduceModelDrafts(new Map(), {
-        type: "set",
-        operation: "image.generate",
-        rows: [row({ priceUnits: 20 })],
-        saved: [row()],
-        snapshot: [first],
-      }),
-      {
-        type: "set",
-        operation: "image.generate",
-        rows: [row({ priceUnits: 10 })],
-        saved: [row()],
-        snapshot: [second],
-      },
-    ).has("image.generate")).toBe(false);
+    expect(
+      reduceModelDrafts(
+        reduceModelDrafts(new Map(), {
+          type: "set",
+          operation: "image.generate",
+          rows: [row({ priceUnits: 20 })],
+          saved: [row()],
+          snapshot: [first],
+        }),
+        {
+          type: "set",
+          operation: "image.generate",
+          rows: [row({ priceUnits: 10 })],
+          saved: [row()],
+          snapshot: [second],
+        },
+      ).has("image.generate"),
+    ).toBe(false);
   });
 });

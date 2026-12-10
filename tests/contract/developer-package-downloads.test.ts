@@ -9,11 +9,14 @@ vi.mock("@/lib/auth-guard", () => ({
   throwIfUnauth: async () => ({ user: { id: "owner" } }),
 }));
 vi.mock("@beutl/db", async (original) => ({
-  ...await original<object>(),
+  ...(await original<object>()),
   retrieveDevPackageByName: mocks.retrieveDevPackageByName,
 }));
 vi.mock("@beutl/next/language", () => ({ getLanguage: async () => "en" }));
-vi.mock("@beutl/next/audit-log", () => ({ addAuditLog: async () => {}, auditLogActions: { developer: {} } }));
+vi.mock("@beutl/next/audit-log", () => ({
+  addAuditLog: async () => {},
+  auditLogActions: { developer: {} },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/storage", () => ({ createDedicatedStorageFile: vi.fn() }));
 
@@ -26,8 +29,16 @@ const appRequire = createRequire(new URL("../../apps/web/package.json", import.m
 const { renderToStaticMarkup } = appRequire("react-dom/server");
 
 const release = (id: string, version: string, downloads: bigint, published = true) => ({
-  id, version, downloads, published, title: version, description: "", targetVersion: "1.0.0",
-  artifactLocked: published, ReleaseTranslation: [], file: { name: `${id}.nupkg` },
+  id,
+  version,
+  downloads,
+  published,
+  title: version,
+  description: "",
+  targetVersion: "1.0.0",
+  artifactLocked: published,
+  ReleaseTranslation: [],
+  file: { name: `${id}.nupkg` },
 });
 
 describe("developer package downloads", () => {
@@ -35,24 +46,43 @@ describe("developer package downloads", () => {
 
   it("totals every release of each package on the portal", () => {
     const row = (id: string, downloads: bigint[]) => ({
-      id, audience: "USER" as const, name: id, displayName: null, published: true, iconFile: null,
+      id,
+      audience: "USER" as const,
+      name: id,
+      displayName: null,
+      published: true,
+      iconFile: null,
       Release: downloads.map((count, index) => ({ version: `1.${index}.0`, downloads: count })),
     });
 
     const packages = toPackages([row("with-releases", [1200n, 34n, 0n]), row("draft", [])]);
 
-    expect(packages.map(({ name, downloads }) => [name, downloads])).toEqual([["with-releases", 1234], ["draft", 0]]);
+    expect(packages.map(({ name, downloads }) => [name, downloads])).toEqual([
+      ["with-releases", 1234],
+      ["draft", 0],
+    ]);
   });
 
   it("keeps counts out of the release editor and lists them newest first", async () => {
     mocks.retrieveDevPackageByName.mockResolvedValue({
-      id: "pkg", name: "Package", iconFile: null, PackageScreenshot: [], PackageTranslation: [],
-      Release: [release("old", "1.0.0", 7n), release("draft", "2.0.0-preview.1", 0n, false), release("new", "1.10.0", 42n)],
+      id: "pkg",
+      name: "Package",
+      iconFile: null,
+      PackageScreenshot: [],
+      PackageTranslation: [],
+      Release: [
+        release("old", "1.0.0", 7n),
+        release("draft", "2.0.0-preview.1", 0n, false),
+        release("new", "1.10.0", 42n),
+      ],
     });
 
     const pkg = await retrievePackage("Package");
 
-    expect(mocks.retrieveDevPackageByName).toHaveBeenCalledWith({ name: "Package", userId: "owner" });
+    expect(mocks.retrieveDevPackageByName).toHaveBeenCalledWith({
+      name: "Package",
+      userId: "owner",
+    });
     expect(pkg?.Release.map((r) => r.version)).toEqual(["2.0.0-preview.1", "1.10.0", "1.0.0"]);
     expect(pkg?.Release.every((r) => !("downloads" in r))).toBe(true);
     expect(pkg?.releaseDownloads).toEqual([
@@ -75,7 +105,11 @@ describe("developer package downloads", () => {
 
     expect(html).toContain(`>${(1234).toLocaleString(lang)}<`);
     expect(html).toContain(t("developer:downloads.since"));
-    expect(html).toMatch(new RegExp(`1\\.1\\.0.*${t("developer:downloads.unpublished")}.*>${(1000).toLocaleString(lang)}<`));
+    expect(html).toMatch(
+      new RegExp(
+        `1\\.1\\.0.*${t("developer:downloads.unpublished")}.*>${(1000).toLocaleString(lang)}<`,
+      ),
+    );
     expect(html).toMatch(/1\.0\.0<\/dt><dd[^>]*>234</);
   });
 

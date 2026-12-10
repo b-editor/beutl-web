@@ -12,7 +12,5 @@ export function isTerminalMultipartAbortError(error: unknown): boolean {
   const record = error as Record<string, unknown>;
   const code = String(record.code ?? record.name ?? "").toLowerCase();
   if (code === "nosuchupload") return true;
-  return /(?:\(\s*10024\s*\)|\b10024)\s*$/u.test(
-    String(record.message ?? error),
-  );
+  return /(?:\(\s*10024\s*\)|\b10024)\s*$/u.test(String(record.message ?? error));
 }

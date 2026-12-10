@@ -9,7 +9,7 @@ export async function retrieveAccounts({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.account.findMany({
     where: {
       userId: userId,
@@ -28,7 +28,7 @@ export async function retrieveAccountsWithIdToken({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.account.findMany({
     where: {
       userId: userId,
@@ -50,13 +50,13 @@ export async function deleteAccount({
   providerId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   await db.account.delete({
     where: {
       providerId_accountId: {
         accountId,
         providerId,
       },
-    }
+    },
   });
 }

@@ -25,9 +25,13 @@ const searchQuerySchema = z.object({
   query: z.string().optional(),
   type: packageTypeSchema,
   lang: langSchema,
-  offset: z.string().trim().min(1)
+  offset: z
+    .string()
+    .trim()
+    .min(1)
     .pipe(z.coerce.number<string>().int().min(0).max(MAX_SEARCH_OFFSET))
-    .optional().default(0),
+    .optional()
+    .default(0),
   count: z.coerce.number().int().min(1).max(100).optional().default(30),
 });
 
@@ -43,49 +47,57 @@ async function mapPackages(packages: ListedPackage[], userId: string | null, req
     ownedPackageIds(ids, userId),
   ]);
 
-  return await Promise.all(packages.map(async (pkg) => {
-    const profile = pkg.profile;
-    return {
-      id: pkg.id,
-      name: pkg.name,
-      displayName: pkg.displayName,
-      shortDescription: pkg.shortDescription,
-      tags: pkg.tags,
-      logoId: pkg.iconFileId || null,
-      logoUrl: await getContentUrl(pkg.iconFileId, request),
-      currency: pkg.price?.currency || null,
-      price: pkg.price?.price || null,
-      paid: paid.has(pkg.id),
-      owned: owned.has(pkg.id),
-      owner: {
-        id: pkg.userId,
-        name: profile?.userName || "",
-        displayName: profile?.displayName || "",
-        bio: profile?.bio,
-        iconId: profile?.iconFileId,
-        iconUrl: await getContentUrl(profile?.iconFileId, request),
-      },
-    };
-  }));
+  return await Promise.all(
+    packages.map(async (pkg) => {
+      const profile = pkg.profile;
+      return {
+        id: pkg.id,
+        name: pkg.name,
+        displayName: pkg.displayName,
+        shortDescription: pkg.shortDescription,
+        tags: pkg.tags,
+        logoId: pkg.iconFileId || null,
+        logoUrl: await getContentUrl(pkg.iconFileId, request),
+        currency: pkg.price?.currency || null,
+        price: pkg.price?.price || null,
+        paid: paid.has(pkg.id),
+        owned: owned.has(pkg.id),
+        owner: {
+          id: pkg.userId,
+          name: profile?.userName || "",
+          displayName: profile?.displayName || "",
+          bio: profile?.bio,
+          iconId: profile?.iconFileId,
+          iconUrl: await getContentUrl(profile?.iconFileId, request),
+        },
+      };
+    }),
+  );
 }
 
 const app = new Hono()
   .get("/search", zValidator("query", searchQuerySchema), async (c) => {
     const query = c.req.valid("query");
     const userId = await getUserId(c);
-    const lang = query.lang ?? await getLanguage(c.req.raw);
+    const lang = query.lang ?? (await getLanguage(c.req.raw));
 
-    const packages = await retrievePackages(query.query, c.req.raw, query.type, {
-      offset: query.offset,
-      count: query.count,
-    }, lang);
+    const packages = await retrievePackages(
+      query.query,
+      c.req.raw,
+      query.type,
+      {
+        offset: query.offset,
+        count: query.count,
+      },
+      lang,
+    );
 
     return c.json(await mapPackages(packages, userId, c.req.raw));
   })
   .get("/featured", zValidator("query", featuredQuerySchema), async (c) => {
     const query = c.req.valid("query");
     const userId = await getUserId(c);
-    const lang = query.lang ?? await getLanguage(c.req.raw);
+    const lang = query.lang ?? (await getLanguage(c.req.raw));
 
     const packages = await retrievePackages(undefined, c.req.raw, query.type, undefined, lang);
 

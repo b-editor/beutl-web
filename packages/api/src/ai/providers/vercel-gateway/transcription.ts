@@ -23,10 +23,7 @@ import {
   validateTranscriptionResult,
   type TranscriptionResult,
 } from "../../audio-validation";
-import {
-  createGatewayClient,
-  gatewayRequestSignal,
-} from "./config";
+import { createGatewayClient, gatewayRequestSignal } from "./config";
 import { toGatewayProviderError } from "./errors";
 import { gatewayProviderCostUsd } from "../../provider-cost";
 

@@ -103,7 +103,12 @@ describe("portal sync for the storage plan", () => {
     mocks.findCustomerByUserId.mockResolvedValue({
       userId: "user-1",
       stripeId: "cus_1",
-      ownership: { stripeId: "cus_1", userId: "user-1", migrationCohort: null, verifiedAt: new Date() },
+      ownership: {
+        stripeId: "cus_1",
+        userId: "user-1",
+        migrationCohort: null,
+        verifiedAt: new Date(),
+      },
     });
     mocks.getSubscription.mockResolvedValue(stored());
   });
@@ -168,7 +173,13 @@ describe("portal sync for the storage plan", () => {
               quantity: 1,
               current_period_start: 100,
               current_period_end: 200,
-              price: { id: "price_unknown", product: "prod_x", unit_amount: 1, currency: "usd", recurring: { interval: "month", interval_count: 1, usage_type: "licensed" } },
+              price: {
+                id: "price_unknown",
+                product: "prod_x",
+                unit_amount: 1,
+                currency: "usd",
+                recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+              },
             },
           ],
         },

@@ -1,8 +1,5 @@
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
 const ownershipSelect = {
   stripeId: true,
@@ -76,7 +73,7 @@ export async function findStripeCustomerOwnershipByStripeId({
   stripeId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.stripeCustomerOwnership.findUnique({
     where: { stripeId },
     select: ownershipSelect,
@@ -153,9 +150,7 @@ export async function createVerifiedCustomerMappingIfAbsent({
       data: { userId, stripeId },
     });
   };
-  return prisma
-    ? await createMapping(prisma)
-    : await startRetryableTransaction(createMapping);
+  return prisma ? await createMapping(prisma) : await startRetryableTransaction(createMapping);
 }
 
 export async function replaceCustomerMappingWithVerifiedOwnership({
@@ -206,9 +201,7 @@ export async function replaceCustomerMappingWithVerifiedOwnership({
       data: { stripeId },
     });
   };
-  return prisma
-    ? await replaceMapping(prisma)
-    : await startRetryableTransaction(replaceMapping);
+  return prisma ? await replaceMapping(prisma) : await startRetryableTransaction(replaceMapping);
 }
 
 export async function markStripeCustomerOwnershipVerified({
@@ -222,7 +215,7 @@ export async function markStripeCustomerOwnershipVerified({
   verifiedAt?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.stripeCustomerOwnership.updateMany({
     where: {
       userId,
@@ -232,4 +225,3 @@ export async function markStripeCustomerOwnershipVerified({
     data: { verifiedAt },
   });
 }
-

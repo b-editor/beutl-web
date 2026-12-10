@@ -15,7 +15,7 @@ export async function listAiSettings({
 }: {
   prisma?: PrismaTransaction;
 } = {}): Promise<AiSettingRecord[]> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.aiSetting.findMany({
     select: {
       key: true,
@@ -47,7 +47,7 @@ export async function upsertAiSetting({
   updatedBy: string | null;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return db.aiSetting.upsert({
     where: { key },
     create: { key, value, updatedBy },
@@ -64,6 +64,6 @@ export async function deleteAiSetting({
   key: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   await db.aiSetting.deleteMany({ where: { key } });
 }

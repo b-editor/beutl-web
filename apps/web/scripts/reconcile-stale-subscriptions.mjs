@@ -29,8 +29,7 @@ export function getSubscriptionPeriod(subscription) {
 }
 
 export function getScheduledCancellationTime(subscription) {
-  return typeof subscription.cancel_at === "number" &&
-    subscription.cancel_at > 0
+  return typeof subscription.cancel_at === "number" && subscription.cancel_at > 0
     ? new Date(subscription.cancel_at * 1000)
     : null;
 }
@@ -104,9 +103,7 @@ export async function repairSubscriptions(prisma, stripe, { apply }) {
         inspected++;
         let subscription;
         try {
-          subscription = await stripe.subscriptions.retrieve(
-            stored.stripeSubscriptionId,
-          );
+          subscription = await stripe.subscriptions.retrieve(stored.stripeSubscriptionId);
         } catch (error) {
           if (error?.code === "resource_missing") {
             // Stripe has definitively removed this subscription. Reconcile it
@@ -178,9 +175,7 @@ export async function repairSubscriptions(prisma, stripe, { apply }) {
   return { inspected, repaired };
 }
 
-const entryPoint = process.argv[1]
-  ? pathToFileURL(process.argv[1]).href
-  : null;
+const entryPoint = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 if (entryPoint === import.meta.url) {
   await main();
 }

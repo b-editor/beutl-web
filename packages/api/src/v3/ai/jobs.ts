@@ -40,12 +40,7 @@ const listQuerySchema = z
       .max(512)
       .regex(/^[A-Za-z0-9_-]+$/)
       .optional(),
-    limit: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(MAX_PAGE_SIZE)
-      .default(DEFAULT_PAGE_SIZE),
+    limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
   })
   .strict();
 
@@ -65,9 +60,7 @@ const cursorPayloadSchema = z
   })
   .strict();
 
-type AiJobRecord = NonNullable<
-  Awaited<ReturnType<typeof getAiJobByUserId>>
->;
+type AiJobRecord = NonNullable<Awaited<ReturnType<typeof getAiJobByUserId>>>;
 
 type AiJobSummary = {
   id: string;
@@ -107,9 +100,7 @@ function decodeCursor(value: string): AiJobHistoryCursor | null {
       return null;
     }
     const padding = remainder === 0 ? "" : "=".repeat(4 - remainder);
-    const parsed = cursorPayloadSchema.safeParse(
-      JSON.parse(atob(base64 + padding)),
-    );
+    const parsed = cursorPayloadSchema.safeParse(JSON.parse(atob(base64 + padding)));
     if (!parsed.success) {
       return null;
     }
@@ -124,10 +115,7 @@ function decodeCursor(value: string): AiJobHistoryCursor | null {
 }
 
 function canRetry(job: AiJobRecord): boolean {
-  if (
-    job.status !== "succeeded" &&
-    job.status !== "failed"
-  ) {
+  if (job.status !== "succeeded" && job.status !== "failed") {
     return false;
   }
   return parseReplayableAiJobInput(job.kind, job.inputParams).success;
@@ -137,10 +125,7 @@ function sanitizedInputParams(job: AiJobRecord): Record<string, unknown> | null 
   return sanitizeAiJobInputParams(job.kind, job.inputParams);
 }
 
-async function toSummary(
-  job: AiJobRecord,
-  request: Request,
-): Promise<AiJobSummary> {
+async function toSummary(job: AiJobRecord, request: Request): Promise<AiJobSummary> {
   return {
     id: job.id,
     kind: job.kind,
@@ -148,9 +133,7 @@ async function toSummary(
     inputParams: sanitizedInputParams(job),
     model: job.model,
     fileId: job.resultFileId,
-    url: job.resultFileId
-      ? await getContentUrl(job.resultFileId, request)
-      : null,
+    url: job.resultFileId ? await getContentUrl(job.resultFileId, request) : null,
     fileName: job.resultFile?.name ?? null,
     contentType: job.resultFile?.mimeType ?? null,
     error: job.status === "failed" ? publicAiJobError(job.error) : null,
@@ -192,9 +175,7 @@ const app = new Hono()
       limit: query.data.limit,
     });
     return c.json({
-      jobs: await Promise.all(
-        page.jobs.map((job) => toSummary(job, c.req.raw)),
-      ),
+      jobs: await Promise.all(page.jobs.map((job) => toSummary(job, c.req.raw))),
       nextCursor: page.nextCursor ? encodeCursor(page.nextCursor) : null,
     });
   })
@@ -341,8 +322,7 @@ const app = new Hono()
       }
       const submitted = await retry.submit({
         mediaOrigin: () => publicHttpsOrigin(request),
-        callbackUrl: (jobId, nonce, provider) =>
-          videoCallbackUrl(request, jobId, nonce, provider),
+        callbackUrl: (jobId, nonce, provider) => videoCallbackUrl(request, jobId, nonce, provider),
         signal: request.signal,
       });
       if (!submitted.ok) {
@@ -350,9 +330,7 @@ const app = new Hono()
           status: submitted.status,
         });
       }
-      const current = submitted.submitted
-        ? await getAiJobById({ jobId: submitted.job.id })
-        : null;
+      const current = submitted.submitted ? await getAiJobById({ jobId: submitted.job.id }) : null;
       return c.json(await publicAiJobPayload(current ?? submitted.job, request));
     }
 
@@ -385,7 +363,11 @@ const app = new Hono()
         if (!(error instanceof AiProviderError) && !(error instanceof InvalidGeneratedImageError)) {
           console.error("Failed to retry an AI image", error);
         }
-        return { ok: false as const, errorCode: aiProviderFailureCode(error), status: 500 as const };
+        return {
+          ok: false as const,
+          errorCode: aiProviderFailureCode(error),
+          status: 500 as const,
+        };
       }
       return {
         ok: true as const,

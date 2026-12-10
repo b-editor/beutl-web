@@ -16,17 +16,17 @@
 
 コードの責務に応じて `@beutl/api` の入口を分ける。
 
-| 入口 | 責務 | 主な利用側 |
-| --- | --- | --- |
-| `@beutl/api/app` | `api`, `v1`, `v2`, `v3` の HTTP ルートを組み立てる | Next.js Route Handlers、HTTP 契約テスト |
-| `@beutl/api/runtime` | Worker bindings、本文制限、DB の寿命、cron を管理する | Web Worker |
-| `@beutl/api` | 既存利用側向けの互換バレル | 共有処理の契約テスト |
-| `@beutl/api/ai/*` / `storage/*` など | 用途別の共有処理 | Web、Admin |
-| `@beutl/api/response-body` | SDK に依存しないレスポンスのサイズ制限・UTF-8 検証 | Admin のログ・使用状況取得、Stripe 価格照会、OpenRouter adapter |
-| `@beutl/api/ai/image-generation` | 画像生成の能力検証・利用量予約・実行・結果保存・失敗時の返金 | Web の生成・再試行アクション、画像生成 API |
-| `@beutl/api/ai/translation` / `transcription` | 翻訳・文字起こしの予約・実行・JSON 保存・返金 | Web の字幕アクション、字幕 API |
-| `@beutl/api/ai/image-editing` | 画像編集の能力検証・予約・実行・結果保存・返金 | Web の画像編集アクション、画像編集 API |
-| `@beutl/api/ai/job-input` | 保存済みジョブ入力の検証と履歴用データの整形 | Web の再試行アクション、AI 履歴ルート |
+| 入口                                          | 責務                                                         | 主な利用側                                                      |
+| --------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| `@beutl/api/app`                              | `api`, `v1`, `v2`, `v3` の HTTP ルートを組み立てる           | Next.js Route Handlers、HTTP 契約テスト                         |
+| `@beutl/api/runtime`                          | Worker bindings、本文制限、DB の寿命、cron を管理する        | Web Worker                                                      |
+| `@beutl/api`                                  | 既存利用側向けの互換バレル                                   | 共有処理の契約テスト                                            |
+| `@beutl/api/ai/*` / `storage/*` など          | 用途別の共有処理                                             | Web、Admin                                                      |
+| `@beutl/api/response-body`                    | SDK に依存しないレスポンスのサイズ制限・UTF-8 検証           | Admin のログ・使用状況取得、Stripe 価格照会、OpenRouter adapter |
+| `@beutl/api/ai/image-generation`              | 画像生成の能力検証・利用量予約・実行・結果保存・失敗時の返金 | Web の生成・再試行アクション、画像生成 API                      |
+| `@beutl/api/ai/translation` / `transcription` | 翻訳・文字起こしの予約・実行・JSON 保存・返金                | Web の字幕アクション、字幕 API                                  |
+| `@beutl/api/ai/image-editing`                 | 画像編集の能力検証・予約・実行・結果保存・返金               | Web の画像編集アクション、画像編集 API                          |
+| `@beutl/api/ai/job-input`                     | 保存済みジョブ入力の検証と履歴用データの整形                 | Web の再試行アクション、AI 履歴ルート                           |
 
 依存方向は次のとおりとする。認証・エラー応答などの HTTP ヘルパーは引き続き
 共有できるが、共有処理からルートの組み立てには依存しない。

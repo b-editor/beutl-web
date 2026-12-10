@@ -8,9 +8,8 @@ import {
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const original = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const original =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return { ...original, getVideoJob: vi.fn() };
 });
 
@@ -80,22 +79,14 @@ describe("deleted-account remote AI job outbox", () => {
     const afterPending = store.state.aiRemoteJobCleanups.get(cleanupKey)!;
     expect(afterPending).toMatchObject({ attempts: 1, lastError: null });
     expect(afterPending.leaseExpiresAt).toBeNull();
-    expect(afterPending.notBefore).toEqual(
-      new Date(now.getTime() + 5 * 60_000),
-    );
+    expect(afterPending.notBefore).toEqual(new Date(now.getTime() + 5 * 60_000));
 
     await expect(
-      reconcileDeletedAccountRemoteJobs(
-        new Date(afterPending.notBefore.getTime() - 1),
-      ),
+      reconcileDeletedAccountRemoteJobs(new Date(afterPending.notBefore.getTime() - 1)),
     ).resolves.toMatchObject({ inspected: 0 });
 
-    vi.mocked(getVideoJob).mockRejectedValueOnce(
-      new Error("OpenRouter temporarily unavailable"),
-    );
-    await expect(
-      reconcileDeletedAccountRemoteJobs(afterPending.notBefore),
-    ).resolves.toEqual({
+    vi.mocked(getVideoJob).mockRejectedValueOnce(new Error("OpenRouter temporarily unavailable"));
+    await expect(reconcileDeletedAccountRemoteJobs(afterPending.notBefore)).resolves.toEqual({
       inspected: 1,
       completed: 0,
       pending: 0,
@@ -106,17 +97,13 @@ describe("deleted-account remote AI job outbox", () => {
       attempts: 2,
       lastError: "OpenRouter temporarily unavailable",
     });
-    expect(afterError.notBefore).toEqual(
-      new Date(afterPending.notBefore.getTime() + 10 * 60_000),
-    );
+    expect(afterError.notBefore).toEqual(new Date(afterPending.notBefore.getTime() + 10 * 60_000));
 
     vi.mocked(getVideoJob).mockResolvedValueOnce({
       id: "provider-video-1",
       status: "completed",
     });
-    await expect(
-      reconcileDeletedAccountRemoteJobs(afterError.notBefore),
-    ).resolves.toEqual({
+    await expect(reconcileDeletedAccountRemoteJobs(afterError.notBefore)).resolves.toEqual({
       inspected: 1,
       completed: 1,
       pending: 0,
@@ -148,8 +135,6 @@ describe("deleted-account remote AI job outbox", () => {
       errors: 0,
     });
     expect(getVideoJob).not.toHaveBeenCalled();
-    expect(
-      store.state.aiRemoteJobCleanups.has("openrouter:provider-video-owned"),
-    ).toBe(false);
+    expect(store.state.aiRemoteJobCleanups.has("openrouter:provider-video-owned")).toBe(false);
   });
 });

@@ -91,9 +91,28 @@ export function buildNuspec({
 
 // Names Windows refuses regardless of extension, so `aux.png` is rejected too.
 const WINDOWS_RESERVED_NAMES = new Set([
-  "con", "prn", "aux", "nul",
-  "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
-  "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+  "con",
+  "prn",
+  "aux",
+  "nul",
+  "com1",
+  "com2",
+  "com3",
+  "com4",
+  "com5",
+  "com6",
+  "com7",
+  "com8",
+  "com9",
+  "lpt1",
+  "lpt2",
+  "lpt3",
+  "lpt4",
+  "lpt5",
+  "lpt6",
+  "lpt7",
+  "lpt8",
+  "lpt9",
 ]);
 
 // A segment Windows cannot create: a reserved character, a C0 control, a trailing dot
@@ -125,11 +144,7 @@ function isWindowsHostileSegment(segment: string): boolean {
 export function sanitizePayloadPath(path: string): string {
   const normalized = path.replaceAll("\\", "/");
   const segments = normalized.split("/");
-  if (
-    segments.some(
-      (s) => s === "" || s === "." || s === ".." || isWindowsHostileSegment(s),
-    )
-  ) {
+  if (segments.some((s) => s === "" || s === "." || s === ".." || isWindowsHostileSegment(s))) {
     throw new Error(`Invalid payload path: ${path}`);
   }
   return segments.join("/");
@@ -176,7 +191,10 @@ export function materialReferenceUri(
   materialPackagePath: string,
   packageId: string,
 ): string {
-  const subdir = splitPath(templatePackagePath).slice(0, -1).join("/").replace(/^templates\/?/, "");
+  const subdir = splitPath(templatePackagePath)
+    .slice(0, -1)
+    .join("/")
+    .replace(/^templates\/?/, "");
   const templateDir = `templates/${packageId}${subdir ? `/${subdir}` : ""}`;
   const materialPath = `materials/${packageId}/${materialPackagePath.replace(/^materials\//, "")}`;
   return encodeUriPath(relativePath(templateDir, materialPath));
@@ -234,9 +252,7 @@ export function rewriteTemplateReferences(
     const materialPath = byBasename.get(basename);
     if (!materialPath) return token;
 
-    return JSON.stringify(
-      materialReferenceUri(templatePackagePath, materialPath, packageId),
-    );
+    return JSON.stringify(materialReferenceUri(templatePackagePath, materialPath, packageId));
   });
 }
 

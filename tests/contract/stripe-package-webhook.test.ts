@@ -22,8 +22,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@beutl/api/ai/billing-refunds", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@beutl/api/ai/billing-refunds")>()),
-  observeBillingRefundForPaymentIntent:
-    mocks.observeBillingRefundForPaymentIntent,
+  observeBillingRefundForPaymentIntent: mocks.observeBillingRefundForPaymentIntent,
 }));
 
 vi.mock("@beutl/next/audit-log", () => ({
@@ -63,8 +62,7 @@ vi.mock("@beutl/db", () => ({
     disputeRestored: 30,
     refundSucceeded: 40,
   },
-  findCreditPurchaseByStripePaymentId:
-    mocks.findCreditPurchaseByStripePaymentId,
+  findCreditPurchaseByStripePaymentId: mocks.findCreditPurchaseByStripePaymentId,
   findPackagePaymentReference: mocks.findPackagePaymentReference,
   recordPackagePaymentSucceeded: mocks.recordPackagePaymentSucceeded,
   restorePackagePayment: mocks.restorePackagePayment,
@@ -147,9 +145,7 @@ describe("package payment webhook state", () => {
       amount: 1_000,
       currency: "usd",
     };
-    mocks.constructEvent.mockReturnValue(
-      event("payment_intent.succeeded", paymentIntent),
-    );
+    mocks.constructEvent.mockReturnValue(event("payment_intent.succeeded", paymentIntent));
     mocks.resolvePackagePayment.mockResolvedValue({
       status: "fulfill",
       reference,
@@ -170,9 +166,7 @@ describe("package payment webhook state", () => {
   });
 
   it("uses an idempotent refund for an invalid successful payment", async () => {
-    mocks.constructEvent.mockReturnValue(
-      event("payment_intent.succeeded", { id: "pi_package" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("payment_intent.succeeded", { id: "pi_package" }));
     mocks.resolvePackagePayment.mockResolvedValue({
       status: "refund",
       reason: "amount mismatch",
@@ -189,9 +183,7 @@ describe("package payment webhook state", () => {
   });
 
   it("does not reprocess a payment already recorded before deployment", async () => {
-    mocks.constructEvent.mockReturnValue(
-      event("payment_intent.succeeded", { id: "pi_package" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("payment_intent.succeeded", { id: "pi_package" }));
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
 
     expect((await POST(request() as never)).status).toBe(200);
@@ -205,9 +197,7 @@ describe("package payment webhook state", () => {
       amount: 1_000,
       currency: "usd",
     };
-    mocks.constructEvent.mockReturnValue(
-      event("payment_intent.succeeded", paymentIntent),
-    );
+    mocks.constructEvent.mockReturnValue(event("payment_intent.succeeded", paymentIntent));
     mocks.findPackagePaymentReference.mockResolvedValue(tombstoneReference);
     mocks.resolvePackagePayment.mockResolvedValue({
       status: "fulfill",
@@ -227,9 +217,7 @@ describe("package payment webhook state", () => {
       amount: 1_000,
       currency: "usd",
     };
-    mocks.constructEvent.mockReturnValue(
-      event("payment_intent.succeeded", paymentIntent),
-    );
+    mocks.constructEvent.mockReturnValue(event("payment_intent.succeeded", paymentIntent));
     mocks.resolvePackagePayment.mockResolvedValue({
       status: "fulfill",
       reference,
@@ -247,9 +235,7 @@ describe("package payment webhook state", () => {
 
   it("revokes package access after a refund", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.refunded", { id: "ch_1" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.refunded", { id: "ch_1" }));
     mocks.retrieveCharge.mockResolvedValue({
       id: "ch_1",
       amount_refunded: 1_000,
@@ -278,9 +264,7 @@ describe("package payment webhook state", () => {
 
   it("finds a succeeded refund on a later page", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.refunded", { id: "ch_paged" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.refunded", { id: "ch_paged" }));
     mocks.retrieveCharge.mockResolvedValue({
       id: "ch_paged",
       amount_refunded: 1_000,
@@ -308,32 +292,23 @@ describe("package payment webhook state", () => {
   });
 
   it("rejects an empty refund page that claims more results", async () => {
-    mocks.constructEvent.mockReturnValue(
-      event("charge.refunded", { id: "ch_empty_page" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.refunded", { id: "ch_empty_page" }));
     mocks.retrieveCharge.mockResolvedValue({
       id: "ch_empty_page",
       amount_refunded: 1_000,
       payment_intent: "pi_package",
     });
     mocks.listRefunds.mockResolvedValue({ data: [], has_more: true });
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect((await POST(request() as never)).status).toBe(500);
-    expect(consoleError).toHaveBeenCalledWith(
-      "Stripe webhook handler failed",
-      expect.any(Error),
-    );
+    expect(consoleError).toHaveBeenCalledWith("Stripe webhook handler failed", expect.any(Error));
     consoleError.mockRestore();
   });
 
   it("keeps access while an asynchronous refund is pending", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.refunded", { id: "ch_pending" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.refunded", { id: "ch_pending" }));
     mocks.retrieveCharge.mockResolvedValue({
       id: "ch_pending",
       amount_refunded: 1_000,
@@ -350,9 +325,7 @@ describe("package payment webhook state", () => {
 
   it("revokes access when an asynchronous refund later succeeds", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("refund.updated", { id: "re_async" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("refund.updated", { id: "re_async" }));
     mocks.retrieveRefund.mockResolvedValue({
       id: "re_async",
       charge: "ch_1",
@@ -374,31 +347,24 @@ describe("package payment webhook state", () => {
     { eventType: "refund.failed", status: "failed" },
     { eventType: "refund.updated", status: "canceled" },
     { eventType: "refund.updated", status: "requires_action" },
-  ])(
-    "keeps access when an asynchronous refund reaches $status",
-    async ({ eventType, status }) => {
-      mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-      mocks.constructEvent.mockReturnValue(
-        event(eventType, { id: "re_unsuccessful" }),
-      );
-      mocks.retrieveRefund.mockResolvedValue({
-        id: "re_unsuccessful",
-        charge: "ch_1",
-        payment_intent: "pi_package",
-        status,
-      });
+  ])("keeps access when an asynchronous refund reaches $status", async ({ eventType, status }) => {
+    mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
+    mocks.constructEvent.mockReturnValue(event(eventType, { id: "re_unsuccessful" }));
+    mocks.retrieveRefund.mockResolvedValue({
+      id: "re_unsuccessful",
+      charge: "ch_1",
+      payment_intent: "pi_package",
+      status,
+    });
 
-      expect((await POST(request() as never)).status).toBe(200);
-      expect(mocks.revokePackagePayment).not.toHaveBeenCalled();
-      expect(mocks.restorePackagePayment).not.toHaveBeenCalled();
-      expect(mocks.addAuditLog).not.toHaveBeenCalled();
-    },
-  );
+    expect((await POST(request() as never)).status).toBe(200);
+    expect(mocks.revokePackagePayment).not.toHaveBeenCalled();
+    expect(mocks.restorePackagePayment).not.toHaveBeenCalled();
+    expect(mocks.addAuditLog).not.toHaveBeenCalled();
+  });
 
   it("retries when an automatic-refund incident cannot be persisted", async () => {
-    mocks.constructEvent.mockReturnValue(
-      event("refund.failed", { id: "re_automatic" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("refund.failed", { id: "re_automatic" }));
     mocks.retrieveRefund.mockResolvedValue({
       id: "re_automatic",
       charge: "ch_automatic",
@@ -411,15 +377,10 @@ describe("package payment webhook state", () => {
       },
     });
     mocks.addAuditLog.mockRejectedValueOnce(new Error("audit unavailable"));
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect((await POST(request() as never)).status).toBe(500);
-    expect(consoleError).toHaveBeenCalledWith(
-      "Stripe webhook handler failed",
-      expect.any(Error),
-    );
+    expect(consoleError).toHaveBeenCalledWith("Stripe webhook handler failed", expect.any(Error));
     consoleError.mockRestore();
   });
 
@@ -436,9 +397,7 @@ describe("package payment webhook state", () => {
       reference,
     });
     mocks.addAuditLog.mockRejectedValueOnce(new Error("audit unavailable"));
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     expect((await POST(request() as never)).status).toBe(200);
     expect(mocks.recordPackagePaymentSucceeded).toHaveBeenCalled();
@@ -469,9 +428,7 @@ describe("package payment webhook state", () => {
   ])(
     "persists an intervention when an automatic refund reaches $status",
     async ({ action, eventType, status }) => {
-      mocks.constructEvent.mockReturnValue(
-        event(eventType, { id: "re_automatic" }),
-      );
+      mocks.constructEvent.mockReturnValue(event(eventType, { id: "re_automatic" }));
       mocks.retrieveRefund.mockResolvedValue({
         id: "re_automatic",
         charge: "ch_automatic",
@@ -488,9 +445,7 @@ describe("package payment webhook state", () => {
       expect(mocks.addAuditLog).toHaveBeenCalledWith({
         userId: null,
         action,
-        details: expect.stringContaining(
-          `refundId: re_automatic, refundStatus: ${status}`,
-        ),
+        details: expect.stringContaining(`refundId: re_automatic, refundStatus: ${status}`),
       });
       expect(mocks.revokePackagePayment).not.toHaveBeenCalled();
       expect(mocks.restorePackagePayment).not.toHaveBeenCalled();
@@ -499,9 +454,7 @@ describe("package payment webhook state", () => {
 
   it("revokes access while a dispute is open", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.dispute.created", { id: "dp_1" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.dispute.created", { id: "dp_1" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_1",
       charge: "ch_1",
@@ -520,9 +473,7 @@ describe("package payment webhook state", () => {
 
   it("restores access after a won dispute when no refund remains", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.dispute.closed", { id: "dp_1" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.dispute.closed", { id: "dp_1" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_1",
       charge: "ch_1",
@@ -545,9 +496,7 @@ describe("package payment webhook state", () => {
 
   it("does not restore a won dispute after a succeeded refund", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.dispute.closed", { id: "dp_1" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.dispute.closed", { id: "dp_1" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_1",
       charge: "ch_1",
@@ -569,9 +518,7 @@ describe("package payment webhook state", () => {
 
   it("restores a won dispute after an unsuccessful refund", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(validatedReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.dispute.closed", { id: "dp_1" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.dispute.closed", { id: "dp_1" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_1",
       charge: "ch_1",
@@ -598,9 +545,7 @@ describe("package payment webhook state", () => {
 
   it("does not restore an invalid reversal tombstone", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(tombstoneReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.dispute.closed", { id: "dp_tombstone" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.dispute.closed", { id: "dp_tombstone" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_tombstone",
       charge: "ch_1",
@@ -629,9 +574,7 @@ describe("package payment webhook state", () => {
 
   it("revalidates a reversal tombstone before restoring it", async () => {
     mocks.findPackagePaymentReference.mockResolvedValue(tombstoneReference);
-    mocks.constructEvent.mockReturnValue(
-      event("charge.dispute.closed", { id: "dp_tombstone" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.dispute.closed", { id: "dp_tombstone" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_tombstone",
       charge: "ch_1",
@@ -665,9 +608,7 @@ describe("package payment webhook state", () => {
   });
 
   it("does not change access for a warning inquiry", async () => {
-    mocks.constructEvent.mockReturnValue(
-      event("charge.dispute.updated", { id: "dp_warning" }),
-    );
+    mocks.constructEvent.mockReturnValue(event("charge.dispute.updated", { id: "dp_warning" }));
     mocks.retrieveDispute.mockResolvedValue({
       id: "dp_warning",
       charge: "ch_1",

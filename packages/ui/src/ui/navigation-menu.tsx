@@ -19,10 +19,7 @@ function NavigationMenu({
 }: StyledPartProps<React.ComponentProps<typeof NavigationMenuPrimitive>>) {
   return (
     <NavigationMenuPrimitive
-      className={cn(
-        "relative z-10 flex max-w-max flex-1 items-center justify-center",
-        className,
-      )}
+      className={cn("relative z-10 flex max-w-max flex-1 items-center justify-center", className)}
       {...props}
     />
   );
@@ -34,10 +31,7 @@ function NavigationMenuList({
 }: StyledPartProps<React.ComponentProps<typeof NavigationMenuListPrimitive>>) {
   return (
     <NavigationMenuListPrimitive
-      className={cn(
-        "group flex flex-1 list-none items-center justify-center gap-1",
-        className,
-      )}
+      className={cn("group flex flex-1 list-none items-center justify-center gap-1", className)}
       {...props}
     />
   );
@@ -51,9 +45,7 @@ function NavigationMenuTrigger({
   className,
   children,
   ...props
-}: StyledPartProps<
-  React.ComponentProps<typeof NavigationMenuTriggerPrimitive>
->) {
+}: StyledPartProps<React.ComponentProps<typeof NavigationMenuTriggerPrimitive>>) {
   return (
     <NavigationMenuTriggerPrimitive
       className={cn(navigationMenuTriggerStyle(), "group", className)}
@@ -73,9 +65,7 @@ function NavigationMenuContent({
   className,
   sideOffset = 6,
   ...props
-}: StyledPartProps<
-  React.ComponentProps<typeof NavigationMenuContentPrimitive>
->) {
+}: StyledPartProps<React.ComponentProps<typeof NavigationMenuContentPrimitive>>) {
   return (
     <NavigationMenuContentPrimitive
       sideOffset={sideOffset}

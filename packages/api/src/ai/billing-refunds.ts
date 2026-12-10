@@ -14,10 +14,7 @@ import {
 } from "@beutl/db";
 import Stripe from "stripe";
 import { createStripeClient } from "../stripe-client";
-import {
-  getCanonicalPaymentRefundState,
-  type CanonicalPaymentRefundState,
-} from "./refund-state";
+import { getCanonicalPaymentRefundState, type CanonicalPaymentRefundState } from "./refund-state";
 
 const BILLING_REFUND_LEASE_MS = 10 * 60 * 1_000;
 export const BILLING_REFUND_BASE_RETRY_MS = 5 * 60 * 1_000;
@@ -29,11 +26,7 @@ const MAX_ERROR_LENGTH = 2_000;
 
 type BillingRefundStripeClient = Pick<
   Stripe,
-  | "invoicePayments"
-  | "invoices"
-  | "paymentIntents"
-  | "refunds"
-  | "subscriptions"
+  "invoicePayments" | "invoices" | "paymentIntents" | "refunds" | "subscriptions"
 >;
 
 type BillingRefundProcessingResult = {
@@ -54,46 +47,35 @@ type AttemptOutcome =
   | "intervention-required"
   | "lost";
 
-function expandableId(
-  value: string | { id: string } | null | undefined,
-): string | null {
-  return typeof value === "string" ? value : value?.id ?? null;
+function expandableId(value: string | { id: string } | null | undefined): string | null {
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 function errorMessage(error: unknown): string {
-  return (error instanceof Error ? error.message : String(error)).slice(
-    0,
-    MAX_ERROR_LENGTH,
-  );
+  return (error instanceof Error ? error.message : String(error)).slice(0, MAX_ERROR_LENGTH);
 }
 
 function retryDelay(attempts: number): number {
   const exponent = Math.min(Math.max(attempts - 1, 0), 6);
-  return Math.min(
-    BILLING_REFUND_BASE_RETRY_MS * 2 ** exponent,
-    BILLING_REFUND_MAX_RETRY_MS,
-  );
+  return Math.min(BILLING_REFUND_BASE_RETRY_MS * 2 ** exponent, BILLING_REFUND_MAX_RETRY_MS);
 }
 
-function managedRefunds(
-  state: CanonicalPaymentRefundState,
-  attemptId: string,
-): Stripe.Refund[] {
-  return state.refunds.filter(
-    (refund) => refund.metadata?.billingRefundAttemptId === attemptId,
-  );
+function managedRefunds(state: CanonicalPaymentRefundState, attemptId: string): Stripe.Refund[] {
+  return state.refunds.filter((refund) => refund.metadata?.billingRefundAttemptId === attemptId);
 }
 
 function managedInterventionRefund(
   state: CanonicalPaymentRefundState,
   attemptId: string,
 ): Stripe.Refund | null {
-  return managedRefunds(state, attemptId).find(
-    (refund) =>
-      refund.status === "failed" ||
-      refund.status === "canceled" ||
-      refund.status === "requires_action",
-  ) ?? null;
+  return (
+    managedRefunds(state, attemptId).find(
+      (refund) =>
+        refund.status === "failed" ||
+        refund.status === "canceled" ||
+        refund.status === "requires_action",
+    ) ?? null
+  );
 }
 
 async function deferOrEscalate({
@@ -138,9 +120,10 @@ async function persistCanonicalState({
 }): Promise<{ recorded: boolean; intervention: boolean }> {
   const latest = managedRefunds(state, attempt.id)[0] ?? null;
   const failed = managedInterventionRefund(state, attempt.id);
-  const interventionReason = failed && !state.fullyRefunded
-    ? `Stripe refund ${failed.id} reached ${failed.status ?? "unknown"}; an alternative refund method is required`
-    : undefined;
+  const interventionReason =
+    failed && !state.fullyRefunded
+      ? `Stripe refund ${failed.id} reached ${failed.status ?? "unknown"}; an alternative refund method is required`
+      : undefined;
   const recorded = await recordBillingRefundState({
     attemptId: attempt.id,
     stripePaymentIntentId: state.paymentIntent.id,
@@ -174,31 +157,22 @@ async function ensureSubscriptionCanceled({
   if (attempt.cancellationCompletedAt !== null) {
     return null;
   }
-  let subscription = await stripe.subscriptions.retrieve(
-    attempt.stripeSubscriptionId,
-  );
+  let subscription = await stripe.subscriptions.retrieve(attempt.stripeSubscriptionId);
   if (expandableId(subscription.customer) !== attempt.stripeCustomerId) {
     throw new Error(
       `Subscription ${subscription.id} customer does not match billing refund ${attempt.id}`,
     );
   }
-  if (
-    subscription.status !== "canceled" &&
-    subscription.status !== "incomplete_expired"
-  ) {
+  if (subscription.status !== "canceled" && subscription.status !== "incomplete_expired") {
     subscription = await stripe.subscriptions.cancel(
       subscription.id,
       { invoice_now: false, prorate: false },
       {
-        idempotencyKey:
-          `beutl:billing-refund-cancel:${attempt.sourceKey}`,
+        idempotencyKey: `beutl:billing-refund-cancel:${attempt.sourceKey}`,
       },
     );
   }
-  if (
-    subscription.status !== "canceled" &&
-    subscription.status !== "incomplete_expired"
-  ) {
+  if (subscription.status !== "canceled" && subscription.status !== "incomplete_expired") {
     return await deferOrEscalate({
       attempt,
       leaseToken,
@@ -235,11 +209,8 @@ async function processClaimedAttempt({
     return cancellationOutcome;
   }
   if (attempt.stripePaymentIntentId === null) {
-    const subscription = await stripe.subscriptions.retrieve(
-      attempt.stripeSubscriptionId,
-    );
-    const stripeInvoiceId =
-      attempt.stripeInvoiceId ?? expandableId(subscription.latest_invoice);
+    const subscription = await stripe.subscriptions.retrieve(attempt.stripeSubscriptionId);
+    const stripeInvoiceId = attempt.stripeInvoiceId ?? expandableId(subscription.latest_invoice);
     const discoveredPaymentIntentIds = new Set<string>();
     if (stripeInvoiceId !== null) {
       let startingAfter: string | undefined;
@@ -252,9 +223,7 @@ async function processClaimedAttempt({
         });
         for (const payment of payments.data) {
           if ((payment.amount_paid ?? 0) <= 0) continue;
-          const stripePaymentIntentId = expandableId(
-            payment.payment.payment_intent,
-          );
+          const stripePaymentIntentId = expandableId(payment.payment.payment_intent);
           if (!stripePaymentIntentId) {
             return await deferOrEscalate({
               attempt,
@@ -268,9 +237,7 @@ async function processClaimedAttempt({
         if (!payments.has_more) break;
         const last = payments.data.at(-1);
         if (!last) {
-          throw new Error(
-            "Stripe returned an empty invoice-payment page with has_more",
-          );
+          throw new Error("Stripe returned an empty invoice-payment page with has_more");
         }
         startingAfter = last.id;
       }
@@ -281,8 +248,7 @@ async function processClaimedAttempt({
         for (const stripePaymentIntentId of discoveredPaymentIntentIds) {
           await scheduleBillingRefundAttempt({
             disposition: attempt.disposition,
-            sourceKey:
-              `${attempt.stripeCheckoutSessionId}:${stripePaymentIntentId}`,
+            sourceKey: `${attempt.stripeCheckoutSessionId}:${stripePaymentIntentId}`,
             stripeCustomerId: attempt.stripeCustomerId,
             stripeCheckoutSessionId: attempt.stripeCheckoutSessionId,
             stripeSubscriptionId: attempt.stripeSubscriptionId,
@@ -299,8 +265,7 @@ async function processClaimedAttempt({
           attempt,
           leaseToken,
           now,
-          reason:
-            `Subscription ${attempt.stripeSubscriptionId} has no invoice proving payment settlement is terminal`,
+          reason: `Subscription ${attempt.stripeSubscriptionId} has no invoice proving payment settlement is terminal`,
         });
       }
       const invoice = await stripe.invoices.retrieve(stripeInvoiceId);
@@ -310,15 +275,13 @@ async function processClaimedAttempt({
         );
       }
       const noPaymentSettlementIsTerminal =
-        invoice.amount_paid === 0 &&
-        (invoice.status === "paid" || invoice.status === "void");
+        invoice.amount_paid === 0 && (invoice.status === "paid" || invoice.status === "void");
       if (!noPaymentSettlementIsTerminal) {
         return await deferOrEscalate({
           attempt,
           leaseToken,
           now,
-          reason:
-            `Invoice ${invoice.id} remains ${invoice.status ?? "unknown"} with ${invoice.amount_paid} paid units and no settled PaymentIntent`,
+          reason: `Invoice ${invoice.id} remains ${invoice.status ?? "unknown"} with ${invoice.amount_paid} paid units and no settled PaymentIntent`,
         });
       }
     }
@@ -376,15 +339,16 @@ async function processClaimedAttempt({
       },
     },
     {
-      idempotencyKey:
-        `beutl:billing-refund:${attempt.id}:${state.succeededAmount}:${state.refundableAmount}`,
+      idempotencyKey: `beutl:billing-refund:${attempt.id}:${state.succeededAmount}:${state.refundableAmount}`,
     },
   );
-  if (!await attachBillingRefundId({
-    attemptId: attempt.id,
-    leaseToken,
-    refundId: refund.id,
-  })) {
+  if (
+    !(await attachBillingRefundId({
+      attemptId: attempt.id,
+      leaseToken,
+      refundId: refund.id,
+    }))
+  ) {
     return "lost";
   }
 

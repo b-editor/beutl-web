@@ -11,9 +11,7 @@ import { aiScreenUploadLimit } from "@beutl/core";
  * Action は URL でなく ID で選ばれるので、この画面別チェックだけでは境界に
  * ならない。
  */
-export function refuseOversizedAiUpload(
-  request: NextRequest,
-): NextResponse | null {
+export function refuseOversizedAiUpload(request: NextRequest): NextResponse | null {
   if (request.method !== "POST") return null;
 
   const limit = aiScreenUploadLimit(request.nextUrl.pathname);

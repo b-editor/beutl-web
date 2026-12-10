@@ -6,11 +6,7 @@ import {
   MAX_AI_GENERATED_IMAGE_PIXELS,
 } from "./image-validation";
 
-export type AiInputImageMimeType =
-  | "image/png"
-  | "image/jpeg"
-  | "image/webp"
-  | "image/gif";
+export type AiInputImageMimeType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
 type ValidatedAiInputImage = {
   bytes: ArrayBuffer;
@@ -48,18 +44,13 @@ function hasAsciiAt(bytes: Uint8Array, offset: number, value: string): boolean {
 }
 
 function inspectJpeg(bytes: Uint8Array): { width: number; height: number } {
-  if (
-    bytes.length < 16 ||
-    bytes[0] !== 0xff ||
-    bytes[1] !== 0xd8
-  ) {
+  if (bytes.length < 16 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
     throw new Error("Invalid JPEG header");
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const startOfFrameMarkers = new Set([
-    0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7,
-    0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+    0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
   ]);
   let offset = 2;
   let sawFrame = false;
@@ -106,11 +97,7 @@ function inspectJpeg(bytes: Uint8Array): { width: number; height: number } {
       const height = view.getUint16(dataOffset + 1);
       const width = view.getUint16(dataOffset + 3);
       const components = bytes[dataOffset + 5];
-      if (
-        precision === 0 ||
-        components === 0 ||
-        segmentLength !== 8 + components * 3
-      ) {
+      if (precision === 0 || components === 0 || segmentLength !== 8 + components * 3) {
         throw new Error("Invalid JPEG frame header");
       }
       assertDimensions(width, height);
@@ -125,11 +112,7 @@ function inspectJpeg(bytes: Uint8Array): { width: number; height: number } {
     }
 
     const scanComponents = bytes[dataOffset];
-    if (
-      !sawFrame ||
-      scanComponents === 0 ||
-      segmentLength !== 6 + scanComponents * 2
-    ) {
+    if (!sawFrame || scanComponents === 0 || segmentLength !== 6 + scanComponents * 2) {
       throw new Error("Invalid JPEG scan header");
     }
     sawScan = true;
@@ -166,9 +149,11 @@ function inspectJpeg(bytes: Uint8Array): { width: number; height: number } {
 // Some image-to-image providers return JPEG despite output_format=png. Reuse
 // the bounded input JPEG parser for non-transparent generated edits without
 // decoding a 4K raster inside the Worker isolate.
-export function inspectGeneratedJpeg(
-  value: ArrayBuffer,
-): { mimeType: "image/jpeg"; width: number; height: number } {
+export function inspectGeneratedJpeg(value: ArrayBuffer): {
+  mimeType: "image/jpeg";
+  width: number;
+  height: number;
+} {
   if (value.byteLength === 0 || value.byteLength > MAX_AI_GENERATED_IMAGE_BYTES) {
     throw new InvalidGeneratedImageError("Generated JPEG size is invalid");
   }
@@ -192,10 +177,7 @@ function inspectLossyWebpFrame(
   if (length < 10 || bytes[dataOffset] % 2 !== 0) {
     throw new Error("Invalid lossy WebP frame");
   }
-  const frameTag =
-    bytes[dataOffset] |
-    (bytes[dataOffset + 1] << 8) |
-    (bytes[dataOffset + 2] << 16);
+  const frameTag = bytes[dataOffset] | (bytes[dataOffset + 1] << 8) | (bytes[dataOffset + 2] << 16);
   const firstPartitionLength = frameTag >>> 5;
   if (firstPartitionLength < 1 || 10 + firstPartitionLength > length) {
     throw new Error("Truncated lossy WebP partition");
@@ -222,8 +204,7 @@ function inspectLosslessWebpFrame(
   if (length <= 5 || bytes[dataOffset] !== 0x2f) {
     throw new Error("Invalid lossless WebP frame");
   }
-  const width =
-    1 + bytes[dataOffset + 1] + ((bytes[dataOffset + 2] & 0x3f) << 8);
+  const width = 1 + bytes[dataOffset + 1] + ((bytes[dataOffset + 2] & 0x3f) << 8);
   const height =
     1 +
     ((bytes[dataOffset + 2] & 0xc0) >> 6) +
@@ -236,11 +217,7 @@ function inspectLosslessWebpFrame(
   return { width, height };
 }
 
-function inspectAnimatedWebpFrame(
-  bytes: Uint8Array,
-  dataOffset: number,
-  dataEnd: number,
-): void {
+function inspectAnimatedWebpFrame(bytes: Uint8Array, dataOffset: number, dataEnd: number): void {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = dataOffset + 16;
   let sawImage = false;
@@ -273,11 +250,7 @@ function inspectAnimatedWebpFrame(
 }
 
 function inspectWebp(bytes: Uint8Array): void {
-  if (
-    bytes.length < 30 ||
-    !hasAsciiAt(bytes, 0, "RIFF") ||
-    !hasAsciiAt(bytes, 8, "WEBP")
-  ) {
+  if (bytes.length < 30 || !hasAsciiAt(bytes, 0, "RIFF") || !hasAsciiAt(bytes, 8, "WEBP")) {
     throw new Error("Invalid WebP header");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -357,10 +330,7 @@ function inspectWebp(bytes: Uint8Array): void {
   }
 }
 
-function skipGifSubBlocks(
-  bytes: Uint8Array,
-  start: number,
-): { offset: number; hasData: boolean } {
+function skipGifSubBlocks(bytes: Uint8Array, start: number): { offset: number; hasData: boolean } {
   let offset = start;
   let hasData = false;
   for (;;) {
@@ -374,10 +344,7 @@ function skipGifSubBlocks(
 }
 
 function inspectGif(bytes: Uint8Array): void {
-  if (
-    bytes.length < 20 ||
-    (!hasAsciiAt(bytes, 0, "GIF87a") && !hasAsciiAt(bytes, 0, "GIF89a"))
-  ) {
+  if (bytes.length < 20 || (!hasAsciiAt(bytes, 0, "GIF87a") && !hasAsciiAt(bytes, 0, "GIF89a"))) {
     throw new Error("Invalid GIF header");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

@@ -30,8 +30,7 @@ vi.mock("@/lib/confirmation-token-flow", () => ({
   authorizeAccountDeletion: mocks.authorizeAccountDeletion,
 }));
 vi.mock("@/lib/stripe/customer-closure", () => ({
-  closeStripeCustomerForAccountDeletion:
-    mocks.closeStripeCustomerForAccountDeletion,
+  closeStripeCustomerForAccountDeletion: mocks.closeStripeCustomerForAccountDeletion,
 }));
 
 import { deleteUser } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/personal-data/handle/actions";
@@ -81,20 +80,18 @@ describe("resumable account deletion", () => {
       stripeCustomerId: "cus_1",
       deletionAuthorizedAt: intent.authorizedAt,
     });
-    expect(
-      mocks.authorizeAccountDeletion.mock.invocationCallOrder[0],
-    ).toBeLessThan(
+    expect(mocks.authorizeAccountDeletion.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.closeStripeCustomerForAccountDeletion.mock.invocationCallOrder[0],
     );
-    expect(
-      mocks.closeStripeCustomerForAccountDeletion.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.deleteUserById.mock.invocationCallOrder[0]);
+    expect(mocks.closeStripeCustomerForAccountDeletion.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.deleteUserById.mock.invocationCallOrder[0],
+    );
     // The plain files are drained after Stripe is closed and before the
     // cascade, outside its transaction.
     expect(mocks.drainUserStorageFiles).toHaveBeenCalledWith({ userId: "user-1" });
-    expect(
-      mocks.closeStripeCustomerForAccountDeletion.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.drainUserStorageFiles.mock.invocationCallOrder[0]);
+    expect(mocks.closeStripeCustomerForAccountDeletion.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.drainUserStorageFiles.mock.invocationCallOrder[0],
+    );
     expect(mocks.drainUserStorageFiles.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.startRetryableTransaction.mock.invocationCallOrder[0],
     );
@@ -106,12 +103,12 @@ describe("resumable account deletion", () => {
       userId: "user-1",
       prisma: { transaction: true },
     });
-    expect(
-      mocks.enqueueUserStorageCleanups.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.deleteUserById.mock.invocationCallOrder[0]);
-    expect(
-      mocks.prepareAccountDeletionOutboxes.mock.invocationCallOrder[0],
-    ).toBeLessThan(mocks.deleteUserById.mock.invocationCallOrder[0]);
+    expect(mocks.enqueueUserStorageCleanups.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.deleteUserById.mock.invocationCallOrder[0],
+    );
+    expect(mocks.prepareAccountDeletionOutboxes.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.deleteUserById.mock.invocationCallOrder[0],
+    );
     expect(mocks.deleteUserById).toHaveBeenCalledWith({
       userId: "user-1",
       prisma: { transaction: true },
@@ -126,14 +123,12 @@ describe("resumable account deletion", () => {
 
   it("resumes the same authorized link after bound Checkout compensation persistence fails", async () => {
     mocks.closeStripeCustomerForAccountDeletion
-      .mockRejectedValueOnce(
-        new Error("Checkout compensation persistence unavailable"),
-      )
+      .mockRejectedValueOnce(new Error("Checkout compensation persistence unavailable"))
       .mockResolvedValueOnce({ status: "already-closed", customerId: "cus_1" });
 
-    await expect(
-      deleteUser("confirmation-token", "owner@example.com"),
-    ).rejects.toThrow("Checkout compensation persistence unavailable");
+    await expect(deleteUser("confirmation-token", "owner@example.com")).rejects.toThrow(
+      "Checkout compensation persistence unavailable",
+    );
     expect(mocks.deleteUserById).not.toHaveBeenCalled();
 
     mocks.authorizeAccountDeletion.mockResolvedValueOnce({
@@ -170,9 +165,9 @@ describe("resumable account deletion", () => {
       customerId: "cus_other_owner",
     });
 
-    await expect(
-      deleteUser("confirmation-token", "owner@example.com"),
-    ).rejects.toThrow("Stripe customer ownership could not be verified");
+    await expect(deleteUser("confirmation-token", "owner@example.com")).rejects.toThrow(
+      "Stripe customer ownership could not be verified",
+    );
     expect(mocks.drainUserStorageFiles).not.toHaveBeenCalled();
     expect(mocks.enqueueUserStorageCleanups).not.toHaveBeenCalled();
     expect(mocks.prepareAccountDeletionOutboxes).not.toHaveBeenCalled();
@@ -186,9 +181,7 @@ describe("resumable account deletion", () => {
   ] as const)("does not contact Stripe for an %s link", async (status, message) => {
     mocks.authorizeAccountDeletion.mockResolvedValue({ status });
 
-    await expect(
-      deleteUser("bad-token", "owner@example.com"),
-    ).rejects.toThrow(message);
+    await expect(deleteUser("bad-token", "owner@example.com")).rejects.toThrow(message);
     expect(mocks.closeStripeCustomerForAccountDeletion).not.toHaveBeenCalled();
     expect(mocks.drainUserStorageFiles).not.toHaveBeenCalled();
     expect(mocks.prepareAccountDeletionOutboxes).not.toHaveBeenCalled();
@@ -198,9 +191,7 @@ describe("resumable account deletion", () => {
   it("treats a missing intent during finalization as a concurrent completion", async () => {
     mocks.findAccountDeletionIntent.mockResolvedValue(null);
 
-    await expect(
-      deleteUser("confirmation-token", "owner@example.com"),
-    ).resolves.toBeUndefined();
+    await expect(deleteUser("confirmation-token", "owner@example.com")).resolves.toBeUndefined();
     expect(mocks.closeStripeCustomerForAccountDeletion).toHaveBeenCalled();
     expect(mocks.enqueueUserStorageCleanups).not.toHaveBeenCalled();
     expect(mocks.prepareAccountDeletionOutboxes).not.toHaveBeenCalled();
@@ -211,9 +202,9 @@ describe("resumable account deletion", () => {
   it("keeps local deletion retryable when the audit write fails", async () => {
     mocks.addAuditLog.mockRejectedValueOnce(new Error("audit unavailable"));
 
-    await expect(
-      deleteUser("confirmation-token", "owner@example.com"),
-    ).rejects.toThrow("audit unavailable");
+    await expect(deleteUser("confirmation-token", "owner@example.com")).rejects.toThrow(
+      "audit unavailable",
+    );
 
     expect(mocks.enqueueUserStorageCleanups).toHaveBeenCalled();
     expect(mocks.prepareAccountDeletionOutboxes).toHaveBeenCalled();
@@ -226,9 +217,7 @@ describe("resumable account deletion", () => {
       customerProvisioningRecoveries: 1,
     });
 
-    await expect(
-      deleteUser("confirmation-token", "owner@example.com"),
-    ).rejects.toThrow(
+    await expect(deleteUser("confirmation-token", "owner@example.com")).rejects.toThrow(
       "Stripe Customer provisioning recovery is pending before account deletion",
     );
     expect(mocks.enqueueUserStorageCleanups).not.toHaveBeenCalled();

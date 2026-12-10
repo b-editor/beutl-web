@@ -94,13 +94,11 @@ describe("customer portal subscription sync", () => {
       recurringIntervalCount: 1,
       checkoutEnabled: true,
     });
-    mocks.registerHistoricalBillingOffer.mockImplementation(
-      async ({ terms }) => ({
-        id: "offer_imported_history",
-        ...terms,
-        checkoutEnabled: false,
-      }),
-    );
+    mocks.registerHistoricalBillingOffer.mockImplementation(async ({ terms }) => ({
+      id: "offer_imported_history",
+      ...terms,
+      checkoutEnabled: false,
+    }));
     mocks.findCustomerByUserId.mockResolvedValue({
       stripeId: "cus_1",
       userId: "user-1",
@@ -173,18 +171,14 @@ describe("customer portal subscription sync", () => {
   });
 
   it("orders a cancellation resumption after the preceding canonical read", async () => {
-    mocks.getSubscription
-      .mockResolvedValueOnce(storedSubscription())
-      .mockResolvedValueOnce(
-        storedSubscription({
-          cancelAtPeriodEnd: true,
-          stripeCanonicalObservedAt: new Date("2026-08-10T00:00:00.000Z"),
-        }),
-      );
+    mocks.getSubscription.mockResolvedValueOnce(storedSubscription()).mockResolvedValueOnce(
+      storedSubscription({
+        cancelAtPeriodEnd: true,
+        stripeCanonicalObservedAt: new Date("2026-08-10T00:00:00.000Z"),
+      }),
+    );
     mocks.retrieveSubscription
-      .mockResolvedValueOnce(
-        stripeSubscription({ cancel_at_period_end: true, canceled_at: 900 }),
-      )
+      .mockResolvedValueOnce(stripeSubscription({ cancel_at_period_end: true, canceled_at: 900 }))
       .mockResolvedValueOnce(
         stripeSubscription({
           cancel_at_period_end: false,
@@ -203,8 +197,7 @@ describe("customer portal subscription sync", () => {
       replaceExistingSubscription: false,
     });
     expect(resumed.stripeCanonicalObservedAt.getTime()).toBeGreaterThanOrEqual(
-      mocks.reconcileSubscriptionObservation.mock.calls[0][0]
-        .stripeCanonicalObservedAt.getTime(),
+      mocks.reconcileSubscriptionObservation.mock.calls[0][0].stripeCanonicalObservedAt.getTime(),
     );
   });
 
@@ -218,9 +211,7 @@ describe("customer portal subscription sync", () => {
 
   it("records the terminal status once the cancellation takes effect", async () => {
     mocks.getSubscription.mockResolvedValue(storedSubscription());
-    mocks.retrieveSubscription.mockResolvedValue(
-      stripeSubscription({ status: "canceled" }),
-    );
+    mocks.retrieveSubscription.mockResolvedValue(stripeSubscription({ status: "canceled" }));
 
     await expect(syncSubscriptionFromStripe("user-1")).resolves.toBe(true);
     expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
@@ -231,9 +222,7 @@ describe("customer portal subscription sync", () => {
   it("keeps a paid historical Price valid after checkout rotates", async () => {
     process.env.STRIPE_PRO_PRICE_ID = "price_pro_v2";
     process.env.STRIPE_PRO_HISTORICAL_OFFERS = "price_pro_v1:prod_pro";
-    mocks.getSubscription.mockResolvedValue(
-      storedSubscription({ billingOfferId: "offer_pro_v1" }),
-    );
+    mocks.getSubscription.mockResolvedValue(storedSubscription({ billingOfferId: "offer_pro_v1" }));
     mocks.findBillingOfferByStripePriceId.mockResolvedValue({
       id: "offer_pro_v1",
       kind: "pro",
@@ -278,12 +267,9 @@ describe("customer portal subscription sync", () => {
 
   it("imports an owned archived Price as a disabled historical offer", async () => {
     process.env.STRIPE_PRO_PRICE_ID = "price_pro_v2";
-    process.env.STRIPE_PRO_HISTORICAL_OFFERS =
-      "price_pro_archived:prod_pro";
+    process.env.STRIPE_PRO_HISTORICAL_OFFERS = "price_pro_archived:prod_pro";
     mocks.findBillingOfferByStripePriceId.mockResolvedValue(null);
-    mocks.getSubscription.mockResolvedValue(
-      storedSubscription({ billingOfferId: null }),
-    );
+    mocks.getSubscription.mockResolvedValue(storedSubscription({ billingOfferId: null }));
     mocks.retrievePrice.mockResolvedValue({
       id: "price_pro_archived",
       active: false,

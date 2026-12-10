@@ -62,17 +62,11 @@ function ChangeUserName({
               />
             }
           >
-            {locked ? (
-              <Lock className="w-4 h-4" />
-            ) : (
-              <LockOpen className="w-4 h-4" />
-            )}
+            {locked ? <Lock className="w-4 h-4" /> : <LockOpen className="w-4 h-4" />}
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("account:profile.userIdDialog.title")}
-              </AlertDialogTitle>
+              <AlertDialogTitle>{t("account:profile.userIdDialog.title")}</AlertDialogTitle>
               <AlertDialogDescription className="text-foreground">
                 <p>{t("account:profile.userIdDialog.p1")}</p>
                 <p>{t("account:profile.userIdDialog.p2")}</p>
@@ -96,10 +90,7 @@ function ChangeUserName({
         {t("account:profile.userIdDescription")}
       </p>
       {state.errors?.userName && (
-        <ErrorDisplay
-          className="mx-6 mb-6 -mt-2"
-          errors={state.errors.userName}
-        />
+        <ErrorDisplay className="mx-6 mb-6 -mt-2" errors={state.errors.userName} />
       )}
     </div>
   );
@@ -126,12 +117,7 @@ type FormProps = ComponentProps<"form"> & {
   >;
 };
 
-export function Form({
-  profile,
-  socials,
-  lang,
-  ...props
-}: FormProps & { lang: string }) {
+export function Form({ profile, socials, lang, ...props }: FormProps & { lang: string }) {
   const xProfile = useMemo(
     () => socials.find((social) => social.provider.provider === "x"),
     [socials],
@@ -171,10 +157,7 @@ export function Form({
             {t("account:profile.maxCharacters", { max: 50 })}
           </p>
           {state.errors?.displayName && (
-            <ErrorDisplay
-              className="mx-6 mb-6 -mt-2"
-              errors={state.errors.displayName}
-            />
+            <ErrorDisplay className="mx-6 mb-6 -mt-2" errors={state.errors.displayName} />
           )}
         </div>
         <ChangeUserName profile={profile} state={state} lang={lang} />
@@ -194,17 +177,12 @@ export function Form({
             {t("account:profile.bioDescription")}
           </p>
           {state.errors?.bio && (
-            <ErrorDisplay
-              className="mx-6 mb-6 -mt-2"
-              errors={state.errors.bio}
-            />
+            <ErrorDisplay className="mx-6 mb-6 -mt-2" errors={state.errors.bio} />
           )}
         </div>
 
         <div className="rounded-lg border text-card-foreground flex flex-col">
-          <h3 className="font-bold text-md m-6 mb-4">
-            {t("account:profile.socials")}
-          </h3>
+          <h3 className="font-bold text-md m-6 mb-4">{t("account:profile.socials")}</h3>
           <Separator />
           <div className="mx-6 mt-4 my-2">
             <div className="flex gap-4 max-w-xs items-center">
@@ -225,9 +203,7 @@ export function Form({
                 placeholder="@X"
               />
             </div>
-            {state.errors?.x && (
-              <ErrorDisplay className="ml-9 mt-1" errors={state.errors.x} />
-            )}
+            {state.errors?.x && <ErrorDisplay className="ml-9 mt-1" errors={state.errors.x} />}
           </div>
           <div className="mx-6 my-2">
             <div className="flex gap-4 max-w-xs items-center">
@@ -249,10 +225,7 @@ export function Form({
               />
             </div>
             {state.errors?.github && (
-              <ErrorDisplay
-                className="ml-9 mt-1"
-                errors={state.errors.github}
-              />
+              <ErrorDisplay className="ml-9 mt-1" errors={state.errors.github} />
             )}
           </div>
           <div className="mx-6 my-2">
@@ -275,10 +248,7 @@ export function Form({
               />
             </div>
             {state.errors?.youtube && (
-              <ErrorDisplay
-                className="ml-9 mt-1"
-                errors={state.errors.youtube}
-              />
+              <ErrorDisplay className="ml-9 mt-1" errors={state.errors.youtube} />
             )}
           </div>
           <div className="mx-6 my-2 mb-6">
@@ -293,10 +263,7 @@ export function Form({
               />
             </div>
             {state.errors?.custom && (
-              <ErrorDisplay
-                className="ml-9 mt-1"
-                errors={state.errors.custom}
-              />
+              <ErrorDisplay className="ml-9 mt-1" errors={state.errors.custom} />
             )}
           </div>
         </div>
@@ -308,9 +275,7 @@ export function Form({
             ) : (
               <CheckCircle className="h-4 w-4" />
             )}
-            <AlertTitle>
-              {!state.success ? t("error") : t("success")}
-            </AlertTitle>
+            <AlertTitle>{!state.success ? t("error") : t("success")}</AlertTitle>
             <AlertDescription>{state.message}</AlertDescription>
           </Alert>
         )}

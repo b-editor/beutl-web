@@ -55,12 +55,7 @@ export default async function Page(props: {
         <h1 className="text-2xl font-bold">{t("admin:auditLog.title")}</h1>
       </div>
 
-      <AuditLogFilterForm
-        lang={lang}
-        action={action}
-        userId={userId}
-        actions={ACTION_NAMES}
-      />
+      <AuditLogFilterForm lang={lang} action={action} userId={userId} actions={ACTION_NAMES} />
 
       {result.items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("admin:auditLog.noResults")}</p>

@@ -107,11 +107,8 @@ export function toAppDownloads(
     }
   }
 
-  const archRank = (download: AppDownload) =>
-    download.arch === LISTED_FIRST[download.os] ? 0 : 1;
-  return downloads.sort(
-    (a, b) => variantIndex(a) - variantIndex(b) || archRank(a) - archRank(b),
-  );
+  const archRank = (download: AppDownload) => (download.arch === LISTED_FIRST[download.os] ? 0 : 1);
+  return downloads.sort((a, b) => variantIndex(a) - variantIndex(b) || archRank(a) - archRank(b));
 }
 
 /** The file the download button offers on this platform, if one was released for it. */
@@ -172,8 +169,8 @@ export function detectPlatform(
       ? "win"
       : /macintosh|mac os x/i.test(agent)
         ? "osx"
-        // X11 alone also means FreeBSD and other systems no build runs on.
-        : /linux/i.test(agent)
+        : // X11 alone also means FreeBSD and other systems no build runs on.
+          /linux/i.test(agent)
           ? "linux"
           : null);
   if (os === null) {

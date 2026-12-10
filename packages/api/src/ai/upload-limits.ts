@@ -43,7 +43,10 @@ function boundedRequestBody(request: Request, maximumBytes: number): Request {
   if (!request.body) return request;
   const body = boundedBody(request.body, maximumBytes);
   return new Request(request.url, {
-    method: request.method, headers: request.headers, body, signal: request.signal,
+    method: request.method,
+    headers: request.headers,
+    body,
+    signal: request.signal,
     duplex: "half",
   } as RequestInit & { duplex: "half" });
 }
@@ -54,12 +57,9 @@ export function isUploadLimitExceeded(error: unknown): boolean {
     if (
       current instanceof UploadLimitExceededError ||
       current instanceof RequestBodyLimitExceededError
-    ) return true;
-    if (
-      typeof current !== "object" ||
-      current === null ||
-      !("cause" in current)
-    ) {
+    )
+      return true;
+    if (typeof current !== "object" || current === null || !("cause" in current)) {
       return false;
     }
     current = current.cause;
@@ -75,10 +75,7 @@ export async function parseBodyWithUploadLimit<T>(
   if (requestExceedsBodyLimit(request.raw, maxBodyBytes)) {
     throw new UploadLimitExceededError();
   }
-  request.raw = boundedRequestBody(
-    request.raw,
-    maxBodyBytes,
-  );
+  request.raw = boundedRequestBody(request.raw, maxBodyBytes);
   return await request.parseBody();
 }
 
@@ -93,9 +90,6 @@ export async function parseJsonWithBodyLimit<T>(
   return await request.json();
 }
 
-export function fileExceedsUploadLimit(
-  file: File,
-  maxFileBytes: number,
-): boolean {
+export function fileExceedsUploadLimit(file: File, maxFileBytes: number): boolean {
   return file.size > maxFileBytes;
 }

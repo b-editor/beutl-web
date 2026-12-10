@@ -40,10 +40,7 @@ import {
   MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
 } from "../../ai/upload-limits";
 import { MAX_AI_AUDIO_DURATION_SECONDS } from "../../ai/audio-metadata";
-import {
-  MAX_TRANSLATION_CHARACTERS,
-  MAX_TRANSLATION_SEGMENTS,
-} from "../../ai/subtitle-validation";
+import { MAX_TRANSLATION_CHARACTERS, MAX_TRANSLATION_SEGMENTS } from "../../ai/subtitle-validation";
 
 // What a client is allowed to ask for.
 //
@@ -134,15 +131,17 @@ function describeCatalogEntries(
   operation: string,
 ): (ModelDescription & { provider: string; videoAudioRequired: boolean | null })[] {
   const entries = catalog.list(operation);
-  return entries.map((entry, index) => ({
-    id: entry.modelId,
-    displayName: entry.displayName,
-    costTier: entry.costTier,
-    // The one a request that names no model runs on.
-    isDefault: index === 0,
-    provider: entry.provider,
-    videoAudioRequired: entry.videoAudioRequired,
-  })).filter((entry) => !providerRequiresPreparedOutpaintCanvas(entry.provider, operation));
+  return entries
+    .map((entry, index) => ({
+      id: entry.modelId,
+      displayName: entry.displayName,
+      costTier: entry.costTier,
+      // The one a request that names no model runs on.
+      isDefault: index === 0,
+      provider: entry.provider,
+      videoAudioRequired: entry.videoAudioRequired,
+    }))
+    .filter((entry) => !providerRequiresPreparedOutpaintCanvas(entry.provider, operation));
 }
 
 function describeModels(
@@ -177,45 +176,85 @@ const app = new Hono().get("/", async (c) => {
     ),
   ]);
   const describeImageModels = (operation: string): ImageModelDescription[] =>
-    describeCatalogEntries(catalog, operation).filter((model) =>
-      isImageModelUsableFor(
-        imageCapabilityOf(imageCapabilities, {
+    describeCatalogEntries(catalog, operation)
+      .filter((model) =>
+        isImageModelUsableFor(
+          imageCapabilityOf(imageCapabilities, {
+            modelId: model.id,
+            provider: model.provider,
+          }),
+          operation,
+        ),
+      )
+      .map(({ provider, videoAudioRequired: _audioRequired, ...model }) => {
+        const supported = imageCapabilityOf(imageCapabilities, {
           modelId: model.id,
-          provider: model.provider,
-        }),
-        operation,
-      ),
-    ).map(({ provider, videoAudioRequired: _audioRequired, ...model }) => {
-      const supported = imageCapabilityOf(imageCapabilities, {
-        modelId: model.id,
-        provider,
+          provider,
+        });
+        return {
+          ...model,
+          aspectRatios: supported ? supported.aspectRatios : [...AI_IMAGE_ASPECT_RATIOS],
+          backgrounds: supported ? supported.backgrounds : [...AI_IMAGE_BACKGROUNDS],
+          seed: supported ? supported.seed : true,
+          maxReferenceImages: supported ? supported.maxReferenceImages : AI_MAX_IMAGE_REFERENCES,
+          resolution: supported ? supported.resolution : true,
+        };
       });
-      return {
-        ...model,
-        aspectRatios: supported
-          ? supported.aspectRatios
-          : [...AI_IMAGE_ASPECT_RATIOS],
-        backgrounds: supported ? supported.backgrounds : [...AI_IMAGE_BACKGROUNDS],
-        seed: supported ? supported.seed : true,
-        maxReferenceImages: supported
-          ? supported.maxReferenceImages
-          : AI_MAX_IMAGE_REFERENCES,
-        resolution: supported ? supported.resolution : true,
-      };
-    });
   // A mode that works from a video needs nothing but "can this model do it":
   // the shape and, for an edit, the length come from the source.
   const describeSourceVideoModels = (operation: string): SourceVideoModelDescription[] =>
-    describeCatalogEntries(catalog, operation).filter((model) =>
+    describeCatalogEntries(catalog, operation)
+      .filter((model) =>
+        isVideoModelUsable(
+          videoCapabilityOf(videoCapabilities, {
+            modelId: model.id,
+            provider: model.provider,
+            videoAudioRequired: model.videoAudioRequired,
+          }),
+          operation,
+        ),
+      )
+      .map(({ provider, videoAudioRequired, ...model }) => {
+        const supported = videoCapabilityOf(videoCapabilities, {
+          modelId: model.id,
+          provider,
+          videoAudioRequired,
+        });
+        return {
+          ...model,
+          ...(operation === "video.edit"
+            ? {}
+            : {
+                durationsSeconds: supported?.durations.length
+                  ? supported.durations
+                  : [...AI_VIDEO_DURATIONS_SECONDS],
+              }),
+          maxPromptLength: supported?.maxPromptCharacters ?? MAX_AI_PROMPT_LENGTH,
+          maxSourceVideoBytes: supported?.maxSourceVideoBytes ?? MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
+          minSourceVideoSeconds: supported?.minSourceVideoSeconds ?? null,
+          maxSourceVideoSeconds: supported?.maxSourceVideoSeconds ?? null,
+          ...(operation === "video.motion"
+            ? {
+                maxCharacterImageBytes: Math.min(
+                  supported?.maxReferenceBytes ?? MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
+                  MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
+                ),
+              }
+            : {}),
+        };
+      });
+  const videoModels: VideoModelDescription[] = describeCatalogEntries(catalog, "video.generate")
+    .filter((model) =>
       isVideoModelUsable(
         videoCapabilityOf(videoCapabilities, {
           modelId: model.id,
           provider: model.provider,
           videoAudioRequired: model.videoAudioRequired,
         }),
-        operation,
+        "video.generate",
       ),
-    ).map(({ provider, videoAudioRequired, ...model }) => {
+    )
+    .map(({ provider, videoAudioRequired, ...model }) => {
       const supported = videoCapabilityOf(videoCapabilities, {
         modelId: model.id,
         provider,
@@ -223,78 +262,37 @@ const app = new Hono().get("/", async (c) => {
       });
       return {
         ...model,
-        ...(operation === "video.edit" ? {} : {
-          durationsSeconds: supported?.durations.length ? supported.durations : [...AI_VIDEO_DURATIONS_SECONDS],
-        }),
-        maxPromptLength: supported?.maxPromptCharacters ?? MAX_AI_PROMPT_LENGTH,
-        maxSourceVideoBytes: supported?.maxSourceVideoBytes ?? MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
-        minSourceVideoSeconds: supported?.minSourceVideoSeconds ?? null,
-        maxSourceVideoSeconds: supported?.maxSourceVideoSeconds ?? null,
-        ...(operation === "video.motion" ? {
-          maxCharacterImageBytes: Math.min(
-            supported?.maxReferenceBytes ?? MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-            MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-          ),
-        } : {}),
+        promptToVideo: supported?.promptToVideo ?? true,
+        durationsSeconds: supported ? supported.durations : [...AI_VIDEO_DURATIONS_SECONDS],
+        resolutions: supported ? supported.resolutions : [...AI_VIDEO_RESOLUTIONS],
+        aspectRatios: supported ? supported.aspectRatios : [...AI_VIDEO_ASPECT_RATIOS],
+        audio: supported ? supported.generateAudio : true,
+        audioRequired: supported?.audioRequired ?? false,
+        seed: supported ? supported.seed : true,
+        firstFrame: supported ? supported.firstFrame : true,
+        lastFrame: supported ? supported.lastFrame : true,
+        // 既定は false。取れないモデルに送っても黙って無視されるだけなので、
+        // 「分からない＝出す」にはしない。
+        inputReferences: supported ? supported.referenceToVideo : false,
+        maxInputReferences: supported
+          ? supported.maxInputReferences
+          : AI_MAX_VIDEO_INPUT_REFERENCES,
+        maxInputReferenceBytes: supported
+          ? supported.maxReferenceBytes
+          : MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
+        maxSourceVideoBytes: supported
+          ? supported.maxSourceVideoBytes
+          : MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
+        minSourceVideoSeconds: supported ? supported.minSourceVideoSeconds : null,
+        maxSourceVideoSeconds: supported ? supported.maxSourceVideoSeconds : null,
+        maxPromptLength: supported ? supported.maxPromptCharacters : MAX_AI_PROMPT_LENGTH,
+        maxVideoReferences: supported ? supported.maxVideoReferences : 0,
+        maxVideoReferenceBytes: supported ? supported.maxVideoReferenceBytes : 0,
+        maxAudioReferences: supported ? supported.maxAudioReferences : 0,
+        maxAudioReferenceBytes: supported ? supported.maxAudioReferenceBytes : 0,
+        maxTotalReferences: supported ? supported.maxTotalReferences : null,
       };
     });
-  const videoModels: VideoModelDescription[] = describeCatalogEntries(
-    catalog,
-    "video.generate",
-  ).filter((model) =>
-    isVideoModelUsable(
-      videoCapabilityOf(videoCapabilities, {
-        modelId: model.id,
-        provider: model.provider,
-        videoAudioRequired: model.videoAudioRequired,
-      }),
-      "video.generate",
-    ),
-  ).map(({ provider, videoAudioRequired, ...model }) => {
-    const supported = videoCapabilityOf(videoCapabilities, {
-      modelId: model.id,
-      provider,
-      videoAudioRequired,
-    });
-    return {
-      ...model,
-      promptToVideo: supported?.promptToVideo ?? true,
-      durationsSeconds: supported
-        ? supported.durations
-        : [...AI_VIDEO_DURATIONS_SECONDS],
-      resolutions: supported ? supported.resolutions : [...AI_VIDEO_RESOLUTIONS],
-      aspectRatios: supported
-        ? supported.aspectRatios
-        : [...AI_VIDEO_ASPECT_RATIOS],
-      audio: supported ? supported.generateAudio : true,
-      audioRequired: supported?.audioRequired ?? false,
-      seed: supported ? supported.seed : true,
-      firstFrame: supported ? supported.firstFrame : true,
-      lastFrame: supported ? supported.lastFrame : true,
-      // 既定は false。取れないモデルに送っても黙って無視されるだけなので、
-      // 「分からない＝出す」にはしない。
-      inputReferences: supported ? supported.referenceToVideo : false,
-      maxInputReferences: supported
-        ? supported.maxInputReferences
-        : AI_MAX_VIDEO_INPUT_REFERENCES,
-      maxInputReferenceBytes: supported
-        ? supported.maxReferenceBytes
-        : MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-      maxSourceVideoBytes: supported
-        ? supported.maxSourceVideoBytes
-        : MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
-      minSourceVideoSeconds: supported ? supported.minSourceVideoSeconds : null,
-      maxSourceVideoSeconds: supported ? supported.maxSourceVideoSeconds : null,
-      maxPromptLength: supported
-        ? supported.maxPromptCharacters
-        : MAX_AI_PROMPT_LENGTH,
-      maxVideoReferences: supported ? supported.maxVideoReferences : 0,
-      maxVideoReferenceBytes: supported ? supported.maxVideoReferenceBytes : 0,
-      maxAudioReferences: supported ? supported.maxAudioReferences : 0,
-      maxAudioReferenceBytes: supported ? supported.maxAudioReferenceBytes : 0,
-      maxTotalReferences: supported ? supported.maxTotalReferences : null,
-    };
-  });
   return c.json({
     // Keyed exactly like `availability` in the entitlements response, so a
     // client can line the two up without a mapping table.

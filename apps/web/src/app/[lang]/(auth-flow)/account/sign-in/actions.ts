@@ -21,15 +21,10 @@ type State = {
   message?: string;
 };
 
-export async function signInWithEmailAction(
-  state: State,
-  formData: FormData,
-): Promise<State> {
+export async function signInWithEmailAction(state: State, formData: FormData): Promise<State> {
   const lang = await getLanguage();
   const { z, t } = await getTranslation(lang);
-  const validationResult = emailSchema(z).safeParse(
-    Object.fromEntries(formData.entries()),
-  );
+  const validationResult = emailSchema(z).safeParse(Object.fromEntries(formData.entries()));
   if (!validationResult.success) {
     return { errors: validationResult.error.flatten().fieldErrors };
   }

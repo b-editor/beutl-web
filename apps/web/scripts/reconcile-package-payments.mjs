@@ -9,17 +9,9 @@ const EVENT_RANK = {
   disputeRestored: 30,
   refundSucceeded: 40,
 };
-const REVOKED_DISPUTE_STATUSES = new Set([
-  "needs_response",
-  "under_review",
-  "lost",
-]);
+const REVOKED_DISPUTE_STATUSES = new Set(["needs_response", "under_review", "lost"]);
 
-export function classifyHistoricalPackagePayment({
-  paymentIntent,
-  refunds,
-  disputes,
-}) {
+export function classifyHistoricalPackagePayment({ paymentIntent, refunds, disputes }) {
   const refund = refunds
     .filter((item) => item.status === "succeeded")
     .sort((left, right) => right.created - left.created)[0];
@@ -64,12 +56,9 @@ export function classifyHistoricalPackagePayment({
 
 export function historicalStateEvent(candidate, observedAt = new Date()) {
   const createdAt =
-    candidate.sourceKind === "refund"
-      ? observedAt
-      : new Date(candidate.sourceCreated * 1_000);
+    candidate.sourceKind === "refund" ? observedAt : new Date(candidate.sourceCreated * 1_000);
   if (
-    (candidate.sourceKind !== "refund" &&
-      !Number.isSafeInteger(candidate.sourceCreated)) ||
+    (candidate.sourceKind !== "refund" && !Number.isSafeInteger(candidate.sourceCreated)) ||
     Number.isNaN(createdAt.getTime())
   ) {
     throw new TypeError("Historical Stripe state timestamp is invalid");
@@ -145,14 +134,18 @@ async function main() {
         inspected++;
         const [paymentIntent, refunds, disputes] = await Promise.all([
           stripe.paymentIntents.retrieve(history.paymentId),
-          stripe.refunds.list({
-            payment_intent: history.paymentId,
-            limit: 100,
-          }).autoPagingToArray({ limit: 1_000 }),
-          stripe.disputes.list({
-            payment_intent: history.paymentId,
-            limit: 100,
-          }).autoPagingToArray({ limit: 1_000 }),
+          stripe.refunds
+            .list({
+              payment_intent: history.paymentId,
+              limit: 100,
+            })
+            .autoPagingToArray({ limit: 1_000 }),
+          stripe.disputes
+            .list({
+              payment_intent: history.paymentId,
+              limit: 100,
+            })
+            .autoPagingToArray({ limit: 1_000 }),
         ]);
         let candidate = classifyHistoricalPackagePayment({
           paymentIntent,
@@ -171,9 +164,7 @@ async function main() {
         }
 
         if (candidate.sourceKind === "dispute") {
-          const currentDispute = await stripe.disputes.retrieve(
-            candidate.sourceId,
-          );
+          const currentDispute = await stripe.disputes.retrieve(candidate.sourceId);
           candidate = classifyHistoricalPackagePayment({
             paymentIntent,
             refunds,
@@ -195,11 +186,7 @@ async function main() {
               stripeStateEventRank: true,
             },
           });
-          if (
-            !current ||
-            current.revokedAt ||
-            !isHistoricalStateEventNewer(current, stateEvent)
-          ) {
+          if (!current || current.revokedAt || !isHistoricalStateEventNewer(current, stateEvent)) {
             return false;
           }
           await tx.userPaymentHistory.update({
@@ -240,14 +227,10 @@ async function main() {
     await prisma.$disconnect();
   }
 
-  console.log(
-    JSON.stringify({ apply, inspected, candidates, revoked }, null, 2),
-  );
+  console.log(JSON.stringify({ apply, inspected, candidates, revoked }, null, 2));
 }
 
-const entryPoint = process.argv[1]
-  ? pathToFileURL(process.argv[1]).href
-  : null;
+const entryPoint = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
 if (entryPoint === import.meta.url) {
   await main();
 }

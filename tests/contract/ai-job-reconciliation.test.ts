@@ -27,15 +27,12 @@ import {
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const original = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const original =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return { ...original, getVideoJob: vi.fn() };
 });
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
-  const original = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter")
-  >();
+  const original = await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>();
   return {
     ...original,
     downloadVideoContent: vi.fn(),
@@ -44,9 +41,10 @@ vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
 const gatewayVideoStatus = vi.hoisted(() => vi.fn());
 const gatewayVideoDownload = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/providers/vercel-gateway/video", async (importOriginal) => {
-  const original = await importOriginal<
-    typeof import("../../packages/api/src/ai/providers/vercel-gateway/video")
-  >();
+  const original =
+    await importOriginal<
+      typeof import("../../packages/api/src/ai/providers/vercel-gateway/video")
+    >();
   return {
     ...original,
     getGatewayVideoJob: gatewayVideoStatus,
@@ -69,13 +67,15 @@ describe("AI job reconciliation", () => {
     { days: 0, retryMinutes: 15 },
     { days: 2, retryMinutes: 60 },
     { days: 8, retryMinutes: 24 * 60 },
-  ])("backs off a $days-day-old missing Gateway cost without abandoning it", ({ days, retryMinutes }) => {
-    const now = new Date("2026-09-24T00:00:00.000Z");
-    const settledAt = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-    const updatedAt = lateCostRetryUpdatedAt(now, settledAt);
-    expect(updatedAt.getTime() + 15 * 60 * 1000 - now.getTime())
-      .toBe(retryMinutes * 60 * 1000);
-  });
+  ])(
+    "backs off a $days-day-old missing Gateway cost without abandoning it",
+    ({ days, retryMinutes }) => {
+      const now = new Date("2026-09-24T00:00:00.000Z");
+      const settledAt = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+      const updatedAt = lateCostRetryUpdatedAt(now, settledAt);
+      expect(updatedAt.getTime() + 15 * 60 * 1000 - now.getTime()).toBe(retryMinutes * 60 * 1000);
+    },
+  );
 
   let store: ReturnType<typeof createInMemoryPrisma>;
   let putObject: ReturnType<typeof vi.fn>;
@@ -127,9 +127,7 @@ describe("AI job reconciliation", () => {
     expect(result).toMatchObject({ inspected: 1, failed: 1, errors: 0 });
     expect(store.state.aiJobs.get(job.id)?.status).toBe("failed");
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(1);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
   });
 
   it("returns one reservation and a typed conflict for parallel idempotent bodies", async () => {
@@ -144,10 +142,7 @@ describe("AI job reconciliation", () => {
         requestFingerprint,
       });
 
-    const results = await Promise.all([
-      reserve("first-body"),
-      reserve("second-body"),
-    ]);
+    const results = await Promise.all([reserve("first-body"), reserve("second-body")]);
 
     expect(results.filter((result) => result.ok)).toHaveLength(1);
     expect(results.filter((result) => !result.ok)).toEqual([
@@ -158,9 +153,7 @@ describe("AI job reconciliation", () => {
       },
     ]);
     expect(store.state.aiJobs.size).toBe(1);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "usage"),
-    ).toHaveLength(1);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(1);
   });
 
   it("maps a unique idempotency reservation collision to a typed conflict", async () => {
@@ -178,15 +171,13 @@ describe("AI job reconciliation", () => {
 
     const findFirst = store.prisma.aiJob.findFirst.bind(store.prisma.aiJob);
     let lookupCount = 0;
-    vi.spyOn(store.prisma.aiJob, "findFirst").mockImplementation(
-      async (args) => {
-        // The transaction's snapshot misses the row, then the unique index
-        // rejects the insert. The fallback lookup sees the committed winner.
-        lookupCount++;
-        if (lookupCount === 1) return null;
-        return await findFirst(args);
-      },
-    );
+    vi.spyOn(store.prisma.aiJob, "findFirst").mockImplementation(async (args) => {
+      // The transaction's snapshot misses the row, then the unique index
+      // rejects the insert. The fallback lookup sees the committed winner.
+      lookupCount++;
+      if (lookupCount === 1) return null;
+      return await findFirst(args);
+    });
 
     const result = await createReservedAiJob({
       userId: USER_ID,
@@ -204,9 +195,7 @@ describe("AI job reconciliation", () => {
       status: 409,
     });
     expect(lookupCount).toBeGreaterThanOrEqual(2);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "usage"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(0);
   });
 
   it("accepts a compatible fingerprint from a unique-conflict winner", async () => {
@@ -223,15 +212,13 @@ describe("AI job reconciliation", () => {
 
     const findFirst = store.prisma.aiJob.findFirst.bind(store.prisma.aiJob);
     let lookupCount = 0;
-    vi.spyOn(store.prisma.aiJob, "findFirst").mockImplementation(
-      async (args) => {
-        // The canonical endpoint misses the legacy winner in its transaction;
-        // the unique index reports it and the fallback read must still replay.
-        lookupCount++;
-        if (lookupCount === 1) return null;
-        return await findFirst(args);
-      },
-    );
+    vi.spyOn(store.prisma.aiJob, "findFirst").mockImplementation(async (args) => {
+      // The canonical endpoint misses the legacy winner in its transaction;
+      // the unique index reports it and the fallback read must still replay.
+      lookupCount++;
+      if (lookupCount === 1) return null;
+      return await findFirst(args);
+    });
 
     const result = await createReservedAiJob({
       userId: USER_ID,
@@ -251,9 +238,7 @@ describe("AI job reconciliation", () => {
     });
     expect(lookupCount).toBeGreaterThanOrEqual(2);
     expect(store.state.aiJobs.size).toBe(1);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "usage"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(0);
   });
 
   it("keeps a unique idempotency collision recoverable when the winner is not yet readable", async () => {
@@ -273,22 +258,22 @@ describe("AI job reconciliation", () => {
     // rather than seeing a raw P2002 and rotating to a second charge.
     vi.spyOn(store.prisma.aiJob, "findFirst").mockResolvedValue(null);
 
-    await expect(createReservedAiJob({
-      userId: USER_ID,
-      kind: "image",
-      provider: "openrouter",
-      status: "running",
-      usageUnits: 20,
-      idempotencyKeyHash,
-      requestFingerprint: "conflicting-body",
-    })).resolves.toEqual({
+    await expect(
+      createReservedAiJob({
+        userId: USER_ID,
+        kind: "image",
+        provider: "openrouter",
+        status: "running",
+        usageUnits: 20,
+        idempotencyKeyHash,
+        requestFingerprint: "conflicting-body",
+      }),
+    ).resolves.toEqual({
       ok: false,
       errorCode: "aiRequestChanged",
       status: 409,
     });
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "usage"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(0);
   });
 
   it("refunds an unknown video submission after the provider job window", async () => {
@@ -314,9 +299,7 @@ describe("AI job reconciliation", () => {
       providerJobId: null,
     });
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(1);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
     expect(vi.mocked(getVideoJob)).not.toHaveBeenCalled();
   });
 
@@ -399,9 +382,7 @@ describe("AI job reconciliation", () => {
     expect(await getCreditAccount({ userId: USER_ID })).toMatchObject({
       monthlyUsageUsed: 200,
     });
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
   });
 
   it("switches to provider synchronization when a callback wins the timeout CAS", async () => {
@@ -423,33 +404,24 @@ describe("AI job reconciliation", () => {
       status: "in_progress",
     });
 
-    const updateMany = store.prisma.aiJob.updateMany.bind(
-      store.prisma.aiJob,
-    );
-    vi.spyOn(store.prisma.aiJob, "updateMany").mockImplementationOnce(
-      async (args: any) => {
-        const current = store.state.aiJobs.get(job.id)!;
-        current.providerJobId = "provider-callback-race";
-        current.status = "running";
-        return await updateMany(args);
-      },
-    );
+    const updateMany = store.prisma.aiJob.updateMany.bind(store.prisma.aiJob);
+    vi.spyOn(store.prisma.aiJob, "updateMany").mockImplementationOnce(async (args: any) => {
+      const current = store.state.aiJobs.get(job.id)!;
+      current.providerJobId = "provider-callback-race";
+      current.status = "running";
+      return await updateMany(args);
+    });
 
     const result = await reconcileAiJobs(now);
 
     expect(result).toMatchObject({ pending: 1, failed: 0, errors: 0 });
-    expect(vi.mocked(getVideoJob)).toHaveBeenCalledWith(
-      "provider-callback-race",
-    );
+    expect(vi.mocked(getVideoJob)).toHaveBeenCalledWith("provider-callback-race");
     expect(store.state.aiJobs.get(job.id)).toMatchObject({
       status: "running",
       providerJobId: "provider-callback-race",
     });
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(200);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(200);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
   });
 
   it("finalizes a completed video even when no client polls it", async () => {
@@ -491,13 +463,9 @@ describe("AI job reconciliation", () => {
       status: "succeeded",
       resultFileId: output.id,
     });
-    expect(output.objectKey).toMatch(
-      new RegExp(`^ai/video/${job.id}/[0-9a-f-]+$`),
-    );
+    expect(output.objectKey).toMatch(new RegExp(`^ai/video/${job.id}/[0-9a-f-]+$`));
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(200);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
   });
 
   it("publishes a Gateway video before its delayed actual charge is settled", async () => {
@@ -546,10 +514,14 @@ describe("AI job reconciliation", () => {
     const pending = await reconcileAiJobs(now);
     expect(pending).toMatchObject({ pending: 0, succeeded: 1, failed: 0 });
     expect(store.state.aiJobs.get(job.id)).toMatchObject({
-      status: "succeeded", usageUnits: 102, usageSettledAt: null,
+      status: "succeeded",
+      usageUnits: 102,
+      usageSettledAt: null,
     });
     expect(store.state.files.size).toBe(1);
-    expect(store.state.creditTransactions.filter((item) => item.kind === "usage_settlement")).toHaveLength(0);
+    expect(
+      store.state.creditTransactions.filter((item) => item.kind === "usage_settlement"),
+    ).toHaveLength(0);
     expect(gatewayVideoDownload).toHaveBeenCalledOnce();
 
     const completed = await reconcileAiJobs(new Date(now.getTime() + 5 * 60 * 1000));
@@ -561,7 +533,9 @@ describe("AI job reconciliation", () => {
     });
     expect(store.state.files.size).toBe(1);
     expect(gatewayVideoDownload).toHaveBeenCalledOnce();
-    expect(store.state.creditTransactions.filter((item) => item.kind === "usage_settlement")).toHaveLength(1);
+    expect(
+      store.state.creditTransactions.filter((item) => item.kind === "usage_settlement"),
+    ).toHaveLength(1);
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(85);
   });
 
@@ -605,7 +579,9 @@ describe("AI job reconciliation", () => {
 
     await reconcileAiJobs(now);
     expect(store.state.aiJobs.get(job.id)).toMatchObject({
-      status: "succeeded", usageUnits: 60, usageSettledAt: null,
+      status: "succeeded",
+      usageUnits: 60,
+      usageSettledAt: null,
     });
     vi.setSystemTime(new Date(now.getTime() + 5 * 60 * 1000));
     const waiting = await reconcileAiJobs(new Date(now.getTime() + 5 * 60 * 1000));
@@ -616,20 +592,28 @@ describe("AI job reconciliation", () => {
     const fallback = await reconcileAiJobs(new Date(now.getTime() + 20 * 60 * 1000));
     expect(fallback.deferredCostEstimated).toBe(1);
     expect(store.state.aiJobs.get(job.id)).toMatchObject({
-      status: "succeeded", usageUnits: 50, providerCostUsdMicros: null,
+      status: "succeeded",
+      usageUnits: 50,
+      providerCostUsdMicros: null,
       usageSettledAt: expect.any(Date),
     });
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(50);
-    expect(store.state.creditTransactions.filter((item) => item.kind === "usage_settlement")).toHaveLength(1);
-    expect(store.state.creditTransactions.filter((item) =>
-      item.aiJobId === job.id && item.kind === "usage_estimate_pending"
-    )).toHaveLength(1);
+    expect(
+      store.state.creditTransactions.filter((item) => item.kind === "usage_settlement"),
+    ).toHaveLength(1);
+    expect(
+      store.state.creditTransactions.filter(
+        (item) => item.aiJobId === job.id && item.kind === "usage_estimate_pending",
+      ),
+    ).toHaveLength(1);
     expect(gatewayVideoDownload).toHaveBeenCalledOnce();
     vi.setSystemTime(new Date(now.getTime() + 36 * 60 * 1000));
     const repeated = await reconcileAiJobs(new Date(now.getTime() + 36 * 60 * 1000));
     expect(repeated.deferredCostInspected).toBe(0);
     expect(repeated.lateCostPending).toBe(1);
-    expect(store.state.creditTransactions.filter((item) => item.kind === "usage_settlement")).toHaveLength(1);
+    expect(
+      store.state.creditTransactions.filter((item) => item.kind === "usage_settlement"),
+    ).toHaveLength(1);
     vi.setSystemTime(new Date(now.getTime() + 38 * 60 * 1000));
     const coolingDown = await reconcileAiJobs(new Date(now.getTime() + 38 * 60 * 1000));
     expect(coolingDown.lateCostInspected).toBe(0);
@@ -644,12 +628,16 @@ describe("AI job reconciliation", () => {
     const corrected = await reconcileAiJobs(new Date(now.getTime() + 52 * 60 * 1000));
     expect(corrected.lateCostCorrected).toBe(1);
     expect(store.state.aiJobs.get(job.id)).toMatchObject({
-      status: "succeeded", usageUnits: 42, providerCostUsdMicros: 420_000,
+      status: "succeeded",
+      usageUnits: 42,
+      providerCostUsdMicros: 420_000,
     });
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(42);
-    expect(store.state.creditTransactions.filter((item) =>
-      item.kind === "usage_actual_correction" && item.aiJobId === job.id
-    )).toEqual([expect.objectContaining({ usageAmount: -8 })]);
+    expect(
+      store.state.creditTransactions.filter(
+        (item) => item.kind === "usage_actual_correction" && item.aiJobId === job.id,
+      ),
+    ).toEqual([expect.objectContaining({ usageAmount: -8 })]);
     vi.setSystemTime(new Date(now.getTime() + 58 * 60 * 1000));
     const again = await reconcileAiJobs(new Date(now.getTime() + 58 * 60 * 1000));
     expect(again.lateCostInspected).toBe(0);
@@ -685,11 +673,8 @@ describe("AI job reconciliation", () => {
 
     expect(result).toMatchObject({ failed: 1, pending: 0, errors: 0 });
     expect(store.state.aiJobs.get(job.id)?.status).toBe("failed");
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(0);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(1);
+    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
   });
 
   it("retries finalization after an abandoned finalizer lease expires", async () => {
@@ -767,14 +752,10 @@ describe("AI job reconciliation", () => {
       await reconcileAiJobs(new Date(now.getTime() + 5 * 60 * 1000));
 
       expect(store.state.aiJobs.get(job.id)?.status).toBe("failed");
-      expect(
-        (await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed,
-      ).toBe(0);
-      expect(
-        store.state.creditTransactions.filter(
-          (item) => item.kind === "refund",
-        ),
-      ).toHaveLength(1);
+      expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
+      expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(
+        1,
+      );
     },
   );
 
@@ -806,11 +787,8 @@ describe("AI job reconciliation", () => {
     const current = await synchronizeAiVideoJob({ job: snapshot });
 
     expect(current).toMatchObject({ status: "running" });
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(200);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(200);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
   });
 
   it("does not refund from a stale snapshot after a fresh finalizer claims the job", async () => {
@@ -852,9 +830,7 @@ describe("AI job reconciliation", () => {
       finalizationToken: claim.finalizationToken,
     });
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(200);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
   });
 
   it("keeps an expired-by-age video pending while its finalization lease is fresh", async () => {
@@ -885,9 +861,7 @@ describe("AI job reconciliation", () => {
 
     expect(result).toMatchObject({ inspected: 1, pending: 1, failed: 0 });
     expect(store.state.aiJobs.get(job.id)?.status).toBe("finalizing");
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
     expect(vi.mocked(getVideoJob)).not.toHaveBeenCalled();
   });
 
@@ -907,9 +881,7 @@ describe("AI job reconciliation", () => {
 
     const reconcileAt = new Date();
     const job = store.state.aiJobs.get(reservation.job.id)!;
-    job.createdAt = new Date(
-      reconcileAt.getTime() - 7 * 60 * 60 * 1000,
-    );
+    job.createdAt = new Date(reconcileAt.getTime() - 7 * 60 * 60 * 1000);
     job.updatedAt = job.createdAt;
     const findMany = store.prisma.aiJob.findMany.bind(store.prisma.aiJob);
     let releaseReconciliationScan!: () => void;
@@ -920,23 +892,23 @@ describe("AI job reconciliation", () => {
     const reconciliationScanBlocked = new Promise<void>((resolve) => {
       releaseReconciliationScan = resolve;
     });
-    vi.spyOn(store.prisma.aiJob, "findMany").mockImplementationOnce(
-      async (args: any) => {
-        const staleJobs = await findMany(args);
-        markReconciliationScanReady();
-        await reconciliationScanBlocked;
-        return staleJobs;
-      },
-    );
+    vi.spyOn(store.prisma.aiJob, "findMany").mockImplementationOnce(async (args: any) => {
+      const staleJobs = await findMany(args);
+      markReconciliationScanReady();
+      await reconciliationScanBlocked;
+      return staleJobs;
+    });
 
     let finishProviderPoll!: () => void;
     vi.mocked(getVideoJob).mockImplementationOnce(
-      () => new Promise((resolve) => {
-        finishProviderPoll = () => resolve({
-          id: "provider-video-concurrent-poll",
-          status: "in_progress",
-        });
-      }),
+      () =>
+        new Promise((resolve) => {
+          finishProviderPoll = () =>
+            resolve({
+              id: "provider-video-concurrent-poll",
+              status: "in_progress",
+            });
+        }),
     );
 
     const expiringReconciliation = reconcileAiJobs(reconcileAt);
@@ -948,8 +920,7 @@ describe("AI job reconciliation", () => {
     await vi.waitFor(() => {
       expect(vi.mocked(getVideoJob)).toHaveBeenCalledOnce();
     });
-    const activePollLease = store.state.aiJobs.get(job.id)
-      ?.providerPollLeaseExpiresAt;
+    const activePollLease = store.state.aiJobs.get(job.id)?.providerPollLeaseExpiresAt;
     expect(activePollLease).toBeInstanceOf(Date);
 
     releaseReconciliationScan();
@@ -964,11 +935,8 @@ describe("AI job reconciliation", () => {
       status: "running",
       providerPollLeaseExpiresAt: activePollLease,
     });
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(200);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(200);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
 
     finishProviderPoll();
     await expect(concurrentPoll).resolves.toMatchObject({
@@ -1004,9 +972,10 @@ describe("AI job reconciliation", () => {
     const createFile = vi.spyOn(store.prisma.file, "create");
     const deleteFile = vi.spyOn(store.prisma.file, "delete");
     putObject.mockImplementationOnce(
-      () => new Promise<void>((resolve) => {
-        finishPut = resolve;
-      }),
+      () =>
+        new Promise<void>((resolve) => {
+          finishPut = resolve;
+        }),
     );
 
     const firstFinalizer = synchronizeAiVideoJob({
@@ -1015,8 +984,7 @@ describe("AI job reconciliation", () => {
     });
     await vi.waitFor(() => expect(putObject).toHaveBeenCalledOnce());
     const firstToken = store.state.aiJobs.get(snapshot.id)?.finalizationToken;
-    const firstLease = store.state.aiJobs.get(snapshot.id)
-      ?.finalizationLeaseExpiresAt;
+    const firstLease = store.state.aiJobs.get(snapshot.id)?.finalizationLeaseExpiresAt;
     expect(firstToken).toEqual(expect.any(String));
     const firstObjectKey = String(putObject.mock.calls[0]?.[0]);
     if (!firstLease) throw new Error("First finalizer has no lease");
@@ -1042,9 +1010,7 @@ describe("AI job reconciliation", () => {
     expect(deleteFile).toHaveBeenCalledOnce();
     expect(store.state.aiStorageCleanups.size).toBe(0);
     expect(deleteObject).toHaveBeenCalledWith(firstObjectKey);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
   });
 
   it("prevents a stale writer from committing after cleanup claims its intent", async () => {
@@ -1058,9 +1024,10 @@ describe("AI job reconciliation", () => {
     if (!reservation.ok) throw new Error("AI job reservation failed");
     let finishPut!: () => void;
     putObject.mockImplementationOnce(
-      () => new Promise<void>((resolve) => {
-        finishPut = resolve;
-      }),
+      () =>
+        new Promise<void>((resolve) => {
+          finishPut = resolve;
+        }),
     );
     const write = saveAiImage({
       jobId: reservation.job.id,
@@ -1071,18 +1038,14 @@ describe("AI job reconciliation", () => {
     });
     await vi.waitFor(() => expect(putObject).toHaveBeenCalledOnce());
 
-    const reconciliation = await reconcileAiJobs(
-      new Date(Date.now() + 16 * 60 * 1000),
-    );
+    const reconciliation = await reconcileAiJobs(new Date(Date.now() + 16 * 60 * 1000));
     expect(reconciliation).toMatchObject({
       cleanupInspected: 1,
       cleanupDeleted: 1,
     });
     finishPut();
 
-    await expect(write).rejects.toBeInstanceOf(
-      AiOutputCommitConflictError,
-    );
+    await expect(write).rejects.toBeInstanceOf(AiOutputCommitConflictError);
     expect(store.state.files.size).toBe(0);
     expect(store.state.aiStorageCleanups.size).toBe(0);
     expect(deleteObject).toHaveBeenCalledTimes(2);
@@ -1131,9 +1094,7 @@ describe("AI job reconciliation", () => {
     const firstCleaner = reconcileAiStorageCleanups(now);
     await vi.waitFor(() => expect(deleteObject).toHaveBeenCalledWith(oldKey));
 
-    const leaseExpiry = new Date(
-      now.getTime() + 5 * 60 * 1000,
-    );
+    const leaseExpiry = new Date(now.getTime() + 5 * 60 * 1000);
     const secondCleaner = await reconcileAiStorageCleanups(leaseExpiry);
     expect(secondCleaner).toMatchObject({ inspected: 1, deleted: 1, errors: 0 });
 
@@ -1181,9 +1142,7 @@ describe("AI job reconciliation", () => {
     const cleanup = [...store.state.aiStorageCleanups.values()][0];
     expect(cleanup).toBeDefined();
 
-    const result = await reconcileAiJobs(
-      new Date(cleanup.notBefore.getTime() + 1),
-    );
+    const result = await reconcileAiJobs(new Date(cleanup.notBefore.getTime() + 1));
 
     expect(result).toMatchObject({
       cleanupInspected: 1,
@@ -1197,9 +1156,7 @@ describe("AI job reconciliation", () => {
       resultFileId: null,
     });
     expect(store.state.aiStorageCleanups.size).toBe(0);
-    expect(
-      store.state.creditTransactions.filter((item) => item.kind === "refund"),
-    ).toHaveLength(0);
+    expect(store.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
     expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(5);
   });
 
@@ -1227,14 +1184,10 @@ describe("AI job reconciliation", () => {
     const findFile = store.prisma.file.findFirst.bind(store.prisma.file);
     vi.spyOn(store.prisma.file, "findFirst").mockImplementation(async (args) => {
       const file = await findFile(args);
-      return file
-        ? { ...file, Package: [{ id: "package-1" }] }
-        : null;
+      return file ? { ...file, Package: [{ id: "package-1" }] } : null;
     });
 
-    const result = await reconcileAiJobs(
-      new Date(cleanup.notBefore.getTime() + 1),
-    );
+    const result = await reconcileAiJobs(new Date(cleanup.notBefore.getTime() + 1));
 
     expect(result).toMatchObject({
       cleanupInspected: 1,
@@ -1286,10 +1239,12 @@ describe("AI job reconciliation", () => {
       get: vi.fn().mockResolvedValue({ body: oversized }),
     }));
 
-    await expect(readAiJsonResult({
-      objectKey: "ai/json/oversized",
-      maximumBytes: 10,
-    })).rejects.toThrow("exceeds the size limit");
+    await expect(
+      readAiJsonResult({
+        objectKey: "ai/json/oversized",
+        maximumBytes: 10,
+      }),
+    ).rejects.toThrow("exceeds the size limit");
     expect(cancelled).toBe(true);
   });
 });

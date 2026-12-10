@@ -76,7 +76,9 @@ export default async function Page(props: {
         >
           <option value="">{t("admin:payments.subscriptions.allPlans")}</option>
           {SUBSCRIPTION_PLAN_IDS.map((value) => (
-            <option key={value} value={value}>{t(`admin:payments.subscriptions.planName.${value}`)}</option>
+            <option key={value} value={value}>
+              {t(`admin:payments.subscriptions.planName.${value}`)}
+            </option>
           ))}
         </select>
         <select
@@ -87,14 +89,18 @@ export default async function Page(props: {
         >
           <option value="">{t("admin:feedback.allStatuses")}</option>
           {STATUSES.map((value) => (
-            <option key={value} value={value}>{value}</option>
+            <option key={value} value={value}>
+              {value}
+            </option>
           ))}
         </select>
         <label className="flex h-9 items-center gap-2 text-sm">
           <input type="checkbox" name="current" value="1" defaultChecked={current} />
           {t("admin:payments.subscriptions.currentOnly")}
         </label>
-        <Button type="submit" variant="outline">{t("admin:auditLog.apply")}</Button>
+        <Button type="submit" variant="outline">
+          {t("admin:auditLog.apply")}
+        </Button>
       </form>
 
       {result.items.length === 0 ? (
@@ -126,11 +132,17 @@ export default async function Page(props: {
                       <div className="text-xs text-muted-foreground">{row.user.email}</div>
                     </TableCell>
                     <TableCell>
-                      {t(`admin:payments.subscriptions.planName.${row.planId}`, { defaultValue: row.planId })}
-                      {row.tier && <span className="ml-1 text-xs text-muted-foreground">({row.tier})</span>}
+                      {t(`admin:payments.subscriptions.planName.${row.planId}`, {
+                        defaultValue: row.planId,
+                      })}
+                      {row.tier && (
+                        <span className="ml-1 text-xs text-muted-foreground">({row.tier})</span>
+                      )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={row.status === "active" ? "default" : "secondary"}>{row.status}</Badge>
+                      <Badge variant={row.status === "active" ? "default" : "secondary"}>
+                        {row.status}
+                      </Badge>
                       {(row.cancelAtPeriodEnd || row.cancelAt) && (
                         <div className="mt-1 text-xs text-muted-foreground">
                           {t("admin:payments.subscriptions.cancelScheduled")}
@@ -145,7 +157,9 @@ export default async function Page(props: {
                     </TableCell>
                     <TableCell>
                       <a
-                        href={stripeDashboardUrl(`subscriptions/${encodeURIComponent(row.stripeSubscriptionId)}`)}
+                        href={stripeDashboardUrl(
+                          `subscriptions/${encodeURIComponent(row.stripeSubscriptionId)}`,
+                        )}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 font-mono text-xs underline-offset-4 hover:underline"

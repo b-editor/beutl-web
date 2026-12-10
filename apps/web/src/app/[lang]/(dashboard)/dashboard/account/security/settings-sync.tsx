@@ -143,9 +143,7 @@ export function SettingsSync({
                         <AlertDialogTitle className="wrap-anywhere">
                           {text("removeConfirm", { name: environment.name })}
                         </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          {text("removeDescription")}
-                        </AlertDialogDescription>
+                        <AlertDialogDescription>{text("removeDescription")}</AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>

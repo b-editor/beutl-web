@@ -10,11 +10,7 @@ import {
 } from "./polling";
 import type { PackageCheckoutCompletionStatus } from "./status";
 
-export function CompletionStatusPoller({
-  status,
-}: {
-  status: PackageCheckoutCompletionStatus;
-}) {
+export function CompletionStatusPoller({ status }: { status: PackageCheckoutCompletionStatus }) {
   const router = useRouter();
   const startedAtRef = useRef<number | null>(null);
 

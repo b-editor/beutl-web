@@ -22,9 +22,7 @@ export default async function Layout(props: {
           <SidebarTrigger aria-label={t("admin:nav.toggleSidebar")} />
           <span className="ml-3 text-sm font-semibold md:hidden">Beutl Admin</span>
         </header>
-        <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 md:px-6 md:py-8">
-          {children}
-        </div>
+        <div className="mx-auto w-full max-w-6xl min-w-0 px-4 py-6 md:px-6 md:py-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -1,9 +1,5 @@
 import "server-only";
-import {
-  findCheckoutBillingOffer,
-  type BillingOfferKind,
-  type PrismaTransaction,
-} from "@beutl/db";
+import { findCheckoutBillingOffer, type BillingOfferKind, type PrismaTransaction } from "@beutl/db";
 import { AI_TOP_UP } from "@beutl/api/ai/pricing";
 import { readBoundedResponseText } from "@beutl/api/response-body";
 
@@ -63,18 +59,14 @@ function parseStripePrice(value: unknown): {
     };
   }
   if (typeof recurring !== "object") return null;
-  const { interval, interval_count: intervalCount } = recurring as Record<
-    string,
-    unknown
-  >;
+  const { interval, interval_count: intervalCount } = recurring as Record<string, unknown>;
   if (typeof interval !== "string" || interval.length === 0) return null;
   return {
     id,
     unitAmount,
     currency,
     recurringInterval: interval,
-    recurringIntervalCount:
-      typeof intervalCount === "number" ? intervalCount : null,
+    recurringIntervalCount: typeof intervalCount === "number" ? intervalCount : null,
   };
 }
 
@@ -89,10 +81,7 @@ type OfferPricing = {
 
 type OfferPricingSource = "stripe" | "database";
 
-type OfferPricingUnavailable =
-  | "notConfigured"
-  | "unavailable"
-  | "notFound";
+type OfferPricingUnavailable = "notConfigured" | "unavailable" | "notFound";
 
 export type OfferPricingResult = {
   kind: BillingOfferKind;
@@ -108,10 +97,7 @@ export type OfferPricingResult = {
 
 async function fetchStripePrice(
   kind: BillingOfferKind,
-): Promise<
-  | { ok: true; pricing: OfferPricing }
-  | { ok: false; reason: OfferPricingUnavailable }
-> {
+): Promise<{ ok: true; pricing: OfferPricing } | { ok: false; reason: OfferPricingUnavailable }> {
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const envName = PRICE_ID_ENV[kind];
   const priceId = envName ? process.env[envName] : undefined;
@@ -120,17 +106,14 @@ async function fetchStripePrice(
   }
 
   try {
-    const response = await fetch(
-      `${STRIPE_API_BASE}/prices/${encodeURIComponent(priceId)}`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${secretKey}`,
-          Accept: "application/json",
-        },
-        signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+    const response = await fetch(`${STRIPE_API_BASE}/prices/${encodeURIComponent(priceId)}`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        Accept: "application/json",
       },
-    );
+      signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+    });
     if (response.status === 404) {
       return { ok: false, reason: "notFound" };
     }
@@ -156,8 +139,7 @@ async function fetchStripePrice(
     const recurrenceMatches =
       kind === "top_up"
         ? price.recurringInterval === null
-        : price.recurringInterval === "month" &&
-          price.recurringIntervalCount === 1;
+        : price.recurringInterval === "month" && price.recurringIntervalCount === 1;
     if (!recurrenceMatches) {
       return { ok: false, reason: "notFound" };
     }

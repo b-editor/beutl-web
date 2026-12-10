@@ -28,7 +28,11 @@ import {
 } from "@beutl/core";
 import { composePrompt } from "@/lib/ai-prompt";
 import { runAiRequest } from "@/lib/ai-request";
-import { buildAiVideoSubmission, selectVideoReferences, videoReferenceFingerprintLimit } from "@/lib/ai-video-submit";
+import {
+  buildAiVideoSubmission,
+  selectVideoReferences,
+  videoReferenceFingerprintLimit,
+} from "@/lib/ai-video-submit";
 import { PromptLibrary, type PromptTemplate } from "./prompt-library";
 import {
   AdvancedOptions,
@@ -206,10 +210,7 @@ function ReferencePicker({
           const picked = [...(event.target.files ?? [])];
           const added = picked.filter(
             (file) =>
-              !files.some(
-                (existing) =>
-                  existing.name === file.name && existing.size === file.size,
-              ),
+              !files.some((existing) => existing.name === file.name && existing.size === file.size),
           );
           apply([...files, ...added]);
         }}
@@ -236,11 +237,7 @@ function ReferencePicker({
           ))}
         </ul>
       )}
-      <p
-        className={
-          problem ? "text-xs text-destructive" : "text-xs text-muted-foreground"
-        }
-      >
+      <p className={problem ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
         {problem ?? hint}
       </p>
     </div>
@@ -319,12 +316,9 @@ function optionsOf(capabilities: Record<string, AiVideoModelOptions> | undefined
     firstFrame: supported?.firstFrame ?? true,
     lastFrame: supported?.lastFrame ?? true,
     referenceToVideo: supported?.referenceToVideo ?? false,
-    maxInputReferences: supported?.maxInputReferences
-      ?? AI_MAX_VIDEO_INPUT_REFERENCES,
-    maxReferenceBytes: supported?.maxReferenceBytes
-      ?? MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
-    maxSourceVideoBytes: supported?.maxSourceVideoBytes
-      ?? MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
+    maxInputReferences: supported?.maxInputReferences ?? AI_MAX_VIDEO_INPUT_REFERENCES,
+    maxReferenceBytes: supported?.maxReferenceBytes ?? MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
+    maxSourceVideoBytes: supported?.maxSourceVideoBytes ?? MAX_AI_SOURCE_VIDEO_UPLOAD_BYTES,
     minSourceVideoSeconds: supported?.minSourceVideoSeconds ?? null,
     maxSourceVideoSeconds: supported?.maxSourceVideoSeconds ?? null,
     maxPromptCharacters: supported?.maxPromptCharacters ?? MAX_AI_PROMPT_LENGTH,
@@ -497,11 +491,12 @@ export function VideoForm({
   // 言う相手が変わる。
   const sendsReferences = options.referenceToVideo && sentFirstFrame === null;
   const referenceSelection = useMemo(
-    () => selectVideoReferences({
-      enabled: sendsReferences,
-      kinds: referenceKinds,
-      maxTotalReferences: options.maxTotalReferences,
-    }),
+    () =>
+      selectVideoReferences({
+        enabled: sendsReferences,
+        kinds: referenceKinds,
+        maxTotalReferences: options.maxTotalReferences,
+      }),
     [sendsReferences, referenceKinds, options.maxTotalReferences],
   );
   const sentReferences = referenceSelection.files;
@@ -509,9 +504,10 @@ export function VideoForm({
   const tooManyInTotal = referenceSelection.tooManyInTotal;
   const tooManyReferences = referenceSelection.tooMany;
   const videoReferencesToInspect = useMemo(
-    () => oversizedReference || tooManyReferences
-      ? []
-      : sentReferences.filter((file) => referenceKindOf(file.type) === "video"),
+    () =>
+      oversizedReference || tooManyReferences
+        ? []
+        : sentReferences.filter((file) => referenceKindOf(file.type) === "video"),
     [oversizedReference, tooManyReferences, sentReferences],
   );
   const referenceDurations = useVideoInputDurations(
@@ -535,16 +531,21 @@ export function VideoForm({
   // effect の依存に持ち、その effect が state を書くので、描画が止まらなく
   // なる。フレーム側が useMemo を通しているのと同じ理由。
   const fingerprintedReferences = useMemo(
-    () => (oversizedReference || tooManyReferences || waitForReferenceDurations ? [] : sentReferences),
+    () =>
+      oversizedReference || tooManyReferences || waitForReferenceDurations ? [] : sentReferences,
     [oversizedReference, tooManyReferences, waitForReferenceDurations, sentReferences],
   );
-  const { contents: referenceContents, reading: readingReferenceFiles } =
-    useFileFingerprints(fingerprintedReferences, videoReferenceFingerprintLimit);
+  const { contents: referenceContents, reading: readingReferenceFiles } = useFileFingerprints(
+    fingerprintedReferences,
+    videoReferenceFingerprintLimit,
+  );
   const readingReferences = readingReferenceFiles || referenceDurations.reading;
   const oversizedFrame =
     [sentFirstFrame, sentLastFrame].some(
       (frame) => frame !== null && frame.size > frameByteLimit,
-    ) || oversizedReference || tooManyReferences;
+    ) ||
+    oversizedReference ||
+    tooManyReferences;
   // 実際に送るフレーム。モデルが取らないものは送らず、終わりのフレームは始まり
   // があるときだけ送る——この API に始まりの無い依頼は無い。名前もここから
   // 作るので、画面に見えている条件と、その名前で買うものが食い違わない。
@@ -555,45 +556,62 @@ export function VideoForm({
   // の中にあって描画のたびには読めない——そのぶんこの署名は粗く、粗いほうへ
   // 外れるのは安全側だ。同じ名前で別の依頼が届けば断られるだけで、同じ依頼が
   // 二つの名前に割れて二度課金されることはない。
-  const signature = oversizedFrame || invalidReferenceDuration ? "" : requestSignature([
-    model,
-    // 送るのは組み立てたあとの一本の文章。材料をそのまま数えると、前後の空白の
-    // ちがいだけで別の名前になり、サーバーには同じ依頼が二度届いて二度課金
-    // される。
-    composePrompt({
-      main: videoPrompt,
-      style: videoStyle,
-      composition: videoComposition,
-      motion: videoMotion,
-      exclusions: videoExclusions,
-    }),
-    duration,
-    resolution,
-    aspectRatio,
-    // 送るのはモデルの都合を通したあとの値。押した状態そのままを数えると、音を
-    // 出せないモデルでは同じ依頼が別の名前になり、二度課金される。
-    audio,
-    // 欄に書かれたままではなく、サーバーが読み取るのと同じ数。"1"、"01"、
-    // "1.0" はどれも同じ種で、そのまま数えると同じ依頼が三つの名前に割れる。
-    options.seed ? seedValue(videoSeed) : null,
-    // フレームは中身と、あるかないかだけ。サーバーはその名前を見ない——名前を
-    // 数えると、同じ一枚を別の名前で選び直しただけで別の依頼になり、支払い済み
-    // のものへ戻れないまま二度課金される。
-    //
-    // 数えるのは送るものだけ。選ばれていても送らないフレームを数えると、画面に
-    // 見えている条件と、その名前で買うものが食い違う。
-    sentFirstFrame !== null,
-    sentFirstFrame ? firstFrameContent : "",
-    sentLastFrame !== null,
-    sentLastFrame ? lastFrameContent : "",
-    // 参照も同じ扱い。並びは依頼の一部——文章が「1 枚目」と言う相手が変わる。
-    sentReferences.length,
-    referenceContents.join("\u001f"),
-  ]);
+  const signature =
+    oversizedFrame || invalidReferenceDuration
+      ? ""
+      : requestSignature([
+          model,
+          // 送るのは組み立てたあとの一本の文章。材料をそのまま数えると、前後の空白の
+          // ちがいだけで別の名前になり、サーバーには同じ依頼が二度届いて二度課金
+          // される。
+          composePrompt({
+            main: videoPrompt,
+            style: videoStyle,
+            composition: videoComposition,
+            motion: videoMotion,
+            exclusions: videoExclusions,
+          }),
+          duration,
+          resolution,
+          aspectRatio,
+          // 送るのはモデルの都合を通したあとの値。押した状態そのままを数えると、音を
+          // 出せないモデルでは同じ依頼が別の名前になり、二度課金される。
+          audio,
+          // 欄に書かれたままではなく、サーバーが読み取るのと同じ数。"1"、"01"、
+          // "1.0" はどれも同じ種で、そのまま数えると同じ依頼が三つの名前に割れる。
+          options.seed ? seedValue(videoSeed) : null,
+          // フレームは中身と、あるかないかだけ。サーバーはその名前を見ない——名前を
+          // 数えると、同じ一枚を別の名前で選び直しただけで別の依頼になり、支払い済み
+          // のものへ戻れないまま二度課金される。
+          //
+          // 数えるのは送るものだけ。選ばれていても送らないフレームを数えると、画面に
+          // 見えている条件と、その名前で買うものが食い違う。
+          sentFirstFrame !== null,
+          sentFirstFrame ? firstFrameContent : "",
+          sentLastFrame !== null,
+          sentLastFrame ? lastFrameContent : "",
+          // 参照も同じ扱い。並びは依頼の一部——文章が「1 枚目」と言う相手が変わる。
+          sentReferences.length,
+          referenceContents.join("\u001f"),
+        ]);
   useEffect(() => {
-    if (names.ready && !readingFrames && !readingReferences && !oversizedFrame && !invalidReferenceDuration)
+    if (
+      names.ready &&
+      !readingFrames &&
+      !readingReferences &&
+      !oversizedFrame &&
+      !invalidReferenceDuration
+    )
       void names.ensure(signature);
-  }, [names.ready, names, readingFrames, readingReferences, signature, oversizedFrame, invalidReferenceDuration]);
+  }, [
+    names.ready,
+    names,
+    readingFrames,
+    readingReferences,
+    signature,
+    oversizedFrame,
+    invalidReferenceDuration,
+  ]);
   // いま画面にある依頼の名前を持っているか。直前の応答が決着していても、
   // 別の依頼の名前はまだ手元にある——そちらへ戻ったときに残高で塞ぐと、
   // 支払い済みの結果を取りに行く道が閉じる。
@@ -609,7 +627,11 @@ export function VideoForm({
     if (corrected !== model) setModel(corrected);
   }, [holdsSelectedModel, model, models, names, readingFrames]);
   const modelCanSubmit = canSubmitModelRequest(models, model, holdsSelectedModel, holdsName);
-  const submitBlocked = blocksSubmit(blocked, holdsName) || oversizedFrame || invalidReferenceDuration || !modelCanSubmit;
+  const submitBlocked =
+    blocksSubmit(blocked, holdsName) ||
+    oversizedFrame ||
+    invalidReferenceDuration ||
+    !modelCanSubmit;
   const canSubmit = canSubmitAiRequest({
     submitBlocked,
     hasTask: true,
@@ -939,9 +961,13 @@ export function VideoForm({
               file={firstFrame}
               onPick={setFirstFrame}
               clearLabel={t("dashboard:ai.clearFrame")}
-              note={firstFrame && firstFrame.size > frameByteLimit
-                ? t("dashboard:ai.referenceImageTooLarge", { maximum: formatBytes(frameByteLimit) })
-                : null}
+              note={
+                firstFrame && firstFrame.size > frameByteLimit
+                  ? t("dashboard:ai.referenceImageTooLarge", {
+                      maximum: formatBytes(frameByteLimit),
+                    })
+                  : null
+              }
             />
           )}
           {options.firstFrame && options.lastFrame && (
@@ -953,11 +979,15 @@ export function VideoForm({
               file={lastFrame}
               onPick={setLastFrame}
               clearLabel={t("dashboard:ai.clearFrame")}
-              note={lastFrame && !sentLastFrame
-                ? t("dashboard:ai.lastFrameNeedsFirst")
-                : lastFrame && lastFrame.size > frameByteLimit
-                  ? t("dashboard:ai.referenceImageTooLarge", { maximum: formatBytes(frameByteLimit) })
-                  : null}
+              note={
+                lastFrame && !sentLastFrame
+                  ? t("dashboard:ai.lastFrameNeedsFirst")
+                  : lastFrame && lastFrame.size > frameByteLimit
+                    ? t("dashboard:ai.referenceImageTooLarge", {
+                        maximum: formatBytes(frameByteLimit),
+                      })
+                    : null
+              }
             />
           )}
           {/* Only for a model that says it conditions on references. Unstated
@@ -990,9 +1020,7 @@ export function VideoForm({
                     accept={REFERENCE_ACCEPT[entry.kind]}
                     multiple={entry.maxCount > 1}
                     files={entry.files}
-                    removeLabel={(name) =>
-                      t("dashboard:ai.referenceImageRemove", { name })
-                    }
+                    removeLabel={(name) => t("dashboard:ai.referenceImageRemove", { name })}
                     problem={
                       entry.tooMany
                         ? t("dashboard:ai.referenceImageTooMany", {
@@ -1047,7 +1075,8 @@ export function VideoForm({
           disabled={
             !names.ready ||
             submitBlocked ||
-            composedPromptTooLong || oversizedFrame ||
+            composedPromptTooLong ||
+            oversizedFrame ||
             isPending ||
             readingFrames ||
             readingReferences

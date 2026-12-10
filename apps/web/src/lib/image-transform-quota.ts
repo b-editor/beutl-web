@@ -44,7 +44,8 @@ export async function withImageTransformQuota<T>(
       const report = !state.limited || probe;
       state.limited = true;
       state.retryAfter = Date.now() + QUOTA_RETRY_MS;
-      if (report) console.warn("Images Free quota exhausted; pausing transformations for five minutes");
+      if (report)
+        console.warn("Images Free quota exhausted; pausing transformations for five minutes");
       return null;
     }
     // A failed recovery probe must not fan out into simultaneous retries.
@@ -60,7 +61,10 @@ function isImageQuotaError(error: unknown): boolean {
   return [error, cause].some((candidate) => {
     if (candidate === null || typeof candidate !== "object") return false;
     const { code, message } = candidate as { code?: unknown; message?: unknown };
-    return code === 9422 || code === "9422" ||
-      (typeof message === "string" && /(?:error|err|code)\s*[:=]?\s*9422\b/iu.test(message));
+    return (
+      code === 9422 ||
+      code === "9422" ||
+      (typeof message === "string" && /(?:error|err|code)\s*[:=]?\s*9422\b/iu.test(message))
+    );
   });
 }

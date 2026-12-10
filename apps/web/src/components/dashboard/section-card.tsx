@@ -24,9 +24,7 @@ export function SectionCard({
       <div className="flex items-start justify-between gap-4 p-6 pb-4">
         <div className="min-w-0">
           <h2 className="text-md font-bold">{title}</h2>
-          {description && (
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-          )}
+          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
         </div>
         {headerAction}
       </div>

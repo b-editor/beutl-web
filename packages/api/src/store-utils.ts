@@ -2,7 +2,12 @@
 // Web 版は next/headers ベースの contentPath/guessCurrency に依存するため、
 // packages/api の Worker 版 context を使う。
 import { getDb } from "@beutl/db";
-import { localizedDisplayName, localizedShortDescription, selectPricing, packageTypeWhere } from "@beutl/core";
+import {
+  localizedDisplayName,
+  localizedShortDescription,
+  selectPricing,
+  packageTypeWhere,
+} from "@beutl/core";
 import type { PackageTypeFilter } from "@beutl/core";
 import { existsUserPaymentHistory, findPaidPackageIds, packageTranslationSelect } from "@beutl/db";
 import { contentPath } from "./content-url";

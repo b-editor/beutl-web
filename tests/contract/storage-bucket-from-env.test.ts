@@ -9,7 +9,9 @@ import {
 } from "@beutl/api";
 import { resolveWorkerSecrets } from "@beutl/api/worker-secrets";
 
-const { experimental_readRawConfig } = createRequire(new URL("../../apps/web/package.json", import.meta.url))("wrangler");
+const { experimental_readRawConfig } = createRequire(
+  new URL("../../apps/web/package.json", import.meta.url),
+)("wrangler");
 
 const binding = { put: vi.fn(), get: vi.fn(), delete: vi.fn(), head: vi.fn() };
 
@@ -39,18 +41,27 @@ describe("choosing the storage provider from the environment", () => {
   });
 
   it.each(["web", "admin", "image-worker", "nuget-server"])(
-    "keeps the checked-in %s Worker configuration usable with R2 alone", async (app) => {
+    "keeps the checked-in %s Worker configuration usable with R2 alone",
+    async (app) => {
       const { rawConfig } = experimental_readRawConfig({
         config: fileURLToPath(new URL(`../../apps/${app}/wrangler.jsonc`, import.meta.url)),
       });
-      for (const key of Object.keys(process.env).filter((key) => key.startsWith("BEUTL_S3_") || key === "BEUTL_STORAGE_PROVIDER")) {
+      for (const key of Object.keys(process.env).filter(
+        (key) => key.startsWith("BEUTL_S3_") || key === "BEUTL_STORAGE_PROVIDER",
+      )) {
         vi.stubEnv(key, undefined);
       }
-      const secrets = Object.fromEntries(rawConfig.secrets_store_secrets.map(({ binding: name }: { binding: string }) => {
-        vi.stubEnv(name, undefined);
-        return [name, { get: async () => "storage-config-test-secret" }];
-      }));
-      const env = await resolveWorkerSecrets({ ...rawConfig.vars, ...secrets, BEUTL_R2_BUCKET: binding });
+      const secrets = Object.fromEntries(
+        rawConfig.secrets_store_secrets.map(({ binding: name }: { binding: string }) => {
+          vi.stubEnv(name, undefined);
+          return [name, { get: async () => "storage-config-test-secret" }];
+        }),
+      );
+      const env = await resolveWorkerSecrets({
+        ...rawConfig.vars,
+        ...secrets,
+        BEUTL_R2_BUCKET: binding,
+      });
       const bucket = resolveStorageBucket(env);
       expect(bucket).toBe(binding);
       await bucket.put("file", "content");
@@ -63,17 +74,21 @@ describe("choosing the storage provider from the environment", () => {
   });
 
   it("rejects an unknown provider name", () => {
-    expect(() => createStorageBucket({ BEUTL_STORAGE_PROVIDER: "gcs", BEUTL_R2_BUCKET: binding }))
-      .toThrow(/BEUTL_STORAGE_PROVIDER must be one of r2, s3/u);
+    expect(() =>
+      createStorageBucket({ BEUTL_STORAGE_PROVIDER: "gcs", BEUTL_R2_BUCKET: binding }),
+    ).toThrow(/BEUTL_STORAGE_PROVIDER must be one of r2, s3/u);
   });
 
   it("names every S3 value that is missing", () => {
-    expect(() => createStorageBucket({ BEUTL_STORAGE_PROVIDER: "s3" }))
-      .toThrow(/BEUTL_S3_ENDPOINT is required for S3 compatible storage/u);
-    expect(() => createStorageBucket({ ...s3Env, BEUTL_S3_SECRET_ACCESS_KEY: "  " }))
-      .toThrow(/BEUTL_S3_SECRET_ACCESS_KEY is required/u);
-    expect(() => createStorageBucket({ ...s3Env, BEUTL_S3_FORCE_PATH_STYLE: "maybe" }))
-      .toThrow(/BEUTL_S3_FORCE_PATH_STYLE must be true or false/u);
+    expect(() => createStorageBucket({ BEUTL_STORAGE_PROVIDER: "s3" })).toThrow(
+      /BEUTL_S3_ENDPOINT is required for S3 compatible storage/u,
+    );
+    expect(() => createStorageBucket({ ...s3Env, BEUTL_S3_SECRET_ACCESS_KEY: "  " })).toThrow(
+      /BEUTL_S3_SECRET_ACCESS_KEY is required/u,
+    );
+    expect(() => createStorageBucket({ ...s3Env, BEUTL_S3_FORCE_PATH_STYLE: "maybe" })).toThrow(
+      /BEUTL_S3_FORCE_PATH_STYLE must be true or false/u,
+    );
   });
 
   it("talks to the configured S3 endpoint and ignores the R2 binding", async () => {
@@ -105,8 +120,9 @@ describe("choosing the storage provider from the environment", () => {
   });
 
   it("keeps reading from R2 after new objects move to S3", async () => {
-    const fetchMock = vi.fn(async (request: Request) =>
-      new Response(null, { status: request.method === "GET" ? 404 : 200 }),
+    const fetchMock = vi.fn(
+      async (request: Request) =>
+        new Response(null, { status: request.method === "GET" ? 404 : 200 }),
     );
     vi.stubGlobal("fetch", fetchMock);
     binding.get.mockResolvedValueOnce({ size: 5 });
@@ -115,7 +131,9 @@ describe("choosing the storage provider from the environment", () => {
 
     const bucket = createStorageBucket(env);
     expect(await bucket.get!("old-key")).toEqual({ size: 5 });
-    expect((fetchMock.mock.calls[0][0] as unknown as Request).url).toBe("https://s3.example.test/beutl/old-key");
+    expect((fetchMock.mock.calls[0][0] as unknown as Request).url).toBe(
+      "https://s3.example.test/beutl/old-key",
+    );
     expect(binding.get).toHaveBeenCalledWith("old-key", undefined);
 
     await bucket.put("new-key", "v");
@@ -123,7 +141,9 @@ describe("choosing the storage provider from the environment", () => {
   });
 
   it("keeps reading from S3 after new objects move back to R2", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 200, headers: { "content-length": "3" } }));
+    const fetchMock = vi.fn(
+      async () => new Response(null, { status: 200, headers: { "content-length": "3" } }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const env = { ...s3Env, BEUTL_STORAGE_PROVIDER: "r2", BEUTL_R2_BUCKET: binding };
     expect(configuredStorageProviders(env)).toEqual(["r2", "s3"]);
@@ -143,16 +163,29 @@ describe("choosing the storage provider from the environment", () => {
   it("only allows a plain http endpoint when the setting says so", () => {
     const insecure = { ...s3Env, BEUTL_S3_ENDPOINT: "http://minio.local:9000" };
     expect(() => createStorageBucket(insecure)).toThrow(/not https/u);
-    expect(() => createStorageBucket({ ...insecure, BEUTL_S3_ALLOW_INSECURE_HTTP: "true" })).not.toThrow();
+    expect(() =>
+      createStorageBucket({ ...insecure, BEUTL_S3_ALLOW_INSECURE_HTTP: "true" }),
+    ).not.toThrow();
   });
 
   it("refuses a half-configured fallback rather than skipping it", () => {
-    expect(() => createStorageBucket({ BEUTL_R2_BUCKET: binding, BEUTL_S3_ENDPOINT: "https://s3.example.test" }))
-      .toThrow(/BEUTL_S3_BUCKET is required/u);
-    expect(() => createStorageBucket({ BEUTL_R2_BUCKET: binding, BEUTL_S3_BUCKET: "beutl" }))
-      .toThrow(/BEUTL_S3_ENDPOINT is required/u);
-    expect(() => createStorageBucket({ ...s3Env, BEUTL_STORAGE_PROVIDER: "r2", BEUTL_R2_BUCKET: binding, BEUTL_S3_SECRET_ACCESS_KEY: "" }))
-      .toThrow(/BEUTL_S3_SECRET_ACCESS_KEY is required/u);
+    expect(() =>
+      createStorageBucket({
+        BEUTL_R2_BUCKET: binding,
+        BEUTL_S3_ENDPOINT: "https://s3.example.test",
+      }),
+    ).toThrow(/BEUTL_S3_BUCKET is required/u);
+    expect(() =>
+      createStorageBucket({ BEUTL_R2_BUCKET: binding, BEUTL_S3_BUCKET: "beutl" }),
+    ).toThrow(/BEUTL_S3_ENDPOINT is required/u);
+    expect(() =>
+      createStorageBucket({
+        ...s3Env,
+        BEUTL_STORAGE_PROVIDER: "r2",
+        BEUTL_R2_BUCKET: binding,
+        BEUTL_S3_SECRET_ACCESS_KEY: "",
+      }),
+    ).toThrow(/BEUTL_S3_SECRET_ACCESS_KEY is required/u);
   });
 
   it("builds one bucket per env object", () => {

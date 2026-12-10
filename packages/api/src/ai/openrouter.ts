@@ -6,11 +6,7 @@ import type {
 } from "@openrouter/sdk/models/operations";
 import type { ChatRequest } from "@openrouter/sdk/models";
 import { createTranslationSegmentReader } from "./translation-stream";
-import {
-  providerCostUsd,
-  withProviderCost,
-  type ProviderCostUsd,
-} from "./provider-cost";
+import { providerCostUsd, withProviderCost, type ProviderCostUsd } from "./provider-cost";
 import {
   parseTranslationContent as parseSharedTranslationContent,
   toTranslationPromptSegments,
@@ -100,10 +96,7 @@ const DEFAULT_OPENROUTER_REQUEST_TIMEOUT_MS = 120_000;
 export const MAX_OPENROUTER_JSON_RESPONSE_BYTES = 32 * 1024 * 1024;
 const MAX_OPENROUTER_ERROR_RESPONSE_BYTES = 16 * 1024;
 
-type OpenRouterRequestState =
-  | "not_sent"
-  | "unknown"
-  | "response_received";
+type OpenRouterRequestState = "not_sent" | "unknown" | "response_received";
 
 class OpenRouterRequestError extends AiProviderError {
   readonly requestState: OpenRouterRequestState;
@@ -119,8 +112,8 @@ class OpenRouterRequestError extends AiProviderError {
   ) {
     super(message, {
       ...options,
-      execution: options?.execution ??
-        (requestState === "unknown" ? "unknown" : "definite_failure"),
+      execution:
+        options?.execution ?? (requestState === "unknown" ? "unknown" : "definite_failure"),
     });
     this.requestState = requestState;
   }
@@ -151,12 +144,8 @@ export async function verifyOpenRouterWebhookSignature({
   if (!secret || !signatureHeader) return false;
 
   const parts = signatureHeader.split(",").map((part) => part.trim());
-  const timestampText = parts
-    .find((part) => part.startsWith("t="))
-    ?.slice(2);
-  const signatures = parts
-    .filter((part) => part.startsWith("v1="))
-    .map((part) => part.slice(3));
+  const timestampText = parts.find((part) => part.startsWith("t="))?.slice(2);
+  const signatures = parts.filter((part) => part.startsWith("v1=")).map((part) => part.slice(3));
   if (!timestampText || !/^\d+$/.test(timestampText) || signatures.length === 0) {
     return false;
   }
@@ -166,8 +155,7 @@ export async function verifyOpenRouterWebhookSignature({
   if (
     !Number.isSafeInteger(timestamp) ||
     !Number.isSafeInteger(nowSeconds) ||
-    Math.abs(nowSeconds - timestamp) >
-      OPENROUTER_WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS
+    Math.abs(nowSeconds - timestamp) > OPENROUTER_WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS
   ) {
     return false;
   }
@@ -188,12 +176,12 @@ export async function verifyOpenRouterWebhookSignature({
     const signature = decodeHex(value);
     if (
       signature &&
-      await crypto.subtle.verify(
+      (await crypto.subtle.verify(
         "HMAC",
         key,
         signature.buffer as ArrayBuffer,
         signedPayload.buffer as ArrayBuffer,
-      )
+      ))
     ) {
       return true;
     }
@@ -214,13 +202,12 @@ function getOpenRouterApiKey(): string {
 export function getOpenRouterRequestTimeoutMilliseconds(
   configuredTimeout = process.env.OPENROUTER_REQUEST_TIMEOUT_MS,
 ): number {
-  const timeoutMs = configuredTimeout === undefined
-    ? DEFAULT_OPENROUTER_REQUEST_TIMEOUT_MS
-    : Number(configuredTimeout);
+  const timeoutMs =
+    configuredTimeout === undefined
+      ? DEFAULT_OPENROUTER_REQUEST_TIMEOUT_MS
+      : Number(configuredTimeout);
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
-    throw new AiProviderError(
-      "OPENROUTER_REQUEST_TIMEOUT_MS must be a positive integer",
-    );
+    throw new AiProviderError("OPENROUTER_REQUEST_TIMEOUT_MS must be a positive integer");
   }
   return timeoutMs;
 }
@@ -253,11 +240,7 @@ export async function readBoundedResponseText(
   maximumBytes: number,
   description: string,
 ): Promise<string> {
-  const bytes = await readBoundedResponseBytes(
-    response,
-    maximumBytes,
-    description,
-  );
+  const bytes = await readBoundedResponseBytes(response, maximumBytes, description);
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch (cause) {
@@ -315,9 +298,7 @@ function boundedFetcher(maximumBytes: number): Fetcher {
       return new Response(
         new ReadableStream({
           start(controller) {
-            controller.error(
-              new AiProviderError("OpenRouter response exceeds the size limit"),
-            );
+            controller.error(new AiProviderError("OpenRouter response exceeds the size limit"));
           },
         }),
         {
@@ -333,9 +314,7 @@ function boundedFetcher(maximumBytes: number): Fetcher {
         transform(chunk, controller) {
           total += chunk.byteLength;
           if (total > maximumBytes) {
-            controller.error(
-              new AiProviderError("OpenRouter response exceeds the size limit"),
-            );
+            controller.error(new AiProviderError("OpenRouter response exceeds the size limit"));
             return;
           }
           controller.enqueue(chunk);
@@ -354,23 +333,17 @@ function boundedFetcher(maximumBytes: number): Fetcher {
 // caller-supplied one is combined with the timeout rather than replacing it.
 export function openRouterRequestOptions(signal: AbortSignal | undefined) {
   const timeoutMs = getOpenRouterRequestTimeoutMilliseconds();
-  return signal
-    ? { signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) }
-    : {};
+  return signal ? { signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) } : {};
 }
 
 // Whether the provider certainly did no work, which is what decides between
 // refunding a reservation and leaving it in place. Only a request the client
 // rejected or a 4XX proves nothing ran: a dropped connection may have been a
 // response lost on the way back from work that was done and billed.
-export function openRouterExecutionOf(
-  cause: unknown,
-): "definite_failure" | "unknown" {
+export function openRouterExecutionOf(cause: unknown): "definite_failure" | "unknown" {
   if (cause instanceof InvalidRequestError) return "definite_failure";
   if (cause instanceof OpenRouterError) {
-    return cause.statusCode >= 400 && cause.statusCode < 500
-      ? "definite_failure"
-      : "unknown";
+    return cause.statusCode >= 400 && cause.statusCode < 500 ? "definite_failure" : "unknown";
   }
   return "unknown";
 }
@@ -378,10 +351,7 @@ export function openRouterExecutionOf(
 // The provider's own words about a failure. Users are shown a generic message,
 // so without this the reason — an unsupported parameter, a model that is gone —
 // is lost entirely.
-function openRouterFailureMessage(
-  cause: unknown,
-  fallback: string,
-): string {
+function openRouterFailureMessage(cause: unknown, fallback: string): string {
   if (cause instanceof OpenRouterError) {
     return `${fallback}: ${cause.statusCode} ${cause.body.slice(0, 1_000)}`;
   }
@@ -392,17 +362,12 @@ function openRouterFailureMessage(
   return cause instanceof Error ? `${fallback}: ${cause.message}` : fallback;
 }
 
-export function toAiProviderError(
-  cause: unknown,
-  fallback: string,
-): AiProviderError {
+export function toAiProviderError(cause: unknown, fallback: string): AiProviderError {
   if (cause instanceof AiProviderError) return cause;
   return new AiProviderError(openRouterFailureMessage(cause, fallback), {
     cause,
     execution: openRouterExecutionOf(cause),
-    ...(cause instanceof OpenRouterError
-      ? { httpStatus: cause.statusCode }
-      : {}),
+    ...(cause instanceof OpenRouterError ? { httpStatus: cause.statusCode } : {}),
   });
 }
 
@@ -410,8 +375,7 @@ function streamErrorHttpStatus(code: unknown): number | null {
   if (typeof code === "string" && /^[45][0-9]{2}$/.test(code)) {
     return Number(code);
   }
-  return typeof code === "number" && Number.isSafeInteger(code) &&
-      code >= 400 && code <= 599
+  return typeof code === "number" && Number.isSafeInteger(code) && code >= 400 && code <= 599
     ? code
     : null;
 }
@@ -481,11 +445,7 @@ async function request(
   } catch (cause) {
     release();
     if (timedOut) {
-      throw new OpenRouterRequestError(
-        "OpenRouter request timed out",
-        "unknown",
-        { cause },
-      );
+      throw new OpenRouterRequestError("OpenRouter request timed out", "unknown", { cause });
     }
     if (upstreamSignal?.aborted) {
       throw new OpenRouterRequestError(
@@ -494,19 +454,17 @@ async function request(
         { cause },
       );
     }
-    throw new OpenRouterRequestError(
-      "OpenRouter request could not be completed",
-      "unknown",
-      { cause },
-    );
+    throw new OpenRouterRequestError("OpenRouter request could not be completed", "unknown", {
+      cause,
+    });
   }
 
   if (!response.ok) {
     const body = await readBoundedResponseText(
-        response,
-        MAX_OPENROUTER_ERROR_RESPONSE_BYTES,
-        "OpenRouter error response",
-      )
+      response,
+      MAX_OPENROUTER_ERROR_RESPONSE_BYTES,
+      "OpenRouter error response",
+    )
       // The status still reports the failure when its body cannot be read.
       .catch(() => "")
       .finally(release);
@@ -515,9 +473,7 @@ async function request(
       "response_received",
       {
         httpStatus: response.status,
-        execution: response.status >= 400 && response.status < 500
-          ? "definite_failure"
-          : "unknown",
+        execution: response.status >= 400 && response.status < 500 ? "definite_failure" : "unknown",
       },
     );
   }
@@ -525,10 +481,7 @@ async function request(
   return { response, release };
 }
 
-async function requestJson(
-  path: string,
-  init: RequestInit,
-): Promise<unknown> {
+async function requestJson(path: string, init: RequestInit): Promise<unknown> {
   const requestScope = await request(path, init);
 
   try {
@@ -540,11 +493,9 @@ async function requestJson(
     return JSON.parse(text) as unknown;
   } catch (cause) {
     if (cause instanceof AiProviderError) throw cause;
-    throw new OpenRouterRequestError(
-      "OpenRouter returned invalid JSON",
-      "response_received",
-      { cause },
-    );
+    throw new OpenRouterRequestError("OpenRouter returned invalid JSON", "response_received", {
+      cause,
+    });
   } finally {
     requestScope.release();
   }
@@ -569,9 +520,7 @@ function parseGeneratedImage(response: CreateImagesResponse): GeneratedImage {
   if (!image || image.b64Json.length === 0) {
     throw new AiProviderError("OpenRouter returned invalid image data");
   }
-  const cost = providerCostUsd(
-    "usage" in response ? response.usage?.cost : undefined,
-  );
+  const cost = providerCostUsd("usage" in response ? response.usage?.cost : undefined);
   return {
     b64Json: image.b64Json,
     mediaType: image.mediaType || "image/png",
@@ -611,9 +560,7 @@ export async function generateImage({
   onPartialImage?: (partial: PartialImage) => void;
 }): Promise<GeneratedImage> {
   if (referenceImages && referenceImages.length > AI_MAX_IMAGE_REFERENCES) {
-    throw new AiProviderError(
-      `At most ${AI_MAX_IMAGE_REFERENCES} reference image is supported`,
-    );
+    throw new AiProviderError(`At most ${AI_MAX_IMAGE_REFERENCES} reference image is supported`);
   }
   const client = createOpenRouterClient();
   const imageGenerationRequest = {
@@ -708,9 +655,7 @@ function arrayBufferToBase64(value: ArrayBuffer): string {
   const chunkSize = 0x8000;
   let binary = "";
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(
-      ...bytes.subarray(offset, offset + chunkSize),
-    );
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
   }
   return btoa(binary);
 }
@@ -796,29 +741,20 @@ function parseTranslationResponse(
   // A request for one completion that comes back with none or several is not an
   // answer to it.
   const choice =
-    "choices" in response && response.choices.length === 1
-      ? response.choices[0]
-      : undefined;
+    "choices" in response && response.choices.length === 1 ? response.choices[0] : undefined;
   if (!choice) {
-    throw new AiProviderError(
-      "OpenRouter returned an invalid translation completion",
-    );
+    throw new AiProviderError("OpenRouter returned an invalid translation completion");
   }
   // A complete-looking JSON object can precede a failure or truncation.
   if (choice.finishReason && choice.finishReason !== "stop") {
     throw new AiProviderError("OpenRouter failed to translate segments");
   }
   if (typeof choice.message.content !== "string" || !choice.message.content) {
-    throw new AiProviderError(
-      "OpenRouter returned an invalid translation completion",
-    );
+    throw new AiProviderError("OpenRouter returned an invalid translation completion");
   }
 
   const cost = providerCostUsd("usage" in response ? response.usage?.cost : undefined);
-  return withProviderCost(
-    parseTranslationContent(choice.message.content, inputSegments),
-    cost,
-  );
+  return withProviderCost(parseTranslationContent(choice.message.content, inputSegments), cost);
 }
 
 // What the model said, judged the same way whether it arrived in one piece or
@@ -851,40 +787,38 @@ export async function translateSegments({
   const promptSegments = toTranslationPromptSegments(segments, contexts);
   const client = createOpenRouterClient();
   const chatRequest: Omit<ChatRequest, "stream"> = {
-          model,
-          messages: [
-            {
-              role: "system",
-              content: translationSystemPrompt({
-                style,
-                hasDurations: promptSegments.some(
-                  (segment) => "durationSeconds" in segment,
-                ),
-              }),
-            },
-            {
-              role: "user",
-              content: translationUserMessage({
-                sourceLanguage,
-                targetLanguage,
-                style,
-                segments: promptSegments,
-              }),
-            },
-          ],
-          responseFormat: {
-            type: "json_schema",
-            jsonSchema: {
-              name: "subtitle_translation",
-              strict: true,
-              schema: translationJsonSchema(segments),
-            },
-          },
-          // Routes past any provider that would ignore the schema and answer
-          // with prose.
-          provider: {
-            requireParameters: true,
-          },
+    model,
+    messages: [
+      {
+        role: "system",
+        content: translationSystemPrompt({
+          style,
+          hasDurations: promptSegments.some((segment) => "durationSeconds" in segment),
+        }),
+      },
+      {
+        role: "user",
+        content: translationUserMessage({
+          sourceLanguage,
+          targetLanguage,
+          style,
+          segments: promptSegments,
+        }),
+      },
+    ],
+    responseFormat: {
+      type: "json_schema",
+      jsonSchema: {
+        name: "subtitle_translation",
+        strict: true,
+        schema: translationJsonSchema(segments),
+      },
+    },
+    // Routes past any provider that would ignore the schema and answer
+    // with prose.
+    provider: {
+      requireParameters: true,
+    },
   };
 
   if (onSegment) {
@@ -938,9 +872,7 @@ async function translateStreaming({
       openRouterRequestOptions(signal),
     );
     if (!(Symbol.asyncIterator in stream)) {
-      throw new AiProviderError(
-        "OpenRouter answered a streamed translation without a stream",
-      );
+      throw new AiProviderError("OpenRouter answered a streamed translation without a stream");
     }
 
     for await (const chunk of stream) {
@@ -1016,11 +948,7 @@ export async function transcribeAudio({
   // the SDK stops flattening, which is when this can move over.
   const form = new FormData();
   form.append("model", model);
-  form.append(
-    "file",
-    new File([audio], filename, { type: mimeType }),
-    filename,
-  );
+  form.append("file", new File([audio], filename, { type: mimeType }), filename);
   form.append("response_format", "verbose_json");
   form.append("timestamp_granularities[]", "segment");
   form.append("timestamp_granularities[]", "word");
@@ -1061,12 +989,8 @@ export async function downloadVideoContent(id: string): Promise<{
   mimeType: GeneratedVideoMimeType;
   extension: GeneratedVideoExtension;
 }> {
-  const requestScope = await request(
-    `/videos/${encodeURIComponent(id)}/content?index=0`,
-    {},
-  );
-  const declaredMimeType =
-    requestScope.response.headers.get("content-type") || "";
+  const requestScope = await request(`/videos/${encodeURIComponent(id)}/content?index=0`, {});
+  const declaredMimeType = requestScope.response.headers.get("content-type") || "";
   let bytes: Uint8Array;
   try {
     bytes = await readBoundedResponseBytes(
@@ -1090,10 +1014,7 @@ export async function downloadVideoContent(id: string): Promise<{
     };
   } catch (cause) {
     if (cause instanceof InvalidGeneratedVideoError) {
-      throw new InvalidAiProviderOutputError(
-        "OpenRouter returned invalid video bytes",
-        { cause },
-      );
+      throw new InvalidAiProviderOutputError("OpenRouter returned invalid video bytes", { cause });
     }
     throw cause;
   }

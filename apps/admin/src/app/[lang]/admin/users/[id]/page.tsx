@@ -18,9 +18,7 @@ import { stripeDashboardUrl } from "@/lib/stripe-dashboard";
 // 残高と利用状況は台帳の現在値を示す必要がある。
 export const dynamic = "force-dynamic";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string; id: string }>;
-}) {
+export default async function Page(props: { params: Promise<{ lang: string; id: string }> }) {
   const session = await requireAdmin();
   const params = await props.params;
   const { lang, id } = params;
@@ -49,9 +47,7 @@ export default async function Page(props: {
           {t("admin:users.back")}
         </Button>
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">
-            {user.name || user.email}
-          </h1>
+          <h1 className="text-2xl font-bold">{user.name || user.email}</h1>
           <DeleteUserButton lang={lang} userId={user.id} />
         </div>
       </div>
@@ -88,7 +84,9 @@ export default async function Page(props: {
             <dd>
               {user.Customer ? (
                 <a
-                  href={stripeDashboardUrl(`customers/${encodeURIComponent(user.Customer.stripeId)}`)}
+                  href={stripeDashboardUrl(
+                    `customers/${encodeURIComponent(user.Customer.stripeId)}`,
+                  )}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 font-mono underline-offset-4 hover:underline"
@@ -220,7 +218,9 @@ export default async function Page(props: {
               {feedback.map((item) => (
                 <li key={item.id} className="py-3">
                   <div className="flex items-center justify-between gap-4">
-                    <div className="whitespace-pre-wrap break-words text-sm font-medium">{item.message}</div>
+                    <div className="whitespace-pre-wrap break-words text-sm font-medium">
+                      {item.message}
+                    </div>
                     <div className="text-xs text-muted-foreground">
                       {formatTimestamp(item.createdAt, lang)}
                     </div>

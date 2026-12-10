@@ -14,7 +14,11 @@
 //   - Where an assumption is needed to bridge a price to a chargeable unit, it
 //     is returned alongside the number so the UI can state it.
 
-import { addDecimalAmounts, multiplyDecimalAmounts, type AiImageOutputTokenProfile } from "@beutl/core";
+import {
+  addDecimalAmounts,
+  multiplyDecimalAmounts,
+  type AiImageOutputTokenProfile,
+} from "@beutl/core";
 import { EXPLICIT_1K_IMAGE_GEOMETRY } from "./image-output-geometry";
 import {
   aiVideoResolutionOfGatewayLabel,
@@ -67,22 +71,24 @@ const LEGACY_IMAGE_OUTPUT_TOKENS: Readonly<Record<string, number>> = {
 function grid48MediumOutputTokens(width: number, height: number): number {
   // OpenAI's official output-token calculator: a medium grid has 48 cells on
   // its longer side, a ties-to-even rounded shorter side, and a pixel factor.
-  const shortGrid = 48 * Math.min(width, height) / Math.max(width, height);
+  const shortGrid = (48 * Math.min(width, height)) / Math.max(width, height);
   const floor = Math.floor(shortGrid);
-  const rounded = shortGrid - floor === 0.5 ? floor + floor % 2 : Math.round(shortGrid);
-  return Math.ceil(48 * rounded * (2_000_000 + width * height) / 4_000_000);
+  const rounded = shortGrid - floor === 0.5 ? floor + (floor % 2) : Math.round(shortGrid);
+  return Math.ceil((48 * rounded * (2_000_000 + width * height)) / 4_000_000);
 }
 
 const GRID_48_MEDIUM_OUTPUT_TOKENS = Object.fromEntries(
-  Object.entries(EXPLICIT_1K_IMAGE_GEOMETRY).map(([ratio, [width, height]]) =>
-    [ratio, grid48MediumOutputTokens(width, height)] as const
+  Object.entries(EXPLICIT_1K_IMAGE_GEOMETRY).map(
+    ([ratio, [width, height]]) => [ratio, grid48MediumOutputTokens(width, height)] as const,
   ),
 );
 
-function imageOutputTokens(profile: AiImageOutputTokenProfile, aspectRatio: string | undefined): number {
-  const tokens = profile === "grid_48_medium"
-    ? GRID_48_MEDIUM_OUTPUT_TOKENS
-    : LEGACY_IMAGE_OUTPUT_TOKENS;
+function imageOutputTokens(
+  profile: AiImageOutputTokenProfile,
+  aspectRatio: string | undefined,
+): number {
+  const tokens =
+    profile === "grid_48_medium" ? GRID_48_MEDIUM_OUTPUT_TOKENS : LEGACY_IMAGE_OUTPUT_TOKENS;
   // Edits/admin estimates may not have a requested output ratio. Use the
   // largest count in the profile instead of silently treating them as square.
   return aspectRatio !== undefined && Object.hasOwn(tokens, aspectRatio)
@@ -122,12 +128,7 @@ function estimated(
   usdMax: number,
   assumptions: AiCostAssumption[],
 ): AiCostEstimate {
-  if (
-    !Number.isFinite(usdMin) ||
-    !Number.isFinite(usdMax) ||
-    usdMin <= 0 ||
-    usdMax <= 0
-  ) {
+  if (!Number.isFinite(usdMin) || !Number.isFinite(usdMax) || usdMin <= 0 || usdMax <= 0) {
     return unknown("zero_price_reported");
   }
   return {
@@ -160,10 +161,7 @@ function estimateImageEndpoint(
   },
 ): { usd: number; assumptions: AiCostAssumption[] } | null {
   const assumptions: AiCostAssumption[] = [];
-  const priceOf = (
-    billable: string,
-    quantity: number,
-  ): number | null | undefined => {
+  const priceOf = (billable: string, quantity: number): number | null | undefined => {
     const entry = entries.find((candidate) => candidate.billable === billable);
     if (!entry) return undefined;
     if (!Number.isFinite(entry.costUsd) || entry.costUsd <= 0) return null;
@@ -175,21 +173,14 @@ function estimateImageEndpoint(
           kind: "imageMegapixels",
           value: ASSUMED_IMAGE_MEGAPIXELS,
         });
-        return multiplyDecimalAmounts(
-          entry.costUsd,
-          ASSUMED_IMAGE_MEGAPIXELS,
-          quantity,
-        );
+        return multiplyDecimalAmounts(entry.costUsd, ASSUMED_IMAGE_MEGAPIXELS, quantity);
       case "token": {
         const tokens =
           billable === "output_image"
             ? imageOutputTokens(outputTokenProfile, aspectRatio)
             : ASSUMED_IMAGE_INPUT_TOKENS;
         assumptions.push({
-          kind:
-            billable === "output_image"
-              ? "imageOutputTokens"
-              : "imageInputTokens",
+          kind: billable === "output_image" ? "imageOutputTokens" : "imageInputTokens",
           value: tokens,
         });
         return multiplyDecimalAmounts(entry.costUsd, tokens, quantity);
@@ -244,7 +235,7 @@ export function estimateImageCost({
         referenceImages: referenceImagesByEndpoint?.[index] ?? referenceImages,
         outputTokenProfile,
         aspectRatio,
-      })
+      }),
     )
     .filter((result): result is NonNullable<typeof result> => result !== null);
   if (results.length === 0) {
@@ -258,9 +249,7 @@ export function estimateImageCost({
       assumptions.set(JSON.stringify(assumption), assumption);
     }
   }
-  return estimated(Math.min(...amounts), Math.max(...amounts), [
-    ...assumptions.values(),
-  ]);
+  return estimated(Math.min(...amounts), Math.max(...amounts), [...assumptions.values()]);
 }
 
 export function estimateTranscriptionCost({
@@ -328,14 +317,8 @@ export function estimateTranslationCost({
   );
 }
 
-const VIDEO_SECOND_SKU_PREFIXES = [
-  "duration_seconds",
-  "text_to_video_duration_seconds",
-];
-const VIDEO_CENTS_SKU_PREFIXES = [
-  "cents_per_second_output",
-  "cents_per_video_output_second",
-];
+const VIDEO_SECOND_SKU_PREFIXES = ["duration_seconds", "text_to_video_duration_seconds"];
+const VIDEO_CENTS_SKU_PREFIXES = ["cents_per_second_output", "cents_per_video_output_second"];
 // Continuation and video-input SKUs price something this app never requests.
 const VIDEO_SKU_EXCLUSIONS = ["continuation", "with_video_input"];
 
@@ -391,8 +374,7 @@ export function estimateVideoCost({
   aspectRatio?: string;
 }): AiCostEstimate {
   const candidates = Object.entries(pricingSkus).filter(
-    ([key]) =>
-      !VIDEO_SKU_EXCLUSIONS.some((excluded) => key.includes(excluded)),
+    ([key]) => !VIDEO_SKU_EXCLUSIONS.some((excluded) => key.includes(excluded)),
   );
   if (candidates.length === 0) {
     return unknown("unsupported_pricing_shape");
@@ -422,19 +404,14 @@ export function estimateVideoCost({
     return 1;
   };
 
-  let best: { key: string; usd: number; score: number; perToken: boolean } | null =
-    null;
+  let best: { key: string; usd: number; score: number; perToken: boolean } | null = null;
   for (const [key, rawValue] of candidates) {
     const score = scoreOf(key);
     if (score === null) continue;
     const value = Number(rawValue);
     if (!Number.isFinite(value) || value <= 0) continue;
-    const isCents = VIDEO_CENTS_SKU_PREFIXES.some((prefix) =>
-      key.startsWith(prefix),
-    );
-    const isPerToken = VIDEO_TOKEN_SKU_PREFIXES.some((prefix) =>
-      key.startsWith(prefix),
-    );
+    const isCents = VIDEO_CENTS_SKU_PREFIXES.some((prefix) => key.startsWith(prefix));
+    const isPerToken = VIDEO_TOKEN_SKU_PREFIXES.some((prefix) => key.startsWith(prefix));
     // A per-token rate is only a cost once it is known how much picture a
     // second buys, so an unrecognized resolution drops the candidate instead
     // of costing it against a guess.

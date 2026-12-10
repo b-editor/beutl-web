@@ -18,7 +18,8 @@ function fakeBucket() {
   return { bucket, handle };
 }
 
-const missing = () => Object.assign(new Error("R2 multipart error (10024)"), { code: "NoSuchUpload" });
+const missing = () =>
+  Object.assign(new Error("R2 multipart error (10024)"), { code: "NoSuchUpload" });
 
 describe("a bucket layered over the store objects used to live in", () => {
   let primary: ReturnType<typeof fakeBucket>;
@@ -38,8 +39,12 @@ describe("a bucket layered over the store objects used to live in", () => {
     const value = new Uint8Array([1]).buffer;
     await layered.put("k", value, { httpMetadata: { contentType: "text/plain" } });
     await layered.createMultipartUpload!("k", { httpMetadata: { contentType: "video/mp4" } });
-    expect(primary.bucket.put).toHaveBeenCalledWith("k", value, { httpMetadata: { contentType: "text/plain" } });
-    expect(primary.bucket.createMultipartUpload).toHaveBeenCalledWith("k", { httpMetadata: { contentType: "video/mp4" } });
+    expect(primary.bucket.put).toHaveBeenCalledWith("k", value, {
+      httpMetadata: { contentType: "text/plain" },
+    });
+    expect(primary.bucket.createMultipartUpload).toHaveBeenCalledWith("k", {
+      httpMetadata: { contentType: "video/mp4" },
+    });
     expect(fallback.bucket.put).not.toHaveBeenCalled();
     expect(fallback.bucket.createMultipartUpload).not.toHaveBeenCalled();
   });
@@ -123,15 +128,18 @@ describe("a bucket layered over the store objects used to live in", () => {
 
   it("passes other multipart failures through untouched", async () => {
     primary.handle.complete.mockRejectedValueOnce(new Error("EntityTooSmall"));
-    await expect(layered.resumeMultipartUpload!("k", "id").complete([])).rejects.toThrow("EntityTooSmall");
+    await expect(layered.resumeMultipartUpload!("k", "id").complete([])).rejects.toThrow(
+      "EntityTooSmall",
+    );
     expect(fallback.handle.complete).not.toHaveBeenCalled();
   });
 
   it("never replays a part against the fallback", async () => {
     primary.handle.uploadPart.mockRejectedValueOnce(missing());
     const stream = new ReadableStream<Uint8Array>();
-    await expect(layered.resumeMultipartUpload!("k", "id").uploadPart(1, stream, { contentLength: 0 }))
-      .rejects.toMatchObject({ code: "NoSuchUpload" });
+    await expect(
+      layered.resumeMultipartUpload!("k", "id").uploadPart(1, stream, { contentLength: 0 }),
+    ).rejects.toMatchObject({ code: "NoSuchUpload" });
     expect(primary.handle.uploadPart).toHaveBeenCalledWith(1, stream, { contentLength: 0 });
     expect(fallback.handle.uploadPart).not.toHaveBeenCalled();
   });

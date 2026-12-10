@@ -15,51 +15,52 @@ export async function getUserSecurityOverview({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
-  const [accounts, passkeys, sessions, refreshTokenFamilies, activeRefreshTokenFamilyCount] = await Promise.all([
-    db.account.findMany({
-      where: { userId },
-      select: { id: true, providerId: true, createdAt: true },
-      orderBy: { createdAt: "asc" },
-    }),
-    db.passkey.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        name: true,
-        aaguid: true,
-        deviceType: true,
-        backedUp: true,
-        createdAt: true,
-        usedAt: true,
-      },
-      orderBy: { createdAt: "asc" },
-      take: USER_SECURITY_RELATION_LIMIT + 1,
-    }),
-    db.session.findMany({
-      where: { userId, expiresAt: { gt: now } },
-      select: {
-        id: true,
-        createdAt: true,
-        updatedAt: true,
-        expiresAt: true,
-        ipAddress: true,
-        userAgent: true,
-      },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      take: USER_SECURITY_RELATION_LIMIT + 1,
-    }),
-    db.refreshTokenFamily.findMany({
-      where: { userId, expiresAt: { gt: now } },
-      select: { id: true, createdAt: true, expiresAt: true, revokedAt: true },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: USER_SECURITY_RELATION_LIMIT + 1,
-    }),
-    // 一覧は打ち切るので、失効できるものが残っているかは上限に依らず数える。
-    db.refreshTokenFamily.count({
-      where: { userId, expiresAt: { gt: now }, revokedAt: null },
-    }),
-  ]);
+  const db = prisma ?? (await getDb());
+  const [accounts, passkeys, sessions, refreshTokenFamilies, activeRefreshTokenFamilyCount] =
+    await Promise.all([
+      db.account.findMany({
+        where: { userId },
+        select: { id: true, providerId: true, createdAt: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      db.passkey.findMany({
+        where: { userId },
+        select: {
+          id: true,
+          name: true,
+          aaguid: true,
+          deviceType: true,
+          backedUp: true,
+          createdAt: true,
+          usedAt: true,
+        },
+        orderBy: { createdAt: "asc" },
+        take: USER_SECURITY_RELATION_LIMIT + 1,
+      }),
+      db.session.findMany({
+        where: { userId, expiresAt: { gt: now } },
+        select: {
+          id: true,
+          createdAt: true,
+          updatedAt: true,
+          expiresAt: true,
+          ipAddress: true,
+          userAgent: true,
+        },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+        take: USER_SECURITY_RELATION_LIMIT + 1,
+      }),
+      db.refreshTokenFamily.findMany({
+        where: { userId, expiresAt: { gt: now } },
+        select: { id: true, createdAt: true, expiresAt: true, revokedAt: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: USER_SECURITY_RELATION_LIMIT + 1,
+      }),
+      // 一覧は打ち切るので、失効できるものが残っているかは上限に依らず数える。
+      db.refreshTokenFamily.count({
+        where: { userId, expiresAt: { gt: now }, revokedAt: null },
+      }),
+    ]);
   return {
     activeRefreshTokenFamilyCount,
     accounts,
@@ -82,7 +83,7 @@ export async function revokeAllUserSessions({
   now?: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   // 同じトランザクションに載るので順に発行する。
   const sessions = await db.session.deleteMany({ where: { userId } });
   const refreshTokenFamilies = await db.refreshTokenFamily.updateMany({

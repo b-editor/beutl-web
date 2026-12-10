@@ -9,9 +9,7 @@ const MPEG_1_LAYER_III_FRAME_LENGTH = 417;
 const MPEG_1_LAYER_III_FRAME_DURATION = 1_152 / 44_100;
 
 function join(...parts: Uint8Array[]): Uint8Array {
-  const result = new Uint8Array(
-    parts.reduce((length, part) => length + part.byteLength, 0),
-  );
+  const result = new Uint8Array(parts.reduce((length, part) => length + part.byteLength, 0));
   let offset = 0;
   for (const part of parts) {
     result.set(part, offset);
@@ -38,18 +36,7 @@ function mp3WithForgedFrameCount(marker: "Xing" | "Info"): Uint8Array {
 }
 
 function emptyId3v2Tag(): Uint8Array {
-  return Uint8Array.from([
-    0x49,
-    0x44,
-    0x33,
-    0x04,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-  ]);
+  return Uint8Array.from([0x49, 0x44, 0x33, 0x04, 0, 0, 0, 0, 0, 0]);
 }
 
 function id3v1Tag(): Uint8Array {
@@ -101,33 +88,17 @@ describe("MP3 duration validation", () => {
         new File([bytes], `forged-${marker}.mp3`, { type: "audio/mpeg" }),
       );
 
-      expect(parsed.durationSeconds).toBeCloseTo(
-        12 * MPEG_1_LAYER_III_FRAME_DURATION,
-        12,
-      );
-      expect(parsed.durationSeconds).toBeGreaterThan(
-        MPEG_1_LAYER_III_FRAME_DURATION,
-      );
+      expect(parsed.durationSeconds).toBeCloseTo(12 * MPEG_1_LAYER_III_FRAME_DURATION, 12);
+      expect(parsed.durationSeconds).toBeGreaterThan(MPEG_1_LAYER_III_FRAME_DURATION);
     },
   );
 
   it("scans frames between leading ID3v2 and trailing ID3v1 tags", async () => {
-    const bytes = join(
-      emptyId3v2Tag(),
-      mp3Frame(),
-      mp3Frame(),
-      mp3Frame(),
-      id3v1Tag(),
-    );
+    const bytes = join(emptyId3v2Tag(), mp3Frame(), mp3Frame(), mp3Frame(), id3v1Tag());
 
-    const parsed = await parseAudio(
-      new File([bytes], "tagged.mp3", { type: "audio/mpeg" }),
-    );
+    const parsed = await parseAudio(new File([bytes], "tagged.mp3", { type: "audio/mpeg" }));
 
-    expect(parsed.durationSeconds).toBeCloseTo(
-      3 * MPEG_1_LAYER_III_FRAME_DURATION,
-      12,
-    );
+    expect(parsed.durationSeconds).toBeCloseTo(3 * MPEG_1_LAYER_III_FRAME_DURATION, 12);
   });
 
   it("rejects a truncated MPEG frame sequence", async () => {
@@ -142,14 +113,14 @@ describe("MP3 duration validation", () => {
     const forged = pcmWav(8_000, 1);
     new DataView(forged.buffer).setUint32(4, 44 + 16_000 - 8, true);
 
-    expect(() => audioDurationValidators.wave(forged))
-      .toThrow("container size");
+    expect(() => audioDurationValidators.wave(forged)).toThrow("container size");
   });
 
   it("derives ADTS duration from complete AAC frames", () => {
-    expect(
-      audioDurationValidators.adts(join(adtsFrame(), adtsFrame())),
-    ).toBeCloseTo(2 * 1024 / 44_100, 12);
+    expect(audioDurationValidators.adts(join(adtsFrame(), adtsFrame()))).toBeCloseTo(
+      (2 * 1024) / 44_100,
+      12,
+    );
   });
 
   it.each([
@@ -162,15 +133,15 @@ describe("MP3 duration validation", () => {
       audioDurationValidators.resolve(new Uint8Array(64), {
         container,
         codec,
-      })).toThrow("cannot be verified safely");
+      }),
+    ).toThrow("cannot be verified safely");
   });
 
   it("rejects a WAVE header with a forged block alignment", () => {
     const forged = pcmWav(8_000);
     new DataView(forged.buffer).setUint16(32, 1, true);
 
-    expect(() => audioDurationValidators.wave(forged))
-      .toThrow("invalid audio parameters");
+    expect(() => audioDurationValidators.wave(forged)).toThrow("invalid audio parameters");
   });
 
   it("rejects oversized audio before reading the file", async () => {

@@ -58,20 +58,14 @@ export class StorageMoveError extends Error {
 
 function inspector(store: StorageStore): NonNullable<R2BucketLike["head"]> {
   if (!store.bucket.head) {
-    throw new StorageMoveError(
-      "unsupported",
-      `The ${store.provider} store cannot inspect objects`,
-    );
+    throw new StorageMoveError("unsupported", `The ${store.provider} store cannot inspect objects`);
   }
   return store.bucket.head.bind(store.bucket);
 }
 
 function remover(store: StorageStore): NonNullable<R2BucketLike["delete"]> {
   if (!store.bucket.delete) {
-    throw new StorageMoveError(
-      "unsupported",
-      `The ${store.provider} store cannot delete objects`,
-    );
+    throw new StorageMoveError("unsupported", `The ${store.provider} store cannot delete objects`);
   }
   return store.bucket.delete.bind(store.bucket);
 }
@@ -100,7 +94,10 @@ function measuredAs(observed: number | undefined, expected: number): boolean {
 }
 
 // Measured, and equal to the record when the record says how large it is.
-function measuredAgainstRecord(observed: number | undefined, expected: number | undefined): boolean {
+function measuredAgainstRecord(
+  observed: number | undefined,
+  expected: number | undefined,
+): boolean {
   return observed !== undefined && sizeAgrees(observed, expected);
 }
 
@@ -262,10 +259,7 @@ async function moveLocatedObject({
   if (!sourceLocation) return { kind: "missing" };
   const source = stores.find((store) => store.provider === sourceLocation.provider)!;
   if (!source.bucket.get) {
-    throw new StorageMoveError(
-      "unsupported",
-      `The ${source.provider} store cannot read objects`,
-    );
+    throw new StorageMoveError("unsupported", `The ${source.provider} store cannot read objects`);
   }
   if (!sizeAgrees(sourceLocation.size, expectedSize)) {
     throw new StorageMoveError(
@@ -347,7 +341,10 @@ async function moveLocatedObject({
     await deleteFrom(source);
   } catch (error) {
     if (error instanceof StorageMoveError) throw error;
-    console.error(`Moved ${objectKey} to ${to} but could not delete it from ${source.provider}`, error);
+    console.error(
+      `Moved ${objectKey} to ${to} but could not delete it from ${source.provider}`,
+      error,
+    );
     sourceRemoved = false;
   }
   return { kind: "moved", from: source.provider, to, size, sourceRemoved };
@@ -419,9 +416,7 @@ export async function moveStorageObjectsBatch({
     done: false,
   };
   const exhausted = () =>
-    outcome.moved >= limits.moves ||
-    outcome.scanned >= limits.scanned ||
-    now() >= deadline;
+    outcome.moved >= limits.moves || outcome.scanned >= limits.scanned || now() >= deadline;
 
   for (;;) {
     if (outcome.scanned > 0 && exhausted()) return outcome;
@@ -450,7 +445,11 @@ export async function moveStorageObjectsBatch({
       outcome.scanned++;
       outcome.nextCursor = entry.file.cursor;
       if ("error" in entry) {
-        outcome.failed.push({ id: entry.file.id, name: entry.file.name, error: describe(entry.error) });
+        outcome.failed.push({
+          id: entry.file.id,
+          name: entry.file.name,
+          error: describe(entry.error),
+        });
         continue;
       }
       // Only a destination copy that is measured and matches the record

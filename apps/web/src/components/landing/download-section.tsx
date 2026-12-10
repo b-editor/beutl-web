@@ -39,17 +39,10 @@ export default function DownloadSection({
   releasesHref: string;
 }) {
   return (
-    <section
-      id={DOWNLOAD_SECTION_ID}
-      className={cn(LP_SECTION, "scroll-mt-20 md:scroll-mt-36")}
-    >
+    <section id={DOWNLOAD_SECTION_ID} className={cn(LP_SECTION, "scroll-mt-20 md:scroll-mt-36")}>
       <div className={LP_WRAP}>
-        <h2 className="text-2xl font-semibold tracking-tight">
-          {t("main:finalHeadline")}
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed text-lp-muted">
-          {t("main:finalText")}
-        </p>
+        <h2 className="text-2xl font-semibold tracking-tight">{t("main:finalHeadline")}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-lp-muted">{t("main:finalText")}</p>
 
         {version && downloads.length > 0 ? (
           <>

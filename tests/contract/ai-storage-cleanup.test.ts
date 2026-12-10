@@ -20,15 +20,9 @@ describe("AI storage object cleanup", () => {
   });
 
   it("recognizes only the documented NoSuchUpload terminal shape", () => {
-    expect(
-      isTerminalMultipartAbortError({ code: "NoSuchUpload", status: 404 }),
-    ).toBe(true);
-    expect(
-      isTerminalMultipartAbortError(new Error("R2 multipart error (10024)")),
-    ).toBe(true);
-    expect(
-      isTerminalMultipartAbortError({ code: "NoSuchBucket", status: 404 }),
-    ).toBe(false);
+    expect(isTerminalMultipartAbortError({ code: "NoSuchUpload", status: 404 })).toBe(true);
+    expect(isTerminalMultipartAbortError(new Error("R2 multipart error (10024)"))).toBe(true);
+    expect(isTerminalMultipartAbortError({ code: "NoSuchBucket", status: 404 })).toBe(false);
     expect(
       isTerminalMultipartAbortError(new Error("cannot abort upload: service unavailable")),
     ).toBe(false);
@@ -65,8 +59,7 @@ describe("AI storage object cleanup", () => {
       state: "cleanup",
     };
     const db = {
-      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) =>
-        await callback(db),
+      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) => await callback(db),
       file: { findFirst: async () => null },
       storageUpload: {
         findFirst: async () => null,
@@ -99,7 +92,8 @@ describe("AI storage object cleanup", () => {
             where.state !== row.state ||
             where.notBefore!.getTime() !== row.notBefore.getTime() ||
             where.leaseToken !== row.leaseToken
-          ) return { count: 0 };
+          )
+            return { count: 0 };
           row.state = data.state;
           row.notBefore = data.notBefore;
           row.leaseToken = data.leaseToken;
@@ -143,8 +137,7 @@ describe("AI storage object cleanup", () => {
 
   it("does not finalize a row whose claim token changed", async () => {
     const db = {
-      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) =>
-        await callback(db),
+      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) => await callback(db),
       file: { findFirst: async () => null },
       storageUpload: {
         findFirst: async () => null,
@@ -178,8 +171,7 @@ describe("AI storage object cleanup", () => {
     };
     const deleted: string[] = [];
     const db = {
-      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) =>
-        await callback(db),
+      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) => await callback(db),
       file: { findFirst: async () => null },
       storageUpload: {
         findFirst: async () => null,
@@ -201,7 +193,8 @@ describe("AI storage object cleanup", () => {
             row.state !== where.state ||
             row.notBefore.getTime() !== where.notBefore.getTime() ||
             row.leaseToken !== where.leaseToken
-          ) return { count: 0 };
+          )
+            return { count: 0 };
           row.state = data.state;
           row.notBefore = data.notBefore;
           row.leaseToken = data.leaseToken;
@@ -246,21 +239,41 @@ describe("AI storage object cleanup", () => {
     setR2BucketProvider(() => ({ delete: deleteObject }) as never);
 
     const job = await memory.prisma.aiJob.create({
-      data: { userId: "u", kind: "video", provider: "vercel-gateway", status: "succeeded", usageUnits: 1 },
+      data: {
+        userId: "u",
+        kind: "video",
+        provider: "vercel-gateway",
+        status: "succeeded",
+        usageUnits: 1,
+      },
     } as never);
     memory.state.files.set("current-file", {
-      id: "current-file", userId: "u", objectKey: currentKey, name: "current.mp4",
-      size: 1, mimeType: "video/mp4", visibility: "PRIVATE", sha256: null,
-      createdAt: now, updatedAt: now,
+      id: "current-file",
+      userId: "u",
+      objectKey: currentKey,
+      name: "current.mp4",
+      size: 1,
+      mimeType: "video/mp4",
+      visibility: "PRIVATE",
+      sha256: null,
+      createdAt: now,
+      updatedAt: now,
     });
     if (resultFileId) {
       await memory.prisma.aiJob.update({ where: { id: job.id }, data: { resultFileId } });
     }
     if (hasLiveFileAtStaleKey) {
       memory.state.files.set("other-file", {
-        id: "other-file", userId: "u", objectKey: staleKey, name: "shared.mp4",
-        size: 1, mimeType: "video/mp4", visibility: "PRIVATE", sha256: null,
-        createdAt: now, updatedAt: now,
+        id: "other-file",
+        userId: "u",
+        objectKey: staleKey,
+        name: "shared.mp4",
+        size: 1,
+        mimeType: "video/mp4",
+        visibility: "PRIVATE",
+        sha256: null,
+        createdAt: now,
+        updatedAt: now,
       });
     }
     await memory.prisma.aiStorageCleanup.create({
@@ -272,7 +285,11 @@ describe("AI storage object cleanup", () => {
   it("deletes a superseded AI output without unlinking the current result", async () => {
     const { memory, now, jobId, staleKey, deleteObject } = await supersededOutputCleanup(false);
 
-    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({ inspected: 1, deleted: 1, errors: 0 });
+    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({
+      inspected: 1,
+      deleted: 1,
+      errors: 0,
+    });
     expect(deleteObject).toHaveBeenCalledExactlyOnceWith(staleKey);
     expect(memory.state.aiStorageCleanups.has(staleKey)).toBe(false);
     expect(memory.state.aiJobs.get(jobId)?.resultFileId).toBe("current-file");
@@ -282,7 +299,11 @@ describe("AI storage object cleanup", () => {
   it("keeps a live object when a stale AI cleanup names its key", async () => {
     const { memory, now, jobId, staleKey, deleteObject } = await supersededOutputCleanup(true);
 
-    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({ inspected: 1, deleted: 0, errors: 0 });
+    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({
+      inspected: 1,
+      deleted: 0,
+      errors: 0,
+    });
     expect(deleteObject).not.toHaveBeenCalled();
     expect(memory.state.aiStorageCleanups.has(staleKey)).toBe(false);
     expect(memory.state.aiJobs.get(jobId)?.resultFileId).toBe("current-file");
@@ -298,7 +319,11 @@ describe("AI storage object cleanup", () => {
       resultFileId,
     );
 
-    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({ inspected: 1, deleted: 0, errors: 0 });
+    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({
+      inspected: 1,
+      deleted: 0,
+      errors: 0,
+    });
     expect(deleteObject).not.toHaveBeenCalled();
     expect(memory.state.aiStorageCleanups.has(staleKey)).toBe(false);
     expect(memory.state.aiJobs.get(jobId)?.resultFileId).toBe(resultFileId);
@@ -315,8 +340,7 @@ describe("AI storage object cleanup", () => {
       notBefore: now,
     };
     const db = {
-      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) =>
-        await callback(db),
+      $transaction: async <T>(callback: (tx: typeof db) => Promise<T>) => await callback(db),
       file: { findFirst: async () => null },
       storageUpload: {
         findFirst: async () => null,
@@ -336,7 +360,8 @@ describe("AI storage object cleanup", () => {
             row.state !== where.state ||
             row.notBefore.getTime() !== where.notBefore.getTime() ||
             row.leaseToken !== where.leaseToken
-          ) return { count: 0 };
+          )
+            return { count: 0 };
           row.state = data.state;
           row.notBefore = data.notBefore;
           row.leaseToken = data.leaseToken;
@@ -362,8 +387,6 @@ describe("AI storage object cleanup", () => {
       }),
     ]);
     expect([first.claimed, second.claimed].filter(Boolean)).toHaveLength(1);
-    expect(row.notBefore).toEqual(
-      new Date(now.getTime() + AI_STORAGE_CLEANUP_LEASE_MILLISECONDS),
-    );
+    expect(row.notBefore).toEqual(new Date(now.getTime() + AI_STORAGE_CLEANUP_LEASE_MILLISECONDS));
   });
 });

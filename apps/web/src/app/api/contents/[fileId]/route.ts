@@ -3,10 +3,7 @@ import { byteRangeHeaders, parseByteRange, resolveContentAccess } from "@beutl/c
 import { tryGetUserIdFromRequest } from "@beutl/api/api/auth";
 import { getR2Bucket } from "@beutl/api/ai/r2-provider";
 
-import {
-  existsUserPaymentHistory,
-  findFileForContentAccess,
-} from "@beutl/db";
+import { existsUserPaymentHistory, findFileForContentAccess } from "@beutl/db";
 
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/better-auth";
@@ -24,10 +21,7 @@ import { isPublicImageCacheRequest } from "@/lib/worker-content-image-cache";
 
 type ContentProps = { params: Promise<{ fileId: string }> };
 
-export async function GET(
-  request: NextRequest,
-  props: ContentProps,
-) {
+export async function GET(request: NextRequest, props: ContentProps) {
   return withOwnDb(() => serveContent(request, props, false));
 }
 
@@ -43,11 +37,7 @@ export async function HEAD(request: NextRequest, props: ContentProps) {
   return new NextResponse(null, { status: response.status, headers: response.headers });
 }
 
-async function serveContent(
-  request: NextRequest,
-  props: ContentProps,
-  headOnly: boolean,
-) {
+async function serveContent(request: NextRequest, props: ContentProps, headOnly: boolean) {
   const { fileId } = await props.params;
   const file = await findFileForContentAccess({ id: fileId });
   if (!file) {
@@ -84,35 +74,55 @@ async function serveContent(
 
   if (access.outcome === "allowed") {
     if (file.Release.length > 0) {
-      return new NextResponse(null, { status: 307, headers: { Location: await nugetFileUrl(fileId, downloadUserId),
-        ...contentCacheHeaders(false), "Referrer-Policy": "no-referrer" } });
+      return new NextResponse(null, {
+        status: 307,
+        headers: {
+          Location: await nugetFileUrl(fileId, downloadUserId),
+          ...contentCacheHeaders(false),
+          "Referrer-Policy": "no-referrer",
+        },
+      });
     }
     const etag = contentEntityTag(file);
     const download = new URL(request.url).searchParams.get("download") === "1";
     const deliveryHeaders = contentDeliveryHeaders(file.mimeType);
-    const edgeCacheVisibility = canCacheImageBytes(deliveryHeaders["Content-Type"], file.size) &&
-      isPublicImageCacheRequest(request) ? file.visibility : undefined;
+    const edgeCacheVisibility =
+      canCacheImageBytes(deliveryHeaders["Content-Type"], file.size) &&
+      isPublicImageCacheRequest(request)
+        ? file.visibility
+        : undefined;
     const variant = download ? null : getContentImageVariant(request, file);
     const headers = {
       ...deliveryHeaders,
-      "Content-Disposition": contentDisposition(download ? "attachment" : deliveryHeaders["Content-Disposition"], file.name),
+      "Content-Disposition": contentDisposition(
+        download ? "attachment" : deliveryHeaders["Content-Disposition"],
+        file.name,
+      ),
       // A fallback at a preset URL must let the next request retry the transform.
       ...contentCacheHeaders(access.canUsePublicCache, variant ? undefined : edgeCacheVisibility),
       ETag: etag,
     };
-    const variantHeaders = variant ? {
-      ...headers,
-      ...contentCacheHeaders(access.canUsePublicCache, edgeCacheVisibility),
-      "Content-Type": "image/webp",
-      "Content-Disposition": contentDisposition("inline", `${file.name.replace(/\.[^.]*$/u, "")}.webp`),
-      ETag: variant.etag,
-      "Accept-Ranges": "none",
-    } : headers;
+    const variantHeaders = variant
+      ? {
+          ...headers,
+          ...contentCacheHeaders(access.canUsePublicCache, edgeCacheVisibility),
+          "Content-Type": "image/webp",
+          "Content-Disposition": contentDisposition(
+            "inline",
+            `${file.name.replace(/\.[^.]*$/u, "")}.webp`,
+          ),
+          ETag: variant.etag,
+          "Accept-Ranges": "none",
+        }
+      : headers;
     // Originals have known metadata; variants must be cached or generated
     // before revalidation, since a failed transformation changes the response.
     // Private/paid content retains no-store and always receives a full response.
-    if (access.canUsePublicCache && !variant &&
-      matchesContentEntityTag(request.headers.get("if-none-match"), variantHeaders.ETag)) {
+    if (
+      access.canUsePublicCache &&
+      !variant &&
+      matchesContentEntityTag(request.headers.get("if-none-match"), variantHeaders.ETag)
+    ) {
       return new NextResponse(null, { status: 304, headers: variantHeaders });
     }
     if (headOnly) {
@@ -120,17 +130,26 @@ async function serveContent(
       const cached = await cache?.match();
       let headHeaders: Record<string, string>;
       if (cached) {
-        headHeaders = { ...variantHeaders, "Content-Length": cached.headers.get("Content-Length")! };
+        headHeaders = {
+          ...variantHeaders,
+          "Content-Length": cached.headers.get("Content-Length")!,
+        };
         void cached.body?.cancel().catch(() => {});
       } else if (!variant || variant.isPaused()) {
-        headHeaders = { ...headers, "Content-Length": file.size.toString(), "Accept-Ranges": "bytes" };
+        headHeaders = {
+          ...headers,
+          "Content-Length": file.size.toString(),
+          "Accept-Ranges": "bytes",
+        };
       } else {
         // An uncached encoding may succeed or fall back. RFC 9110 9.3.2 permits
         // omitting fields determined only while producing the response body.
         // Do not advertise the original's metadata for a potential WebP GET.
         headHeaders = contentCacheHeaders(access.canUsePublicCache);
       }
-      const notModified = access.canUsePublicCache && headHeaders.ETag !== undefined &&
+      const notModified =
+        access.canUsePublicCache &&
+        headHeaders.ETag !== undefined &&
         matchesContentEntityTag(request.headers.get("if-none-match"), headHeaders.ETag);
       return new NextResponse(null, { status: notModified ? 304 : 200, headers: headHeaders });
     }
@@ -152,23 +171,35 @@ async function serveContent(
     const variantCache = variant ? await getImageContentCache(request, file, variant.key) : null;
     const cachedVariant = await variantCache?.match();
     if (cachedVariant) {
-      if (access.canUsePublicCache && matchesContentEntityTag(request.headers.get("if-none-match"), variantHeaders.ETag)) {
+      if (
+        access.canUsePublicCache &&
+        matchesContentEntityTag(request.headers.get("if-none-match"), variantHeaders.ETag)
+      ) {
         void cachedVariant.body?.cancel().catch(() => {});
         return new NextResponse(null, { status: 304, headers: variantHeaders });
       }
       return new NextResponse(cachedVariant.body, {
-        headers: { ...variantHeaders, "Content-Length": cachedVariant.headers.get("Content-Length")! },
+        headers: {
+          ...variantHeaders,
+          "Content-Length": cachedVariant.headers.get("Content-Length")!,
+        },
       });
     }
-    if (variant?.isPaused() && access.canUsePublicCache &&
-      matchesContentEntityTag(request.headers.get("if-none-match"), etag)) {
+    if (
+      variant?.isPaused() &&
+      access.canUsePublicCache &&
+      matchesContentEntityTag(request.headers.get("if-none-match"), etag)
+    ) {
       return new NextResponse(null, { status: 304, headers });
     }
     const deliver = async (source: NextResponse) => {
       if (!variant) return source;
       const bytes = await variant.transform(source);
       if (!bytes) {
-        if (access.canUsePublicCache && matchesContentEntityTag(request.headers.get("if-none-match"), etag)) {
+        if (
+          access.canUsePublicCache &&
+          matchesContentEntityTag(request.headers.get("if-none-match"), etag)
+        ) {
           void source.body?.cancel().catch(() => {});
           return new NextResponse(null, { status: 304, headers });
         }
@@ -179,7 +210,10 @@ async function serveContent(
       });
       variantCache?.put(response);
       void source.body?.cancel().catch(() => {});
-      if (access.canUsePublicCache && matchesContentEntityTag(request.headers.get("if-none-match"), variantHeaders.ETag)) {
+      if (
+        access.canUsePublicCache &&
+        matchesContentEntityTag(request.headers.get("if-none-match"), variantHeaders.ETag)
+      ) {
         void response.body?.cancel().catch(() => {});
         return new NextResponse(null, { status: 304, headers: variantHeaders });
       }
@@ -190,9 +224,11 @@ async function serveContent(
     const cache = range ? null : await getImageContentCache(request, file);
     const cached = await cache?.match();
     if (cached) {
-      return deliver(new NextResponse(cached.body, {
-        headers: { ...headers, "Content-Length": size.toString(), "Accept-Ranges": "bytes" },
-      }));
+      return deliver(
+        new NextResponse(cached.body, {
+          headers: { ...headers, "Content-Length": size.toString(), "Accept-Ranges": "bytes" },
+        }),
+      );
     }
     const bucket = getR2Bucket();
     if (!bucket.get) {

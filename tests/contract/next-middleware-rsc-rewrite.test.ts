@@ -35,7 +35,10 @@ async function rewriteFor(search: string, rsc: boolean) {
 // and answers 307 to the same address until fetch gives up.
 describe("default-locale rewrite of an RSC request", () => {
   it("keeps the empty cache-busting value of a Server Action redirect fetch", async () => {
-    const url = await rewriteFor("?returnUrl=https%3A%2F%2Fbeutl.beditor.net%2Fja%2Fstore%2Fdemo&_rsc", true);
+    const url = await rewriteFor(
+      "?returnUrl=https%3A%2F%2Fbeutl.beditor.net%2Fja%2Fstore%2Fdemo&_rsc",
+      true,
+    );
     expect(url.pathname).toBe("/ja/account/sign-in");
     expect(url.searchParams.get("_rsc")).toBe("");
     expect(url.searchParams.get("returnUrl")).toBe("https://beutl.beditor.net/ja/store/demo");

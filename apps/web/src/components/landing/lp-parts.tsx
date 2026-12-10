@@ -5,8 +5,7 @@ export const LP_WRAP = "mx-auto w-full max-w-[1180px] px-[clamp(20px,5vw,56px)]"
 
 export const LP_SECTION = "border-t border-lp-border py-[clamp(40px,6vw,72px)]";
 
-const LP_MOCK_PANEL =
-  "overflow-hidden rounded-lg border border-lp-border bg-lp-bg2 p-4 sm:p-5";
+const LP_MOCK_PANEL = "overflow-hidden rounded-lg border border-lp-border bg-lp-bg2 p-4 sm:p-5";
 
 const LP_BUTTON =
   "inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:size-4 [&>svg]:shrink-0";
@@ -70,13 +69,7 @@ function splitPhrases(text: string): string[] {
   return phrases;
 }
 
-export function Eyebrow({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span
       className={cn(
@@ -120,13 +113,7 @@ export function Headline({
   );
 }
 
-function BodyText({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+function BodyText({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p
       className={cn(

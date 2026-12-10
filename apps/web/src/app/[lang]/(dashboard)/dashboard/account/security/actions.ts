@@ -20,10 +20,7 @@ export type State = {
   message?: string | null;
 };
 
-export async function removeAccount(
-  state: State,
-  formData: FormData,
-): Promise<State> {
+export async function removeAccount(state: State, formData: FormData): Promise<State> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
@@ -40,11 +37,7 @@ export async function removeAccount(
     }
 
     const remain = accounts.filter(
-      (account) =>
-        !(
-          account.accountId === accountId &&
-          account.providerId === providerId
-        ),
+      (account) => !(account.accountId === accountId && account.providerId === providerId),
     );
     if (remain.length === accounts.length) {
       return { success: false, message: "Account not found" };
@@ -72,10 +65,7 @@ export async function removeAccount(
   });
 }
 
-export async function renamePasskey({
-  id,
-  name,
-}: { id: string; name: string }): Promise<void> {
+export async function renamePasskey({ id, name }: { id: string; name: string }): Promise<void> {
   const session = await throwIfUnauth();
   const lang = await getLanguage();
   await updatePasskeyName({
@@ -87,9 +77,7 @@ export async function renamePasskey({
   redirect(`/${lang}/dashboard/account/security`);
 }
 
-export async function deletePasskey({
-  id,
-}: { id: string }): Promise<ActionResult> {
+export async function deletePasskey({ id }: { id: string }): Promise<ActionResult> {
   const session = await throwIfUnauth();
   const lang = await getLanguage();
   const { t } = await getTranslation(lang);

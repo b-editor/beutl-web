@@ -27,7 +27,10 @@ export function videoDurationStatus(
   return { reading: false, error: null };
 }
 
-export async function readVideoDurationSeconds(file: File, signal: AbortSignal): Promise<number | null> {
+export async function readVideoDurationSeconds(
+  file: File,
+  signal: AbortSignal,
+): Promise<number | null> {
   signal.throwIfAborted();
   const video = document.createElement("video");
   const url = URL.createObjectURL(file);
@@ -60,9 +63,8 @@ export async function readVideoDurationSeconds(file: File, signal: AbortSignal):
     const abort = () => finish(null, true);
     const timer = setTimeout(() => finish(null), 10_000);
     signal.addEventListener("abort", abort, { once: true });
-    video.onloadedmetadata = () => finish(
-      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null,
-    );
+    video.onloadedmetadata = () =>
+      finish(Number.isFinite(video.duration) && video.duration > 0 ? video.duration : null);
     video.onerror = () => finish(null);
     try {
       // Some browsers do not load metadata on a detached media element.

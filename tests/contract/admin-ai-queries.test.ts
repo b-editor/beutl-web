@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 
 const source = readFileSync(
-  new URL(
-    "../../apps/admin/src/app/[lang]/admin/ai/queries.ts",
-    import.meta.url,
-  ),
+  new URL("../../apps/admin/src/app/[lang]/admin/ai/queries.ts", import.meta.url),
   "utf8",
 );
 

@@ -45,13 +45,7 @@ function SourceBadge({
 
 // The field holds no save button of its own: it is committed by the bar in
 // AiSettingsForm, which is also what shows that an edit is pending.
-export function AiSettingField({
-  lang,
-  settingKey,
-}: {
-  lang: string;
-  settingKey: string;
-}) {
+export function AiSettingField({ lang, settingKey }: { lang: string; settingKey: string }) {
   const { t } = useTranslation(lang);
   const { setting, value, reset, changed, isPending, setValue, markReset } =
     useAiSettingField(settingKey);
@@ -61,9 +55,7 @@ export function AiSettingField({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{t(LABEL_KEYS[setting.kind])}</span>
         <SourceBadge lang={lang} source={setting.source} reset={reset} />
-        {changed && (
-          <Badge variant="secondary">{t("admin:ai.form.unsaved")}</Badge>
-        )}
+        {changed && <Badge variant="secondary">{t("admin:ai.form.unsaved")}</Badge>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Input

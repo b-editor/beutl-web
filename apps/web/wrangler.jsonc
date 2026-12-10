@@ -15,7 +15,7 @@
     "global_fetch_strictly_public",
     // Propagate a browser reload/navigation through Request.signal so long AI
     // submissions release their Worker resources when the client disconnects.
-    "enable_request_signal",
+    "enable_request_signal"
   ],
   // workerd copies the bundle onto the V8 heap, under the 128 MB limit. Left
   // unminified, it kept comments with Japanese text and dashes, and a single
@@ -37,25 +37,101 @@
   "keep_vars": true,
   // Create these account secrets before deploying. See docs/deployment.md#secrets-store.
   "secrets_store_secrets": [
-    { "binding": "PREVIEW_TURN_KEY_ID", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "PREVIEW_TURN_KEY_ID" },
-    { "binding": "PREVIEW_TURN_API_TOKEN", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "PREVIEW_TURN_API_TOKEN" },
-    { "binding": "BETTER_AUTH_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "BETTER_AUTH_SECRET" },
-    { "binding": "AUTH_GOOGLE_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "AUTH_GOOGLE_SECRET" },
-    { "binding": "AUTH_GITHUB_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "AUTH_GITHUB_SECRET" },
-    { "binding": "AUTH_RESEND_KEY", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "AUTH_RESEND_KEY" },
-    { "binding": "AUTH_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "AUTH_SECRET" },
-    { "binding": "GITHUB_PAT", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "GITHUB_PAT" },
-    { "binding": "IPINFO_TOKEN", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "IPINFO_TOKEN" },
-    { "binding": "JWT_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "JWT_SECRET" },
-    { "binding": "AI_IMAGE_WORKER_JWT_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "AI_IMAGE_WORKER_JWT_SECRET" },
-    { "binding": "NUGET_DOWNLOAD_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "NUGET_DOWNLOAD_SECRET" },
-    { "binding": "STRIPE_SECRET_KEY", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "STRIPE_SECRET_KEY" },
-    { "binding": "STRIPE_ENDPOINT_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "STRIPE_ENDPOINT_SECRET" },
-    { "binding": "OPENROUTER_API_KEY", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "OPENROUTER_API_KEY" },
-    { "binding": "BEUTL_S3_ACCESS_KEY_ID", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "BEUTL_S3_ACCESS_KEY_ID" },
-    { "binding": "BEUTL_S3_SECRET_ACCESS_KEY", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "BEUTL_S3_SECRET_ACCESS_KEY" },
-    { "binding": "OPENROUTER_WEBHOOK_SECRET", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "OPENROUTER_WEBHOOK_SECRET" },
-    { "binding": "VERCEL_AI_GATEWAY_API_KEY", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "VERCEL_AI_GATEWAY_API_KEY" },
+    {
+      "binding": "PREVIEW_TURN_KEY_ID",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "PREVIEW_TURN_KEY_ID"
+    },
+    {
+      "binding": "PREVIEW_TURN_API_TOKEN",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "PREVIEW_TURN_API_TOKEN"
+    },
+    {
+      "binding": "BETTER_AUTH_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "BETTER_AUTH_SECRET"
+    },
+    {
+      "binding": "AUTH_GOOGLE_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "AUTH_GOOGLE_SECRET"
+    },
+    {
+      "binding": "AUTH_GITHUB_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "AUTH_GITHUB_SECRET"
+    },
+    {
+      "binding": "AUTH_RESEND_KEY",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "AUTH_RESEND_KEY"
+    },
+    {
+      "binding": "AUTH_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "AUTH_SECRET"
+    },
+    {
+      "binding": "GITHUB_PAT",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "GITHUB_PAT"
+    },
+    {
+      "binding": "IPINFO_TOKEN",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "IPINFO_TOKEN"
+    },
+    {
+      "binding": "JWT_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "JWT_SECRET"
+    },
+    {
+      "binding": "AI_IMAGE_WORKER_JWT_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "AI_IMAGE_WORKER_JWT_SECRET"
+    },
+    {
+      "binding": "NUGET_DOWNLOAD_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "NUGET_DOWNLOAD_SECRET"
+    },
+    {
+      "binding": "STRIPE_SECRET_KEY",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "STRIPE_SECRET_KEY"
+    },
+    {
+      "binding": "STRIPE_ENDPOINT_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "STRIPE_ENDPOINT_SECRET"
+    },
+    {
+      "binding": "OPENROUTER_API_KEY",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "OPENROUTER_API_KEY"
+    },
+    {
+      "binding": "BEUTL_S3_ACCESS_KEY_ID",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "BEUTL_S3_ACCESS_KEY_ID"
+    },
+    {
+      "binding": "BEUTL_S3_SECRET_ACCESS_KEY",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "BEUTL_S3_SECRET_ACCESS_KEY"
+    },
+    {
+      "binding": "OPENROUTER_WEBHOOK_SECRET",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "OPENROUTER_WEBHOOK_SECRET"
+    },
+    {
+      "binding": "VERCEL_AI_GATEWAY_API_KEY",
+      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
+      "secret_name": "VERCEL_AI_GATEWAY_API_KEY"
+    }
     // Optional: enable only when using temporary S3 credentials.
     // { "binding": "BEUTL_S3_SESSION_TOKEN", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "BEUTL_S3_SESSION_TOKEN" },
   ],
@@ -67,11 +143,15 @@
   // This Worker owns Web pages and all public APIs, including /api/v{1,2,3}/*.
   // Keep API bindings and scheduled work in this deployment.
   "durable_objects": {
-    "bindings": [{ "name": "BEUTL_GIT_REPOSITORIES", "class_name": "GitRepositoryDurableObject" },
-      { "name": "BEUTL_PREVIEW_SESSIONS", "class_name": "PreviewSessionDurableObject" }]
+    "bindings": [
+      { "name": "BEUTL_GIT_REPOSITORIES", "class_name": "GitRepositoryDurableObject" },
+      { "name": "BEUTL_PREVIEW_SESSIONS", "class_name": "PreviewSessionDurableObject" }
+    ]
   },
-  "migrations": [{ "tag": "hosted-git-v1", "new_sqlite_classes": ["GitRepositoryDurableObject"] },
-    { "tag": "mobile-preview-v1", "new_sqlite_classes": ["PreviewSessionDurableObject"] }],
+  "migrations": [
+    { "tag": "hosted-git-v1", "new_sqlite_classes": ["GitRepositoryDurableObject"] },
+    { "tag": "mobile-preview-v1", "new_sqlite_classes": ["PreviewSessionDurableObject"] }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
@@ -81,7 +161,7 @@
     // With `run_worker_first`, the OpenNext build refuses any other value:
     // Next.js serves a public file only at its exact path. The assets hold no
     // HTML files, so nothing was served at another path before either.
-    "html_handling": "none",
+    "html_handling": "none"
   },
   "images": {
     // Images Free is confirmed for this deployment. The Worker still requires
@@ -96,8 +176,8 @@
     {
       "binding": "WORKER_SELF_REFERENCE",
       // The service should match the "name" of your worker
-      "service": "beutl-web",
-    },
+      "service": "beutl-web"
+    }
   ],
   "observability": {
     "enabled": true,
@@ -114,15 +194,15 @@
     // Create a R2 binding with the binding name "NEXT_INC_CACHE_R2_BUCKET"
     {
       "binding": "NEXT_INC_CACHE_R2_BUCKET",
-      "bucket_name": "beutl-web-inc-cache",
+      "bucket_name": "beutl-web-inc-cache"
     },
     // BEUTL_STORAGE_PROVIDER=s3 (vars) + BEUTL_S3_* (vars/secrets) sends new
     // objects to S3 compatible storage; keep this binding so objects already in
     // R2 stay readable. See docs/deployment.md#object-storage.
     {
       "binding": "BEUTL_R2_BUCKET",
-      "bucket_name": "beutl-dev",
-    },
+      "bucket_name": "beutl-dev"
+    }
   ],
   "hyperdrive": [
     {

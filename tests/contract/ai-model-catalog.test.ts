@@ -53,9 +53,7 @@ describe("AI model catalog", () => {
       for (const operation of AI_OPERATIONS) {
         const entry = catalog.getDefault(operation);
         expect(entry.modelId).toBe(AI_DEFAULT_OPERATION_MODELS[operation].model);
-        expect(entry.priceUnits).toBe(
-          AI_DEFAULT_OPERATION_MODELS[operation].price,
-        );
+        expect(entry.priceUnits).toBe(AI_DEFAULT_OPERATION_MODELS[operation].price);
         expect(catalog.list(operation)).toHaveLength(1);
       }
     } finally {
@@ -76,8 +74,7 @@ describe("AI model catalog", () => {
       const catalog = await loadAiModelCatalog();
 
       const gatewayOnly = AI_OPERATIONS.filter(
-        (operation) =>
-          AI_DEFAULT_OPERATION_MODELS[operation].provider === "vercel-gateway",
+        (operation) => AI_DEFAULT_OPERATION_MODELS[operation].provider === "vercel-gateway",
       );
       // The rule is "the built-in names its provider", not a list of names.
       // Stated here so a fourth such mode joins this test by existing.
@@ -105,9 +102,7 @@ describe("AI model catalog", () => {
 
     const catalog = await loadAiModelCatalog();
 
-    expect(catalog.getDefault(OPERATION).modelId).toBe(
-      "bytedance-seed/seedream-4.5",
-    );
+    expect(catalog.getDefault(OPERATION).modelId).toBe("bytedance-seed/seedream-4.5");
     expect(catalog.list(OPERATION).map((entry) => entry.modelId)).toEqual([
       "bytedance-seed/seedream-4.5",
       "openai/gpt-image-1",
@@ -157,8 +152,9 @@ describe("AI model catalog", () => {
       imageSizeMode: "explicit_1k",
       imageOutputTokenProfile: "grid_48_medium",
     });
-    expect(catalog.resolve("video.generate", "example/new-video-model")?.videoAudioRequired)
-      .toBe(true);
+    expect(catalog.resolve("video.generate", "example/new-video-model")?.videoAudioRequired).toBe(
+      true,
+    );
   });
 
   it("does not claim a static cost tier for dynamically billed models", async () => {
@@ -167,9 +163,7 @@ describe("AI model catalog", () => {
     await register("middling/model", 20, { sortOrder: 1 });
 
     const catalog = await loadAiModelCatalog();
-    const tierOf = new Map(
-      catalog.list(OPERATION).map((entry) => [entry.modelId, entry.costTier]),
-    );
+    const tierOf = new Map(catalog.list(OPERATION).map((entry) => [entry.modelId, entry.costTier]));
 
     expect([...tierOf.values()]).toEqual([null, null, null]);
   });
@@ -183,9 +177,7 @@ describe("AI model catalog", () => {
     expect(two.resolve(OPERATION, "dear/model")?.costTier).toBeNull();
 
     // One model has nothing to be higher or lower than.
-    expect(
-      two.resolve("video.generate", "google/veo-3.1")?.costTier,
-    ).toBeNull();
+    expect(two.resolve("video.generate", "google/veo-3.1")?.costTier).toBeNull();
   });
 
   it("shows the model id when no display name was given", async () => {
@@ -200,9 +192,9 @@ describe("AI model catalog", () => {
     expect(catalog.resolve(OPERATION, "openai/gpt-image-1")?.displayName).toBe(
       "openai/gpt-image-1",
     );
-    expect(
-      catalog.resolve(OPERATION, "bytedance-seed/seedream-4.5")?.displayName,
-    ).toBe("Seedream (fast)");
+    expect(catalog.resolve(OPERATION, "bytedance-seed/seedream-4.5")?.displayName).toBe(
+      "Seedream (fast)",
+    );
   });
 
   it("ignores a row for an operation that no longer exists", async () => {

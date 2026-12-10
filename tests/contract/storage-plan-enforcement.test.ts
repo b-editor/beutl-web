@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
 import { setR2BucketProvider } from "@beutl/api";
-import {
-  STORAGE_FREE_QUOTA_BYTES,
-  STORAGE_PAID_FILE_COUNT_LIMIT,
-} from "@beutl/core";
+import { STORAGE_FREE_QUOTA_BYTES, STORAGE_PAID_FILE_COUNT_LIMIT } from "@beutl/core";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 // A bucket that joins parts by summing what was put. Only what the plan

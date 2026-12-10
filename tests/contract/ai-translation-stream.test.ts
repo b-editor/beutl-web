@@ -64,9 +64,7 @@ describe("reading subtitles out of a reply that is still arriving", () => {
 
     expect(reader.push('{"segments":[{"id":"cue-1"},')).toEqual([]);
     expect(reader.push('{"id":42,"text":"x"},')).toEqual([]);
-    expect(reader.push('{"id":"cue-2","text":"ok"}]}')).toEqual([
-      { id: "cue-2", text: "ok" },
-    ]);
+    expect(reader.push('{"id":"cue-2","text":"ok"}]}')).toEqual([{ id: "cue-2", text: "ok" }]);
   });
 
   it("keeps reading after the reply stops mid-subtitle", () => {

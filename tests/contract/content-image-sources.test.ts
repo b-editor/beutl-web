@@ -30,7 +30,9 @@ describe("stored image preview URLs", () => {
   });
 
   it("preserves natural dimensions when a high density rendition is capped or falls back", () => {
-    const preview = contentImageSources("/api/contents/small-or-fallback", "preview", { intrinsicSizing: true });
+    const preview = contentImageSources("/api/contents/small-or-fallback", "preview", {
+      intrinsicSizing: true,
+    });
     expect(preview.src).toBe("/api/contents/small-or-fallback?image=preview-2048");
     // A 1200px response labeled 2x would become 600 CSS pixels. Natural-size
     // viewers select the large source without making a density assertion.

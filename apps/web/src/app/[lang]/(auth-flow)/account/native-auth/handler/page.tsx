@@ -7,7 +7,14 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@beutl/ui/ui/avatar";
-import { Card, CardContent, CardDescription, CardHeader, CardFooter, CardTitle } from "@beutl/ui/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardFooter,
+  CardTitle,
+} from "@beutl/ui/ui/card";
 import { AuthLogo } from "@/components/auth/auth-logo";
 import { AuthLegalLinks } from "@/components/auth/legal-links";
 import { NativeAuthConsentForm } from "./components";
@@ -21,15 +28,17 @@ export default async function Page(props: {
   if (typeof search.sig === "string") {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(search)) {
-      for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value]) query.append(key, item);
+      for (const item of Array.isArray(value) ? value : value === undefined ? [] : [value])
+        query.append(key, item);
     }
     return <OAuthConsentPage oauthQuery={query.toString()} lang={lang} />;
   }
   const { identifier } = search;
   const { t } = await getTranslation(lang);
-  const row = typeof identifier === "string" && identifier
-    ? await findNativeAppAuthById({ id: identifier })
-    : null;
+  const row =
+    typeof identifier === "string" && identifier
+      ? await findNativeAppAuthById({ id: identifier })
+      : null;
   const host = row && nativeAuthDestinationHost(row.continueUrl);
   if (!row || !host) {
     return <ExpiredCard lang={lang} message={t("auth:nativeAuth.linkExpired")} />;
@@ -63,7 +72,9 @@ export default async function Page(props: {
               </div>
             </div>
             <div className="mt-4">
-              <p className="text-sm text-muted-foreground">{t("auth:nativeAuth.codeDestination")}</p>
+              <p className="text-sm text-muted-foreground">
+                {t("auth:nativeAuth.codeDestination")}
+              </p>
               <p className="text-sm font-mono">{host}</p>
             </div>
           </CardContent>
@@ -95,7 +106,9 @@ function ExpiredCard({ lang, message }: { lang: string; message: string }) {
       <div className="w-[350px] flex flex-col gap-4 relative">
         <AuthLogo />
         <Card>
-          <CardHeader><CardDescription>{message}</CardDescription></CardHeader>
+          <CardHeader>
+            <CardDescription>{message}</CardDescription>
+          </CardHeader>
         </Card>
         <AuthLegalLinks lang={lang} className="absolute top-full right-0 translate-y-4" />
       </div>

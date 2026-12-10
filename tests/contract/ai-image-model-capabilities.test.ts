@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const listModelEndpoints = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>();
   return {
     ...actual,
     createPublicOpenRouterClient: () => ({ images: { listModelEndpoints } }),
@@ -12,15 +10,13 @@ vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
 });
 
 const listGatewayModelTypes = vi.hoisted(() => vi.fn());
-vi.mock(
-  "../../packages/api/src/ai/providers/vercel-gateway/models",
-  async (importOriginal) => {
-    const actual = await importOriginal<
+vi.mock("../../packages/api/src/ai/providers/vercel-gateway/models", async (importOriginal) => {
+  const actual =
+    await importOriginal<
       typeof import("../../packages/api/src/ai/providers/vercel-gateway/models")
     >();
-    return { ...actual, listGatewayModelTypes };
-  },
-);
+  return { ...actual, listGatewayModelTypes };
+});
 
 import {
   clearAiImageModelCapabilitiesCache,
@@ -48,9 +44,7 @@ const GPT_IMAGE_1 = [
   }),
 ];
 
-function capabilities(
-  overrides: Partial<AiImageModelCapabilities> = {},
-): AiImageModelCapabilities {
+function capabilities(overrides: Partial<AiImageModelCapabilities> = {}): AiImageModelCapabilities {
   return {
     modelId: "openai/gpt-image-1",
     aspectRatios: ["1:1", "2:3", "3:2"],
@@ -72,10 +66,10 @@ describe("what an image model accepts", () => {
   it("keeps only the ratios both the model and this service offer", async () => {
     listModelEndpoints.mockResolvedValue({ endpoints: GPT_IMAGE_1 });
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities(["openai/gpt-image-1"]),
-      { modelId: "openai/gpt-image-1", provider: "openrouter" },
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities(["openai/gpt-image-1"]), {
+      modelId: "openai/gpt-image-1",
+      provider: "openrouter",
+    });
 
     // "auto" is the provider's word for "you decide" rather than a shape this
     // service asks for, and 16:9 is one it asks for that the model refuses.
@@ -96,10 +90,10 @@ describe("what an image model accepts", () => {
       ],
     });
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities(["openai/gpt-image-2"]),
-      { modelId: "openai/gpt-image-2", provider: "openrouter" },
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities(["openai/gpt-image-2"]), {
+      modelId: "openai/gpt-image-2",
+      provider: "openrouter",
+    });
     expect(entry?.backgrounds).toEqual(["auto", "opaque"]);
     // Upscaling asks for 4K, which this model's sizes stop short of.
     expect(entry?.resolution).toBe(false);
@@ -117,14 +111,12 @@ describe("what an image model accepts", () => {
       ],
     });
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities(["x-ai/grok"]),
-      { modelId: "x-ai/grok", provider: "openrouter" },
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities(["x-ai/grok"]), {
+      modelId: "x-ai/grok",
+      provider: "openrouter",
+    });
     expect(entry?.maxReferenceImages).toBe(3);
-    expect(
-      unsupportedImageRequestReason(entry, { referenceImages: 4 }),
-    ).toBe("referenceImages");
+    expect(unsupportedImageRequestReason(entry, { referenceImages: 4 })).toBe("referenceImages");
     expect(unsupportedImageRequestReason(entry, { referenceImages: 3 })).toBeNull();
   });
 
@@ -133,10 +125,10 @@ describe("what an image model accepts", () => {
       endpoints: [endpoint({ aspect_ratio: { type: "enum", values: ["1:1"] } })],
     });
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities(["a/model"]),
-      { modelId: "a/model", provider: "openrouter" },
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities(["a/model"]), {
+      modelId: "a/model",
+      provider: "openrouter",
+    });
     // Not sending the field is always possible, so the screen can always offer
     // it; anything else would leave the picker with nothing in it.
     expect(entry?.backgrounds).toEqual(["auto"]);
@@ -155,10 +147,10 @@ describe("what an image model accepts", () => {
       ],
     });
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities(["a/model"]),
-      { modelId: "a/model", provider: "openrouter" },
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities(["a/model"]), {
+      modelId: "a/model",
+      provider: "openrouter",
+    });
     expect(entry?.aspectRatios).toEqual(["1:1", "16:9"]);
     expect(entry?.seed).toBe(true);
   });
@@ -180,10 +172,10 @@ describe("what an image model accepts", () => {
       ],
     });
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities(["a/model"]),
-      { modelId: "a/model", provider: "openrouter" },
-    )!;
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities(["a/model"]), {
+      modelId: "a/model",
+      provider: "openrouter",
+    })!;
 
     // Preserve the additive wire contract for existing clients. Server-side
     // validation retains which endpoint supplied each option.
@@ -194,17 +186,21 @@ describe("what an image model accepts", () => {
       maxReferenceImages: 2,
       resolution: true,
     });
-    expect(unsupportedImageRequestReason(entry, {
-      aspectRatio: "1:1",
-      background: "transparent",
-      referenceImages: 2,
-    })).toBeNull();
-    expect(unsupportedImageRequestReason(entry, {
-      aspectRatio: "16:9",
-      background: "opaque",
-      seed: 7,
-      resolution: true,
-    })).toBeNull();
+    expect(
+      unsupportedImageRequestReason(entry, {
+        aspectRatio: "1:1",
+        background: "transparent",
+        referenceImages: 2,
+      }),
+    ).toBeNull();
+    expect(
+      unsupportedImageRequestReason(entry, {
+        aspectRatio: "16:9",
+        background: "opaque",
+        seed: 7,
+        resolution: true,
+      }),
+    ).toBeNull();
 
     for (const request of [
       { aspectRatio: "1:1", seed: 7 },
@@ -215,18 +211,24 @@ describe("what an image model accepts", () => {
       expect(unsupportedImageRequestReason(entry, request)).not.toBeNull();
     }
 
-    expect(isImageModelUsable(entry, {
-      referenceImages: true,
-      background: "transparent",
-    })).toBe(true);
-    expect(isImageModelUsable(entry, {
-      referenceImages: true,
-      resolution: true,
-    })).toBe(false);
-    expect(isImageModelUsable(entry, {
-      referenceImages: true,
-      background: "opaque",
-    })).toBe(false);
+    expect(
+      isImageModelUsable(entry, {
+        referenceImages: true,
+        background: "transparent",
+      }),
+    ).toBe(true);
+    expect(
+      isImageModelUsable(entry, {
+        referenceImages: true,
+        resolution: true,
+      }),
+    ).toBe(false);
+    expect(
+      isImageModelUsable(entry, {
+        referenceImages: true,
+        background: "opaque",
+      }),
+    ).toBe(false);
   });
 
   it("asks once per model and reuses the answer", async () => {
@@ -244,12 +246,8 @@ describe("what an image model accepts", () => {
     const warningLog = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     // An outage in the lookup must not take image generation offline.
-    await expect(loadAiImageModelCapabilities(["a/model"])).resolves.toEqual(
-      new Map(),
-    );
-    expect(
-      unsupportedImageRequestReason(undefined, { aspectRatio: "16:9" }),
-    ).toBeNull();
+    await expect(loadAiImageModelCapabilities(["a/model"])).resolves.toEqual(new Map());
+    expect(unsupportedImageRequestReason(undefined, { aspectRatio: "16:9" })).toBeNull();
     expect(errorLog).not.toHaveBeenCalled();
     expect(warningLog).toHaveBeenCalledWith(
       "Failed to read OpenRouter image model capabilities",
@@ -264,17 +262,13 @@ describe("what an image model accepts", () => {
 describe("refusing an image request the model would reject", () => {
   it("names the parameter the model does not take", () => {
     const gptImage1 = capabilities();
-    expect(
-      unsupportedImageRequestReason(gptImage1, { aspectRatio: "16:9" }),
-    ).toBe("aspectRatio");
+    expect(unsupportedImageRequestReason(gptImage1, { aspectRatio: "16:9" })).toBe("aspectRatio");
     expect(unsupportedImageRequestReason(gptImage1, { aspectRatio: "3:2" })).toBeNull();
     expect(unsupportedImageRequestReason(gptImage1, { seed: 7 })).toBe("seed");
-    expect(
-      unsupportedImageRequestReason(gptImage1, { resolution: true }),
-    ).toBe("resolution");
-    expect(
-      unsupportedImageRequestReason(capabilities(), { background: "opaque" }),
-    ).toBe("background");
+    expect(unsupportedImageRequestReason(gptImage1, { resolution: true })).toBe("resolution");
+    expect(unsupportedImageRequestReason(capabilities(), { background: "opaque" })).toBe(
+      "background",
+    );
     expect(
       unsupportedImageRequestReason(capabilities(), {
         background: "transparent",
@@ -326,10 +320,10 @@ describe("whether a registered image model can serve its operation", () => {
 
   it("rules out an edit model that cannot produce a transparent background", () => {
     expect(
-      isImageModelUsable(
-        capabilities({ backgrounds: ["auto", "opaque"] }),
-        { referenceImages: true, background: "transparent" },
-      ),
+      isImageModelUsable(capabilities({ backgrounds: ["auto", "opaque"] }), {
+        referenceImages: true,
+        background: "transparent",
+      }),
     ).toBe(false);
   });
 
@@ -341,27 +335,45 @@ describe("whether a registered image model can serve its operation", () => {
     // A model that renders from text alone, at any ratio.
     ["text only", { inputReferences: false, maxReferenceImages: 0 }, ["image.generate"]],
     // Takes a picture, but no size and no transparent background.
-    ["opaque editor", { backgrounds: ["auto", "opaque"] }, [
-      "image.generate", "image.edit.restyle", "image.edit.remove_object", "image.edit.outpaint",
-    ]],
-    ["transparent editor", {}, [
-      "image.generate", "image.edit.remove_background", "image.edit.restyle",
-      "image.edit.remove_object", "image.edit.outpaint",
-    ]],
-    ["upscaler", { backgrounds: ["auto"], resolution: true }, [
-      "image.generate", "image.edit.upscale", "image.edit.restyle",
-      "image.edit.remove_object", "image.edit.outpaint",
-    ]],
+    [
+      "opaque editor",
+      { backgrounds: ["auto", "opaque"] },
+      ["image.generate", "image.edit.restyle", "image.edit.remove_object", "image.edit.outpaint"],
+    ],
+    [
+      "transparent editor",
+      {},
+      [
+        "image.generate",
+        "image.edit.remove_background",
+        "image.edit.restyle",
+        "image.edit.remove_object",
+        "image.edit.outpaint",
+      ],
+    ],
+    [
+      "upscaler",
+      { backgrounds: ["auto"], resolution: true },
+      [
+        "image.generate",
+        "image.edit.upscale",
+        "image.edit.restyle",
+        "image.edit.remove_object",
+        "image.edit.outpaint",
+      ],
+    ],
   ] as const)("asks each operation's own question of a %s", (_name, overrides, usable) => {
     const model = capabilities(overrides as Partial<AiImageModelCapabilities>);
-    expect([
-      "image.generate",
-      "image.edit.remove_background",
-      "image.edit.upscale",
-      "image.edit.restyle",
-      "image.edit.remove_object",
-      "image.edit.outpaint",
-    ].filter((operation) => isImageModelUsableFor(model, operation))).toEqual(usable);
+    expect(
+      [
+        "image.generate",
+        "image.edit.remove_background",
+        "image.edit.upscale",
+        "image.edit.restyle",
+        "image.edit.remove_object",
+        "image.edit.outpaint",
+      ].filter((operation) => isImageModelUsableFor(model, operation)),
+    ).toEqual(usable);
   });
 });
 
@@ -410,7 +422,9 @@ describe("an image model Vercel AI Gateway runs", () => {
     expect(entry).toMatchObject({ inputReferences: true, maxReferenceImages: maximum });
     expect(isImageModelUsable(entry, { referenceImages: true })).toBe(true);
     expect(unsupportedImageRequestReason(entry, { referenceImages: maximum })).toBeNull();
-    expect(unsupportedImageRequestReason(entry, { referenceImages: maximum + 1 })).toBe("referenceImages");
+    expect(unsupportedImageRequestReason(entry, { referenceImages: maximum + 1 })).toBe(
+      "referenceImages",
+    );
   });
 
   it("is described without asking OpenRouter about it", async () => {
@@ -441,23 +455,19 @@ describe("an image model Vercel AI Gateway runs", () => {
     "openai/gpt-image-2.6-sunburst",
   ])("offers verified transparent output but no upscale for %s", async (modelId) => {
     const model = { modelId, provider: "vercel-gateway" };
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities([model]),
-      model,
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities([model]), model);
 
     expect(entry?.backgrounds).toEqual(["auto", "transparent"]);
     expect(entry?.resolution).toBe(false);
-    expect(unsupportedImageRequestReason(entry, { background: "transparent" }))
-      .toBeNull();
-    expect(unsupportedImageRequestReason(entry, { resolution: true }))
-      .toBe("resolution");
-    expect(unsupportedImageRequestReason(entry, { background: "auto" }))
-      .toBeNull();
-    expect(isImageModelUsable(entry, {
-      referenceImages: true,
-      background: "transparent",
-    })).toBe(true);
+    expect(unsupportedImageRequestReason(entry, { background: "transparent" })).toBeNull();
+    expect(unsupportedImageRequestReason(entry, { resolution: true })).toBe("resolution");
+    expect(unsupportedImageRequestReason(entry, { background: "auto" })).toBeNull();
+    expect(
+      isImageModelUsable(entry, {
+        referenceImages: true,
+        background: "transparent",
+      }),
+    ).toBe(true);
   });
 
   it("does not infer transparent output from image-input support", async () => {
@@ -465,16 +475,15 @@ describe("an image model Vercel AI Gateway runs", () => {
       modelId: "bytedance/seedream-4.5",
       provider: "vercel-gateway",
     };
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities([model]),
-      model,
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities([model]), model);
 
     expect(entry?.backgrounds).toEqual(["auto"]);
-    expect(isImageModelUsable(entry, {
-      referenceImages: true,
-      background: "transparent",
-    })).toBe(false);
+    expect(
+      isImageModelUsable(entry, {
+        referenceImages: true,
+        background: "transparent",
+      }),
+    ).toBe(false);
   });
 
   it("rules out a model the image endpoint refuses", async () => {
@@ -485,20 +494,14 @@ describe("an image model Vercel AI Gateway runs", () => {
       modelId: "google/gemini-nano-banana-2.1",
       provider: "vercel-gateway",
     };
-    listGatewayModelTypes.mockResolvedValue(
-      new Map([[model.modelId, "language"]]),
-    );
+    listGatewayModelTypes.mockResolvedValue(new Map([[model.modelId, "language"]]));
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities([model]),
-      model,
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities([model]), model);
 
     expect(isImageModelUsable(entry)).toBe(false);
     expect(isImageModelUsable(entry, { referenceImages: true })).toBe(false);
     // Refused before usage is reserved, not by the provider afterwards.
-    expect(unsupportedImageRequestReason(entry, { aspectRatio: "1:1" }))
-      .toBe("aspectRatio");
+    expect(unsupportedImageRequestReason(entry, { aspectRatio: "1:1" })).toBe("aspectRatio");
   });
 
   it("keeps an image model, and one the list does not name", async () => {
@@ -518,16 +521,12 @@ describe("an image model Vercel AI Gateway runs", () => {
     listGatewayModelTypes.mockRejectedValue(new Error("gateway is down"));
     const warningLog = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const entry = imageCapabilityOf(
-      await loadAiImageModelCapabilities([model]),
-      model,
-    );
+    const entry = imageCapabilityOf(await loadAiImageModelCapabilities([model]), model);
 
     expect(isImageModelUsable(entry)).toBe(true);
-    expect(warningLog).toHaveBeenCalledWith(
-      "Failed to read vercel-gateway model types",
-      { message: "gateway is down" },
-    );
+    expect(warningLog).toHaveBeenCalledWith("Failed to read vercel-gateway model types", {
+      message: "gateway is down",
+    });
     warningLog.mockRestore();
   });
 

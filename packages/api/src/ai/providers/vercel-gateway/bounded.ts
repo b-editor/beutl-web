@@ -27,10 +27,7 @@ export async function readBoundedJson(
   try {
     text = await new Response(boundedBody(response.body, maximumBytes)).text();
   } catch (cause) {
-    throw new AiProviderError(
-      `Vercel AI Gateway ${what} exceeds the size limit`,
-      { cause },
-    );
+    throw new AiProviderError(`Vercel AI Gateway ${what} exceeds the size limit`, { cause });
   }
   try {
     return JSON.parse(text) as unknown;
@@ -56,13 +53,8 @@ export async function readBoundedBytes(
     throw new AiProviderError(`Vercel AI Gateway ${what} carried no body`);
   }
   try {
-    return await new Response(
-      boundedBody(response.body, maximumBytes),
-    ).arrayBuffer();
+    return await new Response(boundedBody(response.body, maximumBytes)).arrayBuffer();
   } catch (cause) {
-    throw new AiProviderError(
-      `Vercel AI Gateway ${what} exceeds the size limit`,
-      { cause },
-    );
+    throw new AiProviderError(`Vercel AI Gateway ${what} exceeds the size limit`, { cause });
   }
 }

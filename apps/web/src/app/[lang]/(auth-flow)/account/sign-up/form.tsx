@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@beutl/ui/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@beutl/ui/ui/card";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
 import Link from "next/link";
@@ -53,23 +47,16 @@ export default function Form({
                     placeholder="me@example.com"
                     defaultValue={email}
                   />
-                  {state.errors?.email && (
-                    <ErrorDisplay errors={state.errors.email} />
-                  )}
+                  {state.errors?.email && <ErrorDisplay errors={state.errors.email} />}
                 </div>
                 {state.message && (
-                  <p className="text-sm font-medium text-destructive">
-                    {state.message}
-                  </p>
+                  <p className="text-sm font-medium text-destructive">{state.message}</p>
                 )}
               </div>
               <input type="hidden" name="returnUrl" value={returnUrl ?? ""} />
             </CardContent>
             <CardFooter className="block">
-              <SubmitButton
-                className="w-full"
-                disabled={oauthLoading !== null}
-              >
+              <SubmitButton className="w-full" disabled={oauthLoading !== null}>
                 {t("auth:signUp")}
               </SubmitButton>
               <Link

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { clearAiModelPricingCache, loadAiCostEstimates } from "../../packages/api/src/ai/model-pricing";
+import {
+  clearAiModelPricingCache,
+  loadAiCostEstimates,
+} from "../../packages/api/src/ai/model-pricing";
 import {
   listGatewayModelTypes,
   listGatewayVideoModels,
@@ -20,20 +23,19 @@ import {
 // field names are unversioned and this is the only thing that would notice one
 // being renamed. The assertions stay loose: the catalog changes weekly, and
 // this is about the response *shape*, not about which models exist.
-const describeLive = process.env.TEST_VERCEL_GATEWAY_MODELS
-  ? describe
-  : describe.skip;
+const describeLive = process.env.TEST_VERCEL_GATEWAY_MODELS ? describe : describe.skip;
 
 describeLive("Vercel AI Gateway image prices against the live catalog", () => {
   it("estimates GPT Image 2 and a per-image model using the admin pricing path", async () => {
     clearAiModelPricingCache();
     const { entries } = await loadAiCostEstimates({
-      modelsOf: (operation) => ["image.generate", "image.edit.restyle", "image.edit.remove_object"].includes(operation)
-        ? ["openai/gpt-image-2", "bytedance/seedream-4.5"].map((modelId) => ({
-            modelId,
-            provider: "vercel-gateway",
-          }))
-        : [],
+      modelsOf: (operation) =>
+        ["image.generate", "image.edit.restyle", "image.edit.remove_object"].includes(operation)
+          ? ["openai/gpt-image-2", "bytedance/seedream-4.5"].map((modelId) => ({
+              modelId,
+              provider: "vercel-gateway",
+            }))
+          : [],
     });
 
     expect(entries).toHaveLength(6);
@@ -55,16 +57,11 @@ describeLive("Vercel AI Gateway video models against the live list", () => {
     ["video.extend", "bytedance/seedance-2.5"],
     ["video.generate", "bfl/flux-3-video"],
     ["video.extend", "bfl/flux-3-video"],
-  ])("estimates the published price for %s on %s", async (
-    operation,
-    modelId,
-  ) => {
+  ])("estimates the published price for %s on %s", async (operation, modelId) => {
     clearAiModelPricingCache();
     const { entries } = await loadAiCostEstimates({
       modelsOf: (candidate) =>
-        candidate === operation
-          ? [{ modelId, provider: "vercel-gateway" }]
-          : [],
+        candidate === operation ? [{ modelId, provider: "vercel-gateway" }] : [],
     });
 
     expect(entries).toHaveLength(1);
@@ -104,8 +101,7 @@ describeLive("Vercel AI Gateway video models against the live list", () => {
     // At least one model this service can actually offer.
     const usable = models.filter(
       (model) =>
-        model.supportsPromptToVideo !== false &&
-        (model.supportedResolutions?.length ?? 1) > 0,
+        model.supportsPromptToVideo !== false && (model.supportedResolutions?.length ?? 1) > 0,
     );
     expect(usable.length).toBeGreaterThan(0);
 
@@ -143,9 +139,7 @@ describeLive("Vercel AI Gateway video models against the live list", () => {
   // ceilings — which is safe, but throws away most of what the catalog offers.
   it("still publishes what each model will take", async () => {
     const models = await listGatewayVideoModels();
-    const stated = models.filter(
-      (model) => model.inputLimits.maxImages !== null,
-    );
+    const stated = models.filter((model) => model.inputLimits.maxImages !== null);
 
     // 29 of 35 published an image count in 2026-09. A handful would mean the
     // field moved.
@@ -155,8 +149,6 @@ describeLive("Vercel AI Gateway video models against the live list", () => {
     }
     // At least one model takes more pictures than a single service-wide
     // number would have allowed, which is the whole reason these are read.
-    expect(
-      stated.some((model) => model.inputLimits.maxImages! > 3),
-    ).toBe(true);
+    expect(stated.some((model) => model.inputLimits.maxImages! > 3)).toBe(true);
   });
 });

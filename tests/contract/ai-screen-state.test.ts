@@ -55,15 +55,9 @@ describe("video screen options", () => {
       [aiCapabilityKey("openrouter", unusable.modelId), unusable],
     ]);
 
-    const { models, modelOptions } = buildAiVideoScreenOptions(
-      access,
-      capabilities,
-    );
+    const { models, modelOptions } = buildAiVideoScreenOptions(access, capabilities);
 
-    expect(models.map((model) => model.id)).toEqual([
-      "video/supported",
-      "video/not-listed",
-    ]);
+    expect(models.map((model) => model.id)).toEqual(["video/supported", "video/not-listed"]);
     expect(modelOptions).toEqual({
       "video/supported": {
         resolutions: ["720p"],

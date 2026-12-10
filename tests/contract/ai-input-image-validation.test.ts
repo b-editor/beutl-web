@@ -37,9 +37,7 @@ type IndexedPngOptions = {
   compressedData?: Uint8Array;
 };
 
-const PNG_SIGNATURE = Uint8Array.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]);
+const PNG_SIGNATURE = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 const ADAM7_PASSES = [
   [0, 0, 8, 8],
@@ -56,9 +54,7 @@ function crc32(bytes: Uint8Array): number {
   for (const byte of bytes) {
     crc ^= byte;
     for (let bit = 0; bit < 8; bit++) {
-      crc = (crc & 1) === 1
-        ? 0xedb88320 ^ (crc >>> 1)
-        : crc >>> 1;
+      crc = (crc & 1) === 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
     }
   }
   return (crc ^ 0xffffffff) >>> 0;
@@ -75,9 +71,7 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 function concatenate(parts: Uint8Array[]): Uint8Array {
-  const result = new Uint8Array(
-    parts.reduce((length, part) => length + part.length, 0),
-  );
+  const result = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
   let offset = 0;
   for (const part of parts) {
     result.set(part, offset);
@@ -97,10 +91,7 @@ function paethPredictor(left: number, above: number, upperLeft: number): number 
   return aboveDistance <= upperLeftDistance ? above : upperLeft;
 }
 
-function packIndexedRow(
-  samples: number[],
-  bitDepth: IndexedBitDepth,
-): Uint8Array {
+function packIndexedRow(samples: number[], bitDepth: IndexedBitDepth): Uint8Array {
   const packed = new Uint8Array(Math.ceil((samples.length * bitDepth) / 8));
   const mask = (1 << bitDepth) - 1;
   for (const [index, sample] of samples.entries()) {
@@ -123,7 +114,7 @@ function filterIndexedRow(
   for (let index = 0; index < row.length; index++) {
     const left = index > 0 ? row[index - 1] : 0;
     const above = previous?.[index] ?? 0;
-    const upperLeft = index > 0 ? previous?.[index - 1] ?? 0 : 0;
+    const upperLeft = index > 0 ? (previous?.[index - 1] ?? 0) : 0;
     let predictor = 0;
     switch (filter) {
       case 1:
@@ -153,9 +144,7 @@ function indexedScanlines(
   filters: number[],
 ): Uint8Array {
   const bytes: number[] = [];
-  const passes = interlace === 1
-    ? ADAM7_PASSES
-    : [[0, 0, 1, 1] as const];
+  const passes = interlace === 1 ? ADAM7_PASSES : [[0, 0, 1, 1] as const];
   let scanline = 0;
   for (const [startX, startY, stepX, stepY] of passes) {
     if (width <= startX || height <= startY) continue;
@@ -181,10 +170,8 @@ function indexedPng(options: IndexedPngOptions = {}): Uint8Array {
   const bitDepth = options.bitDepth ?? 8;
   const paletteEntries = options.paletteEntries ?? 1;
   const interlace = options.interlace ?? 0;
-  const pixels = options.pixels ?? Array.from(
-    { length: height },
-    () => Array.from({ length: width }, () => 0),
-  );
+  const pixels =
+    options.pixels ?? Array.from({ length: height }, () => Array.from({ length: width }, () => 0));
   const filters = options.filters ?? [0];
   const header = new Uint8Array(13);
   const headerView = new DataView(header.buffer);
@@ -195,17 +182,9 @@ function indexedPng(options: IndexedPngOptions = {}): Uint8Array {
   header[12] = interlace;
 
   const palette = options.paletteData ?? new Uint8Array(paletteEntries * 3);
-  const decoded = options.decodedData ?? indexedScanlines(
-    width,
-    height,
-    bitDepth,
-    pixels,
-    interlace,
-    filters,
-  );
-  const compressed = options.compressedData ?? Uint8Array.from(
-    deflateSync(decoded),
-  );
+  const decoded =
+    options.decodedData ?? indexedScanlines(width, height, bitDepth, pixels, interlace, filters);
+  const compressed = options.compressedData ?? Uint8Array.from(deflateSync(decoded));
   const parts = [PNG_SIGNATURE, pngChunk("IHDR", header)];
   if (options.includePalette !== false && !options.paletteAfterIdat) {
     parts.push(pngChunk("PLTE", palette));
@@ -285,19 +264,13 @@ describe("AI input image validation", () => {
     ["unknown extension", "frame.exe", "image/png"],
   ])("rejects a mismatched %s", async (_, filename, type) => {
     await expect(
-      validateAiInputImage(
-        new File([PNG_BYTES], filename, { type }),
-        ALL_IMAGE_TYPES,
-      ),
+      validateAiInputImage(new File([PNG_BYTES], filename, { type }), ALL_IMAGE_TYPES),
     ).resolves.toBeNull();
   });
 
   it("accepts an extensionless file after byte validation", async () => {
     await expect(
-      validateAiInputImage(
-        new File([PNG_BYTES], "frame", { type: "" }),
-        ALL_IMAGE_TYPES,
-      ),
+      validateAiInputImage(new File([PNG_BYTES], "frame", { type: "" }), ALL_IMAGE_TYPES),
     ).resolves.toMatchObject({ mimeType: "image/png" });
   });
 
@@ -305,56 +278,62 @@ describe("AI input image validation", () => {
     "accepts a valid indexed PNG at %i-bit depth",
     async (bitDepth) => {
       const paletteEntries = 2 ** bitDepth;
-      const pixels = Array.from(
-        { length: 2 },
-        (_, y) => Array.from(
-          { length: 17 },
-          (_, x) => (x + y) % paletteEntries,
-        ),
+      const pixels = Array.from({ length: 2 }, (_, y) =>
+        Array.from({ length: 17 }, (_, x) => (x + y) % paletteEntries),
       );
 
-      await expect(validatePng(indexedPng({
-        width: 17,
-        height: 2,
-        bitDepth,
-        paletteEntries,
-        pixels,
-        filters: [0, 1],
-      }))).resolves.toMatchObject({ mimeType: "image/png" });
+      await expect(
+        validatePng(
+          indexedPng({
+            width: 17,
+            height: 2,
+            bitDepth,
+            paletteEntries,
+            pixels,
+            filters: [0, 1],
+          }),
+        ),
+      ).resolves.toMatchObject({ mimeType: "image/png" });
     },
   );
 
   it("accepts indexed scanlines using every PNG filter", async () => {
-    const pixels = Array.from(
-      { length: 5 },
-      (_, y) => Array.from({ length: 6 }, (_, x) => (x + y) % 4),
+    const pixels = Array.from({ length: 5 }, (_, y) =>
+      Array.from({ length: 6 }, (_, x) => (x + y) % 4),
     );
 
-    await expect(validatePng(indexedPng({
-      width: 6,
-      height: 5,
-      bitDepth: 8,
-      paletteEntries: 4,
-      pixels,
-      filters: [0, 1, 2, 3, 4],
-    }))).resolves.toMatchObject({ mimeType: "image/png" });
+    await expect(
+      validatePng(
+        indexedPng({
+          width: 6,
+          height: 5,
+          bitDepth: 8,
+          paletteEntries: 4,
+          pixels,
+          filters: [0, 1, 2, 3, 4],
+        }),
+      ),
+    ).resolves.toMatchObject({ mimeType: "image/png" });
   });
 
   it("accepts an Adam7 indexed PNG and resets filters between passes", async () => {
-    const pixels = Array.from(
-      { length: 9 },
-      (_, y) => Array.from({ length: 9 }, (_, x) => (x + y) % 8),
+    const pixels = Array.from({ length: 9 }, (_, y) =>
+      Array.from({ length: 9 }, (_, x) => (x + y) % 8),
     );
 
-    await expect(validatePng(indexedPng({
-      width: 9,
-      height: 9,
-      bitDepth: 4,
-      paletteEntries: 8,
-      pixels,
-      interlace: 1,
-      filters: [0, 1, 2, 3, 4],
-    }))).resolves.toMatchObject({ mimeType: "image/png" });
+    await expect(
+      validatePng(
+        indexedPng({
+          width: 9,
+          height: 9,
+          bitDepth: 4,
+          paletteEntries: 8,
+          pixels,
+          interlace: 1,
+          filters: [0, 1, 2, 3, 4],
+        }),
+      ),
+    ).resolves.toMatchObject({ mimeType: "image/png" });
   });
 
   it.each([
@@ -365,47 +344,56 @@ describe("AI input image validation", () => {
   ] as const)(
     "rejects an out-of-range palette index at %i-bit depth",
     async (bitDepth, paletteEntries) => {
-      await expect(validatePng(indexedPng({
-        bitDepth,
-        paletteEntries,
-        pixels: [[paletteEntries]],
-      }))).resolves.toBeNull();
+      await expect(
+        validatePng(
+          indexedPng({
+            bitDepth,
+            paletteEntries,
+            pixels: [[paletteEntries]],
+          }),
+        ),
+      ).resolves.toBeNull();
     },
   );
 
   it.each([0, 1, 2, 3, 4])(
     "rejects an out-of-range index after reversing filter %i",
     async (filter) => {
-      await expect(validatePng(indexedPng({
-        width: 3,
-        height: 2,
-        bitDepth: 8,
-        paletteEntries: 3,
-        pixels: [
-          [0, 1, 2],
-          [0, 1, 3],
-        ],
-        filters: [0, filter],
-      }))).resolves.toBeNull();
+      await expect(
+        validatePng(
+          indexedPng({
+            width: 3,
+            height: 2,
+            bitDepth: 8,
+            paletteEntries: 3,
+            pixels: [
+              [0, 1, 2],
+              [0, 1, 3],
+            ],
+            filters: [0, filter],
+          }),
+        ),
+      ).resolves.toBeNull();
     },
   );
 
   it("rejects an out-of-range index in a later Adam7 pass", async () => {
-    const pixels = Array.from(
-      { length: 9 },
-      () => Array.from({ length: 9 }, () => 0),
-    );
+    const pixels = Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => 0));
     pixels[7][8] = 3;
 
-    await expect(validatePng(indexedPng({
-      width: 9,
-      height: 9,
-      bitDepth: 2,
-      paletteEntries: 3,
-      pixels,
-      interlace: 1,
-      filters: [0, 1, 2, 3, 4],
-    }))).resolves.toBeNull();
+    await expect(
+      validatePng(
+        indexedPng({
+          width: 9,
+          height: 9,
+          bitDepth: 2,
+          paletteEntries: 3,
+          pixels,
+          interlace: 1,
+          filters: [0, 1, 2, 3, 4],
+        }),
+      ),
+    ).resolves.toBeNull();
   });
 
   it.each([
@@ -419,9 +407,7 @@ describe("AI input image validation", () => {
     ["duplicate PLTE chunks", { duplicatePalette: true }],
     ["a PLTE after IDAT", { paletteAfterIdat: true }],
   ])("rejects an indexed PNG with %s", async (_, options) => {
-    await expect(
-      validatePng(indexedPng(options)),
-    ).resolves.toBeNull();
+    await expect(validatePng(indexedPng(options))).resolves.toBeNull();
   });
 
   it.each([
@@ -430,9 +416,7 @@ describe("AI input image validation", () => {
     ["excess scanline data", { decodedData: Uint8Array.from([0, 0, 0]) }],
     ["a corrupt zlib stream", { compressedData: Uint8Array.from([1, 2, 3]) }],
   ])("rejects an indexed PNG with %s", async (_, options) => {
-    await expect(
-      validatePng(indexedPng(options)),
-    ).resolves.toBeNull();
+    await expect(validatePng(indexedPng(options))).resolves.toBeNull();
   });
 
   it("rejects valid bytes when that route does not support the format", async () => {
@@ -462,27 +446,21 @@ describe("AI input image validation", () => {
     [
       "WebP",
       Uint8Array.from([
-        0x52, 0x49, 0x46, 0x46, 0x0c, 0, 0, 0,
-        0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20,
-        0, 0, 0, 0,
+        0x52, 0x49, 0x46, 0x46, 0x0c, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20, 0, 0,
+        0, 0,
       ]),
       "image/webp",
       "x.webp",
     ],
     [
       "GIF",
-      Uint8Array.from([
-        0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0, 0x3b,
-      ]),
+      Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0, 0x3b]),
       "image/gif",
       "x.gif",
     ],
   ])("rejects a header-only %s", async (_, bytes, type, filename) => {
     await expect(
-      validateAiInputImage(
-        new File([bytes], filename, { type }),
-        ALL_IMAGE_TYPES,
-      ),
+      validateAiInputImage(new File([bytes], filename, { type }), ALL_IMAGE_TYPES),
     ).resolves.toBeNull();
   });
 });

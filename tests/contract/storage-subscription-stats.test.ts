@@ -37,9 +37,10 @@ describe("active subscriptions counted per plan and tier", () => {
   }
 
   it("returns zero when nobody subscribes", async () => {
-    await expect(
-      countActiveSubscriptions({ now: NOW, planId: "storage" }),
-    ).resolves.toEqual({ total: 0, byTier: {} });
+    await expect(countActiveSubscriptions({ now: NOW, planId: "storage" })).resolves.toEqual({
+      total: 0,
+      byTier: {},
+    });
   });
 
   it("counts only rows that currently grant a tier", async () => {
@@ -73,12 +74,14 @@ describe("active subscriptions counted per plan and tier", () => {
 
     // A live subscription on a tier this build does not know is still a
     // subscription: it counts toward the total under its own tier id.
-    await expect(
-      countActiveSubscriptions({ now: NOW, planId: "storage" }),
-    ).resolves.toEqual({ total: 4, byTier: { "100gb": 2, "1tb": 1, "5tb": 1 } });
-    await expect(
-      countActiveSubscriptions({ now: NOW, planId: "pro" }),
-    ).resolves.toEqual({ total: 1, byTier: {} });
+    await expect(countActiveSubscriptions({ now: NOW, planId: "storage" })).resolves.toEqual({
+      total: 4,
+      byTier: { "100gb": 2, "1tb": 1, "5tb": 1 },
+    });
+    await expect(countActiveSubscriptions({ now: NOW, planId: "pro" })).resolves.toEqual({
+      total: 1,
+      byTier: {},
+    });
   });
 
   it("excludes accounts with an active hold on the storage subscription or a deletion in progress", async () => {
@@ -96,7 +99,16 @@ describe("active subscriptions counted per plan and tier", () => {
             stripeSubscriptionId: "sub_held",
             billingPeriodStart: PAST,
             billingPeriodEnd: FUTURE,
-            user: { subscriptions: [{ stripeSubscriptionId: "sub_held", tier: "100gb", currentPeriodStart: PAST, currentPeriodEnd: FUTURE }] },
+            user: {
+              subscriptions: [
+                {
+                  stripeSubscriptionId: "sub_held",
+                  tier: "100gb",
+                  currentPeriodStart: PAST,
+                  currentPeriodEnd: FUTURE,
+                },
+              ],
+            },
           },
           // A hold on some other subscription (the Pro one): not excluded.
           {
@@ -104,14 +116,21 @@ describe("active subscriptions counted per plan and tier", () => {
             stripeSubscriptionId: "sub_pro",
             billingPeriodStart: PAST,
             billingPeriodEnd: FUTURE,
-            user: { subscriptions: [{ stripeSubscriptionId: "sub_pro-held", tier: "100gb", currentPeriodStart: PAST, currentPeriodEnd: FUTURE }] },
+            user: {
+              subscriptions: [
+                {
+                  stripeSubscriptionId: "sub_pro-held",
+                  tier: "100gb",
+                  currentPeriodStart: PAST,
+                  currentPeriodEnd: FUTURE,
+                },
+              ],
+            },
           },
         ],
       },
       accountDeletionIntent: {
-        findMany: async () => [
-          { userId: "deleting", user: { subscriptions: [{ tier: "1tb" }] } },
-        ],
+        findMany: async () => [{ userId: "deleting", user: { subscriptions: [{ tier: "1tb" }] } }],
       },
     };
 

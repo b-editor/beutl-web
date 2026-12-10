@@ -8,9 +8,7 @@ import SemVer from "semver";
 const app = new Hono().get("/checkForUpdates/:version", async (c) => {
   const version = c.req.param("version");
   const latest = new SemVer.SemVer(process.env.BEUTL_LATEST_VERSION as string);
-  const required = new SemVer.SemVer(
-    process.env.BEUTL_REQUIRED_VERSION as string,
-  );
+  const required = new SemVer.SemVer(process.env.BEUTL_REQUIRED_VERSION as string);
   if (!SemVer.valid(version)) {
     return c.json(await apiErrorResponse("invalidVersionFormat"), {
       status: 400,

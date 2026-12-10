@@ -8,9 +8,7 @@ afterEach(() => {
 
 describe("the browser's non-streaming AI request", () => {
   it("posts JSON with the request identity and returns the API result", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      Response.json({ id: "video-1", status: "queued" }),
-    );
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: "video-1", status: "queued" }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
@@ -36,12 +34,11 @@ describe("the browser's non-streaming AI request", () => {
   });
 
   it("keeps multipart encoding browser-owned and maps an API error_code", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      Response.json(
-        { error_code: "aiJobLimitReached", message: "busy" },
-        { status: 409 },
-      ),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ error_code: "aiJobLimitReached", message: "busy" }, { status: 409 }),
+      );
     vi.stubGlobal("fetch", fetchMock);
     const body = new FormData();
     body.set("prompt", "waves");
@@ -67,10 +64,7 @@ describe("the browser's non-streaming AI request", () => {
         status: 200,
       }),
     ],
-  ])("marks a successful response containing %s as interrupted", async (
-    _name,
-    response,
-  ) => {
+  ])("marks a successful response containing %s as interrupted", async (_name, response) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
 
     await expect(
@@ -103,9 +97,7 @@ describe("the browser's non-streaming AI request", () => {
   it("does not invent a terminal error when an error response has no error_code", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        Response.json({ message: "gateway failed" }, { status: 502 }),
-      ),
+      vi.fn().mockResolvedValue(Response.json({ message: "gateway failed" }, { status: 502 })),
     );
 
     await expect(
@@ -119,9 +111,7 @@ describe("the browser's non-streaming AI request", () => {
   it("keeps the request recoverable for a structured unexpected server error", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        Response.json({ error_code: "unknown" }, { status: 500 }),
-      ),
+      vi.fn().mockResolvedValue(Response.json({ error_code: "unknown" }, { status: 500 })),
     );
 
     await expect(
@@ -135,9 +125,7 @@ describe("the browser's non-streaming AI request", () => {
   it("keeps an explicitly refunded provider failure terminal", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        Response.json({ error_code: "aiProviderError" }, { status: 500 }),
-      ),
+      vi.fn().mockResolvedValue(Response.json({ error_code: "aiProviderError" }, { status: 500 })),
     );
 
     await expect(
@@ -151,9 +139,11 @@ describe("the browser's non-streaming AI request", () => {
   it("shows a refunded provider billing refusal without treating it as interrupted", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        Response.json({ error_code: "aiProviderBillingUnavailable" }, { status: 500 }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ error_code: "aiProviderBillingUnavailable" }, { status: 500 }),
+        ),
     );
 
     await expect(
@@ -170,11 +160,7 @@ describe("the browser's non-streaming AI request", () => {
       (_url: string, init: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           expect(init.signal).toBe(controller.signal);
-          init.signal?.addEventListener(
-            "abort",
-            () => reject(init.signal?.reason),
-            { once: true },
-          );
+          init.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
         }),
     );
     vi.stubGlobal("fetch", fetchMock);

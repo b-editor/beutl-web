@@ -31,9 +31,7 @@ const builtInOf = (operation: string) => [
 function validate(
   input: unknown,
   overrides: {
-    storedModelsOf?: (
-      operation: string,
-    ) => {
+    storedModelsOf?: (operation: string) => {
       modelId: string;
       provider: string;
       priceUnits: number;
@@ -47,29 +45,30 @@ function validate(
     ) => number;
   } = {},
 ) {
-  const preparedInput = input && typeof input === "object" && !Array.isArray(input)
-    ? {
-        ...(input as Record<string, unknown>),
-        models: Array.isArray((input as Record<string, unknown>).models)
-          ? ((input as Record<string, unknown>).models as unknown[]).map((entry) =>
-              entry && typeof entry === "object" && !Array.isArray(entry) &&
+  const preparedInput =
+    input && typeof input === "object" && !Array.isArray(input)
+      ? {
+          ...(input as Record<string, unknown>),
+          models: Array.isArray((input as Record<string, unknown>).models)
+            ? ((input as Record<string, unknown>).models as unknown[]).map((entry) =>
+                entry &&
+                typeof entry === "object" &&
+                !Array.isArray(entry) &&
                 !Object.prototype.hasOwnProperty.call(entry, "expected")
-                ? { ...(entry as object), expected: [] }
-                : entry,
-            )
-          : (input as Record<string, unknown>).models,
-      }
-    : input;
+                  ? { ...(entry as object), expected: [] }
+                  : entry,
+              )
+            : (input as Record<string, unknown>).models,
+        }
+      : input;
   return validateAiConfigurationChanges(preparedInput, {
     currentSettingValueOf:
-      overrides.currentSettingValueOf ??
-      ((key) => AI_SETTINGS[key]?.fallback ?? ""),
+      overrides.currentSettingValueOf ?? ((key) => AI_SETTINGS[key]?.fallback ?? ""),
     storedModelsOf: overrides.storedModelsOf ?? builtInOf,
     builtInModelsOf: builtInOf,
     minimumChargeOf:
       overrides.minimumChargeOf ??
-      ((operation, _model, priceUnits) =>
-        aiMinimumChargeOf(operation, priceUnits) ?? priceUnits),
+      ((operation, _model, priceUnits) => aiMinimumChargeOf(operation, priceUnits) ?? priceUnits),
   });
 }
 
@@ -84,7 +83,9 @@ function model(overrides: Record<string, unknown> = {}) {
 }
 
 describe("saving the AI configuration in one go", () => {
-  const snapshot = (overrides: Partial<AiOperationModelSnapshot> = {}): AiOperationModelSnapshot => ({
+  const snapshot = (
+    overrides: Partial<AiOperationModelSnapshot> = {},
+  ): AiOperationModelSnapshot => ({
     modelId: "openai/gpt-image-1",
     priceUnits: 20,
     displayName: null,
@@ -97,68 +98,88 @@ describe("saving the AI configuration in one go", () => {
   it("rejects a second admin save after the stored row changed", () => {
     const baseline = [snapshot()];
     expect(matchesAiOperationModelSnapshot(baseline, baseline)).toBe(true);
-    expect(matchesAiOperationModelSnapshot(
-      [snapshot({ priceUnits: 25, updatedAt: "2026-09-06T00:01:00.000Z" })],
-      baseline,
-    )).toBe(false);
+    expect(
+      matchesAiOperationModelSnapshot(
+        [snapshot({ priceUnits: 25, updatedAt: "2026-09-06T00:01:00.000Z" })],
+        baseline,
+      ),
+    ).toBe(false);
   });
 
   it("detects a concurrent model capability change", () => {
     const baseline = [snapshot({ imageSizeMode: "aspect_ratio" })];
-    expect(matchesAiOperationModelSnapshot(
-      [snapshot({ imageSizeMode: "explicit_1k" })],
-      baseline,
-    )).toBe(false);
+    expect(
+      matchesAiOperationModelSnapshot([snapshot({ imageSizeMode: "explicit_1k" })], baseline),
+    ).toBe(false);
   });
 
   it("validates per-model image and video behavior", () => {
     const image = validate({
       settings: [],
-      models: [{
-        operation: "image.generate",
-        models: [model({
-          provider: "vercel-gateway",
-          imageSizeMode: "explicit_1k",
-          imageOutputTokenProfile: "grid_48_medium",
-        })],
-      }],
+      models: [
+        {
+          operation: "image.generate",
+          models: [
+            model({
+              provider: "vercel-gateway",
+              imageSizeMode: "explicit_1k",
+              imageOutputTokenProfile: "grid_48_medium",
+            }),
+          ],
+        },
+      ],
     });
     expect(image).toMatchObject({
       ok: true,
-      models: [{ models: [{
-        imageSizeMode: "explicit_1k",
-        imageOutputTokenProfile: "grid_48_medium",
-      }] }],
+      models: [
+        {
+          models: [
+            {
+              imageSizeMode: "explicit_1k",
+              imageOutputTokenProfile: "grid_48_medium",
+            },
+          ],
+        },
+      ],
     });
-    expect(validate({
-      settings: [],
-      models: [{
-        operation: "image.generate",
-        models: [model({ imageSizeMode: "explicit_1k" })],
-      }],
-    })).toMatchObject({ ok: false, message: "Invalid image size mode" });
-    expect(validate({
-      settings: [],
-      models: [{
-        operation: "video.generate",
-        models: [model({ modelId: "example/video", videoAudioRequired: true })],
-      }],
-    })).toMatchObject({ ok: true });
-    expect(validate({
-      settings: [],
-      models: [{
-        operation: "image.generate",
-        models: [model({ videoAudioRequired: true })],
-      }],
-    })).toMatchObject({ ok: false, message: "Invalid video audio requirement" });
+    expect(
+      validate({
+        settings: [],
+        models: [
+          {
+            operation: "image.generate",
+            models: [model({ imageSizeMode: "explicit_1k" })],
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: false, message: "Invalid image size mode" });
+    expect(
+      validate({
+        settings: [],
+        models: [
+          {
+            operation: "video.generate",
+            models: [model({ modelId: "example/video", videoAudioRequired: true })],
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: true });
+    expect(
+      validate({
+        settings: [],
+        models: [
+          {
+            operation: "image.generate",
+            models: [model({ videoAudioRequired: true })],
+          },
+        ],
+      }),
+    ).toMatchObject({ ok: false, message: "Invalid video audio requirement" });
   });
 
   it("detects a concurrent add instead of deleting it as stale", () => {
     const baseline = [snapshot()];
-    const concurrent = [
-      ...baseline,
-      snapshot({ modelId: "google/veo-3.1", sortOrder: 1 }),
-    ];
+    const concurrent = [...baseline, snapshot({ modelId: "google/veo-3.1", sortOrder: 1 })];
     expect(matchesAiOperationModelSnapshot(concurrent, baseline)).toBe(false);
   });
 
@@ -169,15 +190,26 @@ describe("saving the AI configuration in one go", () => {
 
   it("wires opaque model snapshots from the page into the transactional save", async () => {
     const [pageSource, formSource, actionSource] = await Promise.all([
-      readFile(new URL("../../apps/admin/src/app/[lang]/admin/ai/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../apps/admin/src/app/[lang]/admin/ai/settings-form.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../../apps/admin/src/app/[lang]/admin/ai/actions.ts", import.meta.url), "utf8"),
+      readFile(
+        new URL("../../apps/admin/src/app/[lang]/admin/ai/page.tsx", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL("../../apps/admin/src/app/[lang]/admin/ai/settings-form.tsx", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL("../../apps/admin/src/app/[lang]/admin/ai/actions.ts", import.meta.url),
+        "utf8",
+      ),
     ]);
     expect(pageSource).toContain("modelSnapshots={modelSnapshots}");
     expect(formSource).toContain("reduceModelDrafts(previous");
     expect(formSource).toContain("serializeModelDrafts(modelDrafts)");
     expect(actionSource).toContain("matchesAiOperationModelSnapshot(actual, draft.expected)");
-    expect(actionSource).toContain("return { ok: false as const, message: t(\"admin:ai.form.saveConflict\") }");
+    expect(actionSource).toContain(
+      'return { ok: false as const, message: t("admin:ai.form.saveConflict") }',
+    );
     expect(actionSource).toContain("minimumChargeOf: () => 1");
     expect(actionSource).toContain("before.usagePercent === model.usagePercent");
   });
@@ -188,10 +220,13 @@ describe("saving the AI configuration in one go", () => {
       models: [
         {
           operation: "image.generate",
-          models: [model({ displayName: "  Fast  " }), model({
-            modelId: "bytedance-seed/seedream-4.5",
-            priceUnits: 8,
-          })],
+          models: [
+            model({ displayName: "  Fast  " }),
+            model({
+              modelId: "bytedance-seed/seedream-4.5",
+              priceUnits: 8,
+            }),
+          ],
         },
       ],
     });
@@ -243,12 +278,14 @@ describe("saving the AI configuration in one go", () => {
       {
         storedModelsOf: (operation) =>
           operation === "video.generate"
-            ? [{
-                modelId: "expensive/video",
-                provider: "openrouter",
-                priceUnits: 200,
-                enabled: true,
-              }]
+            ? [
+                {
+                  modelId: "expensive/video",
+                  provider: "openrouter",
+                  priceUnits: 200,
+                  enabled: true,
+                },
+              ]
             : builtInOf(operation),
       },
     );
@@ -284,33 +321,45 @@ describe("saving the AI configuration in one go", () => {
     ["video.edit", 4.1],
     ["video.extend", 5],
     ["video.motion", 5],
-  ] as const)("requires an affordable %s request with source minimum %s", (operation, minSourceVideoSeconds) => {
-    const capabilities = new Map([
-      [aiCapabilityKey("openrouter", "video/source"), { durations: [1], minSourceVideoSeconds: 1 }],
-      [aiCapabilityKey("vercel-gateway", "video/source"), { durations: [8, 5], minSourceVideoSeconds }],
-    ]);
-    const input = (priceUnits: number) => ({
-      settings: [{ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: "500" }],
-      models: [{
-        operation,
-        models: [model({ modelId: "video/source", provider: "vercel-gateway", priceUnits })],
-      }],
-    });
-    const minimumChargeOf = (
-      operation: string,
-      model: { modelId: string; provider: string },
-      priceUnits: number,
-    ) => aiMinimumChargeOf(
-      operation,
-      priceUnits,
-      capabilities.get(aiCapabilityKey(model.provider, model.modelId)),
-    ) ?? priceUnits;
+  ] as const)(
+    "requires an affordable %s request with source minimum %s",
+    (operation, minSourceVideoSeconds) => {
+      const capabilities = new Map([
+        [
+          aiCapabilityKey("openrouter", "video/source"),
+          { durations: [1], minSourceVideoSeconds: 1 },
+        ],
+        [
+          aiCapabilityKey("vercel-gateway", "video/source"),
+          { durations: [8, 5], minSourceVideoSeconds },
+        ],
+      ]);
+      const input = (priceUnits: number) => ({
+        settings: [{ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value: "500" }],
+        models: [
+          {
+            operation,
+            models: [model({ modelId: "video/source", provider: "vercel-gateway", priceUnits })],
+          },
+        ],
+      });
+      const minimumChargeOf = (
+        operation: string,
+        model: { modelId: string; provider: string },
+        priceUnits: number,
+      ) =>
+        aiMinimumChargeOf(
+          operation,
+          priceUnits,
+          capabilities.get(aiCapabilityKey(model.provider, model.modelId)),
+        ) ?? priceUnits;
 
-    expect(validate(input(100), { minimumChargeOf })).toMatchObject({ ok: true });
-    const over = validate(input(101), { minimumChargeOf });
-    expect(over).toMatchObject({ ok: false });
-    expect(over.ok === false && over.message).toContain(operation);
-  });
+      expect(validate(input(100), { minimumChargeOf })).toMatchObject({ ok: true });
+      const over = validate(input(101), { minimumChargeOf });
+      expect(over).toMatchObject({ ok: false });
+      expect(over.ok === false && over.message).toContain(operation);
+    },
+  );
 
   it("falls back to the built-in model when every row is removed", () => {
     // The stored rows are the ones going away, so they cannot answer what the
@@ -323,12 +372,14 @@ describe("saving the AI configuration in one go", () => {
       {
         storedModelsOf: (operation) =>
           operation === "video.generate"
-            ? [{
-                modelId: "stored/video",
-                provider: "openrouter",
-                priceUnits: 1,
-                enabled: true,
-              }]
+            ? [
+                {
+                  modelId: "stored/video",
+                  provider: "openrouter",
+                  priceUnits: 1,
+                  enabled: true,
+                },
+              ]
             : builtInOf(operation),
         minimumChargeOf: (operation, model, priceUnits) =>
           operation === "video.generate" && model.modelId === "google/veo-3.1"

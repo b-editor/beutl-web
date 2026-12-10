@@ -2,7 +2,13 @@ import "server-only";
 import { notFound } from "next/navigation";
 import type { GitAccess, GitEnvironment } from "@beutl/api/git/environment";
 import { findGitRepository } from "@beutl/api/git/repositories";
-import { isGitRepositoryId, isGitRevision, isGitTreePath, type GitRefList, type GitRepositorySummary } from "@beutl/core";
+import {
+  isGitRepositoryId,
+  isGitRevision,
+  isGitTreePath,
+  type GitRefList,
+  type GitRepositorySummary,
+} from "@beutl/core";
 import { authOrSignIn } from "@/lib/auth-guard";
 import { GitRepositoryError, hostedGit } from "@/lib/git-repositories";
 
@@ -23,7 +29,12 @@ export async function loadRepository(id: string): Promise<LoadedRepository> {
   }
   const repository = await findGitRepository(session.user.id, id, hosted.origin);
   if (!repository) notFound();
-  return { status: "ready", repository, env: hosted.env, access: { repoId: id, ownerId: session.user.id, scope: "read" } };
+  return {
+    status: "ready",
+    repository,
+    env: hosted.env,
+    access: { repoId: id, ownerId: session.user.id, scope: "read" },
+  };
 }
 
 /**
@@ -40,6 +51,9 @@ export function requestedLocation(query: Record<string, string | string[] | unde
   return {
     ref: typeof query.ref === "string" && isGitRevision(query.ref) ? query.ref : undefined,
     path: typeof query.path === "string" && isGitTreePath(query.path) ? query.path : "",
-    cursor: typeof query.cursor === "string" && /^[0-9a-f]{40}$/u.test(query.cursor) ? query.cursor : undefined,
+    cursor:
+      typeof query.cursor === "string" && /^[0-9a-f]{40}$/u.test(query.cursor)
+        ? query.cursor
+        : undefined,
   };
 }

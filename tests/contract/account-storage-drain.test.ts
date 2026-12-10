@@ -35,30 +35,46 @@ describe("draining an account's storage before deletion", () => {
     const created: { objectKey: string; state: string; notBefore: Date }[] = [];
     const tx = {
       accountDeletionIntent: {
-        findFirst: vi.fn(async ({ where }: { where: { userId: string; expiresAt: { gt: Date } } }) => {
-          expect(where.userId).toBe("user-1");
-          return intentLive ? { userId: "user-1" } : null;
-        }),
+        findFirst: vi.fn(
+          async ({ where }: { where: { userId: string; expiresAt: { gt: Date } } }) => {
+            expect(where.userId).toBe("user-1");
+            return intentLive ? { userId: "user-1" } : null;
+          },
+        ),
       },
       file: {
-        findMany: vi.fn(async ({ where, take, select, orderBy }: { where: Record<string, unknown>; take: number; select: Record<string, unknown>; orderBy: unknown }) => {
-          expect(where).toMatchObject({ userId: "user-1", aiJobResult: null });
-          expect(where.NOT).toBeDefined();
-          expect(select).toEqual({ id: true, objectKey: true });
-          expect(orderBy).toEqual({ id: "asc" });
-          return remaining
-            .filter((file) => !file.aiResult && !file.referenced && !file.dedicated)
-            .sort((left, right) => left.id.localeCompare(right.id))
-            .slice(0, take)
-            .map((file) => ({ id: file.id, objectKey: file.objectKey }));
-        }),
-        deleteMany: vi.fn(async ({ where }: { where: { id: { in: string[] }; userId: string } }) => {
-          deleteSizes.push(where.id.in.length);
-          const ids = new Set(where.id.in);
-          const before = remaining.length;
-          remaining = remaining.filter((file) => !ids.has(file.id));
-          return { count: before - remaining.length };
-        }),
+        findMany: vi.fn(
+          async ({
+            where,
+            take,
+            select,
+            orderBy,
+          }: {
+            where: Record<string, unknown>;
+            take: number;
+            select: Record<string, unknown>;
+            orderBy: unknown;
+          }) => {
+            expect(where).toMatchObject({ userId: "user-1", aiJobResult: null });
+            expect(where.NOT).toBeDefined();
+            expect(select).toEqual({ id: true, objectKey: true });
+            expect(orderBy).toEqual({ id: "asc" });
+            return remaining
+              .filter((file) => !file.aiResult && !file.referenced && !file.dedicated)
+              .sort((left, right) => left.id.localeCompare(right.id))
+              .slice(0, take)
+              .map((file) => ({ id: file.id, objectKey: file.objectKey }));
+          },
+        ),
+        deleteMany: vi.fn(
+          async ({ where }: { where: { id: { in: string[] }; userId: string } }) => {
+            deleteSizes.push(where.id.in.length);
+            const ids = new Set(where.id.in);
+            const before = remaining.length;
+            remaining = remaining.filter((file) => !ids.has(file.id));
+            return { count: before - remaining.length };
+          },
+        ),
       },
       aiStorageCleanup: {
         findMany: vi.fn(async ({ where }: { where: { objectKey: { in: string[] } } }) =>
@@ -66,16 +82,20 @@ describe("draining an account's storage before deletion", () => {
             .filter((row) => where.objectKey.in.includes(row.objectKey))
             .map((row) => ({ ...row, state: "cleanup", notBefore: now })),
         ),
-        createMany: vi.fn(async ({ data, skipDuplicates }: { data: typeof created; skipDuplicates: boolean }) => {
-          expect(skipDuplicates).toBe(true);
-          created.push(...data);
-          return { count: data.length };
-        }),
-        updateMany: vi.fn(async ({ where }: { where: { objectKey: { in: string[] } } }) => ({ count: where.objectKey.in.length })),
+        createMany: vi.fn(
+          async ({ data, skipDuplicates }: { data: typeof created; skipDuplicates: boolean }) => {
+            expect(skipDuplicates).toBe(true);
+            created.push(...data);
+            return { count: data.length };
+          },
+        ),
+        updateMany: vi.fn(async ({ where }: { where: { objectKey: { in: string[] } } }) => ({
+          count: where.objectKey.in.length,
+        })),
       },
     };
     const db = {
-      $transaction: async <T,>(run: (tx: unknown) => Promise<T>) => {
+      $transaction: async <T>(run: (tx: unknown) => Promise<T>) => {
         transactions.push(remaining.length);
         return await run(tx);
       },
@@ -108,15 +128,25 @@ describe("draining an account's storage before deletion", () => {
       fileCount: plain,
     });
 
-    expect(fake.deleteSizes).toEqual([ACCOUNT_STORAGE_DRAIN_BATCH, ACCOUNT_STORAGE_DRAIN_BATCH, 250]);
+    expect(fake.deleteSizes).toEqual([
+      ACCOUNT_STORAGE_DRAIN_BATCH,
+      ACCOUNT_STORAGE_DRAIN_BATCH,
+      250,
+    ]);
     // Three pages and the empty check: never one transaction over the account.
     expect(fake.transactions).toHaveLength(4);
     expect(fake.remaining().map((file) => file.id)).toEqual(["ai-1", "release-1", "dedicated-1"]);
     expect(fake.created).toHaveLength(plain);
-    expect(fake.created.every((row) => row.state === "cleanup" && row.notBefore.getTime() === now.getTime())).toBe(true);
+    expect(
+      fake.created.every(
+        (row) => row.state === "cleanup" && row.notBefore.getTime() === now.getTime(),
+      ),
+    ).toBe(true);
     expect(fake.tx.aiStorageCleanup.updateMany).toHaveBeenCalledTimes(1);
     expect(fake.tx.aiStorageCleanup.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ objectKey: { in: ["storage/user-1/0"] } }) }),
+      expect.objectContaining({
+        where: expect.objectContaining({ objectKey: { in: ["storage/user-1/0"] } }),
+      }),
     );
   });
 

@@ -8,13 +8,7 @@ import { resolveSafeRedirectPath } from "@beutl/core";
 
 type OAuthProvider = "google" | "github";
 
-export function useOAuthSignIn({
-  returnUrl,
-  lang,
-}: {
-  returnUrl?: string;
-  lang: string;
-}) {
+export function useOAuthSignIn({ returnUrl, lang }: { returnUrl?: string; lang: string }) {
   const { t } = useTranslation(lang);
   const { toast } = useToast();
   const [oauthLoading, setOauthLoading] = useState<string | null>(null);
@@ -24,9 +18,7 @@ export function useOAuthSignIn({
     try {
       const result = await authClient.signIn.social({
         provider,
-        callbackURL:
-          resolveSafeRedirectPath(returnUrl, window.location.origin) ??
-          `/${lang}/admin`,
+        callbackURL: resolveSafeRedirectPath(returnUrl, window.location.origin) ?? `/${lang}/admin`,
       });
       // signIn.social は失敗しても throw せず error を返すため、明示的に確認する。
       if (result?.error) {

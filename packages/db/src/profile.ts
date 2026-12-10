@@ -26,7 +26,7 @@ export async function findProfileForApi({
   where: Prisma.ProfileWhereInput;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.profile.findFirst({
     where: where,
     select: {
@@ -46,7 +46,7 @@ export async function findUserIdByUserName({
   name: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.profile.findFirst({
     where: {
       userName: profileUserNameFilter(name),
@@ -64,7 +64,7 @@ export async function findProfileForDiscover({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.profile.findFirst({
     where: {
       userId: userId,
@@ -78,11 +78,8 @@ export async function findProfileForDiscover({
   });
 }
 
-export async function getProfileByUserId(
-  userId: string,
-  prisma?: PrismaTransaction,
-) {
-  const db = prisma ?? await getDb();
+export async function getProfileByUserId(userId: string, prisma?: PrismaTransaction) {
+  const db = prisma ?? (await getDb());
   return await db.profile.findFirst({
     where: {
       userId,
@@ -97,7 +94,7 @@ export async function getProfileDisplayNameByUserName({
   userName: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.profile.findFirst({
     where: {
       userName: profileUserNameFilter(userName),
@@ -108,11 +105,8 @@ export async function getProfileDisplayNameByUserName({
   });
 }
 
-export async function getSocialProfilesByUserId(
-  userId: string,
-  prisma?: PrismaTransaction,
-) {
-  const db = prisma ?? await getDb();
+export async function getSocialProfilesByUserId(userId: string, prisma?: PrismaTransaction) {
+  const db = prisma ?? (await getDb());
   return await db.socialProfile.findMany({
     where: {
       userId,
@@ -144,7 +138,7 @@ export async function upsertProfile({
   bio?: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const taken = await db.profile.findFirst({
     where: {
       userName: profileUserNameFilter(userName),
@@ -167,11 +161,8 @@ export async function upsertProfile({
   }
 }
 
-export async function getSocialProviders(
-  providers: string[],
-  prisma?: PrismaTransaction,
-) {
-  const db = prisma ?? await getDb();
+export async function getSocialProviders(providers: string[], prisma?: PrismaTransaction) {
+  const db = prisma ?? (await getDb());
   return await db.socialProfileProvider.findMany({
     where: {
       provider: {
@@ -196,7 +187,7 @@ export async function upsertSocialProfile({
   value: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.socialProfile.upsert({
     where: {
       userId_providerId: {
@@ -224,7 +215,7 @@ export async function deleteSocialProfiles({
   providerId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.socialProfile.deleteMany({
     where: {
       userId,

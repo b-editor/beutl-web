@@ -57,12 +57,9 @@ vi.mock("@beutl/db", () => ({
   expireTopUpCheckoutAttempt: mocks.expireTopUpCheckoutAttempt,
   findBillingOfferById: mocks.findBillingOfferById,
   findCustomerByUserId: mocks.findCustomerByUserId,
-  findSubscriptionCheckoutAttemptBySessionId:
-    mocks.findSubscriptionCheckoutAttemptBySessionId,
-  findStripeCustomerOwnershipByStripeId:
-    mocks.findStripeCustomerOwnershipByStripeId,
-  findTopUpCheckoutAttemptBySessionId:
-    mocks.findTopUpCheckoutAttemptBySessionId,
+  findSubscriptionCheckoutAttemptBySessionId: mocks.findSubscriptionCheckoutAttemptBySessionId,
+  findStripeCustomerOwnershipByStripeId: mocks.findStripeCustomerOwnershipByStripeId,
+  findTopUpCheckoutAttemptBySessionId: mocks.findTopUpCheckoutAttemptBySessionId,
   getSubscription: mocks.getSubscription,
   reconcileSubscriptionObservation: mocks.reconcileSubscriptionObservation,
   recordBillingRefundCancellation: mocks.recordBillingRefundCancellation,
@@ -93,16 +90,18 @@ const proOffer = {
 };
 
 const proItems = () => ({
-  data: [{
-    quantity: 1,
-    price: {
-      id: "price_pro",
-      product: "prod_pro",
-      unit_amount: 2_000,
-      currency: "usd",
-      recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+  data: [
+    {
+      quantity: 1,
+      price: {
+        id: "price_pro",
+        product: "prod_pro",
+        unit_amount: 2_000,
+        currency: "usd",
+        recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+      },
     },
-  }],
+  ],
 });
 
 describe("AI Checkout return reconciliation", () => {
@@ -144,8 +143,7 @@ describe("AI Checkout return reconciliation", () => {
     mocks.scheduleBillingRefundAttempt.mockResolvedValue({ id: "bra_1" });
     mocks.recordBillingRefundCancellation.mockResolvedValue(true);
     mocks.startRetryableTransaction.mockImplementation(
-      async (callback: (tx: unknown) => Promise<unknown>) =>
-        await callback({ transaction: true }),
+      async (callback: (tx: unknown) => Promise<unknown>) => await callback({ transaction: true }),
     );
     mocks.retrieveSubscription.mockResolvedValue({
       id: "sub_1",
@@ -173,9 +171,7 @@ describe("AI Checkout return reconciliation", () => {
       }),
     );
 
-    await expect(
-      reconcileAiCheckoutSuccess("cs_unavailable"),
-    ).resolves.toBe(false);
+    await expect(reconcileAiCheckoutSuccess("cs_unavailable")).resolves.toBe(false);
 
     expect(mocks.reconcileSubscriptionObservation).not.toHaveBeenCalled();
     expect(mocks.findSubscriptionCheckoutAttemptBySessionId).not.toHaveBeenCalled();
@@ -188,9 +184,7 @@ describe("AI Checkout return reconciliation", () => {
       }),
     );
 
-    await expect(
-      reconcileAiCheckoutSuccess("cs_unreachable"),
-    ).rejects.toThrow("Connection reset");
+    await expect(reconcileAiCheckoutSuccess("cs_unreachable")).rejects.toThrow("Connection reset");
 
     expect(mocks.reconcileSubscriptionObservation).not.toHaveBeenCalled();
   });
@@ -207,9 +201,7 @@ describe("AI Checkout return reconciliation", () => {
       metadata: ownerMetadata,
     });
 
-    await expect(
-      reconcileAiCheckoutSuccess("cs_verified"),
-    ).resolves.toBe(true);
+    await expect(reconcileAiCheckoutSuccess("cs_verified")).resolves.toBe(true);
     expect(mocks.checkoutRetrieve).toHaveBeenCalledWith("cs_verified");
     expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -235,17 +227,17 @@ describe("AI Checkout return reconciliation", () => {
       metadata: ownerMetadata,
     });
     mocks.invoicePaymentList.mockResolvedValue({
-      data: [{
-        id: "ip_1",
-        amount_paid: 2_000,
-        payment: { type: "payment_intent", payment_intent: "pi_1" },
-      }],
+      data: [
+        {
+          id: "ip_1",
+          amount_paid: 2_000,
+          payment: { type: "payment_intent", payment_intent: "pi_1" },
+        },
+      ],
       has_more: false,
     });
 
-    await expect(
-      reconcileAiCheckoutSuccess("cs_verified"),
-    ).resolves.toBe(false);
+    await expect(reconcileAiCheckoutSuccess("cs_verified")).resolves.toBe(false);
 
     expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalledWith({
       disposition: "superseded-pro-checkout",
@@ -279,9 +271,7 @@ describe("AI Checkout return reconciliation", () => {
       metadata: { ...ownerMetadata, beutlUserId: "user-2" },
     });
 
-    await expect(
-      reconcileAiCheckoutSuccess("cs_verified"),
-    ).resolves.toBe(false);
+    await expect(reconcileAiCheckoutSuccess("cs_verified")).resolves.toBe(false);
     expect(mocks.retrieveSubscription).not.toHaveBeenCalled();
   });
 
@@ -325,8 +315,7 @@ describe("AI Checkout return reconciliation", () => {
     });
     mocks.findBillingOfferById.mockResolvedValue(topUpOffer);
 
-    await expect(reconcileAiCheckoutSuccess("cs_zero_cost"))
-      .resolves.toBe(false);
+    await expect(reconcileAiCheckoutSuccess("cs_zero_cost")).resolves.toBe(false);
 
     expect(mocks.expireTopUpCheckoutAttempt).toHaveBeenCalledWith({
       attemptId: "topup-attempt-1",
@@ -368,8 +357,7 @@ describe("AI Checkout return reconciliation", () => {
       "sub_1",
       { invoice_now: false, prorate: false },
       {
-        idempotencyKey:
-          "beutl:superseded-pro-checkout-cancel:cs_verified",
+        idempotencyKey: "beutl:superseded-pro-checkout-cancel:cs_verified",
       },
     );
     expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalledWith({
@@ -485,9 +473,7 @@ describe("AI Checkout return reconciliation", () => {
       subscription: { stripeSubscriptionId: "sub_1" },
     });
 
-    await expect(
-      reconcileAiCheckoutSuccess("cs_verified"),
-    ).resolves.toBe(true);
+    await expect(reconcileAiCheckoutSuccess("cs_verified")).resolves.toBe(true);
     expect(mocks.deleteBoundSubscriptionCheckoutAttempt).not.toHaveBeenCalled();
   });
 });

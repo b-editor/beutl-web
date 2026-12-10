@@ -13,15 +13,9 @@ import { cn, localizedPackageText, pickTranslation } from "@beutl/core";
 import type { LanguageLabel } from "@/lib/language-labels";
 import { useTranslationMode } from "./translation-mode";
 
-function initialDescriptions(
-  pkg: Package,
-  languages: LanguageLabel[],
-): Record<string, string> {
+function initialDescriptions(pkg: Package, languages: LanguageLabel[]): Record<string, string> {
   const saved = new Map(
-    pkg.PackageTranslation.map((translation) => [
-      translation.lang,
-      translation.description ?? "",
-    ]),
+    pkg.PackageTranslation.map((translation) => [translation.lang, translation.description ?? ""]),
   );
   return Object.fromEntries(
     languages.map((language) => [language.code, saved.get(language.code) ?? ""]),
@@ -32,23 +26,24 @@ export function PackageDescriptionForm({
   pkg,
   lang,
   languages,
-}: { pkg: Package; lang: string; languages: LanguageLabel[] }) {
+}: {
+  pkg: Package;
+  lang: string;
+  languages: LanguageLabel[];
+}) {
   const [edit, toggleEdit] = useReducer((edit) => !edit, false);
   const [pending, startTransition] = useTransition();
   const [description, setDescription] = useState(pkg.description);
-  const [translations, setTranslations] = useState<Record<string, string>>(
-    () => initialDescriptions(pkg, languages),
+  const [translations, setTranslations] = useState<Record<string, string>>(() =>
+    initialDescriptions(pkg, languages),
   );
   const { toast } = useToast();
   const { t } = useTranslation(lang);
   const { language: selectedLanguage } = useTranslationMode();
-  const translationLanguage = languages.find(
-    (language) => language.code === selectedLanguage,
-  );
+  const translationLanguage = languages.find((language) => language.code === selectedLanguage);
   const descriptionIsFallback =
     Boolean(selectedLanguage) &&
-    !pickTranslation(pkg.PackageTranslation, selectedLanguage ?? "")
-      ?.description?.trim();
+    !pickTranslation(pkg.PackageTranslation, selectedLanguage ?? "")?.description?.trim();
 
   const handleSave = useCallback(async () => {
     startTransition(async () => {
@@ -75,9 +70,7 @@ export function PackageDescriptionForm({
   return (
     <div>
       <div className="flex justify-between items-center mt-6 border-b pb-2">
-        <h3 className="font-bold text-xl">
-          {t("developer:description.title")}
-        </h3>
+        <h3 className="font-bold text-xl">{t("developer:description.title")}</h3>
         {!edit && (
           <Button
             size="icon"
@@ -91,12 +84,7 @@ export function PackageDescriptionForm({
         )}
       </div>
       {!edit && (
-        <Markdown
-          className={cn(
-            "mt-4",
-            descriptionIsFallback && "text-muted-foreground",
-          )}
-        >
+        <Markdown className={cn("mt-4", descriptionIsFallback && "text-muted-foreground")}>
           {localizedPackageText(pkg, selectedLanguage ?? "").description}
         </Markdown>
       )}
@@ -109,9 +97,7 @@ export function PackageDescriptionForm({
             className="mt-4 mb-2"
             placeholder={translationLanguage ? description : undefined}
             value={
-              translationLanguage
-                ? translations[translationLanguage.code] ?? ""
-                : description
+              translationLanguage ? (translations[translationLanguage.code] ?? "") : description
             }
             disabled={pending}
             onChange={(e) => {

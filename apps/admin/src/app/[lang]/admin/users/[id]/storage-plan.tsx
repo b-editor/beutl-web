@@ -1,9 +1,4 @@
-import {
-  countFilesByUserId,
-  getDb,
-  resolveStorageQuota,
-  sumFileSizeByUserId,
-} from "@beutl/db";
+import { countFilesByUserId, getDb, resolveStorageQuota, sumFileSizeByUserId } from "@beutl/db";
 import { effectiveSubscriptionEnd, formatBytes, isStorageTierId } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
 import { Badge } from "@beutl/ui/ui/badge";
@@ -12,13 +7,7 @@ import { formatNumber, formatTimestamp } from "@/lib/format";
 
 // ストレージプランの契約と使用量。AI Pro とは別の契約なので別の節に出す。
 // 容量の判定はユーザー向けと同じ resolveStorageQuota を読む。
-export async function StoragePlanSection({
-  lang,
-  userId,
-}: {
-  lang: string;
-  userId: string;
-}) {
+export async function StoragePlanSection({ lang, userId }: { lang: string; userId: string }) {
   const { t } = await getTranslation(lang);
   const prisma = await getDb();
   const [quota, usedBytes, fileCount] = await Promise.all([
@@ -40,27 +29,18 @@ export async function StoragePlanSection({
     : subscription
       ? effectiveSubscriptionEnd(subscription)
       : null;
-  const usedPercent = Math.min(
-    100,
-    Math.round((used / quota.quotaBytes) * 100),
-  );
+  const usedPercent = Math.min(100, Math.round((used / quota.quotaBytes) * 100));
 
   return (
     <section className="rounded-lg border bg-card p-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 className="text-lg font-semibold">{t("admin:storage.plan")}</h2>
         <Badge variant={entitled ? "default" : "outline"}>
-          {subscribedTier
-            ? t(`admin:storage.tiers.${subscribedTier}`)
-            : t("admin:storage.free")}
+          {subscribedTier ? t(`admin:storage.tiers.${subscribedTier}`) : t("admin:storage.free")}
         </Badge>
-        {granted && (
-          <Badge variant="secondary">{t("admin:users.grants.badge")}</Badge>
-        )}
+        {granted && <Badge variant="secondary">{t("admin:users.grants.badge")}</Badge>}
         {subscription?.status && !granted && (
-          <code className="text-xs text-muted-foreground">
-            {subscription.status}
-          </code>
+          <code className="text-xs text-muted-foreground">{subscription.status}</code>
         )}
       </div>
 
@@ -92,9 +72,7 @@ export async function StoragePlanSection({
           </dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">
-            {t("admin:storage.subscriptionPeriod")}
-          </dt>
+          <dt className="text-muted-foreground">{t("admin:storage.subscriptionPeriod")}</dt>
           <dd>
             {periodEnd
               ? formatTimestamp(periodEnd, lang)

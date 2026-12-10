@@ -33,9 +33,7 @@ export function languageOptions(lang: string): LanguageOption[] {
     .map((language) => ({
       code: language.code,
       name:
-        (uses.get(language.name) ?? 0) > 1
-          ? `${language.name} (${language.code})`
-          : language.name,
+        (uses.get(language.name) ?? 0) > 1 ? `${language.name} (${language.code})` : language.name,
     }))
     .sort((left, right) => left.name.localeCompare(right.name, lang));
 }

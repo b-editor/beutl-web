@@ -94,14 +94,16 @@ export async function setReleasePublished(input: unknown): Promise<ActionResult>
       return { success: false, message: "A release without a file cannot be published" };
     }
     if (result.requiresUpload) {
-      return { success: false, message: "Upload a valid NuGet package before publishing this release" };
+      return {
+        success: false,
+        message: "Upload a valid NuGet package before publishing this release",
+      };
     }
 
     revalidatePackagePages();
     return { success: true };
   });
 }
-
 
 const MAX_HASH_REPAIRS = 20;
 
@@ -110,8 +112,9 @@ export type RepairHashesResult =
   | { success: false; message?: string };
 
 function encodeHashCursor(position: { createdAt: Date; id: string }): string {
-  return Buffer.from(`${position.createdAt.toISOString()}|${position.id}`, "utf8")
-    .toString("base64url");
+  return Buffer.from(`${position.createdAt.toISOString()}|${position.id}`, "utf8").toString(
+    "base64url",
+  );
 }
 
 function decodeHashCursor(value: string | undefined): { createdAt: Date; id: string } | undefined {
@@ -215,9 +218,10 @@ export async function repairMissingReleaseSha256(cursor?: string): Promise<Repai
     }
 
     revalidatePackagePages();
-    const nextCursor = releases.length === MAX_HASH_REPAIRS
-      ? encodeHashCursor(releases[releases.length - 1])
-      : undefined;
+    const nextCursor =
+      releases.length === MAX_HASH_REPAIRS
+        ? encodeHashCursor(releases[releases.length - 1])
+        : undefined;
     return {
       success: true,
       message: `Repaired ${repaired} file hash(es)${failed > 0 ? `; ${failed} could not be read` : ""}${nextCursor ? ". Run again to continue with the next batch." : "."}`,

@@ -11,9 +11,7 @@ export function AuthLogo() {
         src="/img/logo_mark.png"
         alt="Logo"
       />
-      <h1 className="font-semibold text-3xl mt-1 whitespace-nowrap">
-        Beutl&nbsp;Admin
-      </h1>
+      <h1 className="font-semibold text-3xl mt-1 whitespace-nowrap">Beutl&nbsp;Admin</h1>
     </div>
   );
 }

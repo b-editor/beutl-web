@@ -10,9 +10,7 @@ describe("AI settings schema lock migration", () => {
   it("repairs the schema lock in a forward-only migration", async () => {
     const sql = await readFile(migrationUrl, "utf8");
 
-    expect(sql).toContain(
-      'ALTER TABLE "AiSetting" SET (schema_locked = true);',
-    );
+    expect(sql).toContain('ALTER TABLE "AiSetting" SET (schema_locked = true);');
     expect(sql).not.toMatch(/DROP\s+TABLE/iu);
   });
 });

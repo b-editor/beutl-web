@@ -46,14 +46,9 @@ describe("AI usage distribution", () => {
     [3, [10, 20, 30], 20],
     [4, [10, 20, 30, 40], 20],
     [10, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5],
-  ])(
-    "places the median by nearest rank for %i accounts",
-    (_size, values, expected) => {
-      expect(summarize(values.map((value) => account(value))).quantiles?.p50).toBe(
-        expected,
-      );
-    },
-  );
+  ])("places the median by nearest rank for %i accounts", (_size, values, expected) => {
+    expect(summarize(values.map((value) => account(value))).quantiles?.p50).toBe(expected);
+  });
 
   it("returns values that accounts actually recorded", () => {
     const result = summarize([10, 20, 30, 40, 50].map((v) => account(v)));
@@ -120,9 +115,7 @@ describe("AI usage distribution", () => {
       scanLimit: 100,
     });
     expect(result.exhaustedCount).toBe(1);
-    expect(
-      result.histogram.find((entry) => entry.bucket === "exhausted")?.count,
-    ).toBe(1);
+    expect(result.histogram.find((entry) => entry.bucket === "exhausted")?.count).toBe(1);
   });
 
   it("buckets consumption by share of the allowance", () => {
@@ -168,17 +161,12 @@ describe("AI usage distribution", () => {
   });
 
   it("counts accounts holding purchased credits", () => {
-    const result = summarize([
-      account(500, { purchasedCredits: 120 }),
-      account(200),
-    ]);
+    const result = summarize([account(500, { purchasedCredits: 120 }), account(200)]);
     expect(result.purchasedCreditHolders).toBe(1);
   });
 
   it("flags a truncated scan and summarizes only what it scanned", () => {
-    const rows = Array.from({ length: 6 }, (_unused, index) =>
-      account(index * 10),
-    );
+    const rows = Array.from({ length: 6 }, (_unused, index) => account(index * 10));
     const result = summarize(rows, 5);
 
     expect(result.truncated).toBe(true);

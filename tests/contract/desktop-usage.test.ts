@@ -50,11 +50,7 @@ function reply(
 
 describe("desktop usage metrics", () => {
   it("keeps every query within Tempo's five grouping attributes and separates session starts", () => {
-    const queries = [
-      usageQuery("count"),
-      usageQuery("duration_ms"),
-      sessionUsageQuery(),
-    ];
+    const queries = [usageQuery("count"), usageQuery("duration_ms"), sessionUsageQuery()];
     for (const query of queries) {
       const groups = query.match(/ by \((.*)\)$/)?.[1].split(",");
       expect(groups).toBeDefined();
@@ -72,21 +68,17 @@ describe("desktop usage metrics", () => {
     expect(
       windows.every(
         (entry, i) =>
-          entry.end - entry.start === 86400 &&
-          (!i || windows[i - 1].end === entry.start),
+          entry.end - entry.start === 86400 && (!i || windows[i - 1].end === entry.start),
       ),
     ).toBe(true);
-    expect(windows.at(-1)?.end).toBe(
-      new Date("2026-10-01T12:00:00Z").getTime() / 1000,
-    );
+    expect(windows.at(-1)?.end).toBe(new Date("2026-10-01T12:00:00Z").getTime() / 1000);
   });
 
   it("sums batched counts instead of counting spans and merges OS/version breakdowns", () => {
     const linux = reply();
     const other = reply("tool.command", "CommitCommand", 3);
-    other.series[0].labels.find(
-      (label) => label.key === "resource.os.type",
-    )!.value.stringValue = "windows";
+    other.series[0].labels.find((label) => label.key === "resource.os.type")!.value.stringValue =
+      "windows";
     const report = buildUsageReport(
       [window],
       [
@@ -107,9 +99,7 @@ describe("desktop usage metrics", () => {
     ]);
     expect(report.rows[0].durationMs).toBe(1400);
     expect(report.activity.at(-1)?.count).toBe(10);
-    expect(usageQuery("count")).toContain(
-      "sum_over_time(span.beutl.usage.count)",
-    );
+    expect(usageQuery("count")).toContain("sum_over_time(span.beutl.usage.count)");
     expect(usageQuery("count")).toContain('resource.service.name = "Beutl"');
   });
 
@@ -131,10 +121,7 @@ describe("desktop usage metrics", () => {
       { timestampMs: String(window.end * 1000), value: 5 },
       { timestampMs: String((window.end + window.step) * 1000), value: 999 },
     ];
-    expect(
-      buildUsageReport([window], [{ window, measure: "count", data }]).rows[0]
-        .count,
-    ).toBe(5);
+    expect(buildUsageReport([window], [{ window, measure: "count", data }]).rows[0].count).toBe(5);
   });
 
   it("merges day reports without losing outcomes or double-counting time buckets", () => {
@@ -155,9 +142,7 @@ describe("desktop usage metrics", () => {
     );
     const report = mergeUsageReports([first, second]);
     expect(report.rows[0].count).toBe(6);
-    expect(report.activity).toHaveLength(
-      first.activity.length + second.activity.length,
-    );
+    expect(report.activity).toHaveLength(first.activity.length + second.activity.length);
     expect(report.until).toEqual(new Date(nextWindow.end * 1000));
   });
 
@@ -188,48 +173,30 @@ describe("desktop usage metrics", () => {
     "normalizes duration residue %s to zero without accepting negative counts",
     (value) => {
       const data = reply("operation", "export", value);
-      expect(parseUsageSeries(data, "duration_ms")[0].samples[0].value).toBe(
-        0,
-      );
-      expect(() => parseUsageSeries(data, "count")).toThrow(
-        "Invalid usage sample",
-      );
+      expect(parseUsageSeries(data, "duration_ms")[0].samples[0].value).toBe(0);
+      expect(() => parseUsageSeries(data, "count")).toThrow("Invalid usage sample");
       expect(() => parseUsageSeries(data)).toThrow("Invalid usage sample");
     },
   );
 
   it("preserves positive fractional duration samples", () => {
     const data = reply("operation", "export", 1e-11);
-    expect(parseUsageSeries(data, "duration_ms")[0].samples[0].value).toBe(
-      1e-11,
-    );
+    expect(parseUsageSeries(data, "duration_ms")[0].samples[0].value).toBe(1e-11);
   });
 
-  it.each([
-    -1,
-    -1.000001e-6,
-    Infinity,
-    -Infinity,
-    NaN,
-    "Infinity",
-    "-Infinity",
-    "1",
-    false,
-  ])("rejects invalid duration sample %s", (value) => {
-    const data = reply();
-    (data.series[0].samples[0] as { value: unknown }).value = value;
-    expect(() => parseUsageSeries(data, "duration_ms")).toThrow(
-      "Invalid usage sample",
-    );
-  });
+  it.each([-1, -1.000001e-6, Infinity, -Infinity, NaN, "Infinity", "-Infinity", "1", false])(
+    "rejects invalid duration sample %s",
+    (value) => {
+      const data = reply();
+      (data.series[0].samples[0] as { value: unknown }).value = value;
+      expect(() => parseUsageSeries(data, "duration_ms")).toThrow("Invalid usage sample");
+    },
+  );
 
   it("ignores named future events without rejecting an otherwise valid report", () => {
     const data = reply("future.event");
     data.series.push(...reply().series);
-    const report = buildUsageReport(
-      [window],
-      [{ window, measure: "count", data }],
-    );
+    const report = buildUsageReport([window], [{ window, measure: "count", data }]);
     expect(report.rows).toHaveLength(1);
     expect(report.rows[0].event).toBe("tool.command");
   });
@@ -268,14 +235,9 @@ describe("server-only Grafana queries", () => {
 
   it("uses authenticated, uncached, bounded queries with redirect refusal", async () => {
     const fetcher = vi.fn(async () => Response.json(reply()));
-    expect((await fetchDesktopUsage("1h", NOW, env, fetcher)).status).toBe(
-      "ready",
-    );
+    expect((await fetchDesktopUsage("1h", NOW, env, fetcher)).status).toBe("ready");
     expect(fetcher).toHaveBeenCalledTimes(3);
-    const [url, options] = fetcher.mock.calls[0] as unknown as [
-      URL,
-      RequestInit,
-    ];
+    const [url, options] = fetcher.mock.calls[0] as unknown as [URL, RequestInit];
     expect(url.pathname).toBe("/tempo/api/metrics/query_range");
     expect(url.searchParams.get("q")).toContain("sum_over_time");
     expect(options).toMatchObject({
@@ -291,11 +253,8 @@ describe("server-only Grafana queries", () => {
     const timestampMs = 1791723600000;
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
       const query = new URL(String(input)).searchParams.get("q")!;
-      if (query.includes('event = "session.started"'))
-        return Response.json({});
-      const duration = query.includes(
-        "sum_over_time(span.beutl.usage.duration_ms)",
-      );
+      if (query.includes('event = "session.started"')) return Response.json({});
+      const duration = query.includes("sum_over_time(span.beutl.usage.duration_ms)");
       const data = reply(
         "tool.command",
         "CommitCommand",
@@ -319,28 +278,24 @@ describe("server-only Grafana queries", () => {
     if (result.status !== "ready") throw new Error("Expected report");
     expect(result.report.rows).toHaveLength(1);
     expect(result.report.rows[0]).toMatchObject({ count: 7, durationMs: 12.5 });
-    expect(
-      result.report.activity.reduce((sum, point) => sum + point.count, 0),
-    ).toBe(7);
+    expect(result.report.activity.reduce((sum, point) => sum + point.count, 0)).toBe(7);
   });
 
   it.each([301, 302, 303, 307, 308])(
     "rejects an HTTP %i redirect instead of following it or parsing its body",
     async (status) => {
-      const fetcher = vi.fn(async () =>
-        new Response(JSON.stringify(reply()), {
-          status,
-          headers: { Location: "https://other.example.test/metrics" },
-        }),
+      const fetcher = vi.fn(
+        async () =>
+          new Response(JSON.stringify(reply()), {
+            status,
+            headers: { Location: "https://other.example.test/metrics" },
+          }),
       );
       expect(await fetchDesktopUsage("1h", NOW, env, fetcher)).toEqual({
         status: "unavailable",
       });
       expect(fetcher).toHaveBeenCalledTimes(2);
-      for (const [input, options] of fetcher.mock.calls as unknown as [
-        URL,
-        RequestInit,
-      ][]) {
+      for (const [input, options] of fetcher.mock.calls as unknown as [URL, RequestInit][]) {
         expect(input.origin).toBe("https://tempo.example.test");
         expect(options.redirect).toBe("manual");
       }
@@ -349,8 +304,7 @@ describe("server-only Grafana queries", () => {
 
   it("reports unavailable when any chunk fails and never returns credentials or raw errors", async () => {
     const fetcher = vi.fn(
-      async () =>
-        new Response("private-token upstream details", { status: 403 }),
+      async () => new Response("private-token upstream details", { status: 403 }),
     );
     expect(await fetchDesktopUsage("7d", NOW, env, fetcher)).toEqual({
       status: "unavailable",
@@ -358,9 +312,7 @@ describe("server-only Grafana queries", () => {
   });
 
   it("reports partial data as unavailable", async () => {
-    const fetcher = vi.fn(async () =>
-      Response.json({ status: "PARTIAL", series: [] }),
-    );
+    const fetcher = vi.fn(async () => Response.json({ status: "PARTIAL", series: [] }));
     expect(await fetchDesktopUsage("1h", NOW, env, fetcher)).toEqual({
       status: "unavailable",
     });
@@ -390,12 +342,7 @@ describe("server-only Grafana queries", () => {
       "https://tempo.test/?token=value",
     ]) {
       expect(
-        await fetchDesktopUsage(
-          "1h",
-          NOW,
-          { ...env, GRAFANA_TEMPO_URL: url },
-          fetcher,
-        ),
+        await fetchDesktopUsage("1h", NOW, { ...env, GRAFANA_TEMPO_URL: url }, fetcher),
       ).toEqual({ status: "unavailable" });
     }
     expect(fetcher).not.toHaveBeenCalled();
@@ -403,9 +350,7 @@ describe("server-only Grafana queries", () => {
 
   it("queries all seven days without exceeding 24h per request", async () => {
     const fetcher = vi.fn(async () => Response.json({}));
-    expect((await fetchDesktopUsage("7d", NOW, env, fetcher)).status).toBe(
-      "ready",
-    );
+    expect((await fetchDesktopUsage("7d", NOW, env, fetcher)).status).toBe("ready");
     expect(fetcher).toHaveBeenCalledTimes(21);
   });
 
@@ -418,17 +363,11 @@ describe("server-only Grafana queries", () => {
       vi.useFakeTimers();
       // Node's native AbortSignal.timeout uses an internal timer, so route it
       // through the fake clock while retaining real AbortSignal.any behavior.
-      const timeout = vi
-        .spyOn(AbortSignal, "timeout")
-        .mockImplementation((ms) => {
-          const controller = new AbortController();
-          setTimeout(
-            () =>
-              controller.abort(new DOMException("Timed out", "TimeoutError")),
-            ms,
-          );
-          return controller.signal;
-        });
+      const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), ms);
+        return controller.signal;
+      });
       let active = 0;
       let maximumActive = 0;
       const fetcher = vi.fn(
@@ -475,14 +414,11 @@ describe("server-only Grafana queries", () => {
         .map((value) => value.trim());
       // Enforce the upstream constraint instead of accepting any query as the
       // earlier fetch stub did. Responses only contain the requested labels.
-      if (groups.length > 5)
-        return new Response("unsupported metrics group by", { status: 400 });
+      if (groups.length > 5) return new Response("unsupported metrics group by", { status: 400 });
       const sessions = query.includes('event = "session.started"');
       if (!sessions && !query.includes('event != "session.started"'))
         return new Response("overlapping queries", { status: 400 });
-      const duration = query.includes(
-        "sum_over_time(span.beutl.usage.duration_ms)",
-      );
+      const duration = query.includes("sum_over_time(span.beutl.usage.duration_ms)");
       const rows = sessions
         ? [
             {
@@ -545,9 +481,7 @@ describe("server-only Grafana queries", () => {
     const result = await fetchDesktopUsage("1h", NOW, env, fetcher);
     expect(result.status).toBe("ready");
     if (result.status !== "ready") throw new Error("Expected report");
-    const sessions = result.report.rows.filter(
-      (row) => row.event === "session.started",
-    );
+    const sessions = result.report.rows.filter((row) => row.event === "session.started");
     expect(sessions.reduce((sum, row) => sum + row.count, 0)).toBe(5);
     expect(rankUsage(sessions, (row) => row.os)).toEqual([
       { label: "linux", count: 3 },
@@ -557,17 +491,17 @@ describe("server-only Grafana queries", () => {
       { label: "2.0", count: 3 },
       { label: "2.1", count: 2 },
     ]);
-    expect(
-      result.report.rows.find((row) => row.outcome === "succeeded"),
-    ).toMatchObject({ count: 4, durationMs: 8000 });
-    expect(
-      result.report.rows.find((row) => row.outcome === "failed"),
-    ).toMatchObject({ count: 1, durationMs: 500 });
-    expect(
-      result.report.rows.find((row) => row.event === "session.heartbeat"),
-    ).toMatchObject({ durationMs: 180000 });
-    expect(
-      result.report.activity.reduce((sum, point) => sum + point.count, 0),
-    ).toBe(5);
+    expect(result.report.rows.find((row) => row.outcome === "succeeded")).toMatchObject({
+      count: 4,
+      durationMs: 8000,
+    });
+    expect(result.report.rows.find((row) => row.outcome === "failed")).toMatchObject({
+      count: 1,
+      durationMs: 500,
+    });
+    expect(result.report.rows.find((row) => row.event === "session.heartbeat")).toMatchObject({
+      durationMs: 180000,
+    });
+    expect(result.report.activity.reduce((sum, point) => sum + point.count, 0)).toBe(5);
   });
 });

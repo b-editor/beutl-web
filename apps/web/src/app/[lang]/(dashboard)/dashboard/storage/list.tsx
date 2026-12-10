@@ -62,14 +62,7 @@ import {
 } from "@beutl/ui/ui/dropdown-menu";
 import { Input } from "@beutl/ui/ui/input";
 import { Progress } from "@beutl/ui/ui/progress";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@beutl/ui/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@beutl/ui/ui/toggle-group";
 import {
   cn,
@@ -188,9 +181,8 @@ function useMediaQuery(query: string): boolean {
 function isInteractiveTarget(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest(
-      "a, button, input, textarea, select, [role='menuitem'], [role='checkbox']",
-    ) !== null
+    target.closest("a, button, input, textarea, select, [role='menuitem'], [role='checkbox']") !==
+      null
   );
 }
 
@@ -314,12 +306,8 @@ function SortChip({
           value={desc ? "desc" : "asc"}
           onValueChange={(value) => onChange(field, value === "desc")}
         >
-          <DropdownMenuRadioItem value="asc">
-            {t("storage:sortAscending")}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="desc">
-            {t("storage:sortDescending")}
-          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="asc">{t("storage:sortAscending")}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="desc">{t("storage:sortDescending")}</DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -368,16 +356,12 @@ export function List({
   // the folder from view.
   const parentOf = useCallback(
     (folder: StorageFolder): string | null =>
-      folder.parentId !== null && foldersById.has(folder.parentId)
-        ? folder.parentId
-        : null,
+      folder.parentId !== null && foldersById.has(folder.parentId) ? folder.parentId : null,
     [foldersById],
   );
   const folderOf = useCallback(
     (file: StorageFile): string | null =>
-      file.folderId !== null && foldersById.has(file.folderId)
-        ? file.folderId
-        : null,
+      file.folderId !== null && foldersById.has(file.folderId) ? file.folderId : null,
     [foldersById],
   );
   const childFolders = useMemo(() => {
@@ -392,9 +376,7 @@ export function List({
     return map;
   }, [folders, parentOf]);
   const currentFolderId =
-    listing.folderId !== null && foldersById.has(listing.folderId)
-      ? listing.folderId
-      : null;
+    listing.folderId !== null && foldersById.has(listing.folderId) ? listing.folderId : null;
   const currentFolderRef = useRef(currentFolderId);
   useEffect(() => {
     currentFolderRef.current = currentFolderId;
@@ -508,11 +490,7 @@ export function List({
     [navigate, sorting],
   );
   const setPagination = useCallback(
-    (
-      updater:
-        | PaginationState
-        | ((current: PaginationState) => PaginationState),
-    ) => {
+    (updater: PaginationState | ((current: PaginationState) => PaginationState)) => {
       const current = { pageIndex: page - 1, pageSize: PAGE_SIZE };
       const next = typeof updater === "function" ? updater(current) : updater;
       if (next.pageIndex !== current.pageIndex) navigate({ page: next.pageIndex + 1 });
@@ -522,10 +500,7 @@ export function List({
   const setKindFilter = (value: string) =>
     navigate({ kind: value === "all" ? null : (value as FileKind) }, "replace");
   const setVisibilityFilter = (value: string) =>
-    navigate(
-      { visibility: value === "all" ? null : (value as StorageListVisibility) },
-      "replace",
-    );
+    navigate({ visibility: value === "all" ? null : (value as StorageListVisibility) }, "replace");
   const clearFilters = () => navigate({ kind: null, visibility: null }, "replace");
 
   // The search box is typed into locally and the URL follows after a pause.
@@ -567,9 +542,7 @@ export function List({
   const visibleFolders = useMemo(() => {
     if (!searching) return childFolders.get(currentFolderId) ?? [];
     const needle = query.trim().toLowerCase();
-    return folders
-      .filter((folder) => folder.name.toLowerCase().includes(needle))
-      .sort(byName);
+    return folders.filter((folder) => folder.name.toLowerCase().includes(needle)).sort(byName);
   }, [searching, childFolders, currentFolderId, folders, query]);
 
   // ---- requests ----------------------------------------------------------
@@ -611,18 +584,13 @@ export function List({
     files: StorageFile[];
     skipped: number;
   } | null>(null);
-  const [confirmDeleteFolder, setConfirmDeleteFolder] =
-    useState<StorageFolder | null>(null);
+  const [confirmDeleteFolder, setConfirmDeleteFolder] = useState<StorageFolder | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [renameTarget, setRenameTarget] = useState<
-    | { kind: "file"; file: StorageFile }
-    | { kind: "folder"; folder: StorageFolder }
-    | null
+    { kind: "file"; file: StorageFile } | { kind: "folder"; folder: StorageFolder } | null
   >(null);
   const [moveTarget, setMoveTarget] = useState<
-    | { kind: "files"; files: StorageFile[] }
-    | { kind: "folder"; folder: StorageFolder }
-    | null
+    { kind: "files"; files: StorageFile[] } | { kind: "folder"; folder: StorageFolder } | null
   >(null);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
 
@@ -630,10 +598,7 @@ export function List({
     async (files: StorageFile[], visibility: FileVisibilityChange) => {
       const ids = files.filter((file) => !isDedicated(file)).map((f) => f.id);
       if (!ids.length) return false;
-      return mutate(
-        () => changeFileVisibility(ids, visibility),
-        t("storage:visibilityChanged"),
-      );
+      return mutate(() => changeFileVisibility(ids, visibility), t("storage:visibilityChanged"));
     },
     [mutate, t],
   );
@@ -669,7 +634,15 @@ export function List({
       requestPreview,
       detailsAvailable: isLarge,
     }),
-    [requestDelete, requestRename, requestMove, changeVisibility, showDetails, requestPreview, isLarge],
+    [
+      requestDelete,
+      requestRename,
+      requestMove,
+      changeVisibility,
+      showDetails,
+      requestPreview,
+      isLarge,
+    ],
   );
   const folderHandlers = useMemo<FolderHandlers>(
     () => ({
@@ -689,8 +662,9 @@ export function List({
   // Completion is retried by opaque receipt handle, not by retaining the File
   // selected in the picker. The handle survives a failed click and a new File
   // object on the next click, while the body bytes are never retained here.
-  const [pendingCompletion, setPendingCompletion] =
-    useState<PendingStorageUploadCompletion | null>(null);
+  const [pendingCompletion, setPendingCompletion] = useState<PendingStorageUploadCompletion | null>(
+    null,
+  );
   const pendingCompletionRef = useRef<PendingStorageUploadCompletion[]>([]);
   const uploadLock = useRef(false);
   const autoResume = useRef(false);
@@ -706,15 +680,12 @@ export function List({
       if (ownerRef.current !== userId) return;
       if (!handle) {
         const current = pendingCompletionRef.current[0];
-        if (current)
-          discardPendingStorageUploadCompletion(current.uploadId, userId);
+        if (current) discardPendingStorageUploadCompletion(current.uploadId, userId);
         pendingCompletionRef.current = pendingCompletionRef.current.slice(1);
       } else {
         persistPendingStorageUploadCompletion(handle);
         pendingCompletionRef.current = [
-          ...pendingCompletionRef.current.filter(
-            (entry) => entry.uploadId !== handle.uploadId,
-          ),
+          ...pendingCompletionRef.current.filter((entry) => entry.uploadId !== handle.uploadId),
           handle,
         ];
       }
@@ -726,9 +697,7 @@ export function List({
     (handle: PendingStorageUploadCompletion | undefined) => {
       if (!handle || ownerRef.current !== userId) return;
       pendingCompletionRef.current = [
-        ...pendingCompletionRef.current.filter(
-          (entry) => entry.uploadId !== handle.uploadId,
-        ),
+        ...pendingCompletionRef.current.filter((entry) => entry.uploadId !== handle.uploadId),
         handle,
       ];
       setPendingCompletion(handle);
@@ -792,11 +761,12 @@ export function List({
           const outcome = await uploadStorageFile(file, {
             ownerId: userId,
             onProgress: (sentBytes) =>
-              setUploadStatus((status) =>
-                status && {
-                  ...status,
-                  progress: file.size === 0 ? 1 : sentBytes / file.size,
-                },
+              setUploadStatus(
+                (status) =>
+                  status && {
+                    ...status,
+                    progress: file.size === 0 ? 1 : sentBytes / file.size,
+                  },
               ),
           });
           if (!outcome.ok) {
@@ -820,7 +790,9 @@ export function List({
           // step fails the file is still safe at the root.
           const folderId = currentFolderRef.current;
           if (folderId !== null) {
-            await moveFiles([outcome.file.id], folderId).catch((error) => console.error("Moving an uploaded file into the current folder failed", error));
+            await moveFiles([outcome.file.id], folderId).catch((error) =>
+              console.error("Moving an uploaded file into the current folder failed", error),
+            );
           }
           // Each finished file shows up right away rather than after the batch.
           router.refresh();
@@ -901,9 +873,14 @@ export function List({
   });
   const fileRows = table.getRowModel().rows;
   const previewFiles = useMemo<PreviewFile[]>(
-    () => fileRows.map(({ original: file }) => ({
-      key: file.id, name: file.name, url: contentUrl(file), mimeType: file.mimeType, size: Number(file.size),
-    })),
+    () =>
+      fileRows.map(({ original: file }) => ({
+        key: file.id,
+        name: file.name,
+        url: contentUrl(file),
+        mimeType: file.mimeType,
+        size: Number(file.size),
+      })),
     [fileRows],
   );
   const previewIndex = previewFiles.findIndex((file) => file.key === previewId);
@@ -917,10 +894,7 @@ export function List({
   useEffect(() => {
     selectedFilesRef.current = selectedFiles;
   }, [selectedFiles]);
-  const selectedIds = useMemo(
-    () => new Set(selectedFiles.map((file) => file.id)),
-    [selectedFiles],
-  );
+  const selectedIds = useMemo(() => new Set(selectedFiles.map((file) => file.id)), [selectedFiles]);
   const clearSelection = useCallback(() => setRowSelection({}), []);
 
   // ---- selection by pointer and keyboard ---------------------------------
@@ -1017,9 +991,7 @@ export function List({
     onDragLeave: (event: DragEvent) => {
       if (!hasInternalDrag(event)) return;
       event.stopPropagation();
-      setDropTargetId((current) =>
-        current === dropKey(targetId) ? null : current,
-      );
+      setDropTargetId((current) => (current === dropKey(targetId) ? null : current));
     },
     onDrop: (event: DragEvent) => {
       if (!hasInternalDrag(event)) return;
@@ -1061,9 +1033,7 @@ export function List({
       }
     },
     onDragStart: (event) => {
-      const ids = row.getIsSelected()
-        ? selectedFiles.map((file) => file.id)
-        : [row.original.id];
+      const ids = row.getIsSelected() ? selectedFiles.map((file) => file.id) : [row.original.id];
       event.dataTransfer.setData(
         DRAG_TYPE,
         JSON.stringify({ files: ids, folders: [] } satisfies DragPayload),
@@ -1229,12 +1199,7 @@ export function List({
       </h3>
       <div className={gridClass}>
         {visibleFolders.map((folder) => (
-          <FolderContextMenu
-            key={folder.id}
-            folder={folder}
-            lang={lang}
-            handlers={folderHandlers}
-          >
+          <FolderContextMenu key={folder.id} folder={folder} lang={lang} handlers={folderHandlers}>
             <FolderCard
               folder={folder}
               lang={lang}
@@ -1263,9 +1228,7 @@ export function List({
           <p className="font-medium">
             {dragging ? t("storage:dropToUpload") : t("storage:noFiles")}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {t("storage:dragAndDropHint")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("storage:dragAndDropHint")}</p>
         </div>
         {uploadButton}
       </div>
@@ -1283,9 +1246,7 @@ export function List({
           <p className="font-medium">
             {dragging ? t("storage:dropToUpload") : t("storage:emptyFolder")}
           </p>
-          <p className="text-sm text-muted-foreground">
-            {t("storage:emptyFolderHint")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("storage:emptyFolderHint")}</p>
         </div>
         {uploadButton}
       </div>
@@ -1353,9 +1314,7 @@ export function List({
               ))}
             </div>
           ) : (
-            <p className="py-4 text-sm text-muted-foreground">
-              {t("storage:noFilesForFilter")}
-            </p>
+            <p className="py-4 text-sm text-muted-foreground">{t("storage:noFilesForFilter")}</p>
           )}
         </section>
       </div>
@@ -1363,10 +1322,7 @@ export function List({
   } else {
     content = (
       <div
-        className={cn(
-          "relative rounded-md border transition-colors",
-          dragging && "border-primary",
-        )}
+        className={cn("relative rounded-md border transition-colors", dragging && "border-primary")}
       >
         <Table>
           <TableHeader>
@@ -1388,10 +1344,7 @@ export function List({
                     >
                       {header.isPlaceholder
                         ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
+                        : flexRender(header.column.columnDef.header, header.getContext())}
                     </TableHead>
                   );
                 })}
@@ -1414,10 +1367,7 @@ export function List({
                   <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.select)} />
                   <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.name)}>
                     <div className="flex min-w-0 items-center gap-2 font-medium">
-                      <Folder
-                        className="h-4 w-4 shrink-0 text-muted-foreground"
-                        aria-hidden
-                      />
+                      <Folder className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                       <span className="truncate" title={folder.name}>
                         {folder.name}
                       </span>
@@ -1439,7 +1389,11 @@ export function List({
                     —
                   </TableCell>
                   <TableCell
-                    className={cn(CELL_CLASS, COLUMN_CLASS.createdAt, "tabular-nums text-muted-foreground")}
+                    className={cn(
+                      CELL_CLASS,
+                      COLUMN_CLASS.createdAt,
+                      "tabular-nums text-muted-foreground",
+                    )}
                   >
                     {formatDateTime(folder.createdAt, lang)}
                   </TableCell>
@@ -1512,10 +1466,7 @@ export function List({
         return (
           <Fragment key={id ?? "root"}>
             {index > 0 && (
-              <ChevronRight
-                className="h-4 w-4 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
             )}
             {last ? (
               <h2
@@ -1719,20 +1670,14 @@ export function List({
               {Math.round(uploadStatus.progress * 100)}%
             </span>
           </div>
-          <Progress
-            value={Math.round(uploadStatus.progress * 100)}
-            max={100}
-            className="h-1.5"
-          />
+          <Progress value={Math.round(uploadStatus.progress * 100)} max={100} className="h-1.5" />
         </div>
       )}
 
       <div className="flex items-start gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {searching && (
-            <p className="text-sm text-muted-foreground">
-              {t("storage:searchEverywhere")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("storage:searchEverywhere")}</p>
           )}
           <div
             aria-busy={navigating}
@@ -1819,10 +1764,7 @@ export function List({
                     count: confirmDelete?.files.length ?? 0,
                   })}
               {confirmDelete && confirmDelete.skipped > 0 && (
-                <>
-                  {" "}
-                  {t("storage:deleteSkipsDedicated", { count: confirmDelete.skipped })}
-                </>
+                <> {t("storage:deleteSkipsDedicated", { count: confirmDelete.skipped })}</>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1905,9 +1847,7 @@ export function List({
         }
         label={renameTarget?.kind === "folder" ? t("storage:folderName") : t("storage:newName")}
         initialName={
-          renameTarget?.kind === "file"
-            ? renameTarget.file.name
-            : (renameTarget?.folder.name ?? "")
+          renameTarget?.kind === "file" ? renameTarget.file.name : (renameTarget?.folder.name ?? "")
         }
         submitLabel={t("save")}
         selectStem={renameTarget?.kind === "file"}
@@ -1959,7 +1899,11 @@ export function List({
           const ok =
             moveTarget.kind === "files"
               ? await mutate(
-                  () => moveFiles(moveTarget.files.map((file) => file.id), targetId),
+                  () =>
+                    moveFiles(
+                      moveTarget.files.map((file) => file.id),
+                      targetId,
+                    ),
                   t("storage:movedTo", { name: folderName(targetId), ...RAW }),
                 )
               : await mutate(

@@ -17,10 +17,22 @@ export default async function Page(props: {
   const requested = requestedLocation(query);
   const ref = requested.ref ?? defaultRevision(refs);
   const header = (commit?: string) => (
-    <RepositoryHeader lang={lang} repository={repository} refs={refs} current={ref} commit={commit} tab="files" />
+    <RepositoryHeader
+      lang={lang}
+      repository={repository}
+      refs={refs}
+      current={ref}
+      commit={commit}
+      tab="files"
+    />
   );
   if (!ref) {
-    return <div className="flex flex-col gap-6">{header()}<RepositoryNotice lang={lang} kind="empty" cloneUrl={repository.url} /></div>;
+    return (
+      <div className="flex flex-col gap-6">
+        {header()}
+        <RepositoryNotice lang={lang} kind="empty" cloneUrl={repository.url} />
+      </div>
+    );
   }
 
   // A file's URL shows its directory with the file open in the preview.
@@ -28,13 +40,22 @@ export default async function Page(props: {
   let opened: string | undefined;
   if (view?.kind === "blob") {
     opened = view.path;
-    view = await readRepositoryPath(env, access, view.commit, view.path.split("/").slice(0, -1).join("/"));
+    view = await readRepositoryPath(
+      env,
+      access,
+      view.commit,
+      view.path.split("/").slice(0, -1).join("/"),
+    );
   }
   if (view?.kind !== "tree") {
     return (
       <div className="flex flex-col gap-6">
         {header()}
-        <RepositoryNotice lang={lang} kind="notFound" rootHref={repositoryHref(lang, id, "files", refs.defaultBranch ? {} : { ref })} />
+        <RepositoryNotice
+          lang={lang}
+          kind="notFound"
+          rootHref={repositoryHref(lang, id, "files", refs.defaultBranch ? {} : { ref })}
+        />
       </div>
     );
   }

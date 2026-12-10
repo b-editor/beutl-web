@@ -13,9 +13,7 @@ function Label({
   className,
   ...props
 }: StyledPartProps<React.ComponentProps<typeof LabelPrimitive>>) {
-  return (
-    <LabelPrimitive className={cn(labelVariants(), className)} {...props} />
-  );
+  return <LabelPrimitive className={cn(labelVariants(), className)} {...props} />;
 }
 
 export { Label };

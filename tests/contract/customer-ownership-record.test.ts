@@ -26,8 +26,7 @@ describe("verified customer ownership persistence", () => {
 
     const prisma: any = {
       accountDeletionIntent: {
-        findFirst: async () =>
-          deletionAuthorized ? { userId: "user-1" } : null,
+        findFirst: async () => (deletionAuthorized ? { userId: "user-1" } : null),
       },
       customer: {
         findUnique: async ({ where }: any) => {
@@ -41,10 +40,7 @@ describe("verified customer ownership persistence", () => {
           return { ...customer };
         },
         updateMany: async ({ where, data }: any) => {
-          if (
-            customer?.userId !== where.userId ||
-            customer.stripeId !== where.stripeId
-          ) {
+          if (customer?.userId !== where.userId || customer.stripeId !== where.stripeId) {
             return { count: 0 };
           }
           customer = { ...customer, ...data };
@@ -139,9 +135,7 @@ describe("verified customer ownership persistence", () => {
     ).resolves.toEqual({ count: 1 });
 
     expect(customer).toEqual({ userId: "user-1", stripeId: "cus_new" });
-    expect(ownerships.get("cus_legacy")?.migrationCohort).toBe(
-      "pre-owner-metadata-2026-08-09",
-    );
+    expect(ownerships.get("cus_legacy")?.migrationCohort).toBe("pre-owner-metadata-2026-08-09");
     expect(ownerships.get("cus_new")).toMatchObject({
       userId: "user-1",
       verifiedAt,

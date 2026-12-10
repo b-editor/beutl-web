@@ -13,10 +13,7 @@ import {
 } from "@beutl/core";
 import type { PackageTypeFilter } from "@beutl/core";
 import { guessCurrency } from "./currency";
-import {
-  existsUserPaymentHistory,
-  retrieveLatestPublishedPackages,
-} from "@beutl/db";
+import { existsUserPaymentHistory, retrieveLatestPublishedPackages } from "@beutl/db";
 
 export async function packageOwned(pkgId: string, userId: string) {
   const db = await getDb();
@@ -199,15 +196,11 @@ export async function retrieveLatestPackagesForLanding(
       name: pkg.name,
       displayName: localizedDisplayName(pkg, lang) || pkg.name,
       shortDescription: localizedShortDescription(pkg, lang),
-      publisherName:
-        pkg.user.Profile?.displayName || pkg.user.Profile?.userName || null,
+      publisherName: pkg.user.Profile?.displayName || pkg.user.Profile?.userName || null,
       iconFileUrl: pkg.iconFileId ? contentPath(pkg.iconFileId) : null,
     }));
   } catch (error) {
-    console.error(
-      "[landing] could not load the store packages; rendering without them:",
-      error,
-    );
+    console.error("[landing] could not load the store packages; rendering without them:", error);
     return [];
   }
 }
@@ -240,7 +233,7 @@ export async function retrievePackages(
     where: {
       published: true,
       audience: "USER" as const,
-    ...packageTypeWhere(type),
+      ...packageTypeWhere(type),
       ...(query
         ? {
             OR: [
@@ -316,21 +309,23 @@ export async function retrievePackages(
         },
       },
       packagePricing: {
-        where: currency ? {
-          OR: [
-            {
-              currency: {
-                equals: currency,
-                mode: "insensitive",
-              },
-            },
-            {
+        where: currency
+          ? {
+              OR: [
+                {
+                  currency: {
+                    equals: currency,
+                    mode: "insensitive",
+                  },
+                },
+                {
+                  fallback: true,
+                },
+              ],
+            }
+          : {
               fallback: true,
             },
-          ],
-        } : {
-          fallback: true,
-        },
         select: {
           price: true,
           currency: true,

@@ -18,22 +18,43 @@ vi.mock("@beutl/db", () => ({
   listSettingsSyncDocuments: mocks.list,
   getSettingsSyncDocument: mocks.get,
 }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/components", () => ({ Form: () => null, List: () => null, PasskeysList: () => null }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions", () => ({
-  retrieveApiKeys: async () => ({ success: true, data: { keys: [], repositories: [], gitAvailable: true } }),
-  createApiKey: vi.fn(), revokeApiKey: vi.fn(),
+vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/components", () => ({
+  Form: () => null,
+  List: () => null,
+  PasskeysList: () => null,
 }));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/settings-sync-actions", () => ({
-  removeEnvironment: mocks.remove,
-  deleteAllSyncedData: mocks.deleteAll,
-}));
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions",
+  () => ({
+    retrieveApiKeys: async () => ({
+      success: true,
+      data: { keys: [], repositories: [], gitAvailable: true },
+    }),
+    createApiKey: vi.fn(),
+    revokeApiKey: vi.fn(),
+  }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/settings-sync-actions",
+  () => ({
+    removeEnvironment: mocks.remove,
+    deleteAllSyncedData: mocks.deleteAll,
+  }),
+);
 import Page from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/page";
 
 const STUDIO = "5b0d5c1e-6f0a-4a57-9a51-0a4a3f6f1c01";
 const LAPTOP = "c2a1c7de-0f1b-4f0e-8a44-3d5b8f2e9b02";
 
 function summary(name: string, size: number, updatedAt: string, deviceName: string | null) {
-  return { name, revision: 7, size, updatedAt: new Date(updatedAt), deviceName, clientVersion: "2.0.0-preview.17" };
+  return {
+    name,
+    revision: 7,
+    size,
+    updatedAt: new Date(updatedAt),
+    deviceName,
+    clientVersion: "2.0.0-preview.17",
+  };
 }
 // In name order, as the store lists them.
 const documents = [
@@ -51,12 +72,18 @@ const environments = {
   schema: 1,
   environments: {
     [STUDIO]: {
-      name: "Studio PC", os: "Windows", clientVersion: "2.0.0-preview.17",
-      registeredAt: "2026-09-14T02:00:00Z", lastSyncAt: "2026-12-01T09:30:00Z",
+      name: "Studio PC",
+      os: "Windows",
+      clientVersion: "2.0.0-preview.17",
+      registeredAt: "2026-09-14T02:00:00Z",
+      lastSyncAt: "2026-12-01T09:30:00Z",
     },
     [LAPTOP]: {
-      name: "MacBook Pro", os: "OSX", clientVersion: "2.0.0-preview.16",
-      registeredAt: "2026-10-02T05:00:00Z", lastSyncAt: "2026-11-30T21:05:00Z",
+      name: "MacBook Pro",
+      os: "OSX",
+      clientVersion: "2.0.0-preview.16",
+      registeredAt: "2026-10-02T05:00:00Z",
+      lastSyncAt: "2026-11-30T21:05:00Z",
     },
   },
 };
@@ -112,21 +139,30 @@ describe("settings sync on the account security page", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     mocks.list.mockResolvedValue(documents);
     mocks.get.mockResolvedValue({ ...documents[2], content: JSON.stringify(environments) });
-    container = document.createElement("div"); document.body.append(container);
+    container = document.createElement("div");
+    document.body.append(container);
     root = createRoot(container);
   });
   afterEach(async () => {
-    await act(() => root.unmount()); container.remove();
+    await act(() => root.unmount());
+    container.remove();
     vi.unstubAllGlobals();
   });
 
   async function render(lang: string) {
-    const page = await Page({ params: Promise.resolve({ lang }), searchParams: Promise.resolve({}) });
+    const page = await Page({
+      params: Promise.resolve({ lang }),
+      searchParams: Promise.resolve({}),
+    });
     await act(() => root.render(page));
-    return container.querySelector<HTMLElement>('section[aria-labelledby="settings-sync-heading"]')!;
+    return container.querySelector<HTMLElement>(
+      'section[aria-labelledby="settings-sync-heading"]',
+    )!;
   }
-  const pairs = (list: Element | undefined) => [...(list?.children ?? [])].map((item) =>
-    [...item.querySelectorAll("p")].map((line) => line.textContent));
+  const pairs = (list: Element | undefined) =>
+    [...(list?.children ?? [])].map((item) =>
+      [...item.querySelectorAll("p")].map((line) => line.textContent),
+    );
   const lists = (section: HTMLElement) => [...section.querySelectorAll("ul")];
   const buttons = (scope: ParentNode) => [...scope.querySelectorAll("button")];
   const click = (button: HTMLButtonElement) => act(async () => button.click());
@@ -140,7 +176,10 @@ describe("settings sync on the account security page", () => {
     const directory = process.env.BEUTL_SETTINGS_SYNC_PREVIEW;
     if (!directory) return;
     mkdirSync(directory, { recursive: true });
-    writeFileSync(`${directory}/${name}-${lang}.html`, `<!doctype html><html lang="${lang}" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"></head><body class="bg-background text-foreground antialiased"><main class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">${html}</main></body></html>`);
+    writeFileSync(
+      `${directory}/${name}-${lang}.html`,
+      `<!doctype html><html lang="${lang}" class="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"></head><body class="bg-background text-foreground antialiased"><main class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">${html}</main></body></html>`,
+    );
   }
 
   for (const lang of ["ja", "en"] as const) {
@@ -151,8 +190,9 @@ describe("settings sync on the account security page", () => {
 
       const section = await render(lang);
 
-      expect([...section.querySelectorAll("p")].map((line) => line.textContent))
-        .toEqual([text.empty]);
+      expect([...section.querySelectorAll("p")].map((line) => line.textContent)).toEqual([
+        text.empty,
+      ]);
       expect(lists(section)).toHaveLength(0);
       expect(buttons(section)).toHaveLength(0);
       expect(mocks.list).toHaveBeenCalledWith("owner");
@@ -169,8 +209,11 @@ describe("settings sync on the account security page", () => {
       // `environments` is not a row; it is the list below.
       expect(pairs(data)).toEqual(text.rows);
       expect(pairs(listed)).toEqual(text.environments);
-      expect(buttons(section).map((button) => button.textContent))
-        .toEqual([text.remove, text.remove, text.deleteAll]);
+      expect(buttons(section).map((button) => button.textContent)).toEqual([
+        text.remove,
+        text.remove,
+        text.deleteAll,
+      ]);
       expect(section.querySelector('[role="alert"]')).toBeNull();
       expect(mocks.get).toHaveBeenCalledWith("owner", "environments");
       preview("synced", lang, section.outerHTML);
@@ -182,8 +225,19 @@ describe("settings sync on the account security page", () => {
         success: true,
         overview: {
           hasData: true,
-          rows: [{ id: "settings", category: "settings", count: 1, size: 9_000, updatedAt: "2026-12-02T01:00:00.000Z", deviceName: null }],
-          environments: [{ id: STUDIO, name: "Studio PC", os: "Windows", clientVersion: null, lastSyncAt: null }],
+          rows: [
+            {
+              id: "settings",
+              category: "settings",
+              count: 1,
+              size: 9_000,
+              updatedAt: "2026-12-02T01:00:00.000Z",
+              deviceName: null,
+            },
+          ],
+          environments: [
+            { id: STUDIO, name: "Studio PC", os: "Windows", clientVersion: null, lastSyncAt: null },
+          ],
         },
       });
 
@@ -247,7 +301,10 @@ describe("settings sync on the account security page", () => {
 
     it.each([
       ["a newer schema", JSON.stringify({ ...environments, schema: 2 })],
-      ["environments that are not an object", JSON.stringify({ schema: 1, environments: ["Studio PC"] })],
+      [
+        "environments that are not an object",
+        JSON.stringify({ schema: 1, environments: ["Studio PC"] }),
+      ],
       ["content that is not an object", "[]"],
       ["content that is not JSON", "{"],
     ])(`shows no environment and no error for a document with %s (${lang})`, async (_, content) => {
@@ -268,8 +325,9 @@ describe("settings sync on the account security page", () => {
 
     const section = await render("en");
 
-    expect([...section.querySelectorAll("h4")].map((heading) => heading.textContent))
-      .toEqual(["Environments"]);
+    expect([...section.querySelectorAll("h4")].map((heading) => heading.textContent)).toEqual([
+      "Environments",
+    ]);
     expect(pairs(lists(section)[0])).toEqual(expected.en.environments);
     expect(buttons(section)).toHaveLength(3);
   });
@@ -277,7 +335,9 @@ describe("settings sync on the account security page", () => {
   it("shows what an entry has when members are missing", async () => {
     mocks.get.mockResolvedValue({
       ...documents[2],
-      content: JSON.stringify({ environments: { [STUDIO]: {}, [LAPTOP]: { name: "Render node", os: "Linux" } } }),
+      content: JSON.stringify({
+        environments: { [STUDIO]: {}, [LAPTOP]: { name: "Render node", os: "Linux" } },
+      }),
     });
 
     const section = await render("en");

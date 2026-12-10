@@ -16,18 +16,16 @@ export default async function Page(props: {
   const defaultEmail = session?.user?.email || "";
 
   return (
-      <div className="container mx-auto px-6 py-12 md:px-12 max-w-2xl">
-        <h2 className="font-bold text-2xl">{t("feedback:title")}</h2>
-        <p className="text-muted-foreground mt-2">
-          {t("feedback:description")}
-        </p>
-        <FeedbackForm
-          lang={lang}
-          defaultName={defaultName}
-          defaultEmail={defaultEmail}
-          traceId={traceId}
-          className="mt-6"
-        />
-      </div>
+    <div className="container mx-auto px-6 py-12 md:px-12 max-w-2xl">
+      <h2 className="font-bold text-2xl">{t("feedback:title")}</h2>
+      <p className="text-muted-foreground mt-2">{t("feedback:description")}</p>
+      <FeedbackForm
+        lang={lang}
+        defaultName={defaultName}
+        defaultEmail={defaultEmail}
+        traceId={traceId}
+        className="mt-6"
+      />
+    </div>
   );
 }

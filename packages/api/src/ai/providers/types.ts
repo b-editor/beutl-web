@@ -20,10 +20,7 @@ import type {
 } from "@beutl/core";
 import type { TranscriptionResult } from "../audio-validation";
 import type { ProviderCostUsd } from "../provider-cost";
-import type {
-  GeneratedVideoExtension,
-  GeneratedVideoMimeType,
-} from "../video-validation";
+import type { GeneratedVideoExtension, GeneratedVideoMimeType } from "../video-validation";
 import type { AiExecutionOutcome } from "./errors";
 
 export type AiProviderId = "openrouter" | "vercel-gateway";
@@ -42,16 +39,10 @@ export const AI_SOURCE_VIDEO_OPERATIONS: ReadonlySet<string> = new Set([
   "video.motion",
 ]);
 
-const AI_PROVIDER_IDS: readonly AiProviderId[] = [
-  "openrouter",
-  "vercel-gateway",
-];
+const AI_PROVIDER_IDS: readonly AiProviderId[] = ["openrouter", "vercel-gateway"];
 
 export function isAiProviderId(value: unknown): value is AiProviderId {
-  return (
-    typeof value === "string" &&
-    (AI_PROVIDER_IDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (AI_PROVIDER_IDS as readonly string[]).includes(value);
 }
 
 /* ------------------------------------------------------------------ video */

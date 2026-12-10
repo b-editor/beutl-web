@@ -67,15 +67,9 @@ import {
 import { videoProviderFor } from "@beutl/api";
 import { retryJobFingerprint } from "../../apps/web/src/lib/ai-retry-attempt";
 
-const loadAiImageModelCapabilities = vi.hoisted(() =>
-  vi.fn(async () => new Map()),
-);
-const loadAiVideoModelCapabilities = vi.hoisted(() =>
-  vi.fn(async () => new Map()),
-);
-const createAndAttachVideoJob = vi.hoisted(() =>
-  vi.fn(async () => undefined),
-);
+const loadAiImageModelCapabilities = vi.hoisted(() => vi.fn(async () => new Map()));
+const loadAiVideoModelCapabilities = vi.hoisted(() => vi.fn(async () => new Map()));
+const createAndAttachVideoJob = vi.hoisted(() => vi.fn(async () => undefined));
 const synchronizeAiVideoJob = vi.hoisted(() => vi.fn());
 
 // The actions resolve a provider from the catalog rather than importing one,
@@ -88,31 +82,31 @@ const translateSegments = vi.hoisted(() => vi.fn());
 const transcribeAudio = vi.hoisted(() => vi.fn());
 
 vi.mock("../../packages/api/src/ai/credits", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/credits")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/credits")>()),
   createReservedAiJob: vi.fn(),
 }));
 vi.mock("../../packages/api/src/ai/storage", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/storage")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/storage")>()),
   saveAiImage: vi.fn(),
   readAiJsonResult: vi.fn(),
 }));
 vi.mock("../../packages/api/src/ai/providers/registry", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/providers/registry")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/providers/registry")>()),
   imageProviderFor: () => ({ generate: generateImage, edit: editImage }),
   translationProviderFor: () => ({ translate: translateSegments }),
   transcriptionProviderFor: () => ({ transcribe: transcribeAudio }),
 }));
 vi.mock("../../packages/api/src/ai/image-model-capabilities", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>(),
+  ...(await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>()),
   loadAiImageModelCapabilities,
 }));
 
 vi.mock("@beutl/api/ai/video-model-capabilities", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@beutl/api/ai/video-model-capabilities")>(),
+  ...(await importOriginal<typeof import("@beutl/api/ai/video-model-capabilities")>()),
   loadAiVideoModelCapabilities,
 }));
 vi.mock("@beutl/api/ai/video-jobs", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@beutl/api/ai/video-jobs")>(),
+  ...(await importOriginal<typeof import("@beutl/api/ai/video-jobs")>()),
   createAndAttachVideoJob,
   synchronizeAiVideoJob,
 }));
@@ -142,8 +136,12 @@ describe("dashboard AI actions", () => {
 
   it("explains a provider 402 when refreshing a video job", async () => {
     const job = await createAiJob({
-      userId: "user-1", kind: "video", provider: "vercel-gateway",
-      providerJobId: "job-gateway-1", status: "running", usageUnits: 32,
+      userId: "user-1",
+      kind: "video",
+      provider: "vercel-gateway",
+      providerJobId: "job-gateway-1",
+      status: "running",
+      usageUnits: 32,
       model: "minimax/minimax-h3",
     });
     synchronizeAiVideoJob.mockRejectedValue(
@@ -249,7 +247,8 @@ describe("dashboard AI actions", () => {
       },
     });
     vi.mocked(generateImage).mockResolvedValue({
-      b64Json: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      b64Json:
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
       mediaType: "image/png",
     });
     vi.mocked(saveAiImage).mockResolvedValue({
@@ -292,9 +291,7 @@ describe("dashboard AI actions", () => {
     await generateImageAction({ success: false }, generateForm());
     await generateImageAction({ success: false }, generateForm("a dog"));
 
-    const [first, second, third] = vi
-      .mocked(createReservedAiJob)
-      .mock.calls.map(([args]) => args);
+    const [first, second, third] = vi.mocked(createReservedAiJob).mock.calls.map(([args]) => args);
     expect(second.idempotencyKeyHash).toBe(first.idempotencyKeyHash);
     expect(second.requestFingerprint).toBe(first.requestFingerprint);
     // Same key, different content: the reservation layer answers this with a
@@ -516,13 +513,12 @@ describe("dashboard AI actions", () => {
       visibility: "PRIVATE",
     });
     memory.state.aiJobs.get(job.id)!.resultFileId = file.id;
-    const status = vi.spyOn(videoProviderFor("vercel-gateway"), "status")
-      .mockResolvedValue({
-        id: "gateway-dashboard-delete",
-        status: "completed",
-        error: null,
-        providerCostUsd: "0.30",
-      });
+    const status = vi.spyOn(videoProviderFor("vercel-gateway"), "status").mockResolvedValue({
+      id: "gateway-dashboard-delete",
+      status: "completed",
+      error: null,
+      providerCostUsd: "0.30",
+    });
     try {
       const result = await deleteJobAction(job.id);
       expect(result).toMatchObject({ success: true });
@@ -578,24 +574,39 @@ describe("dashboard AI actions", () => {
     const memory = createInMemoryPrisma();
     setDbProvider(async () => memory.prisma as never);
     const base = {
-      userId: "user-1", provider: "openrouter", providerJobId: null,
-      idempotencyKeyHash: null, requestFingerprint: null, callbackNonceHash: null,
-      status: "failed", usageUnits: 20, error: null, resultFileId: null,
-      providerPollLeaseExpiresAt: null, finalizationToken: null,
-      finalizationLeaseExpiresAt: null, deletedAt: null,
+      userId: "user-1",
+      provider: "openrouter",
+      providerJobId: null,
+      idempotencyKeyHash: null,
+      requestFingerprint: null,
+      callbackNonceHash: null,
+      status: "failed",
+      usageUnits: 20,
+      error: null,
+      resultFileId: null,
+      providerPollLeaseExpiresAt: null,
+      finalizationToken: null,
+      finalizationLeaseExpiresAt: null,
+      deletedAt: null,
       createdAt: new Date("2026-08-16T00:00:00.000Z"),
       updatedAt: new Date("2026-08-16T00:00:00.000Z"),
     } as const;
     memory.state.aiJobs.set("invalid", {
-      ...base, id: "invalid", kind: "image",
+      ...base,
+      id: "invalid",
+      kind: "image",
       inputParams: { prompt: "a cat", aspectRatio: "future", size: "1024x1024" },
     });
     memory.state.aiJobs.set("unknown", {
-      ...base, id: "unknown", kind: "video",
+      ...base,
+      id: "unknown",
+      kind: "video",
       inputParams: { prompt: "a cat", durationSeconds: 4, unexpected: true },
     });
     memory.state.aiJobs.set("secret", {
-      ...base, id: "secret", kind: "image",
+      ...base,
+      id: "secret",
+      kind: "image",
       inputParams: { prompt: "a cat", size: "1024x1024", providerSecret: "must-not-leak" },
     });
     const result = await listJobsAction();
@@ -727,8 +738,9 @@ describe("dashboard AI actions", () => {
           },
         }),
       );
-      expect(vi.mocked(createReservedAiJob).mock.calls.at(-1)?.[0])
-        .not.toHaveProperty("activeJobLimit");
+      expect(vi.mocked(createReservedAiJob).mock.calls.at(-1)?.[0]).not.toHaveProperty(
+        "activeJobLimit",
+      );
       expect(createAndAttachVideoJob).toHaveBeenCalledWith(
         expect.objectContaining({
           prompt: "legacy video",
@@ -759,19 +771,14 @@ describe("dashboard AI actions", () => {
         mimeType: "image/png",
       });
 
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000010",
-      );
+      const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000010");
 
       expect(result.success).toBe(true);
       // Not the default, which is cheaper and would produce a different picture.
       expect(createReservedAiJob).toHaveBeenCalledWith(
         expect.objectContaining({ model: "dear/model", usagePercent: 100 }),
       );
-      expect(generateImage).toHaveBeenCalledWith(
-        expect.objectContaining({ model: "dear/model" }),
-      );
+      expect(generateImage).toHaveBeenCalledWith(expect.objectContaining({ model: "dear/model" }));
     });
 
     it("refuses a rerun once its model has moved to another provider", async () => {
@@ -793,10 +800,7 @@ describe("dashboard AI actions", () => {
         updatedBy: "admin-1",
       });
 
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000011",
-      );
+      const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000011");
 
       expect(result).toMatchObject({
         success: false,
@@ -839,10 +843,7 @@ describe("dashboard AI actions", () => {
         },
       });
 
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000014",
-      );
+      const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000014");
 
       expect(result).toMatchObject({
         success: true,
@@ -881,10 +882,7 @@ describe("dashboard AI actions", () => {
         },
       });
 
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000115",
-      );
+      const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000115");
 
       expect(result).toMatchObject({
         success: false,
@@ -899,10 +897,7 @@ describe("dashboard AI actions", () => {
       await registerImageModels(false);
       const job = await seedFailedImageJob();
 
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000011",
-      );
+      const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000011");
 
       // Quietly rerunning on the default would charge the default's price for
       // a model the user never chose.
@@ -928,22 +923,24 @@ describe("dashboard AI actions", () => {
         usageUnits: 44,
         model: "dear/model",
       });
-      loadAiImageModelCapabilities.mockResolvedValue(new Map([
-        [aiCapabilityKey("openrouter", "dear/model"), {
-          modelId: "dear/model",
-          aspectRatios: ["2:3"],
-          backgrounds: ["auto", "opaque"],
-          seed: false,
-          inputReferences: false,
-          maxReferenceImages: 0,
-          resolution: false,
-        }],
-      ]));
-
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000015",
+      loadAiImageModelCapabilities.mockResolvedValue(
+        new Map([
+          [
+            aiCapabilityKey("openrouter", "dear/model"),
+            {
+              modelId: "dear/model",
+              aspectRatios: ["2:3"],
+              backgrounds: ["auto", "opaque"],
+              seed: false,
+              inputReferences: false,
+              maxReferenceImages: 0,
+              resolution: false,
+            },
+          ],
+        ]),
       );
+
+      const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000015");
 
       expect(result).toMatchObject({
         success: false,
@@ -991,15 +988,20 @@ describe("dashboard AI actions", () => {
           usageUnits: 44,
           model: "dear/model",
         });
-        loadAiImageModelCapabilities.mockResolvedValue(new Map([
-          [aiCapabilityKey("openrouter", "dear/model"), {
-            modelId: "dear/model",
-            ...capabilities,
-            inputReferences: false,
-            maxReferenceImages: 0,
-            resolution: false,
-          }],
-        ]));
+        loadAiImageModelCapabilities.mockResolvedValue(
+          new Map([
+            [
+              aiCapabilityKey("openrouter", "dear/model"),
+              {
+                modelId: "dear/model",
+                ...capabilities,
+                inputReferences: false,
+                maxReferenceImages: 0,
+                resolution: false,
+              },
+            ],
+          ]),
+        );
 
         const result = await retryJobAction(job.id, crypto.randomUUID());
 
@@ -1024,10 +1026,7 @@ describe("dashboard AI actions", () => {
         model: "dear/model",
       });
 
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000016",
-      );
+      const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000016");
 
       expect(result).toMatchObject({
         success: false,
@@ -1042,9 +1041,13 @@ describe("dashboard AI actions", () => {
       async (seed) => {
         await registerImageModels(true);
         const job = await createAiJob({
-          userId: "user-1", kind: "image", provider: "openrouter", status: "failed",
+          userId: "user-1",
+          kind: "image",
+          provider: "openrouter",
+          status: "failed",
           inputParams: { prompt: "a cat", aspectRatio: "1:1", seed },
-          usageUnits: 44, model: "dear/model",
+          usageUnits: 44,
+          model: "dear/model",
         });
         const result = await retryJobAction(job.id, crypto.randomUUID());
         expect(result).toMatchObject({ success: false, message: "api-errors:invalidRequestBody" });
@@ -1056,37 +1059,34 @@ describe("dashboard AI actions", () => {
     it.each([
       { reference: { filename: "legacy.png" } },
       {
-        references: [
-          { filename: "first.png" },
-          { filename: "second.png" },
-        ],
+        references: [{ filename: "first.png" }, { filename: "second.png" }],
       },
-    ])("refuses image retries that contain stored reference metadata (%j) before reserving", async (referenceFields) => {
-      await registerImageModels(true);
-      const job = await createAiJob({
-        userId: "user-1",
-        kind: "image",
-        provider: "openrouter",
-        status: "failed",
-        inputParams: {
-          prompt: "a cat",
-          aspectRatio: "1:1",
-          ...referenceFields,
-        },
-        usageUnits: 44,
-        model: "dear/model",
-      });
+    ])(
+      "refuses image retries that contain stored reference metadata (%j) before reserving",
+      async (referenceFields) => {
+        await registerImageModels(true);
+        const job = await createAiJob({
+          userId: "user-1",
+          kind: "image",
+          provider: "openrouter",
+          status: "failed",
+          inputParams: {
+            prompt: "a cat",
+            aspectRatio: "1:1",
+            ...referenceFields,
+          },
+          usageUnits: 44,
+          model: "dear/model",
+        });
 
-      const result = await retryJobAction(
-        job.id,
-        "3f1a0d0e-0000-4000-8000-000000000012",
-      );
+        const result = await retryJobAction(job.id, "3f1a0d0e-0000-4000-8000-000000000012");
 
-      expect(result.success).toBe(false);
-      expect(result.message).toContain("invalidRequestBody");
-      expect(createReservedAiJob).not.toHaveBeenCalled();
-      expect(generateImage).not.toHaveBeenCalled();
-    });
+        expect(result.success).toBe(false);
+        expect(result.message).toContain("invalidRequestBody");
+        expect(createReservedAiJob).not.toHaveBeenCalled();
+        expect(generateImage).not.toHaveBeenCalled();
+      },
+    );
 
     it.each([
       ["reference", null],
@@ -1157,11 +1157,19 @@ describe("dashboard AI actions", () => {
       async (seed) => {
         await registerVideoModel();
         const job = await createAiJob({
-          userId: "user-1", kind: "video", provider: "openrouter", status: "failed",
+          userId: "user-1",
+          kind: "video",
+          provider: "openrouter",
+          status: "failed",
           inputParams: {
-            prompt: "a cat", durationSeconds: 4, resolution: "720p", aspectRatio: "16:9", seed,
+            prompt: "a cat",
+            durationSeconds: 4,
+            resolution: "720p",
+            aspectRatio: "16:9",
+            seed,
           },
-          usageUnits: 32, model: "dear/video",
+          usageUnits: 32,
+          model: "dear/video",
         });
         const result = await retryJobAction(job.id, crypto.randomUUID());
         expect(result).toMatchObject({ success: false, message: "api-errors:invalidRequestBody" });
@@ -1170,36 +1178,62 @@ describe("dashboard AI actions", () => {
     );
 
     it.each([
-      ["durationSeconds", "4"], ["durationSeconds", 4.5], ["durationSeconds", null],
-      ["resolution", 123], ["resolution", null], ["resolution", "bad"],
-      ["aspectRatio", 123], ["aspectRatio", null], ["aspectRatio", "bad"],
-      ["generateAudio", "false"], ["generateAudio", 0], ["generateAudio", null],
-      ["firstFrame", null], ["firstFrame", false], ["firstFrame", {}],
-      ["lastFrame", null], ["lastFrame", false], ["lastFrame", {}],
+      ["durationSeconds", "4"],
+      ["durationSeconds", 4.5],
+      ["durationSeconds", null],
+      ["resolution", 123],
+      ["resolution", null],
+      ["resolution", "bad"],
+      ["aspectRatio", 123],
+      ["aspectRatio", null],
+      ["aspectRatio", "bad"],
+      ["generateAudio", "false"],
+      ["generateAudio", 0],
+      ["generateAudio", null],
+      ["firstFrame", null],
+      ["firstFrame", false],
+      ["firstFrame", {}],
+      ["lastFrame", null],
+      ["lastFrame", false],
+      ["lastFrame", {}],
       ["firstFrame", { filename: "first.png", mimeType: "image/png" }],
       ["lastFrame", { filename: "last.png", mimeType: "image/png" }],
       ["inputReferences", [{ filename: "reference.mp4", mimeType: "video/mp4" }]],
-      ["inputReferences", []], ["inputReferences", null],
-      ["mode", "edit"], ["mode", "extend"], ["mode", "motion"],
+      ["inputReferences", []],
+      ["inputReferences", null],
+      ["mode", "edit"],
+      ["mode", "extend"],
+      ["mode", "motion"],
       ["characterImage", { filename: "character.png", mimeType: "image/png" }],
       ["characterImage", null],
-    ] as const)("rejects non-replayable video field %s before reservation", async (field, value) => {
-      await registerVideoModel();
-      const inputParams: Record<string, unknown> = {
-        prompt: "a cat", durationSeconds: 4, resolution: "720p", aspectRatio: "16:9",
-      };
-      inputParams[field] = value;
-      const job = await createAiJob({
-        userId: "user-1", kind: "video", provider: "openrouter", status: "failed",
-        inputParams, usageUnits: 32, model: "dear/video",
-      });
-      const result = await retryJobAction(job.id, crypto.randomUUID());
-      expect(result).toMatchObject({ success: false, message: "api-errors:invalidRequestBody" });
-      expect(createReservedAiJob).not.toHaveBeenCalled();
-      expect(createAndAttachVideoJob).not.toHaveBeenCalled();
-      const history = await listJobsAction();
-      expect(history.jobs?.find((entry) => entry.id === job.id)?.canRetry).toBe(false);
-    });
+    ] as const)(
+      "rejects non-replayable video field %s before reservation",
+      async (field, value) => {
+        await registerVideoModel();
+        const inputParams: Record<string, unknown> = {
+          prompt: "a cat",
+          durationSeconds: 4,
+          resolution: "720p",
+          aspectRatio: "16:9",
+        };
+        inputParams[field] = value;
+        const job = await createAiJob({
+          userId: "user-1",
+          kind: "video",
+          provider: "openrouter",
+          status: "failed",
+          inputParams,
+          usageUnits: 32,
+          model: "dear/video",
+        });
+        const result = await retryJobAction(job.id, crypto.randomUUID());
+        expect(result).toMatchObject({ success: false, message: "api-errors:invalidRequestBody" });
+        expect(createReservedAiJob).not.toHaveBeenCalled();
+        expect(createAndAttachVideoJob).not.toHaveBeenCalled();
+        const history = await listJobsAction();
+        expect(history.jobs?.find((entry) => entry.id === job.id)?.canRetry).toBe(false);
+      },
+    );
 
     it("rejects a retry when the confirmed job payload changed before reservation", async () => {
       await registerImageModels(true);
@@ -1209,7 +1243,9 @@ describe("dashboard AI actions", () => {
         model: "dear/model",
         inputParams: { prompt: "a cat", aspectRatio: "1:1" },
       });
-      const stored = (await getAiJobById({ jobId: job.id })) as { inputParams: Record<string, unknown> };
+      const stored = (await getAiJobById({ jobId: job.id })) as {
+        inputParams: Record<string, unknown>;
+      };
       stored.inputParams.prompt = "a dog";
 
       const result = await retryJobAction(
@@ -1240,9 +1276,15 @@ describe("shared AI workflows across entry points", () => {
 
   async function registerModel(enabled: boolean) {
     await upsertAiOperationModel({
-      operation: "image.generate", modelId, provider: "openrouter",
-      usagePercent: 100, priceUnits: 5, displayName: null,
-      sortOrder: 0, enabled, updatedBy: "admin-1",
+      operation: "image.generate",
+      modelId,
+      provider: "openrouter",
+      usagePercent: 100,
+      priceUnits: 5,
+      displayName: null,
+      sortOrder: 0,
+      enabled,
+      updatedBy: "admin-1",
     });
   }
 
@@ -1253,17 +1295,23 @@ describe("shared AI workflows across entry points", () => {
     setDbProvider(async () => memory.prisma as never);
     const objects = new Map<string, ArrayBuffer>();
     setR2BucketProvider(() => ({
-      put: vi.fn(async (key, bytes) => { objects.set(key, bytes as ArrayBuffer); }),
+      put: vi.fn(async (key, bytes) => {
+        objects.set(key, bytes as ArrayBuffer);
+      }),
       get: vi.fn(async (key) => {
         const bytes = objects.get(key);
         return bytes ? { size: bytes.byteLength, arrayBuffer: async () => bytes } : null;
       }),
-      delete: vi.fn(async (key) => { objects.delete(key); }),
+      delete: vi.fn(async (key) => {
+        objects.delete(key);
+      }),
     }));
     vi.stubEnv("JWT_SECRET", jwtSecret);
     vi.stubEnv("PUBLIC_ORIGIN", "https://beutl.example");
     loadAiImageModelCapabilities.mockReset().mockResolvedValue(new Map());
-    generateImage.mockReset().mockResolvedValue({ b64Json: png.toString("base64"), mediaType: "image/png" });
+    generateImage
+      .mockReset()
+      .mockResolvedValue({ b64Json: png.toString("base64"), mediaType: "image/png" });
     // Exercise the shared reservation, persistence and ledger; only the remote
     // quote/provider and storage bucket are replaced for these entry-point tests.
     const credits = await vi.importActual<typeof import("../../packages/api/src/ai/credits")>(
@@ -1278,12 +1326,25 @@ describe("shared AI workflows across entry points", () => {
     const db = await vi.importActual<typeof import("@beutl/db")>("@beutl/db");
     vi.mocked(getAiJobResultFile).mockReset().mockImplementation(db.getAiJobResultFile);
     vi.spyOn(usageCost, "quoteAiUsageReservation").mockImplementation(async ({ kind }) => ({
-      providerCostUsd: 0.1, estimatedProviderCostUsd: 0.1,
-      operation: kind === "stt" ? "audio.transcribe" : kind === "translation" ? "subtitle.translate" : kind === "video" ? "video.generate" : kind === "image_edit" ? "image.edit.remove_background" : "image.generate",
+      providerCostUsd: 0.1,
+      estimatedProviderCostUsd: 0.1,
+      operation:
+        kind === "stt"
+          ? "audio.transcribe"
+          : kind === "translation"
+            ? "subtitle.translate"
+            : kind === "video"
+              ? "video.generate"
+              : kind === "image_edit"
+                ? "image.edit.remove_background"
+                : "image.generate",
     }));
     await upsertSubscription({
-      userId: "user-1", stripeSubscriptionId: "sub_shared_image", status: "active",
-      planId: "pro", billingOfferId: "offer_pro_test",
+      userId: "user-1",
+      stripeSubscriptionId: "sub_shared_image",
+      status: "active",
+      planId: "pro",
+      billingOfferId: "offer_pro_test",
       currentPeriodStart: new Date(Date.now() - 86_400_000),
       currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
     });
@@ -1318,63 +1379,95 @@ describe("shared AI workflows across entry points", () => {
       expect(result.success).toBe(true);
       return result;
     }
-    const token = await sign({
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "user-1",
-      exp: Math.floor(Date.now() / 1_000) + 300,
-    }, jwtSecret, "HS256");
-    const response = await new Hono().route("/api/v3/ai/images", images).request(
-      "https://beutl.example/api/v3/ai/images",
+    const token = await sign(
       {
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "user-1",
+        exp: Math.floor(Date.now() / 1_000) + 300,
+      },
+      jwtSecret,
+      "HS256",
+    );
+    const response = await new Hono()
+      .route("/api/v3/ai/images", images)
+      .request("https://beutl.example/api/v3/ai/images", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": idempotencyKey },
         body: form(),
-      },
-    );
+      });
     expect(response.status).toBe(200);
     return await response.json();
   }
 
-  it.each(["web", "api"] as const)("recovers a request first sent through %s after its model is disabled", async (firstEntry) => {
-    const first = await submit(firstEntry);
-    const charged = (await getCreditAccount({ userId: "user-1" })).monthlyUsageUsed;
-    expect(charged).toBeGreaterThan(0);
-    await registerModel(false);
-    loadAiImageModelCapabilities.mockRejectedValue(new Error("Replay must not revalidate the disabled model"));
+  it.each(["web", "api"] as const)(
+    "recovers a request first sent through %s after its model is disabled",
+    async (firstEntry) => {
+      const first = await submit(firstEntry);
+      const charged = (await getCreditAccount({ userId: "user-1" })).monthlyUsageUsed;
+      expect(charged).toBeGreaterThan(0);
+      await registerModel(false);
+      loadAiImageModelCapabilities.mockRejectedValue(
+        new Error("Replay must not revalidate the disabled model"),
+      );
 
-    const recovered = await submit(firstEntry === "web" ? "api" : "web");
+      const recovered = await submit(firstEntry === "web" ? "api" : "web");
 
-    expect(recovered).toMatchObject({
-      jobId: first.jobId, url: first.url,
-      fileName: first.fileName, contentType: "image/png",
-    });
-    expect(createReservedAiJob).toHaveBeenCalledTimes(1);
-    expect(generateImage).toHaveBeenCalledTimes(1);
-    expect(generateImage).toHaveBeenCalledWith(expect.objectContaining({
-      model: modelId, prompt: "a lighthouse", aspectRatio: "16:9", seed: 42,
-      referenceImages: [{ bytes: expect.any(ArrayBuffer), mimeType: "image/png" }],
-    }));
-    expect(saveAiImage).toHaveBeenCalledTimes(1);
-    expect(memory.state.aiJobs.size).toBe(1);
-    expect([...memory.state.aiJobs.values()][0]).toMatchObject({
-      status: "succeeded", model: modelId,
-      inputParams: { prompt: "a lighthouse", aspectRatio: "16:9", seed: 42, references: [{ filename: "guide.png" }] },
-    });
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(1);
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
-    expect((await getCreditAccount({ userId: "user-1" })).monthlyUsageUsed).toBe(charged);
-  });
+      expect(recovered).toMatchObject({
+        jobId: first.jobId,
+        url: first.url,
+        fileName: first.fileName,
+        contentType: "image/png",
+      });
+      expect(createReservedAiJob).toHaveBeenCalledTimes(1);
+      expect(generateImage).toHaveBeenCalledTimes(1);
+      expect(generateImage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model: modelId,
+          prompt: "a lighthouse",
+          aspectRatio: "16:9",
+          seed: 42,
+          referenceImages: [{ bytes: expect.any(ArrayBuffer), mimeType: "image/png" }],
+        }),
+      );
+      expect(saveAiImage).toHaveBeenCalledTimes(1);
+      expect(memory.state.aiJobs.size).toBe(1);
+      expect([...memory.state.aiJobs.values()][0]).toMatchObject({
+        status: "succeeded",
+        model: modelId,
+        inputParams: {
+          prompt: "a lighthouse",
+          aspectRatio: "16:9",
+          seed: 42,
+          references: [{ filename: "guide.png" }],
+        },
+      });
+      expect(memory.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(
+        1,
+      );
+      expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(
+        0,
+      );
+      expect((await getCreditAccount({ userId: "user-1" })).monthlyUsageUsed).toBe(charged);
+    },
+  );
 
   it("refunds a failed Web generation once and retains the public billing error", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    generateImage.mockRejectedValue(new AiProviderError("private provider billing detail", { httpStatus: 402 }));
+    generateImage.mockRejectedValue(
+      new AiProviderError("private provider billing detail", { httpStatus: 402 }),
+    );
 
     const first = await generateImageAction({ success: false }, form());
     const replay = await generateImageAction({ success: false }, form());
 
-    expect(first).toMatchObject({ success: false, message: "api-errors:aiProviderBillingUnavailable" });
+    expect(first).toMatchObject({
+      success: false,
+      message: "api-errors:aiProviderBillingUnavailable",
+    });
     expect(replay).toMatchObject(first);
     expect(generateImage).toHaveBeenCalledTimes(1);
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
+    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(
+      1,
+    );
     expect((await getCreditAccount({ userId: "user-1" })).monthlyUsageUsed).toBe(0);
     expect([...memory.state.aiJobs.values()][0].status).toBe("failed");
     expect(saveAiImage).not.toHaveBeenCalled();
@@ -1382,21 +1475,34 @@ describe("shared AI workflows across entry points", () => {
 
   it("does not report a terminal Web failure when the refund transaction cannot run", async () => {
     generateImage.mockImplementationOnce(async () => {
-      setDbProvider(async () => { throw new Error("Database unavailable during refund"); });
+      setDbProvider(async () => {
+        throw new Error("Database unavailable during refund");
+      });
       throw new AiProviderError("Provider response lost");
     });
 
-    await expect(generateImageAction({ success: false }, form())).rejects.toThrow("Database unavailable during refund");
+    await expect(generateImageAction({ success: false }, form())).rejects.toThrow(
+      "Database unavailable during refund",
+    );
 
     expect(memory.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(1);
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
+    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(
+      0,
+    );
     expect([...memory.state.aiJobs.values()][0].status).toBe("running");
   });
 
   async function registerTextModel(operation: string, enabled = true) {
     await upsertAiOperationModel({
-      operation, modelId: "test/text-model", provider: "openrouter", usagePercent: 100,
-      priceUnits: 5, displayName: null, sortOrder: 0, enabled, updatedBy: "admin-1",
+      operation,
+      modelId: "test/text-model",
+      provider: "openrouter",
+      usagePercent: 100,
+      priceUnits: 5,
+      displayName: null,
+      sortOrder: 0,
+      enabled,
+      updatedBy: "admin-1",
     });
   }
 
@@ -1410,12 +1516,18 @@ describe("shared AI workflows across entry points", () => {
     } else {
       // One second of mono PCM: duration and identity use the uploaded bytes.
       const wav = Buffer.alloc(44 + 8_000, 128);
-      wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4);
-      wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16);
-      wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
-      wav.writeUInt32LE(8_000, 24); wav.writeUInt32LE(8_000, 28);
-      wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34);
-      wav.write("data", 36); wav.writeUInt32LE(8_000, 40);
+      wav.write("RIFF", 0);
+      wav.writeUInt32LE(wav.length - 8, 4);
+      wav.write("WAVEfmt ", 8);
+      wav.writeUInt32LE(16, 16);
+      wav.writeUInt16LE(1, 20);
+      wav.writeUInt16LE(1, 22);
+      wav.writeUInt32LE(8_000, 24);
+      wav.writeUInt32LE(8_000, 28);
+      wav.writeUInt16LE(1, 32);
+      wav.writeUInt16LE(8, 34);
+      wav.write("data", 36);
+      wav.writeUInt32LE(8_000, 40);
       data.set("file", new File([wav], "speech.wav", { type: "audio/wav" }));
     }
     return data;
@@ -1429,120 +1541,199 @@ describe("shared AI workflows across entry points", () => {
       expect(result.success).toBe(true);
       return result;
     }
-    const token = await sign({
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "user-1",
-      exp: Math.floor(Date.now() / 1_000) + 300,
-    }, jwtSecret, "HS256");
-    const response = await new Hono().route("/", kind === "translation" ? translations : transcriptions).request("/", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`, "Idempotency-Key": idempotencyKey,
-        ...(kind === "translation" ? { "content-type": "application/json" } : {}),
+    const token = await sign(
+      {
+        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "user-1",
+        exp: Math.floor(Date.now() / 1_000) + 300,
       },
-      body: kind === "translation" ? JSON.stringify({
-        model: data.get("model"), targetLanguage: "ja", segments: JSON.parse(String(data.get("segments"))),
-      }) : data,
-    });
+      jwtSecret,
+      "HS256",
+    );
+    const response = await new Hono()
+      .route("/", kind === "translation" ? translations : transcriptions)
+      .request("/", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Idempotency-Key": idempotencyKey,
+          ...(kind === "translation" ? { "content-type": "application/json" } : {}),
+        },
+        body:
+          kind === "translation"
+            ? JSON.stringify({
+                model: data.get("model"),
+                targetLanguage: "ja",
+                segments: JSON.parse(String(data.get("segments"))),
+              })
+            : data,
+      });
     expect(response.status).toBe(200);
     return await response.json();
   }
 
   it.each([
-    ["translation", "web"], ["translation", "api"],
-    ["transcription", "web"], ["transcription", "api"],
-  ] as const)("recovers %s started by %s through the other entry point without charging again", async (kind, entry) => {
-    const operation = kind === "translation" ? "subtitle.translate" : "audio.transcribe";
-    await registerTextModel(operation);
-    translateSegments.mockReset().mockResolvedValue([{ id: "line-1", text: "こんにちは" }]);
-    transcribeAudio.mockReset().mockResolvedValue({
-      segments: [{ start: 0, end: 1, text: "Hello" }], language: "en",
-      words: [{ start: 0, end: 1, word: "Hello" }],
-    });
-    const first = await submitText(kind, entry);
-    await registerTextModel(operation, false);
-
-    const replay = await submitText(kind, entry === "web" ? "api" : "web");
-
-    expect(replay).toMatchObject({ jobId: first.jobId, segments: first.segments });
-    if (kind === "transcription") expect(replay).toMatchObject({ language: "en", words: first.words });
-    expect(kind === "translation" ? translateSegments : transcribeAudio).toHaveBeenCalledTimes(1);
-    expect(memory.state.aiJobs.size).toBe(1);
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(1);
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
-  });
-
-  it.each(["translation", "transcription"] as const)("propagates an unresolved %s refund to preserve recovery", async (kind) => {
-    await registerTextModel(kind === "translation" ? "subtitle.translate" : "audio.transcribe");
-    const provider = kind === "translation" ? translateSegments : transcribeAudio;
-    provider.mockReset().mockImplementationOnce(async () => {
-      setDbProvider(async () => { throw new Error("Database unavailable during refund"); });
-      throw new AiProviderError("Provider response lost");
-    });
-    const action = kind === "translation" ? translateAction : transcribeAction;
-
-    await expect(action({ success: false }, textForm(kind))).rejects.toThrow("Database unavailable during refund");
-
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
-    expect([...memory.state.aiJobs.values()][0].status).toBe("running");
-  });
-
-  it.each(["web", "api"] as const)("recovers an image edit started by %s without a second provider call", async (entry) => {
-    await upsertAiOperationModel({
-      operation: "image.edit.remove_background", modelId, provider: "openrouter",
-      usagePercent: 100, priceUnits: 5, displayName: null, sortOrder: 0, enabled: true, updatedBy: "admin-1",
-    });
-    editImage.mockReset().mockResolvedValue({ b64Json: png.toString("base64"), mediaType: "image/png" });
-    const send = async (target: "web" | "api") => {
-      const data = new FormData();
-      data.set("model", modelId); data.set("idempotencyKey", idempotencyKey);
-      data.set("task", "remove_background");
-      data.set("file", new File([png], "source.png", { type: "image/png" }));
-      if (target === "web") {
-        const result = await editImageAction({ success: false }, data);
-        expect(result.success).toBe(true);
-        return result;
-      }
-      const token = await sign({
-        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "user-1",
-        exp: Math.floor(Date.now() / 1_000) + 300,
-      }, jwtSecret, "HS256");
-      const response = await new Hono().route("/", images).request("/edit", {
-        method: "POST", body: data,
-        headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": idempotencyKey },
+    ["translation", "web"],
+    ["translation", "api"],
+    ["transcription", "web"],
+    ["transcription", "api"],
+  ] as const)(
+    "recovers %s started by %s through the other entry point without charging again",
+    async (kind, entry) => {
+      const operation = kind === "translation" ? "subtitle.translate" : "audio.transcribe";
+      await registerTextModel(operation);
+      translateSegments.mockReset().mockResolvedValue([{ id: "line-1", text: "こんにちは" }]);
+      transcribeAudio.mockReset().mockResolvedValue({
+        segments: [{ start: 0, end: 1, text: "Hello" }],
+        language: "en",
+        words: [{ start: 0, end: 1, word: "Hello" }],
       });
-      expect(response.status).toBe(200);
-      return await response.json();
-    };
+      const first = await submitText(kind, entry);
+      await registerTextModel(operation, false);
 
-    const first = await send(entry);
-    const replay = await send(entry === "web" ? "api" : "web");
+      const replay = await submitText(kind, entry === "web" ? "api" : "web");
 
-    expect(replay).toMatchObject({ jobId: first.jobId, url: first.url, contentType: "image/png" });
-    expect(editImage).toHaveBeenCalledTimes(1);
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(1);
-    expect([...memory.state.aiJobs.values()][0]).toMatchObject({ kind: "image_edit", status: "succeeded" });
-  });
+      expect(replay).toMatchObject({ jobId: first.jobId, segments: first.segments });
+      if (kind === "transcription")
+        expect(replay).toMatchObject({ language: "en", words: first.words });
+      expect(kind === "translation" ? translateSegments : transcribeAudio).toHaveBeenCalledTimes(1);
+      expect(memory.state.aiJobs.size).toBe(1);
+      expect(memory.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(
+        1,
+      );
+      expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(
+        0,
+      );
+    },
+  );
 
-  it.each([402, undefined])("keeps video retry accounting consistent for provider status %s", async (httpStatus) => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    await upsertAiOperationModel({
-      operation: "video.generate", modelId: "test/video", provider: "openrouter",
-      usagePercent: 100, priceUnits: 5, displayName: null, sortOrder: 0, enabled: true, updatedBy: "admin-1",
-    });
-    loadAiVideoModelCapabilities.mockReset().mockResolvedValue(new Map());
-    const original = await createAiJob({
-      userId: "user-1", kind: "video", provider: "openrouter", status: "failed", usageUnits: 1,
-      model: "test/video", inputParams: { prompt: "a lighthouse", durationSeconds: 4, resolution: "720p" },
-    });
-    createAndAttachVideoJob.mockRejectedValue(new AiProviderError("Provider outcome", { httpStatus }));
+  it.each(["translation", "transcription"] as const)(
+    "propagates an unresolved %s refund to preserve recovery",
+    async (kind) => {
+      await registerTextModel(kind === "translation" ? "subtitle.translate" : "audio.transcribe");
+      const provider = kind === "translation" ? translateSegments : transcribeAudio;
+      provider.mockReset().mockImplementationOnce(async () => {
+        setDbProvider(async () => {
+          throw new Error("Database unavailable during refund");
+        });
+        throw new AiProviderError("Provider response lost");
+      });
+      const action = kind === "translation" ? translateAction : transcribeAction;
 
-    const result = await retryJobAction(original.id, idempotencyKey);
+      await expect(action({ success: false }, textForm(kind))).rejects.toThrow(
+        "Database unavailable during refund",
+      );
 
-    expect(result.success).toBe(httpStatus === undefined);
-    const retried = [...memory.state.aiJobs.values()].find((job) => job.id !== original.id)!;
-    expect(retried.status).toBe(httpStatus === 402 ? "failed" : "queued");
-    expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(httpStatus === 402 ? 1 : 0);
-    if (httpStatus === 402) expect(result.message).toBe("api-errors:aiProviderBillingUnavailable");
-    else expect(result.jobId).toBe(retried.id);
-  });
+      expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(
+        0,
+      );
+      expect([...memory.state.aiJobs.values()][0].status).toBe("running");
+    },
+  );
+
+  it.each(["web", "api"] as const)(
+    "recovers an image edit started by %s without a second provider call",
+    async (entry) => {
+      await upsertAiOperationModel({
+        operation: "image.edit.remove_background",
+        modelId,
+        provider: "openrouter",
+        usagePercent: 100,
+        priceUnits: 5,
+        displayName: null,
+        sortOrder: 0,
+        enabled: true,
+        updatedBy: "admin-1",
+      });
+      editImage
+        .mockReset()
+        .mockResolvedValue({ b64Json: png.toString("base64"), mediaType: "image/png" });
+      const send = async (target: "web" | "api") => {
+        const data = new FormData();
+        data.set("model", modelId);
+        data.set("idempotencyKey", idempotencyKey);
+        data.set("task", "remove_background");
+        data.set("file", new File([png], "source.png", { type: "image/png" }));
+        if (target === "web") {
+          const result = await editImageAction({ success: false }, data);
+          expect(result.success).toBe(true);
+          return result;
+        }
+        const token = await sign(
+          {
+            "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "user-1",
+            exp: Math.floor(Date.now() / 1_000) + 300,
+          },
+          jwtSecret,
+          "HS256",
+        );
+        const response = await new Hono().route("/", images).request("/edit", {
+          method: "POST",
+          body: data,
+          headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": idempotencyKey },
+        });
+        expect(response.status).toBe(200);
+        return await response.json();
+      };
+
+      const first = await send(entry);
+      const replay = await send(entry === "web" ? "api" : "web");
+
+      expect(replay).toMatchObject({
+        jobId: first.jobId,
+        url: first.url,
+        contentType: "image/png",
+      });
+      expect(editImage).toHaveBeenCalledTimes(1);
+      expect(memory.state.creditTransactions.filter((item) => item.kind === "usage")).toHaveLength(
+        1,
+      );
+      expect([...memory.state.aiJobs.values()][0]).toMatchObject({
+        kind: "image_edit",
+        status: "succeeded",
+      });
+    },
+  );
+
+  it.each([402, undefined])(
+    "keeps video retry accounting consistent for provider status %s",
+    async (httpStatus) => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      await upsertAiOperationModel({
+        operation: "video.generate",
+        modelId: "test/video",
+        provider: "openrouter",
+        usagePercent: 100,
+        priceUnits: 5,
+        displayName: null,
+        sortOrder: 0,
+        enabled: true,
+        updatedBy: "admin-1",
+      });
+      loadAiVideoModelCapabilities.mockReset().mockResolvedValue(new Map());
+      const original = await createAiJob({
+        userId: "user-1",
+        kind: "video",
+        provider: "openrouter",
+        status: "failed",
+        usageUnits: 1,
+        model: "test/video",
+        inputParams: { prompt: "a lighthouse", durationSeconds: 4, resolution: "720p" },
+      });
+      createAndAttachVideoJob.mockRejectedValue(
+        new AiProviderError("Provider outcome", { httpStatus }),
+      );
+
+      const result = await retryJobAction(original.id, idempotencyKey);
+
+      expect(result.success).toBe(httpStatus === undefined);
+      const retried = [...memory.state.aiJobs.values()].find((job) => job.id !== original.id)!;
+      expect(retried.status).toBe(httpStatus === 402 ? "failed" : "queued");
+      expect(memory.state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(
+        httpStatus === 402 ? 1 : 0,
+      );
+      if (httpStatus === 402)
+        expect(result.message).toBe("api-errors:aiProviderBillingUnavailable");
+      else expect(result.jobId).toBe(retried.id);
+    },
+  );
 });

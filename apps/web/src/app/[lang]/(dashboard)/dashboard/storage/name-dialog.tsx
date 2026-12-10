@@ -1,13 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import {
-  type FormEvent,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@beutl/ui/ui/button";
 import {
   Dialog,
@@ -90,9 +84,7 @@ export function NameDialog({
             // The dialog selects a filled field's whole value as it focuses
             // it; narrow that to the stem once it has.
             const dot = selectStem ? initialName.lastIndexOf(".") : -1;
-            setTimeout(() =>
-              input.setSelectionRange(0, dot > 0 ? dot : initialName.length),
-            );
+            setTimeout(() => input.setSelectionRange(0, dot > 0 ? dot : initialName.length));
           }
           return input;
         }}
@@ -128,9 +120,7 @@ export function NameDialog({
               {t("cancel")}
             </Button>
             <Button type="submit" disabled={!valid || unchanged || pending}>
-              {pending && (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              )}
+              {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
               {submitLabel}
             </Button>
           </DialogFooter>

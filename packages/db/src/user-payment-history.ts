@@ -8,7 +8,7 @@ export async function getUserPaymentHistory({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return await db.userPaymentHistory.findMany({
     where: {
       userId: userId,
@@ -32,7 +32,7 @@ export async function existsUserPaymentHistory({
   prisma?: PrismaTransaction;
 }) {
   if (!userId) return false;
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   return !!(await db.userPaymentHistory.findFirst({
     where: {
       userId: userId,
@@ -56,7 +56,7 @@ export async function findPaidPackageIds({
   prisma?: PrismaTransaction;
 }) {
   if (packageIds.length === 0) return [];
-  const db = prisma || await getDb();
+  const db = prisma || (await getDb());
   const payments = await db.userPaymentHistory.findMany({
     where: {
       userId: userId,
@@ -69,4 +69,3 @@ export async function findPaidPackageIds({
   });
   return payments.map((payment) => payment.packageId);
 }
-

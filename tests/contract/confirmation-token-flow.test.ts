@@ -26,33 +26,36 @@ describe("confirmation token claiming", () => {
       purpose: "ACCOUNT_DELETE",
       expires: new Date(Date.now() + 60_000),
     };
-    setDbProvider(async () => ({
-      confirmationToken: {
-        findUnique: async ({ where }: { where: { identifier_token: object } }) => {
-          const key = where.identifier_token as {
-            identifier: string;
-            token: string;
-          };
-          return record?.identifier === key.identifier && record.token === key.token
-            ? { ...record }
-            : null;
-        },
-        deleteMany: async ({ where }: { where: Record<string, unknown> }) => {
-          if (
-            record &&
-            record.identifier === where.identifier &&
-            record.token === where.token &&
-            record.purpose === where.purpose &&
-            record.userId === where.userId &&
-            record.expires > (where.expires as { gt: Date }).gt
-          ) {
-            record = null;
-            return { count: 1 };
-          }
-          return { count: 0 };
-        },
-      },
-    }) as never);
+    setDbProvider(
+      async () =>
+        ({
+          confirmationToken: {
+            findUnique: async ({ where }: { where: { identifier_token: object } }) => {
+              const key = where.identifier_token as {
+                identifier: string;
+                token: string;
+              };
+              return record?.identifier === key.identifier && record.token === key.token
+                ? { ...record }
+                : null;
+            },
+            deleteMany: async ({ where }: { where: Record<string, unknown> }) => {
+              if (
+                record &&
+                record.identifier === where.identifier &&
+                record.token === where.token &&
+                record.purpose === where.purpose &&
+                record.userId === where.userId &&
+                record.expires > (where.expires as { gt: Date }).gt
+              ) {
+                record = null;
+                return { count: 1 };
+              }
+              return { count: 0 };
+            },
+          },
+        }) as never,
+    );
   });
 
   afterEach(() => {

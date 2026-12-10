@@ -44,9 +44,7 @@ export default async function LangLayout(props: Props) {
     <html lang={lang} className="dark" data-scroll-behavior="smooth">
       <body className="antialiased">
         <ProgressBarProvider>
-          <div className="min-h-screen bg-background text-foreground">
-            {children}
-          </div>
+          <div className="min-h-screen bg-background text-foreground">{children}</div>
           <Toaster />
         </ProgressBarProvider>
       </body>

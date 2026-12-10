@@ -28,16 +28,16 @@ access-token release; Git and LFS requests authenticate against its table.
 
 Configure the Web Worker (`apps/web/wrangler.jsonc`) with a private B2 bucket and these values:
 
-| Setting | Value |
-| --- | --- |
-| `BEUTL_GIT_ENABLED` | `true` after configuration and validation |
-| `BEUTL_S3_ENDPOINT` | The bucket's HTTPS S3 endpoint |
-| `BEUTL_S3_REGION` | The B2 region, such as `us-west-004` |
-| `BEUTL_S3_BUCKET` | The private bucket name |
-| `BEUTL_S3_FORCE_PATH_STYLE` | `true` for path-style requests |
-| `BEUTL_S3_ACCESS_KEY_ID` | Bucket-scoped application key ID (secret) |
-| `BEUTL_S3_SECRET_ACCESS_KEY` | Application key (secret) |
-| `BEUTL_S3_SESSION_TOKEN` | Session token for temporary credentials, when required (optional secret) |
+| Setting                      | Value                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `BEUTL_GIT_ENABLED`          | `true` after configuration and validation                                |
+| `BEUTL_S3_ENDPOINT`          | The bucket's HTTPS S3 endpoint                                           |
+| `BEUTL_S3_REGION`            | The B2 region, such as `us-west-004`                                     |
+| `BEUTL_S3_BUCKET`            | The private bucket name                                                  |
+| `BEUTL_S3_FORCE_PATH_STYLE`  | `true` for path-style requests                                           |
+| `BEUTL_S3_ACCESS_KEY_ID`     | Bucket-scoped application key ID (secret)                                |
+| `BEUTL_S3_SECRET_ACCESS_KEY` | Application key (secret)                                                 |
+| `BEUTL_S3_SESSION_TOKEN`     | Session token for temporary credentials, when required (optional secret) |
 
 The key needs object read, write, list, version deletion and multipart operations
 for `git/` and `git-lfs/`. Keep credentials in [Secrets Store](deployment.md#secrets-store) and ignored local

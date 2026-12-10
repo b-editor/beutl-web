@@ -25,10 +25,7 @@ type SelectProps<T extends string> = SelectSharedOptions<T> & {
   children?: React.ReactNode;
 };
 
-function Select<T extends string = string>({
-  onValueChange,
-  ...props
-}: SelectProps<T>) {
+function Select<T extends string = string>({ onValueChange, ...props }: SelectProps<T>) {
   return (
     <SelectPrimitive<T>
       {...props}
@@ -119,9 +116,7 @@ function SelectItem({
         </SelectItemIndicator>
       </span>
       {children}
-      {hasHint && (
-        <span className="ml-auto pl-4 text-xs text-muted-foreground">{hint}</span>
-      )}
+      {hasHint && <span className="ml-auto pl-4 text-xs text-muted-foreground">{hint}</span>}
     </SelectItemPrimitive>
   );
 }
@@ -131,10 +126,7 @@ function SelectSeparator({
   ...props
 }: StyledPartProps<React.ComponentProps<typeof SelectSeparatorPrimitive>>) {
   return (
-    <SelectSeparatorPrimitive
-      className={cn("-mx-1 my-1 h-px bg-muted", className)}
-      {...props}
-    />
+    <SelectSeparatorPrimitive className={cn("-mx-1 my-1 h-px bg-muted", className)} {...props} />
   );
 }
 

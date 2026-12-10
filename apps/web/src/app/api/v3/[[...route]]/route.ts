@@ -10,15 +10,23 @@ const app = new Hono().basePath("/api/v3").route("/", v3);
 // (unit tests) Hono runs without them.
 function fetchV3(request: Request): Response | Promise<Response> {
   let context: ReturnType<typeof getCloudflareContext> | null = null;
-  try { context = getCloudflareContext(); } catch {
+  try {
+    context = getCloudflareContext();
+  } catch {
     // Only unit tests import this route outside a Worker or next dev context.
     return app.fetch(request);
   }
   const executionCtx = context.ctx;
-  return app.fetch(request, context.env, executionCtx && typeof executionCtx === "object" &&
-    "waitUntil" in executionCtx && typeof executionCtx.waitUntil === "function"
-    ? executionCtx as Parameters<typeof app.fetch>[2]
-    : undefined);
+  return app.fetch(
+    request,
+    context.env,
+    executionCtx &&
+      typeof executionCtx === "object" &&
+      "waitUntil" in executionCtx &&
+      typeof executionCtx.waitUntil === "function"
+      ? (executionCtx as Parameters<typeof app.fetch>[2])
+      : undefined,
+  );
 }
 
 export const GET = fetchV3;

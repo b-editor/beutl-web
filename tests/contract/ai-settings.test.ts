@@ -1,10 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  setDbProvider,
-  upsertAiSetting,
-  deleteAiSetting,
-  listAiSettings,
-} from "@beutl/db";
+import { setDbProvider, upsertAiSetting, deleteAiSetting, listAiSettings } from "@beutl/db";
 import {
   AI_PLAN_MONTHLY_USAGE_LIMIT_KEY,
   AI_PROVIDER_USD_PER_USAGE_UNIT_KEY,
@@ -51,10 +46,7 @@ describe("AI settings registry", () => {
     ["abc", false],
     ["", false],
   ])("validates the monthly allowance %s as %s", (value, expected) => {
-    const result = validateAiSettingValue(
-      AI_PLAN_MONTHLY_USAGE_LIMIT_KEY,
-      value,
-    );
+    const result = validateAiSettingValue(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, value);
     expect(result.ok).toBe(expected);
     if (!result.ok) {
       expect(result.error).toMatch(/^(invalidLimit|limitOutOfRange)$/);
@@ -62,8 +54,10 @@ describe("AI settings registry", () => {
   });
 
   it("trims surrounding whitespace before persisting", () => {
-    expect(validateAiSettingValue(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, " 900 "))
-      .toEqual({ ok: true, value: "900" });
+    expect(validateAiSettingValue(AI_PLAN_MONTHLY_USAGE_LIMIT_KEY, " 900 ")).toEqual({
+      ok: true,
+      value: "900",
+    });
   });
 
   it.each([
@@ -74,9 +68,7 @@ describe("AI settings registry", () => {
     ["0.0000001", false],
     ["1.2.3", false],
   ])("validates provider USD per unit %s as %s", (value, expected) => {
-    expect(
-      validateAiSettingValue(AI_PROVIDER_USD_PER_USAGE_UNIT_KEY, value).ok,
-    ).toBe(expected);
+    expect(validateAiSettingValue(AI_PROVIDER_USD_PER_USAGE_UNIT_KEY, value).ok).toBe(expected);
   });
 
   it("rejects unknown keys", () => {
@@ -107,9 +99,7 @@ describe("AI settings resolution", () => {
   });
 
   it("resolves the monthly allowance from the database", async () => {
-    expect((await loadAiSettings()).getMonthlyUsageLimit()).toBe(
-      DEFAULT_MONTHLY_USAGE_LIMIT,
-    );
+    expect((await loadAiSettings()).getMonthlyUsageLimit()).toBe(DEFAULT_MONTHLY_USAGE_LIMIT);
 
     await upsertAiSetting({
       key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY,
@@ -119,9 +109,7 @@ describe("AI settings resolution", () => {
     expect((await loadAiSettings()).getMonthlyUsageLimit()).toBe(1200);
 
     await deleteAiSetting({ key: AI_PLAN_MONTHLY_USAGE_LIMIT_KEY });
-    expect((await loadAiSettings()).getMonthlyUsageLimit()).toBe(
-      DEFAULT_MONTHLY_USAGE_LIMIT,
-    );
+    expect((await loadAiSettings()).getMonthlyUsageLimit()).toBe(DEFAULT_MONTHLY_USAGE_LIMIT);
     expect(await listAiSettings()).toHaveLength(0);
   });
 
@@ -145,9 +133,7 @@ describe("AI settings resolution", () => {
       updatedBy: "admin-1",
     });
 
-    expect((await loadAiSettings()).getMonthlyUsageLimit()).toBe(
-      DEFAULT_MONTHLY_USAGE_LIMIT,
-    );
+    expect((await loadAiSettings()).getMonthlyUsageLimit()).toBe(DEFAULT_MONTHLY_USAGE_LIMIT);
   });
 
   it("ignores a row left behind by a setting that no longer exists", async () => {

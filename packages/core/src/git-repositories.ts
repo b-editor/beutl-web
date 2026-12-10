@@ -4,14 +4,20 @@ export const MAX_GIT_REPOSITORY_THUMBNAIL_BYTES = 1024 * 1024;
 export const MAX_GIT_REPOSITORY_THUMBNAIL_DIMENSION = 1024;
 
 export function isValidGitRepositoryName(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0 &&
-    value.length <= GIT_REPOSITORY_NAME_MAX_LENGTH && !/[\p{Cc}/\\]/u.test(value);
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.length <= GIT_REPOSITORY_NAME_MAX_LENGTH &&
+    !/[\p{Cc}/\\]/u.test(value)
+  );
 }
 
 export function isGitRepositoryId(value: unknown): value is string {
-  return typeof value === "string" &&
+  return (
+    typeof value === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u.test(value) &&
-    value !== "00000000-0000-0000-0000-000000000000";
+    value !== "00000000-0000-0000-0000-000000000000"
+  );
 }
 
 export type GitRepositorySummary = {
@@ -28,8 +34,12 @@ export const GIT_ACCESS_TOKEN_NAME_MAX_LENGTH = 80;
 export type GitAccessTokenScope = "read" | "write";
 
 export function isValidGitAccessTokenName(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0 &&
-    value.length <= GIT_ACCESS_TOKEN_NAME_MAX_LENGTH && !/\p{Cc}/u.test(value);
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.length <= GIT_ACCESS_TOKEN_NAME_MAX_LENGTH &&
+    !/\p{Cc}/u.test(value)
+  );
 }
 
 /** A token as the dashboard and API list it; the secret itself is shown only once. */
@@ -79,12 +89,21 @@ export type GitCommitPage = { commits: GitCommitSummary[]; next: string | null }
 
 /** A branch, a tag or a full commit ID, as the dashboard names a version. */
 export function isGitRevision(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 && value.length <= 255 &&
-    !/[\p{Cc}\s~^:?*[\\]|\.\.|^\/|\/$|\.lock$|@\{/u.test(value);
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 255 &&
+    !/[\p{Cc}\s~^:?*[\\]|\.\.|^\/|\/$|\.lock$|@\{/u.test(value)
+  );
 }
 
 /** A path inside a repository: no empty, `.` or `..` segments. */
 export function isGitTreePath(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 4096 && !/\p{Cc}/u.test(value) &&
-    (value === "" || value.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".."));
+  return (
+    typeof value === "string" &&
+    value.length <= 4096 &&
+    !/\p{Cc}/u.test(value) &&
+    (value === "" ||
+      value.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".."))
+  );
 }

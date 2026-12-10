@@ -22,19 +22,39 @@ export default {
   async fetch(request: Request, bindings: WorkerSecretBindings<Env>, ctx: Execution) {
     const env = await resolveWorkerSecrets<Env>(bindings);
     const connectionString = env.BEUTL_DATABASE_HYPERDRIVE?.connectionString;
-    if (!connectionString || !env.NUGET_DOWNLOAD_SECRET) throw new Error("NuGet Worker bindings are missing");
-    for (const key of ["NUGET_DOWNLOAD_SECRET", "JWT_SECRET", "JWT_ISSUER", "JWT_AUDIENCE", "PUBLIC_ORIGIN", "BETTER_AUTH_URL"] as const) {
+    if (!connectionString || !env.NUGET_DOWNLOAD_SECRET)
+      throw new Error("NuGet Worker bindings are missing");
+    for (const key of [
+      "NUGET_DOWNLOAD_SECRET",
+      "JWT_SECRET",
+      "JWT_ISSUER",
+      "JWT_AUDIENCE",
+      "PUBLIC_ORIGIN",
+      "BETTER_AUTH_URL",
+    ] as const) {
       if (env[key]) process.env[key] = env[key];
     }
     const bucket = resolveStorageBucket(env);
     const withDatabase = async <T>(work: () => Promise<T>) => {
       const db = new PrismaClient({ adapter: new PrismaPg({ connectionString, maxUses: 1 }) });
-      try { return await runWithDbProvider(async () => db, work); }
-      finally { await db.$disconnect(); }
+      try {
+        return await runWithDbProvider(async () => db, work);
+      } finally {
+        await db.$disconnect();
+      }
     };
-    return runWithR2BucketProvider(() => bucket, () => withDatabase(async () => app.fetch(request, {
-      NUGET_PUBLIC_ORIGIN: env.NUGET_PUBLIC_ORIGIN,
-      execution: { waitUntil: (task) => ctx.waitUntil(task), runWithBackgroundDb: (work) => withDatabase(work) },
-    })));
+    return runWithR2BucketProvider(
+      () => bucket,
+      () =>
+        withDatabase(async () =>
+          app.fetch(request, {
+            NUGET_PUBLIC_ORIGIN: env.NUGET_PUBLIC_ORIGIN,
+            execution: {
+              waitUntil: (task) => ctx.waitUntil(task),
+              runWithBackgroundDb: (work) => withDatabase(work),
+            },
+          }),
+        ),
+    );
   },
 };

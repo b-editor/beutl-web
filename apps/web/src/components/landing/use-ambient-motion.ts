@@ -46,8 +46,7 @@ export function useAmbientMotion(
     };
 
     const tick = (now: number) => {
-      const delta =
-        previous === null ? 0 : Math.min(0.1, (now - previous) / 1000);
+      const delta = previous === null ? 0 : Math.min(0.1, (now - previous) / 1000);
       previous = now;
       time += delta;
       if (frame(time, delta) === false) {

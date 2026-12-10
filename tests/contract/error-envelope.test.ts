@@ -5,11 +5,7 @@ import { isApiErrorCode } from "@beutl/core";
 // デスクトップアプリは error_code (文字列キー) + message をパースする。
 // message は i18n 解決に依存するため、ここでは error_code と documentation_url の形状のみ検証する。
 
-import {
-  errorCodes,
-  type ApiErrorCode,
-  type ApiErrorResponse,
-} from "@beutl/api";
+import { errorCodes, type ApiErrorCode, type ApiErrorResponse } from "@beutl/api";
 
 describe("API error envelope (v1/v3 共通)", () => {
   it("errorCodes は文字列キーの配列で、数値プロトコルを含まない", () => {
@@ -36,7 +32,8 @@ describe("API error envelope (v1/v3 共通)", () => {
   });
 
   it.each(["futureFailure", "toString", "__proto__", "", null, 42, {}])(
-    "does not recognize an invalid public error code: %j", (value) => {
+    "does not recognize an invalid public error code: %j",
+    (value) => {
       expect(isApiErrorCode(value)).toBe(false);
     },
   );
@@ -47,10 +44,6 @@ describe("API error envelope (v1/v3 共通)", () => {
       message: "something",
       documentation_url: null,
     };
-    expect(Object.keys(resp).sort()).toEqual([
-      "documentation_url",
-      "error_code",
-      "message",
-    ]);
+    expect(Object.keys(resp).sort()).toEqual(["documentation_url", "error_code", "message"]);
   });
 });

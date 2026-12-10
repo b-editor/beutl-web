@@ -49,7 +49,10 @@ beforeEach(() => {
 });
 
 describe("administrator package visibility (db)", () => {
-  function fakePrisma(model: "package" | "release", { count, row }: { count: number; row: unknown }) {
+  function fakePrisma(
+    model: "package" | "release",
+    { count, row }: { count: number; row: unknown },
+  ) {
     return {
       [model]: {
         update: vi.fn().mockResolvedValue(row),
@@ -86,15 +89,33 @@ describe("administrator package visibility (db)", () => {
     expect(prisma.release.update).not.toHaveBeenCalled();
   });
 
-  it.each(["USER", "DEVELOPMENT"])("requires a validated upload before moderating a legacy %s draft", async (audience) => {
-    const prisma = fakePrisma("release", { count: 0, row: {
-      packageId: "p1", version: "1.0.0", published: false, artifactLocked: false,
-      fileId: "retained", nugetMetadata: null, package: { audience },
-    } });
-    await expect(setReleasePublishedByAdmin({ releaseId: "r1", published: true, prisma: prisma as never }))
-      .resolves.toEqual({ packageId: "p1", version: "1.0.0", changed: false, missingFile: false, requiresUpload: true });
-    expect(prisma.release.update).not.toHaveBeenCalled();
-  });
+  it.each(["USER", "DEVELOPMENT"])(
+    "requires a validated upload before moderating a legacy %s draft",
+    async (audience) => {
+      const prisma = fakePrisma("release", {
+        count: 0,
+        row: {
+          packageId: "p1",
+          version: "1.0.0",
+          published: false,
+          artifactLocked: false,
+          fileId: "retained",
+          nugetMetadata: null,
+          package: { audience },
+        },
+      });
+      await expect(
+        setReleasePublishedByAdmin({ releaseId: "r1", published: true, prisma: prisma as never }),
+      ).resolves.toEqual({
+        packageId: "p1",
+        version: "1.0.0",
+        changed: false,
+        missingFile: false,
+        requiresUpload: true,
+      });
+      expect(prisma.release.update).not.toHaveBeenCalled();
+    },
+  );
 
   it("returns null for a package or release that does not exist", async () => {
     const pkg = fakePrisma("package", { count: 0, row: null });
@@ -103,7 +124,11 @@ describe("administrator package visibility (db)", () => {
     ).resolves.toBeNull();
     const release = fakePrisma("release", { count: 0, row: null });
     await expect(
-      setReleasePublishedByAdmin({ releaseId: "missing", published: true, prisma: release as never }),
+      setReleasePublishedByAdmin({
+        releaseId: "missing",
+        published: true,
+        prisma: release as never,
+      }),
     ).resolves.toBeNull();
   });
 });
@@ -134,7 +159,12 @@ describe("administrator package visibility (actions)", () => {
   });
 
   it("does not log a change that did not happen", async () => {
-    mocks.setReleasePublishedByAdmin.mockResolvedValue({ packageId: "p1", version: "1.0.0", changed: false, missingFile: false });
+    mocks.setReleasePublishedByAdmin.mockResolvedValue({
+      packageId: "p1",
+      version: "1.0.0",
+      changed: false,
+      missingFile: false,
+    });
     await expect(
       setReleasePublished({ releaseId: "r1", published: true, reason: REASON }),
     ).resolves.toEqual({ success: true });
@@ -163,10 +193,18 @@ describe("administrator package visibility (actions)", () => {
 
   it("reports a required upload without auditing a publication or refreshing pages", async () => {
     mocks.setReleasePublishedByAdmin.mockResolvedValue({
-      packageId: "p1", version: "1.0.0", changed: false, missingFile: false, requiresUpload: true,
+      packageId: "p1",
+      version: "1.0.0",
+      changed: false,
+      missingFile: false,
+      requiresUpload: true,
     });
-    await expect(setReleasePublished({ releaseId: "r1", published: true, reason: REASON }))
-      .resolves.toEqual({ success: false, message: "Upload a valid NuGet package before publishing this release" });
+    await expect(
+      setReleasePublished({ releaseId: "r1", published: true, reason: REASON }),
+    ).resolves.toEqual({
+      success: false,
+      message: "Upload a valid NuGet package before publishing this release",
+    });
     expect(mocks.addAuditLog).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
@@ -225,12 +263,17 @@ describe("library responses after a release is unpublished", () => {
   it("only considers published releases when picking the latest", async () => {
     const prisma = { package: { findMany: vi.fn().mockResolvedValue([]) } };
     await findPackagesForLibraryResponse({ ids: ["p1"], currency: null, prisma: prisma as never });
-    expect(prisma.package.findMany.mock.calls[0][0].select.Release.where).toEqual({ published: true });
+    expect(prisma.package.findMany.mock.calls[0][0].select.Release.where).toEqual({
+      published: true,
+    });
   });
 
   it("refuses to hand out an unpublished release", async () => {
     const prisma = { release: { findMany: vi.fn().mockResolvedValue([]) } };
     await findReleasesForLibrary({ ids: ["r1"], prisma: prisma as never });
-    expect(prisma.release.findMany.mock.calls[0][0].where).toEqual({ id: { in: ["r1"] }, published: true });
+    expect(prisma.release.findMany.mock.calls[0][0].where).toEqual({
+      id: { in: ["r1"] },
+      published: true,
+    });
   });
 });

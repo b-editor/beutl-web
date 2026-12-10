@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@beutl/ui/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@beutl/ui/ui/card";
 import Image from "next/image";
 import { useActionState } from "react";
 import { signOutAction } from "./actions";

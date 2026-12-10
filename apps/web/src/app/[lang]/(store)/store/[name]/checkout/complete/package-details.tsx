@@ -43,40 +43,31 @@ export function PackageDetails({
                 decoding="async"
               />
             )}
-            {!pkg.iconFileUrl && (
-              <div className="w-16 h-16 rounded-md bg-secondary" />
-            )}
+            {!pkg.iconFileUrl && <div className="w-16 h-16 rounded-md bg-secondary" />}
             <div>
-              <h2 className="font-bold text-2xl">
-                {pkg.displayName || pkg.name}
-              </h2>
+              <h2 className="font-bold text-2xl">{pkg.displayName || pkg.name}</h2>
               <Button
                 variant="link"
                 className="p-0 h-auto text-muted-foreground"
                 render={<Link href="/" />}
-              >{pkg.user.Profile?.userName}</Button>
+              >
+                {pkg.user.Profile?.userName}
+              </Button>
             </div>
           </div>
         </div>
       </div>
       <p className="mt-4 text-foreground/70">{pkg.shortDescription}</p>
-      <div className="mt-4 text-3xl font-bold">
-        {formatAmount(price, currency, lang)}
-      </div>
+      <div className="mt-4 text-3xl font-bold">{formatAmount(price, currency, lang)}</div>
       <div className="max-lg:hidden">
         {pkg.PackageScreenshot && pkg.PackageScreenshot.length > 0 && (
           <>
-            <h3 className="font-bold text-xl mt-6 border-b pb-2">
-              {t("store:screenshots")}
-            </h3>
+            <h3 className="font-bold text-xl mt-6 border-b pb-2">{t("store:screenshots")}</h3>
             <Carousel className="mt-4" opts={{ active: maxLg }}>
               <CarouselContent className="max-lg:overflow-x-scroll max-lg:hidden-scrollbar">
                 {pkg.PackageScreenshot.map((item, index) => (
-                  <CarouselItem
-                    className="w-min max-w-min min-w-min"
-                    key={item.file.id}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */ }
+                  <CarouselItem className="w-min max-w-min min-w-min" key={item.file.id}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       className="rounded h-80 aspect-auto"
                       alt="Screenshot"

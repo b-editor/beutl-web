@@ -24,10 +24,7 @@ export type SubscriptionPlanDefinition = {
   checkoutSuccessParam: string;
 };
 
-export const SUBSCRIPTION_PLANS: Record<
-  SubscriptionPlanId,
-  SubscriptionPlanDefinition
-> = {
+export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanDefinition> = {
   pro: {
     id: "pro",
     offerKind: "pro",
@@ -47,21 +44,14 @@ export const SUBSCRIPTION_PLANS: Record<
 };
 
 export function isSubscriptionPlanId(value: unknown): value is SubscriptionPlanId {
-  return (
-    typeof value === "string" &&
-    (SUBSCRIPTION_PLAN_IDS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (SUBSCRIPTION_PLAN_IDS as readonly string[]).includes(value);
 }
 
-export function subscriptionPlanOf(
-  planId: unknown,
-): SubscriptionPlanDefinition | null {
+export function subscriptionPlanOf(planId: unknown): SubscriptionPlanDefinition | null {
   return isSubscriptionPlanId(planId) ? SUBSCRIPTION_PLANS[planId] : null;
 }
 
-export function subscriptionPlanOfOfferKind(
-  kind: string,
-): SubscriptionPlanDefinition | null {
+export function subscriptionPlanOfOfferKind(kind: string): SubscriptionPlanDefinition | null {
   for (const plan of Object.values(SUBSCRIPTION_PLANS)) {
     if (plan.offerKind === kind) return plan;
   }

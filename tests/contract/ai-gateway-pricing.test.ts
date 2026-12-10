@@ -127,10 +127,7 @@ const respondWith = (body: unknown, status = 200) =>
 
 describe("reading a Gateway rate card", () => {
   it("reads the per-second video rates and the token rates", async () => {
-    const card = await loadGatewayRateCard(
-      "minimax/minimax-h3",
-      respondWith(minimaxH3),
-    );
+    const card = await loadGatewayRateCard("minimax/minimax-h3", respondWith(minimaxH3));
 
     expect(card.videoRates).toEqual([
       { label: "2k", usdPerSecond: 0.13 },
@@ -140,17 +137,18 @@ describe("reading a Gateway rate card", () => {
   });
 
   it("converts Seedance token tiers into resolution-specific second rates", async () => {
-    const card = await loadGatewayRateCard(
-      "bytedance/seedance-2.5",
-      respondWith(seedance25),
-    );
+    const card = await loadGatewayRateCard("bytedance/seedance-2.5", respondWith(seedance25));
 
     expect(card.videoRates).toEqual([
       {
         label: "720p",
         usdPerSecond: 0.23112,
         videoInput: false,
-        tokenCalculation: { costPerMillionTokens: 10.7, tokensPerSecond: 21600, resolution: "720p" },
+        tokenCalculation: {
+          costPerMillionTokens: 10.7,
+          tokensPerSecond: 21600,
+          resolution: "720p",
+        },
       },
       {
         label: "720p",
@@ -162,7 +160,11 @@ describe("reading a Gateway rate card", () => {
         label: "1080p",
         usdPerSecond: 0.56862,
         videoInput: false,
-        tokenCalculation: { costPerMillionTokens: 11.7, tokensPerSecond: 48600, resolution: "1080p" },
+        tokenCalculation: {
+          costPerMillionTokens: 11.7,
+          tokensPerSecond: 48600,
+          resolution: "1080p",
+        },
       },
       {
         label: "1080p",
@@ -174,10 +176,7 @@ describe("reading a Gateway rate card", () => {
   });
 
   it("uses the verified FLUX 3 full-render rates while its API price is empty", async () => {
-    const card = await loadGatewayRateCard(
-      "bfl/flux-3-video",
-      respondWith(flux3WithoutApiPrices),
-    );
+    const card = await loadGatewayRateCard("bfl/flux-3-video", respondWith(flux3WithoutApiPrices));
 
     expect(card.videoRates).toEqual([
       { label: "hd", usdPerSecond: 0.17, videoInput: false },
@@ -188,16 +187,29 @@ describe("reading a Gateway rate card", () => {
   });
 
   it.each(["2k", "2K"])("keeps %s token tiers and their source-video rates", async (resolution) => {
-    const card = await loadGatewayRateCard("test/2k-video", respondWith({
-      data: { endpoints: [{ pricing: { video_token_pricing: { tiers: [
-        { resolution: "1080p", no_video_input: { cost_per_million_tokens: "10" } },
-        {
-          resolution,
-          no_video_input: { cost_per_million_tokens: "12" },
-          with_video_input: { cost_per_million_tokens: "8" },
+    const card = await loadGatewayRateCard(
+      "test/2k-video",
+      respondWith({
+        data: {
+          endpoints: [
+            {
+              pricing: {
+                video_token_pricing: {
+                  tiers: [
+                    { resolution: "1080p", no_video_input: { cost_per_million_tokens: "10" } },
+                    {
+                      resolution,
+                      no_video_input: { cost_per_million_tokens: "12" },
+                      with_video_input: { cost_per_million_tokens: "8" },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
         },
-      ] } } }] },
-    }));
+      }),
+    );
 
     expect(gatewayDearestVideoRate(card, { videoInput: false })).toEqual({
       label: resolution,
@@ -272,10 +284,7 @@ describe("choosing the rate a request would be charged", () => {
   it("ignores a resolution this service never asks for", async () => {
     // 768p is dropped when a provider label is folded onto this service's
     // names, so a request can never be billed at that rate.
-    const card = await loadGatewayRateCard(
-      "minimax/minimax-h3",
-      respondWith(minimaxH3),
-    );
+    const card = await loadGatewayRateCard("minimax/minimax-h3", respondWith(minimaxH3));
 
     expect(gatewayDearestVideoRate(card)).toEqual({
       label: "2k",
@@ -309,27 +318,29 @@ describe("choosing the rate a request would be charged", () => {
   });
 
   it("keeps token rates correlated with source-video use", async () => {
-    const card = await loadGatewayRateCard(
-      "bytedance/seedance-2.5",
-      respondWith(seedance25),
-    );
+    const card = await loadGatewayRateCard("bytedance/seedance-2.5", respondWith(seedance25));
 
-    expect(gatewayDearestVideoRate(card, { videoInput: false }))
-      .toMatchObject({ label: "1080p", usdPerSecond: 0.56862 });
-    expect(gatewayDearestVideoRate(card, { videoInput: true }))
-      .toMatchObject({ label: "1080p", usdPerSecond: 0.3402 });
+    expect(gatewayDearestVideoRate(card, { videoInput: false })).toMatchObject({
+      label: "1080p",
+      usdPerSecond: 0.56862,
+    });
+    expect(gatewayDearestVideoRate(card, { videoInput: true })).toMatchObject({
+      label: "1080p",
+      usdPerSecond: 0.3402,
+    });
   });
 
   it("keeps FLUX 3 generation and continuation rates separate", async () => {
-    const card = await loadGatewayRateCard(
-      "bfl/flux-3-video",
-      respondWith(flux3WithoutApiPrices),
-    );
+    const card = await loadGatewayRateCard("bfl/flux-3-video", respondWith(flux3WithoutApiPrices));
 
-    expect(gatewayDearestVideoRate(card, { videoInput: false }))
-      .toMatchObject({ label: "fhd", usdPerSecond: 0.29 });
-    expect(gatewayDearestVideoRate(card, { videoInput: true }))
-      .toMatchObject({ label: "fhd", usdPerSecond: 0.53 });
+    expect(gatewayDearestVideoRate(card, { videoInput: false })).toMatchObject({
+      label: "fhd",
+      usdPerSecond: 0.29,
+    });
+    expect(gatewayDearestVideoRate(card, { videoInput: true })).toMatchObject({
+      label: "fhd",
+      usdPerSecond: 0.53,
+    });
   });
 
   it("reports nothing rather than free when no rate applies", async () => {
@@ -357,15 +368,17 @@ describe("choosing the rate a request would be charged", () => {
 
 describe("reading Gateway image prices", () => {
   it("keeps usable prices when another model or price field is malformed", async () => {
-    const prices = await loadGatewayImagePrices(respondWith({
-      data: [
-        null,
-        { id: 42 },
-        { id: "bfl/flux-pro-1.1", type: "image", pricing: { image: 0.04 } },
-        { id: "openai/gpt-image-2", type: "image", pricing: { image: {}, output: "0.00003" } },
-        { id: "bfl/flux-2-flex", type: "image", pricing: {} },
-      ],
-    }));
+    const prices = await loadGatewayImagePrices(
+      respondWith({
+        data: [
+          null,
+          { id: 42 },
+          { id: "bfl/flux-pro-1.1", type: "image", pricing: { image: 0.04 } },
+          { id: "openai/gpt-image-2", type: "image", pricing: { image: {}, output: "0.00003" } },
+          { id: "bfl/flux-2-flex", type: "image", pricing: {} },
+        ],
+      }),
+    );
 
     expect([...prices]).toEqual([
       ["bfl/flux-pro-1.1", { costUsd: 0.04, unit: "image" }],
@@ -375,34 +388,47 @@ describe("reading Gateway image prices", () => {
   });
 
   it("does not invent image prices from text tokens or non-default variants", async () => {
-    const prices = await loadGatewayImagePrices(respondWith({
-      data: [
-        { id: "text/model", type: "language", pricing: { output: "0.00003" } },
-        { id: "image/variant", type: "image", pricing: {
-          image_dimension_quality_pricing: [
-            { size: "4K", cost: "0.24" },
-            { size: "default", quality: "high", cost: "0.1" },
-            { operation: "vectorize", cost: "0.15" },
-          ],
-        } },
-      ],
-    }));
+    const prices = await loadGatewayImagePrices(
+      respondWith({
+        data: [
+          { id: "text/model", type: "language", pricing: { output: "0.00003" } },
+          {
+            id: "image/variant",
+            type: "image",
+            pricing: {
+              image_dimension_quality_pricing: [
+                { size: "4K", cost: "0.24" },
+                { size: "default", quality: "high", cost: "0.1" },
+                { operation: "vectorize", cost: "0.15" },
+              ],
+            },
+          },
+        ],
+      }),
+    );
 
     expect([...prices.values()]).toEqual([null, null]);
   });
 
-  it.each(["0", "-0.1", "NaN", "Infinity", "", null])("rejects the unusable price %s", async (price) => {
-    const prices = await loadGatewayImagePrices(respondWith({
-      data: [{ id: "image/model", type: "image", pricing: { image: price, output: price } }],
-    }));
-    expect(prices.get("image/model")).toBeNull();
-  });
+  it.each(["0", "-0.1", "NaN", "Infinity", "", null])(
+    "rejects the unusable price %s",
+    async (price) => {
+      const prices = await loadGatewayImagePrices(
+        respondWith({
+          data: [{ id: "image/model", type: "image", pricing: { image: price, output: price } }],
+        }),
+      );
+      expect(prices.get("image/model")).toBeNull();
+    },
+  );
 
   it("preserves transport failures and rejects unreadable catalogs", async () => {
-    await expect(loadGatewayImagePrices(respondWith({}, 503)))
-      .rejects.toMatchObject({ httpStatus: 503 });
-    await expect(loadGatewayImagePrices(respondWith({ data: {} })))
-      .rejects.toBeInstanceOf(AiProviderError);
+    await expect(loadGatewayImagePrices(respondWith({}, 503))).rejects.toMatchObject({
+      httpStatus: 503,
+    });
+    await expect(loadGatewayImagePrices(respondWith({ data: {} }))).rejects.toBeInstanceOf(
+      AiProviderError,
+    );
   });
 });
 
@@ -414,16 +440,13 @@ describe("costing an operation at the provider that serves it", () => {
 
   const stubGatewayFetch = (body: unknown) => {
     const calls: string[] = [];
-    vi.stubGlobal(
-      "fetch",
-      (async (input: RequestInfo | URL) => {
-        calls.push(String(input));
-        return new Response(JSON.stringify(body), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
-      }) as unknown as typeof fetch,
-    );
+    vi.stubGlobal("fetch", (async (input: RequestInfo | URL) => {
+      calls.push(String(input));
+      return new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as unknown as typeof fetch);
     return calls;
   };
 
@@ -440,83 +463,132 @@ describe("costing an operation at the provider that serves it", () => {
     return costs.entries.find((entry) => entry.operation === operation)?.estimate;
   };
 
-  it.each([0, 123])("uses the 2K tier for affordability and reservation with %s purchased units", async (credits) => {
-    const memory = createInMemoryPrisma();
-    setDbProvider(async () => memory.prisma as never);
-    const userId = "gateway-2k-reservation";
-    const modelId = "test/2k-video";
-    await upsertSubscription({
-      userId, stripeSubscriptionId: "sub_gateway_2k", status: "active", planId: "pro",
-      billingOfferId: "offer_pro_test",
-      currentPeriodStart: new Date(Date.now() - 86_400_000),
-      currentPeriodEnd: new Date(Date.now() + 86_400_000),
-    });
-    await upsertAiOperationModel({
-      operation: "video.generate", modelId, provider: "vercel-gateway",
-      usagePercent: 100, priceUnits: 1, displayName: null,
-      enabled: true, sortOrder: 0, updatedBy: "admin",
-    });
-    if (credits) await addPurchasedCredits({ userId, amount: credits, stripePaymentId: "pi_gateway_2k" });
-    stubGatewayFetch({
-      data: { endpoints: [{ pricing: { video_token_pricing: { tiers: [
-        { resolution: "1080p", no_video_input: { cost_per_million_tokens: "10" } },
-        { resolution: "2k", no_video_input: { cost_per_million_tokens: "12" } },
-      ] } } }] },
-    });
-
-    // Five seconds reserve $1.0368 * 5 * 120% / $0.01 = 622.08 units.
-    // The cheaper 1080p tier would incorrectly fit inside the 500-unit plan.
-    expect(await canStartAiOperation(userId, {
-      operation: "video.generate", model: modelId, durationSeconds: 5, resolution: "2K",
-    })).toBe(credits > 0);
-    const result = await createReservedAiJob({
-      userId, kind: "video", provider: "vercel-gateway", status: "queued", model: modelId,
-      inputParams: { mode: "generate", durationSeconds: 5, resolution: "2K" },
-    });
-    if (credits > 0) {
-      expect(result).toMatchObject({
-        ok: true,
-        job: { reservedUsageUnits: 622.08, estimatedUsageUnits: 518.4 },
+  it.each([0, 123])(
+    "uses the 2K tier for affordability and reservation with %s purchased units",
+    async (credits) => {
+      const memory = createInMemoryPrisma();
+      setDbProvider(async () => memory.prisma as never);
+      const userId = "gateway-2k-reservation";
+      const modelId = "test/2k-video";
+      await upsertSubscription({
+        userId,
+        stripeSubscriptionId: "sub_gateway_2k",
+        status: "active",
+        planId: "pro",
+        billingOfferId: "offer_pro_test",
+        currentPeriodStart: new Date(Date.now() - 86_400_000),
+        currentPeriodEnd: new Date(Date.now() + 86_400_000),
       });
-      expect(await getCreditAccount({ userId })).toMatchObject({
-        monthlyUsageUsed: 500, purchasedCredits: 0.92, purchasedCreditDebt: 0,
+      await upsertAiOperationModel({
+        operation: "video.generate",
+        modelId,
+        provider: "vercel-gateway",
+        usagePercent: 100,
+        priceUnits: 1,
+        displayName: null,
+        enabled: true,
+        sortOrder: 0,
+        updatedBy: "admin",
       });
-    } else {
-      expect(result).toEqual({ ok: false, errorCode: "aiUsageLimitExceeded", status: 402 });
-      expect(memory.state.aiJobs.size).toBe(0);
-      expect((await getCreditAccount({ userId })).monthlyUsageUsed).toBe(0);
-    }
-  });
+      if (credits)
+        await addPurchasedCredits({ userId, amount: credits, stripePaymentId: "pi_gateway_2k" });
+      stubGatewayFetch({
+        data: {
+          endpoints: [
+            {
+              pricing: {
+                video_token_pricing: {
+                  tiers: [
+                    { resolution: "1080p", no_video_input: { cost_per_million_tokens: "10" } },
+                    { resolution: "2k", no_video_input: { cost_per_million_tokens: "12" } },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      });
 
-  it.each(["image.generate", "video.generate"])("classifies malformed %s pricing replies as invalid responses", async (operation) => {
-    for (const body of ['{"data":42}', 'not JSON']) {
-      clearAiModelPricingCache();
-      const fetchMock = vi.fn(async () => new Response(body, {
-        headers: { "content-type": "application/json" },
-      }));
-      vi.stubGlobal("fetch", fetchMock);
+      // Five seconds reserve $1.0368 * 5 * 120% / $0.01 = 622.08 units.
+      // The cheaper 1080p tier would incorrectly fit inside the 500-unit plan.
+      expect(
+        await canStartAiOperation(userId, {
+          operation: "video.generate",
+          model: modelId,
+          durationSeconds: 5,
+          resolution: "2K",
+        }),
+      ).toBe(credits > 0);
+      const result = await createReservedAiJob({
+        userId,
+        kind: "video",
+        provider: "vercel-gateway",
+        status: "queued",
+        model: modelId,
+        inputParams: { mode: "generate", durationSeconds: 5, resolution: "2K" },
+      });
+      if (credits > 0) {
+        expect(result).toMatchObject({
+          ok: true,
+          job: { reservedUsageUnits: 622.08, estimatedUsageUnits: 518.4 },
+        });
+        expect(await getCreditAccount({ userId })).toMatchObject({
+          monthlyUsageUsed: 500,
+          purchasedCredits: 0.92,
+          purchasedCreditDebt: 0,
+        });
+      } else {
+        expect(result).toEqual({ ok: false, errorCode: "aiUsageLimitExceeded", status: 402 });
+        expect(memory.state.aiJobs.size).toBe(0);
+        expect((await getCreditAccount({ userId })).monthlyUsageUsed).toBe(0);
+      }
+    },
+  );
 
-      const expected = { status: "unknown", reason: "invalid_response" };
-      expect(await estimateFor(operation, "x/y", "vercel-gateway")).toEqual(expected);
-      const requests = fetchMock.mock.calls.length;
-      expect(await estimateFor(operation, "x/y", "vercel-gateway")).toEqual(expected);
-      expect(fetchMock).toHaveBeenCalledTimes(requests);
-    }
-  });
+  it.each(["image.generate", "video.generate"])(
+    "classifies malformed %s pricing replies as invalid responses",
+    async (operation) => {
+      for (const body of ['{"data":42}', "not JSON"]) {
+        clearAiModelPricingCache();
+        const fetchMock = vi.fn(
+          async () =>
+            new Response(body, {
+              headers: { "content-type": "application/json" },
+            }),
+        );
+        vi.stubGlobal("fetch", fetchMock);
+
+        const expected = { status: "unknown", reason: "invalid_response" };
+        expect(await estimateFor(operation, "x/y", "vercel-gateway")).toEqual(expected);
+        const requests = fetchMock.mock.calls.length;
+        expect(await estimateFor(operation, "x/y", "vercel-gateway")).toEqual(expected);
+        expect(fetchMock).toHaveBeenCalledTimes(requests);
+      }
+    },
+  );
 
   it("keeps network, HTTP and interrupted-body failures distinct from malformed prices", async () => {
     const cases = [
-      async () => { throw new TypeError("connection failed"); },
+      async () => {
+        throw new TypeError("connection failed");
+      },
       async () => new Response("not JSON", { status: 503 }),
-      async () => new Response(new ReadableStream({
-        start(controller) { controller.error(new Error("connection lost")); },
-      })),
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new Error("connection lost"));
+            },
+          }),
+        ),
     ];
     for (const fetchImpl of cases) {
       clearAiModelPricingCache();
       vi.stubGlobal("fetch", fetchImpl);
-      expect(await estimateFor("image.generate", "x/y", "vercel-gateway"))
-        .toEqual({ status: "unknown", reason: "provider_unavailable" });
+      expect(await estimateFor("image.generate", "x/y", "vercel-gateway")).toEqual({
+        status: "unknown",
+        reason: "provider_unavailable",
+      });
     }
   });
 
@@ -526,11 +598,7 @@ describe("costing an operation at the provider that serves it", () => {
     // reported as one that does not exist.
     const calls = stubGatewayFetch(minimaxH3);
 
-    const estimate = await estimateFor(
-      "video.generate",
-      "minimax/minimax-h3",
-      "vercel-gateway",
-    );
+    const estimate = await estimateFor("video.generate", "minimax/minimax-h3", "vercel-gateway");
 
     expect(estimate).toEqual({
       status: "estimated",
@@ -544,67 +612,64 @@ describe("costing an operation at the provider that serves it", () => {
   it.each([
     ["bytedance/seedance-2.0", "7.7", 0.37422],
     ["bytedance/seedance-2.5", "11.7", 0.56862],
-  ])("prices %s from its 1080p video-token tier", async (
-    modelId,
-    costPerMillionTokens,
-    expected,
-  ) => {
-    stubGatewayFetch({
-      data: {
-        id: modelId,
-        endpoints: [{
-          pricing: {
-            video_token_pricing: {
-              tiers: [{
-                resolution: "1080p",
-                no_video_input: { cost_per_million_tokens: costPerMillionTokens },
-                with_video_input: { cost_per_million_tokens: "1" },
-              }],
+  ])(
+    "prices %s from its 1080p video-token tier",
+    async (modelId, costPerMillionTokens, expected) => {
+      stubGatewayFetch({
+        data: {
+          id: modelId,
+          endpoints: [
+            {
+              pricing: {
+                video_token_pricing: {
+                  tiers: [
+                    {
+                      resolution: "1080p",
+                      no_video_input: { cost_per_million_tokens: costPerMillionTokens },
+                      with_video_input: { cost_per_million_tokens: "1" },
+                    },
+                  ],
+                },
+              },
             },
-          },
-        }],
-      },
-    });
+          ],
+        },
+      });
 
-    const estimate = await estimateFor(
-      "video.generate",
-      modelId,
-      "vercel-gateway",
-    );
-    expect(estimate).toMatchObject({
-      status: "estimated",
-      assumptions: [
-        { kind: "videoSku", value: "1080p" },
-        { kind: "videoTokens", tokensPerSecond: 48600, resolution: "1080p" },
-      ],
-    });
-    if (estimate?.status !== "estimated") return;
-    expect(estimate.usdMin).toBeCloseTo(expected, 8);
-    expect(estimate.usdMax).toBeCloseTo(expected, 8);
-  });
+      const estimate = await estimateFor("video.generate", modelId, "vercel-gateway");
+      expect(estimate).toMatchObject({
+        status: "estimated",
+        assumptions: [
+          { kind: "videoSku", value: "1080p" },
+          { kind: "videoTokens", tokensPerSecond: 48600, resolution: "1080p" },
+        ],
+      });
+      if (estimate?.status !== "estimated") return;
+      expect(estimate.usdMin).toBeCloseTo(expected, 8);
+      expect(estimate.usdMax).toBeCloseTo(expected, 8);
+    },
+  );
 
   it("prices FLUX 3 generation from its verified full-render FHD rate", async () => {
     stubGatewayFetch(flux3WithoutApiPrices);
 
-    expect(await estimateFor("video.generate", "bfl/flux-3-video", "vercel-gateway"))
-      .toEqual({
-        status: "estimated",
-        usdMin: 0.29,
-        usdMax: 0.29,
-        assumptions: [{ kind: "videoSku", value: "fhd" }],
-      });
+    expect(await estimateFor("video.generate", "bfl/flux-3-video", "vercel-gateway")).toEqual({
+      status: "estimated",
+      usdMin: 0.29,
+      usdMax: 0.29,
+      assumptions: [{ kind: "videoSku", value: "fhd" }],
+    });
   });
 
   it("prices FLUX 3 extension from its verified continuation FHD rate", async () => {
     stubGatewayFetch(flux3WithoutApiPrices);
 
-    expect(await estimateFor("video.extend", "bfl/flux-3-video", "vercel-gateway"))
-      .toEqual({
-        status: "estimated",
-        usdMin: 0.53,
-        usdMax: 0.53,
-        assumptions: [{ kind: "videoSku", value: "fhd" }],
-      });
+    expect(await estimateFor("video.extend", "bfl/flux-3-video", "vercel-gateway")).toEqual({
+      status: "estimated",
+      usdMin: 0.53,
+      usdMax: 0.53,
+      assumptions: [{ kind: "videoSku", value: "fhd" }],
+    });
   });
 
   it("prices the three source-video operations as video", async () => {
@@ -635,77 +700,87 @@ describe("costing an operation at the provider that serves it", () => {
       data: [{ id: "bfl/flux-2-flex", type: "image", pricing: {} }],
     });
 
-    expect(
-      await estimateFor("image.generate", "bfl/flux-2-flex", "vercel-gateway"),
-    ).toEqual({ status: "unknown", reason: "price_not_published" });
+    expect(await estimateFor("image.generate", "bfl/flux-2-flex", "vercel-gateway")).toEqual({
+      status: "unknown",
+      reason: "price_not_published",
+    });
   });
 
   it("reads image prices from the model catalog rather than the zero endpoint prices", async () => {
     const calls = stubGatewayFetch({
-      data: [{
-        id: "bytedance/seedream-4.5",
-        type: "image",
-        pricing: { image: "0.04" },
-      }],
+      data: [
+        {
+          id: "bytedance/seedream-4.5",
+          type: "image",
+          pricing: { image: "0.04" },
+        },
+      ],
     });
 
     for (const operation of ["image.generate", "image.edit.restyle", "image.edit.remove_object"]) {
-      expect(await estimateFor(operation, "bytedance/seedream-4.5", "vercel-gateway"))
-        .toEqual({
-          status: "estimated",
-          usdMin: 0.04,
-          usdMax: 0.04,
-          assumptions: [{ kind: "imageInputNotPriced" }],
-        });
+      expect(await estimateFor(operation, "bytedance/seedream-4.5", "vercel-gateway")).toEqual({
+        status: "estimated",
+        usdMin: 0.04,
+        usdMax: 0.04,
+        assumptions: [{ kind: "imageInputNotPriced" }],
+      });
     }
     expect(calls).toEqual(["https://ai-gateway.vercel.sh/v1/models"]);
   });
 
-  it.each(["image.generate", "image.edit.restyle", "image.edit.remove_object"])("estimates GPT Image 2 output tokens for %s without using text input rates for references", async (operation) => {
-    stubGatewayFetch({
-      data: [{
-        id: "openai/gpt-image-2",
-        type: "image",
-        pricing: { input: "0.000005", output: "0.00003" },
-      }],
-    });
+  it.each(["image.generate", "image.edit.restyle", "image.edit.remove_object"])(
+    "estimates GPT Image 2 output tokens for %s without using text input rates for references",
+    async (operation) => {
+      stubGatewayFetch({
+        data: [
+          {
+            id: "openai/gpt-image-2",
+            type: "image",
+            pricing: { input: "0.000005", output: "0.00003" },
+          },
+        ],
+      });
 
-    expect(await estimateFor(operation, "openai/gpt-image-2", "vercel-gateway", "grid_48_medium"))
-      .toEqual({
+      expect(
+        await estimateFor(operation, "openai/gpt-image-2", "vercel-gateway", "grid_48_medium"),
+      ).toEqual({
         status: "estimated",
         usdMin: 0.05268,
         usdMax: 0.05268,
-        assumptions: [
-          { kind: "imageOutputTokens", value: 1756 },
-          { kind: "imageInputNotPriced" },
-        ],
+        assumptions: [{ kind: "imageOutputTokens", value: 1756 }, { kind: "imageInputNotPriced" }],
       });
-  });
+    },
+  );
 
   it("uses an explicit default image price instead of a language output-token price", async () => {
     stubGatewayFetch({
-      data: [{
-        id: "google/gemini-3-pro-image",
-        type: "language",
-        pricing: {
-          output: "0.000012",
-          image_dimension_quality_pricing: [
-            { size: "4K", cost: "0.24" },
-            { size: "default", cost: "0.1344" },
-          ],
+      data: [
+        {
+          id: "google/gemini-3-pro-image",
+          type: "language",
+          pricing: {
+            output: "0.000012",
+            image_dimension_quality_pricing: [
+              { size: "4K", cost: "0.24" },
+              { size: "default", cost: "0.1344" },
+            ],
+          },
         },
-      }],
+      ],
     });
 
-    expect(await estimateFor("image.generate", "google/gemini-3-pro-image", "vercel-gateway"))
-      .toEqual({ status: "estimated", usdMin: 0.1344, usdMax: 0.1344, assumptions: [] });
+    expect(
+      await estimateFor("image.generate", "google/gemini-3-pro-image", "vercel-gateway"),
+    ).toEqual({ status: "estimated", usdMin: 0.1344, usdMax: 0.1344, assumptions: [] });
   });
 
   it("distinguishes a missing model from an image price that is not published", async () => {
     stubGatewayFetch({ data: [] });
 
-    expect(await estimateFor("image.generate", "nope/nope", "vercel-gateway"))
-      .toEqual({ status: "unknown", reason: "model_not_found" });
+    expect(await estimateFor("image.generate", "nope/nope", "vercel-gateway")).toEqual({
+      status: "unknown",
+      reason: "model_not_found",
+    });
   });
 
   it("keeps asking OpenRouter for an OpenRouter row", async () => {

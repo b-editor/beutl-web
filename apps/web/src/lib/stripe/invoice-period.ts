@@ -3,9 +3,10 @@ import type Stripe from "stripe";
 // 定期請求の初回請求書は period_start と period_end が同じ瞬間になり、実際に
 // 利用できる期間は明細行だけが持っている。トップレベルだけを読むと初回請求は
 // 「期間のない請求」に見えてしまうため、明細行まで含めて最も広い範囲を取る。
-export function invoiceServicePeriodSeconds(
-  invoice: Stripe.Invoice,
-): { start: number; end: number } {
+export function invoiceServicePeriodSeconds(invoice: Stripe.Invoice): {
+  start: number;
+  end: number;
+} {
   let start = invoice.period_start;
   let end = invoice.period_end;
   // 明細を展開していない請求書オブジェクトもあるので、無ければトップレベルだけで読む。

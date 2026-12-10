@@ -7,13 +7,17 @@ import type { PreviewUpdate } from "../../apps/web/src/features/preview/connecti
 const session = vi.hoisted(() => ({ update: (_update: PreviewUpdate) => {}, control: vi.fn() }));
 vi.mock("../../apps/web/src/features/preview/connection", () => ({
   PreviewConnection: class {
-    constructor(_video: HTMLVideoElement, _path: string, update: typeof session.update) { session.update = update; }
+    constructor(_video: HTMLVideoElement, _path: string, update: typeof session.update) {
+      session.update = update;
+    }
     async connect() {
       session.update({ type: "connected" });
       session.update({ type: "playback", enabled: true, duration: 120 });
     }
     close() {}
-    control(...args: unknown[]) { return session.control(...args); }
+    control(...args: unknown[]) {
+      return session.control(...args);
+    }
   },
 }));
 vi.mock("@beutl/ui/i18n-client", () => ({
@@ -25,7 +29,8 @@ import { PreviewViewer } from "../../apps/web/src/features/preview/viewer";
 describe("preview viewer interaction", () => {
   let container: HTMLDivElement;
   let root: Root;
-  const element = <T extends HTMLElement = HTMLElement>(id: string) => container.querySelector<T>(`#${id}`)!;
+  const element = <T extends HTMLElement = HTMLElement>(id: string) =>
+    container.querySelector<T>(`#${id}`)!;
   const hidden = () => element("controls").hasAttribute("inert");
   const click = (id: string) => act(() => element(id).click());
   const idle = () => act(() => vi.advanceTimersByTime(3000));
@@ -41,7 +46,9 @@ describe("preview viewer interaction", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
-    await act(() => root.render(createElement(PreviewViewer, { lang: "en", basePath: "/preview/test/" })));
+    await act(() =>
+      root.render(createElement(PreviewViewer, { lang: "en", basePath: "/preview/test/" })),
+    );
   });
 
   afterEach(async () => {
@@ -53,23 +60,31 @@ describe("preview viewer interaction", () => {
     vi.unstubAllGlobals();
   });
 
-  it.each([false, true])("hides on a tap and after inactivity while playing=%s", async playing => {
-    await act(() => session.update({ type: "playback", playing }));
-    await click("frame");
-    expect(hidden()).toBe(true);
-    await click("frame");
-    expect(hidden()).toBe(false);
-    await act(() => vi.advanceTimersByTime(2000));
-    await act(() => session.update({ type: "playback", position: 2 }));
-    await act(() => vi.advanceTimersByTime(1000));
-    expect(hidden()).toBe(true);
-    await click("frame");
-    expect(hidden()).toBe(false);
-  });
+  it.each([false, true])(
+    "hides on a tap and after inactivity while playing=%s",
+    async (playing) => {
+      await act(() => session.update({ type: "playback", playing }));
+      await click("frame");
+      expect(hidden()).toBe(true);
+      await click("frame");
+      expect(hidden()).toBe(false);
+      await act(() => vi.advanceTimersByTime(2000));
+      await act(() => session.update({ type: "playback", position: 2 }));
+      await act(() => vi.advanceTimersByTime(1000));
+      expect(hidden()).toBe(true);
+      await click("frame");
+      expect(hidden()).toBe(false);
+    },
+  );
 
   it("keeps controls available during a command and starts the timer after it finishes", async () => {
     let finish!: (ok: boolean) => void;
-    session.control.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; }));
+    session.control.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finish = resolve;
+        }),
+    );
     await click("play");
     await idle();
     expect(hidden()).toBe(false);
@@ -77,7 +92,9 @@ describe("preview viewer interaction", () => {
     await idle();
     expect(hidden()).toBe(true);
     expect(element("viewer").tabIndex).toBe(0);
-    await act(() => element("viewer").dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true })));
+    await act(() =>
+      element("viewer").dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true })),
+    );
     expect(hidden()).toBe(false);
   });
 
@@ -131,7 +148,9 @@ describe("preview viewer interaction", () => {
   });
 
   it("does not claim to be fullscreen when the browser rejects it", async () => {
-    property(element("frame"), "webkitEnterFullscreen", () => { throw new Error("Not ready"); });
+    property(element("frame"), "webkitEnterFullscreen", () => {
+      throw new Error("Not ready");
+    });
     await click("fullscreen");
     expect(element("fullscreen").getAttribute("aria-label")).toBe("preview:fullscreen");
     expect(element("connection").textContent).toBe("preview:fullscreenFailed");

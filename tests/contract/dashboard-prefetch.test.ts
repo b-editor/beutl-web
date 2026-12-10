@@ -31,10 +31,7 @@ describe("dashboard navigation prefetch", () => {
   });
 
   it("does not eagerly load links rendered by authenticated dashboard pages", () => {
-    const dashboardRoot = new URL(
-      "app/[lang]/(dashboard)/dashboard/",
-      webSource,
-    );
+    const dashboardRoot = new URL("app/[lang]/(dashboard)/dashboard/", webSource);
     const filesWithLinks = tsxFiles(dashboardRoot.pathname).filter((path) =>
       readFileSync(path, "utf8").includes('from "next/link"'),
     );

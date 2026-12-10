@@ -20,9 +20,7 @@ describe("AI job integrity migration", () => {
   it("fails closed on unexpected duplicate provider IDs without rewriting jobs", async () => {
     const sql = await readFile(migrationUrl, "utf8");
 
-    expect(sql).toContain(
-      'CREATE UNIQUE INDEX "AiJob_provider_providerJobId_key"',
-    );
+    expect(sql).toContain('CREATE UNIQUE INDEX "AiJob_provider_providerJobId_key"');
     expect(sql).not.toMatch(/UPDATE\s+"AiJob"/iu);
     expect(sql).not.toContain("RankedProviderJobs");
     expect(sql).not.toContain("indeterminate");

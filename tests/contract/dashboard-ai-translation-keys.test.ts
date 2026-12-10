@@ -7,19 +7,14 @@ import { describe, expect, it } from "vite-plus/test";
 // does not throw or fail a build — it ships, and the screen shows
 // "ai.videoQueuedDescription" where a sentence belongs. That is exactly how
 // this one was found: by eye, after release.
-const SCREEN_DIR = join(
-  process.cwd(),
-  "apps/web/src/app/[lang]/(dashboard)/dashboard/ai",
-);
+const SCREEN_DIR = join(process.cwd(), "apps/web/src/app/[lang]/(dashboard)/dashboard/ai");
 
 function aiKeysUsedIn(source: string): string[] {
   // t("dashboard:ai.foo") and t(`dashboard:ai.foo.${bar}`). The templated form
   // is checked as far as its fixed prefix: the group has to exist even when
   // which member is read is decided at runtime.
   const keys = new Set<string>();
-  for (const match of source.matchAll(
-    /["'`]dashboard:ai\.([A-Za-z0-9_.]*)/g,
-  )) {
+  for (const match of source.matchAll(/["'`]dashboard:ai\.([A-Za-z0-9_.]*)/g)) {
     const key = match[1]!.replace(/\.$/, "");
     if (key) keys.add(key);
   }
@@ -27,10 +22,7 @@ function aiKeysUsedIn(source: string): string[] {
 }
 
 function readLocale(lang: string): Record<string, unknown> {
-  const path = join(
-    process.cwd(),
-    `packages/i18n/src/locales/${lang}/dashboard.json`,
-  );
+  const path = join(process.cwd(), `packages/i18n/src/locales/${lang}/dashboard.json`);
   return (JSON.parse(readFileSync(path, "utf8")) as { ai: Record<string, unknown> }).ai;
 }
 
@@ -78,9 +70,7 @@ describe("dashboard AI translation keys", () => {
     it(`resolves every key in ${lang}`, () => {
       const ai = readLocale(lang);
       const missing = sources.flatMap((entry) =>
-        entry.keys
-          .filter((key) => !resolves(ai, key))
-          .map((key) => `${entry.name}: ai.${key}`),
+        entry.keys.filter((key) => !resolves(ai, key)).map((key) => `${entry.name}: ai.${key}`),
       );
 
       expect(missing).toEqual([]);

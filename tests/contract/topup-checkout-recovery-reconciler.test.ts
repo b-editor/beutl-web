@@ -62,7 +62,10 @@ function session(
   };
 }
 
-function seedAttempt(database: ReturnType<typeof createInMemoryPrisma>, overrides: Record<string, unknown> = {}) {
+function seedAttempt(
+  database: ReturnType<typeof createInMemoryPrisma>,
+  overrides: Record<string, unknown> = {},
+) {
   database.state.billingOffers.set("offer-topup", {
     id: "offer-topup",
     kind: "top_up",
@@ -135,7 +138,10 @@ function stripeFor(
   return {
     checkout: {
       sessions: {
-        list: vi.fn(async ({ status }: any) => ({ data: status === "complete" ? sessions : [], has_more: false })),
+        list: vi.fn(async ({ status }: any) => ({
+          data: status === "complete" ? sessions : [],
+          has_more: false,
+        })),
         expire: vi.fn(),
         retrieve: vi.fn(),
       },
@@ -148,7 +154,12 @@ function stripeFor(
         amount_received: amount,
         currency: "usd",
         customer: "cus_topup",
-        metadata: { topUpAttemptId: "attempt-topup", beutlUserId: ownerUserId, billingOfferId: "offer-topup", creditAmount: "500" },
+        metadata: {
+          topUpAttemptId: "attempt-topup",
+          beutlUserId: ownerUserId,
+          billingOfferId: "offer-topup",
+          creditAmount: "500",
+        },
         latest_charge: { id: `ch-${id}`, created: chargeCreated[id] },
       })),
     },
@@ -164,7 +175,12 @@ describe("top-up account-deletion recovery reconciliation", () => {
     dbMocks.claimPackageDetached.mockResolvedValue([]);
     dbMocks.claimPackageInterventions.mockResolvedValue([]);
     dbMocks.claimProDetached.mockResolvedValue([]);
-    dbMocks.getPackageResolution.mockResolvedValue({ status: "refund_pending", canonicalSessionId: null, revision: 0, evidenceJson: "[]" });
+    dbMocks.getPackageResolution.mockResolvedValue({
+      status: "refund_pending",
+      canonicalSessionId: null,
+      revision: 0,
+      evidenceJson: "[]",
+    });
     dbMocks.packageResolutionState.mockResolvedValue("settled");
     dbMocks.schedulePackageResolutionRefunds.mockResolvedValue({});
     dbMocks.reschedulePackageIntervention.mockResolvedValue({ count: 1 });
@@ -176,34 +192,61 @@ describe("top-up account-deletion recovery reconciliation", () => {
     const database = createInMemoryPrisma();
     setDbProvider(async () => database.prisma as any);
     seedAttempt(database);
-    const expired = ["cs-expired-a", "cs-expired-b"].map((id) => ({ ...session(id, "pi-unused"), status: "expired" }));
+    const expired = ["cs-expired-a", "cs-expired-b"].map((id) => ({
+      ...session(id, "pi-unused"),
+      status: "expired",
+    }));
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({ data: status === "expired" ? expired : [], has_more: false })),
-        expire: vi.fn(), retrieve: vi.fn(),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "expired" ? expired : [],
+            has_more: false,
+          })),
+          expire: vi.fn(),
+          retrieve: vi.fn(),
+        },
+      },
       paymentIntents: { retrieve: vi.fn() },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({ status: "refund_not_required", recoveryLeaseToken: null });
+    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+      status: "refund_not_required",
+      recoveryLeaseToken: null,
+    });
   });
 
   it("CAS-terminalizes open Sessions after every expire call returns expired", async () => {
     const database = createInMemoryPrisma();
     setDbProvider(async () => database.prisma as any);
     seedAttempt(database);
-    const open = ["cs-open-a", "cs-open-b"].map((id) => ({ ...session(id, "pi-unused"), status: "open" }));
+    const open = ["cs-open-a", "cs-open-b"].map((id) => ({
+      ...session(id, "pi-unused"),
+      status: "open",
+    }));
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({ data: status === "open" ? open : [], has_more: false })),
-        expire: vi.fn(async (id: string) => ({ ...open.find((item) => item.id === id), status: "expired" })), retrieve: vi.fn(),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "open" ? open : [],
+            has_more: false,
+          })),
+          expire: vi.fn(async (id: string) => ({
+            ...open.find((item) => item.id === id),
+            status: "expired",
+          })),
+          retrieve: vi.fn(),
+        },
+      },
       paymentIntents: { retrieve: vi.fn() },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({ status: "refund_not_required", recoveryLeaseToken: null });
+    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+      status: "refund_not_required",
+      recoveryLeaseToken: null,
+    });
   });
 
   it("binds a normal recovered open Session without expiring or refunding it", async () => {
@@ -226,14 +269,16 @@ describe("top-up account-deletion recovery reconciliation", () => {
       },
     };
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({
-          data: status === "open" ? [open] : [],
-          has_more: false,
-        })),
-        expire: vi.fn(),
-        retrieve: vi.fn(),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "open" ? [open] : [],
+            has_more: false,
+          })),
+          expire: vi.fn(),
+          retrieve: vi.fn(),
+        },
+      },
       paymentIntents: { retrieve: vi.fn() },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
@@ -269,33 +314,40 @@ describe("top-up account-deletion recovery reconciliation", () => {
       },
     };
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({
-          data: status === "complete" ? [completed] : [],
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "complete" ? [completed] : [],
+            has_more: false,
+          })),
+          expire: vi.fn(),
+          retrieve: vi.fn(),
+        },
+      },
+      paymentIntents: {
+        retrieve: vi.fn(async () => ({
+          id: "pi-refunded",
+          status: "succeeded",
+          amount: 1000,
+          amount_received: 1000,
+          currency: "usd",
+          customer: "cus_topup",
+          metadata: {
+            topUpAttemptId: "attempt-topup",
+            beutlUserId: "active-user",
+            billingOfferId: "offer-topup",
+            creditAmount: "500",
+          },
+          latest_charge: { id: "ch-refunded", created: 1 },
+        })),
+      },
+      refunds: {
+        list: vi.fn(async () => ({
+          data: [{ id: "re-full", amount: 1000, currency: "usd", status: "succeeded" }],
           has_more: false,
         })),
-        expire: vi.fn(),
-        retrieve: vi.fn(),
-      } },
-      paymentIntents: { retrieve: vi.fn(async () => ({
-        id: "pi-refunded",
-        status: "succeeded",
-        amount: 1000,
-        amount_received: 1000,
-        currency: "usd",
-        customer: "cus_topup",
-        metadata: {
-          topUpAttemptId: "attempt-topup",
-          beutlUserId: "active-user",
-          billingOfferId: "offer-topup",
-          creditAmount: "500",
-        },
-        latest_charge: { id: "ch-refunded", created: 1 },
-      })) },
-      refunds: { list: vi.fn(async () => ({
-        data: [{ id: "re-full", amount: 1000, currency: "usd", status: "succeeded" }],
-        has_more: false,
-      })), create: vi.fn() },
+        create: vi.fn(),
+      },
     };
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
@@ -331,22 +383,26 @@ describe("top-up account-deletion recovery reconciliation", () => {
     });
     const retrievePaymentIntent = vi.fn();
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({
-          data: status === "complete" ? [completed] : [],
-          has_more: false,
-        })),
-        expire: vi.fn(),
-        retrieve: vi.fn(),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "complete" ? [completed] : [],
+            has_more: false,
+          })),
+          expire: vi.fn(),
+          retrieve: vi.fn(),
+        },
+      },
       paymentIntents: { retrieve: retrievePaymentIntent },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
 
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup"))
-      .toMatchObject({ status: "expired", activeOwnerKey: null });
+    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+      status: "expired",
+      activeOwnerKey: null,
+    });
     expect(retrievePaymentIntent).not.toHaveBeenCalled();
   });
 
@@ -366,26 +422,27 @@ describe("top-up account-deletion recovery reconciliation", () => {
     });
     const retrievePaymentIntent = vi.fn();
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({
-          data: status === "complete" ? [completed] : [],
-          has_more: false,
-        })),
-        expire: vi.fn(),
-        retrieve: vi.fn(),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "complete" ? [completed] : [],
+            has_more: false,
+          })),
+          expire: vi.fn(),
+          retrieve: vi.fn(),
+        },
+      },
       paymentIntents: { retrieve: retrievePaymentIntent },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
 
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup"))
-      .toMatchObject({
-        status: "refund_not_required",
-        stripeCheckoutSessionId: null,
-        activeOwnerKey: null,
-      });
+    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+      status: "refund_not_required",
+      stripeCheckoutSessionId: null,
+      activeOwnerKey: null,
+    });
     expect(retrievePaymentIntent).not.toHaveBeenCalled();
   });
 
@@ -407,17 +464,20 @@ describe("top-up account-deletion recovery reconciliation", () => {
         beutlUserId: "active-user",
       },
     };
-    const refunds = new Map<string, any[]>([["pi-partial", [{
-      id: "re-partial",
-      amount: 400,
-      currency: "usd",
-      status: "succeeded",
-    }]]]);
-    const stripe = stripeFor(
-      [completed],
-      { "pi-partial": 1 },
-      refunds,
-    );
+    const refunds = new Map<string, any[]>([
+      [
+        "pi-partial",
+        [
+          {
+            id: "re-partial",
+            amount: 400,
+            currency: "usd",
+            status: "succeeded",
+          },
+        ],
+      ],
+    ]);
+    const stripe = stripeFor([completed], { "pi-partial": 1 }, refunds);
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
 
@@ -445,64 +505,71 @@ describe("top-up account-deletion recovery reconciliation", () => {
     ["amount", { amount: 999, amount_received: 999 }],
     ["currency", { currency: "eur" }],
     ["credit metadata", { metadata: { creditAmount: "999" } }],
-  ])("fails closed when canonical top-up %s differs from the BillingOffer", async (_case, paymentOverride) => {
-    const database = createInMemoryPrisma();
-    setDbProvider(async () => database.prisma as any);
-    seedAttempt(database, {
-      ownerUserId: "active-user",
-      accountDeletionAt: null,
-      activeOwnerKey: "active-user",
-      checkoutKey: "ai-top-up-checkout:attempt-topup",
-      status: "open",
-      refundNotBefore: null,
-    });
-    const completed = {
-      ...session("cs-invalid-offer", "pi-invalid-offer"),
-      metadata: {
-        ...session("unused", "unused").metadata,
+  ])(
+    "fails closed when canonical top-up %s differs from the BillingOffer",
+    async (_case, paymentOverride) => {
+      const database = createInMemoryPrisma();
+      setDbProvider(async () => database.prisma as any);
+      seedAttempt(database, {
+        ownerUserId: "active-user",
+        accountDeletionAt: null,
+        activeOwnerKey: "active-user",
+        checkoutKey: "ai-top-up-checkout:attempt-topup",
+        status: "open",
+        refundNotBefore: null,
+      });
+      const completed = {
+        ...session("cs-invalid-offer", "pi-invalid-offer"),
+        metadata: {
+          ...session("unused", "unused").metadata,
+          beutlUserId: "active-user",
+        },
+      };
+      const metadata = {
+        topUpAttemptId: "attempt-topup",
         beutlUserId: "active-user",
-      },
-    };
-    const metadata = {
-      topUpAttemptId: "attempt-topup",
-      beutlUserId: "active-user",
-      billingOfferId: "offer-topup",
-      creditAmount: "500",
-      ...((paymentOverride as any).metadata ?? {}),
-    };
-    const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({
-          data: status === "complete" ? [completed] : [],
-          has_more: false,
-        })),
-        expire: vi.fn(),
-        retrieve: vi.fn(),
-      } },
-      paymentIntents: { retrieve: vi.fn(async () => ({
-        id: "pi-invalid-offer",
-        status: "succeeded",
-        amount: 1000,
-        amount_received: 1000,
-        currency: "usd",
-        customer: "cus_topup",
-        metadata,
-        latest_charge: { id: "ch-invalid", created: 1 },
-        ...paymentOverride,
-        metadata,
-      })) },
-      refunds: { list: vi.fn(async () => ({ data: [], has_more: false })), create: vi.fn() },
-    };
+        billingOfferId: "offer-topup",
+        creditAmount: "500",
+        ...((paymentOverride as any).metadata ?? {}),
+      };
+      const stripe: any = {
+        checkout: {
+          sessions: {
+            list: vi.fn(async ({ status }: any) => ({
+              data: status === "complete" ? [completed] : [],
+              has_more: false,
+            })),
+            expire: vi.fn(),
+            retrieve: vi.fn(),
+          },
+        },
+        paymentIntents: {
+          retrieve: vi.fn(async () => ({
+            id: "pi-invalid-offer",
+            status: "succeeded",
+            amount: 1000,
+            amount_received: 1000,
+            currency: "usd",
+            customer: "cus_topup",
+            metadata,
+            latest_charge: { id: "ch-invalid", created: 1 },
+            ...paymentOverride,
+            metadata,
+          })),
+        },
+        refunds: { list: vi.fn(async () => ({ data: [], has_more: false })), create: vi.fn() },
+      };
 
-    await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
+      await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
 
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
-      status: "open",
-      stripeCheckoutSessionId: null,
-      recoveryNotBefore: expect.any(Date),
-    });
-    expect(database.state.topUpCheckoutResolutions.size).toBe(0);
-  });
+      expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+        status: "open",
+        stripeCheckoutSessionId: null,
+        recoveryNotBefore: expect.any(Date),
+      });
+      expect(database.state.topUpCheckoutResolutions.size).toBe(0);
+    },
+  );
 
   it("terminalizes a params-less normal legacy attempt after repeated exhaustive absence", async () => {
     const database = createInMemoryPrisma();
@@ -517,11 +584,13 @@ describe("top-up account-deletion recovery reconciliation", () => {
       createdAt: new Date(NOW.getTime() - 24 * 60 * 60_000 - 1),
     });
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async () => ({ data: [], has_more: false })),
-        expire: vi.fn(),
-        retrieve: vi.fn(),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async () => ({ data: [], has_more: false })),
+          expire: vi.fn(),
+          retrieve: vi.fn(),
+        },
+      },
       paymentIntents: { retrieve: vi.fn() },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
@@ -547,28 +616,54 @@ describe("top-up account-deletion recovery reconciliation", () => {
       { ...session("cs-race-expired", "pi-expired"), status: "open" },
     ];
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({ data: status === "open" ? open : [], has_more: false })),
-        expire: vi.fn(async (id: string) => ({ ...open.find((item) => item.id === id), status: id === "cs-race-complete" ? "complete" : "expired" })), retrieve: vi.fn(),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "open" ? open : [],
+            has_more: false,
+          })),
+          expire: vi.fn(async (id: string) => ({
+            ...open.find((item) => item.id === id),
+            status: id === "cs-race-complete" ? "complete" : "expired",
+          })),
+          retrieve: vi.fn(),
+        },
+      },
       paymentIntents: { retrieve: vi.fn() },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({ status: "refund_required", stripeCheckoutSessionId: "cs-race-complete", recoveryLeaseToken: null });
+    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+      status: "refund_required",
+      stripeCheckoutSessionId: "cs-race-complete",
+      recoveryLeaseToken: null,
+    });
   });
 
   it("retries when a multiple-session expiry race remains open", async () => {
     const database = createInMemoryPrisma();
     setDbProvider(async () => database.prisma as any);
     seedAttempt(database);
-    const open = ["cs-stuck-a", "cs-stuck-b"].map((id) => ({ ...session(id, "pi-unused"), status: "open" }));
+    const open = ["cs-stuck-a", "cs-stuck-b"].map((id) => ({
+      ...session(id, "pi-unused"),
+      status: "open",
+    }));
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({ data: status === "open" ? open : [], has_more: false })),
-        expire: vi.fn(async () => { throw Object.assign(new Error("race"), { type: "StripeInvalidRequestError" }); }),
-        retrieve: vi.fn(async (id: string) => ({ ...open.find((item) => item.id === id), status: "open" })),
-      } },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "open" ? open : [],
+            has_more: false,
+          })),
+          expire: vi.fn(async () => {
+            throw Object.assign(new Error("race"), { type: "StripeInvalidRequestError" });
+          }),
+          retrieve: vi.fn(async (id: string) => ({
+            ...open.find((item) => item.id === id),
+            status: "open",
+          })),
+        },
+      },
       paymentIntents: { retrieve: vi.fn() },
       refunds: { list: vi.fn(), create: vi.fn() },
     };
@@ -586,22 +681,41 @@ describe("top-up account-deletion recovery reconciliation", () => {
     setDbProvider(async () => database.prisma as any);
     seedAttempt(database);
     const refunds = new Map<string, any[]>();
-    const stripe = stripeFor([session("cs-a", "pi-a"), session("cs-b", "pi-b")], { "pi-a": 10, "pi-b": 20 }, refunds);
+    const stripe = stripeFor(
+      [session("cs-a", "pi-a"), session("cs-b", "pi-b")],
+      { "pi-a": 10, "pi-b": 20 },
+      refunds,
+    );
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
     const resolution = database.state.topUpCheckoutResolutions.get("attempt-topup")!;
     const duplicate = [...database.state.topUpDuplicateRefundAttempts.values()];
-    expect(resolution).toMatchObject({ status: "refund_pending", canonicalSessionId: "cs-a", expectedPaymentIntentIds: '["pi-b"]' });
+    expect(resolution).toMatchObject({
+      status: "refund_pending",
+      canonicalSessionId: "cs-a",
+      expectedPaymentIntentIds: '["pi-b"]',
+    });
     expect(duplicate).toHaveLength(1);
     expect(duplicate[0]).toMatchObject({ stripePaymentIntentId: "pi-b", status: "required" });
     duplicate[0]!.notBefore = NOW;
 
     await reconcileTopUpDuplicateRefunds(NOW, "sk_test", stripe);
-    expect(database.state.topUpDuplicateRefundAttempts.get(duplicate[0]!.id)).toMatchObject({ status: "refunded", refundId: "re-pi-b", refundedAmount: 1000 });
+    expect(database.state.topUpDuplicateRefundAttempts.get(duplicate[0]!.id)).toMatchObject({
+      status: "refunded",
+      refundId: "re-pi-b",
+      refundedAmount: 1000,
+    });
 
     await reconcileStripeCheckoutCleanups(new Date(NOW.getTime() + 5 * 60_000), "sk_test", stripe);
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({ status: "refund_required", stripeCheckoutSessionId: "cs-a", recoveryLeaseToken: null });
-    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({ status: "resolved", canonicalSessionId: "cs-a" });
+    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+      status: "refund_required",
+      stripeCheckoutSessionId: "cs-a",
+      recoveryLeaseToken: null,
+    });
+    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({
+      status: "resolved",
+      canonicalSessionId: "cs-a",
+    });
   });
 
   it("hydrates promotion-code discounted Sessions at the charged amount", async () => {
@@ -623,8 +737,9 @@ describe("top-up account-deletion recovery reconciliation", () => {
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
 
-    expect(database.state.topUpCheckoutResolutions.get("attempt-topup"))
-      .toMatchObject({ canonicalPaymentIntentId: "pi-discount-a" });
+    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({
+      canonicalPaymentIntentId: "pi-discount-a",
+    });
     expect([...database.state.topUpDuplicateRefundAttempts.values()]).toEqual([
       expect.objectContaining({
         stripePaymentIntentId: "pi-discount-b",
@@ -647,15 +762,13 @@ describe("top-up account-deletion recovery reconciliation", () => {
         amount_total: null,
       }),
     ];
-    const stripe = stripeFor(
-      historical,
-      { "pi-legacy-a": 10, "pi-legacy-b": 20 },
-    );
+    const stripe = stripeFor(historical, { "pi-legacy-a": 10, "pi-legacy-b": 20 });
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
 
-    expect(database.state.topUpCheckoutResolutions.get("attempt-topup"))
-      .toMatchObject({ canonicalPaymentIntentId: "pi-legacy-a" });
+    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({
+      canonicalPaymentIntentId: "pi-legacy-a",
+    });
     expect([...database.state.topUpDuplicateRefundAttempts.values()]).toEqual([
       expect.objectContaining({
         stripePaymentIntentId: "pi-legacy-b",
@@ -668,11 +781,21 @@ describe("top-up account-deletion recovery reconciliation", () => {
     const database = createInMemoryPrisma();
     setDbProvider(async () => database.prisma as any);
     seedAttempt(database, { stripePaymentIntentId: "pi-b" });
-    const stripe = stripeFor([session("cs-a", "pi-a"), session("cs-b", "pi-b")], { "pi-a": 10, "pi-b": 20 });
+    const stripe = stripeFor([session("cs-a", "pi-a"), session("cs-b", "pi-b")], {
+      "pi-a": 10,
+      "pi-b": 20,
+    });
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
-    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({ canonicalSessionId: "cs-b", expectedPaymentIntentIds: '["pi-a"]' });
-    expect([...database.state.topUpDuplicateRefundAttempts.values()].map((row) => row.stripePaymentIntentId)).toEqual(["pi-a"]);
+    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({
+      canonicalSessionId: "cs-b",
+      expectedPaymentIntentIds: '["pi-a"]',
+    });
+    expect(
+      [...database.state.topUpDuplicateRefundAttempts.values()].map(
+        (row) => row.stripePaymentIntentId,
+      ),
+    ).toEqual(["pi-a"]);
   });
 
   it("atomically intervenes the resolution and attempt, then excludes it from the next claim", async () => {
@@ -680,37 +803,116 @@ describe("top-up account-deletion recovery reconciliation", () => {
     setDbProvider(async () => database.prisma as any);
     seedAttempt(database);
     database.state.topUpCheckoutResolutions.set("attempt-topup", {
-      id: "resolution-1", topUpAttemptId: "attempt-topup", ownerUserId: "deleted-user", stripeCustomerId: "cus_topup", billingOfferId: "offer-topup", canonicalSessionId: "cs-a", expectedPaymentIntentIds: '["pi-b"]', status: "refund_pending", revision: 0, lastError: null, createdAt: NOW, updatedAt: NOW,
+      id: "resolution-1",
+      topUpAttemptId: "attempt-topup",
+      ownerUserId: "deleted-user",
+      stripeCustomerId: "cus_topup",
+      billingOfferId: "offer-topup",
+      canonicalSessionId: "cs-a",
+      expectedPaymentIntentIds: '["pi-b"]',
+      status: "refund_pending",
+      revision: 0,
+      lastError: null,
+      createdAt: NOW,
+      updatedAt: NOW,
     });
     database.state.topUpDuplicateRefundAttempts.set("refund-1", {
-      id: "refund-1", topUpAttemptId: "attempt-topup", stripePaymentIntentId: "pi-b", stripeCustomerId: "cus_topup", ownerUserId: "deleted-user", billingOfferId: "offer-topup", amount: 1000, currency: "usd", status: "intervention", notBefore: NOW, leaseToken: null, leaseExpiresAt: null, attempts: 12, refundId: null, refundedAmount: 0, lastError: "identity mismatch", createdAt: NOW, updatedAt: NOW,
+      id: "refund-1",
+      topUpAttemptId: "attempt-topup",
+      stripePaymentIntentId: "pi-b",
+      stripeCustomerId: "cus_topup",
+      ownerUserId: "deleted-user",
+      billingOfferId: "offer-topup",
+      amount: 1000,
+      currency: "usd",
+      status: "intervention",
+      notBefore: NOW,
+      leaseToken: null,
+      leaseExpiresAt: null,
+      attempts: 12,
+      refundId: null,
+      refundedAmount: 0,
+      lastError: "identity mismatch",
+      createdAt: NOW,
+      updatedAt: NOW,
     });
     const stripe = stripeFor([], {});
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
-    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({ recoveryInterventionAt: expect.any(Date), recoveryLeaseToken: null });
-    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({ status: "intervention", lastError: "Top-up duplicate refund requires intervention" });
+    expect(database.state.topUpCheckoutAttempts.get("attempt-topup")).toMatchObject({
+      recoveryInterventionAt: expect.any(Date),
+      recoveryLeaseToken: null,
+    });
+    expect(database.state.topUpCheckoutResolutions.get("attempt-topup")).toMatchObject({
+      status: "intervention",
+      lastError: "Top-up duplicate refund requires intervention",
+    });
     const rediscoveryCalls = stripe.checkout.sessions.list.mock.calls.length;
 
     await reconcileStripeCheckoutCleanups(new Date(NOW.getTime() + 60 * 60_000), "sk_test", stripe);
     expect(stripe.checkout.sessions.list).toHaveBeenCalledTimes(rediscoveryCalls);
-    expect(database.state.topUpDuplicateRefundAttempts.get("refund-1")).toMatchObject({ status: "intervention" });
+    expect(database.state.topUpDuplicateRefundAttempts.get("refund-1")).toMatchObject({
+      status: "intervention",
+    });
   });
 
   it("settles a paginated duplicate refund and persists the completed mutation", async () => {
     const database = createInMemoryPrisma();
     setDbProvider(async () => database.prisma as any);
     database.state.topUpDuplicateRefundAttempts.set("refund-page", {
-      id: "refund-page", topUpAttemptId: "attempt-topup", stripePaymentIntentId: "pi-page", stripeCustomerId: "cus_topup", ownerUserId: "deleted-user", billingOfferId: "offer-topup", amount: 1000, currency: "usd", status: "required", notBefore: NOW, leaseToken: null, leaseExpiresAt: null, attempts: 0, refundId: null, refundedAmount: 0, lastError: null, createdAt: NOW, updatedAt: NOW,
+      id: "refund-page",
+      topUpAttemptId: "attempt-topup",
+      stripePaymentIntentId: "pi-page",
+      stripeCustomerId: "cus_topup",
+      ownerUserId: "deleted-user",
+      billingOfferId: "offer-topup",
+      amount: 1000,
+      currency: "usd",
+      status: "required",
+      notBefore: NOW,
+      leaseToken: null,
+      leaseExpiresAt: null,
+      attempts: 0,
+      refundId: null,
+      refundedAmount: 0,
+      lastError: null,
+      createdAt: NOW,
+      updatedAt: NOW,
     });
     const stripe = stripeFor([], { "pi-page": 1 });
-    stripe.paymentIntents.retrieve = vi.fn(async () => ({ id: "pi-page", status: "succeeded", amount: 1000, amount_received: 1000, currency: "usd", customer: "cus_topup", metadata: { topUpAttemptId: "attempt-topup", beutlUserId: "deleted-user", billingOfferId: "offer-topup", creditAmount: "500" }, latest_charge: { id: "ch-page", created: 1 } }));
-    stripe.refunds.list = vi.fn()
-      .mockResolvedValueOnce({ data: [{ id: "re-failed", amount: 100, status: "failed" }], has_more: true })
-      .mockResolvedValueOnce({ data: [{ id: "re-succeeded", amount: 1000, status: "succeeded" }], has_more: false });
+    stripe.paymentIntents.retrieve = vi.fn(async () => ({
+      id: "pi-page",
+      status: "succeeded",
+      amount: 1000,
+      amount_received: 1000,
+      currency: "usd",
+      customer: "cus_topup",
+      metadata: {
+        topUpAttemptId: "attempt-topup",
+        beutlUserId: "deleted-user",
+        billingOfferId: "offer-topup",
+        creditAmount: "500",
+      },
+      latest_charge: { id: "ch-page", created: 1 },
+    }));
+    stripe.refunds.list = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: [{ id: "re-failed", amount: 100, status: "failed" }],
+        has_more: true,
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: "re-succeeded", amount: 1000, status: "succeeded" }],
+        has_more: false,
+      });
 
     await reconcileTopUpDuplicateRefunds(NOW, "sk_test", stripe);
-    expect(database.state.topUpDuplicateRefundAttempts.get("refund-page")).toMatchObject({ status: "refunded", refundId: "re-succeeded", refundedAmount: 1000, leaseToken: null });
+    expect(database.state.topUpDuplicateRefundAttempts.get("refund-page")).toMatchObject({
+      status: "refunded",
+      refundId: "re-succeeded",
+      refundedAmount: 1000,
+      leaseToken: null,
+    });
   });
 
   it("keeps a newly observed single complete legacy Session in the all-refund outbox", async () => {
@@ -726,8 +928,18 @@ describe("top-up account-deletion recovery reconciliation", () => {
         mode: "payment",
         success_url: "https://success",
         cancel_url: "https://cancel",
-        line_items: [{ quantity: 1, price_data: { unit_amount: 1000, currency: "usd", product_data: { name: "Credit" } } }],
-        metadata: { beutlApplication: "beutl-web", beutlUserId: "legacy-user", beutlPurchaseKind: "package", packageId: "package-1" },
+        line_items: [
+          {
+            quantity: 1,
+            price_data: { unit_amount: 1000, currency: "usd", product_data: { name: "Credit" } },
+          },
+        ],
+        metadata: {
+          beutlApplication: "beutl-web",
+          beutlUserId: "legacy-user",
+          beutlPurchaseKind: "package",
+          packageId: "package-1",
+        },
       }),
       expiresAt: new Date("2026-08-26T00:00:00.000Z"),
     };
@@ -742,22 +954,54 @@ describe("top-up account-deletion recovery reconciliation", () => {
       amount_total: 1000,
       currency: "usd",
       payment_intent: "pi-raced",
-      metadata: { beutlApplication: "beutl-web", beutlUserId: "legacy-user", beutlPurchaseKind: "package", packageId: "package-1" },
+      metadata: {
+        beutlApplication: "beutl-web",
+        beutlUserId: "legacy-user",
+        beutlPurchaseKind: "package",
+        packageId: "package-1",
+      },
       line_items: { data: [{ quantity: 1, price: { product: { name: "Credit", images: [] } } }] },
     };
     const stripe: any = {
-      checkout: { sessions: {
-        list: vi.fn(async ({ status }: any) => ({ data: status === "complete" ? [completeSession] : [], has_more: false })),
-        retrieve: vi.fn(async () => completeSession),
-        expire: vi.fn(),
-      } },
-      paymentIntents: { retrieve: vi.fn(async () => ({ id: "pi-raced", status: "succeeded", amount: 1000, amount_received: 1000, currency: "usd", customer: "cus_legacy", metadata: { beutlPurchaseKind: "package", beutlUserId: "legacy-user", packageId: "package-1" }, latest_charge: { id: "ch-raced", created: 10 } })) },
+      checkout: {
+        sessions: {
+          list: vi.fn(async ({ status }: any) => ({
+            data: status === "complete" ? [completeSession] : [],
+            has_more: false,
+          })),
+          retrieve: vi.fn(async () => completeSession),
+          expire: vi.fn(),
+        },
+      },
+      paymentIntents: {
+        retrieve: vi.fn(async () => ({
+          id: "pi-raced",
+          status: "succeeded",
+          amount: 1000,
+          amount_received: 1000,
+          currency: "usd",
+          customer: "cus_legacy",
+          metadata: {
+            beutlPurchaseKind: "package",
+            beutlUserId: "legacy-user",
+            packageId: "package-1",
+          },
+          latest_charge: { id: "ch-raced", created: 10 },
+        })),
+      },
       refunds: { list: vi.fn(async () => ({ data: [], has_more: false })) },
     };
 
     await reconcileStripeCheckoutCleanups(NOW, "sk_test", stripe);
-    expect(dbMocks.schedulePackageResolutionRefunds).toHaveBeenCalledWith(expect.objectContaining({ canonicalSessionId: null, refunds: [expect.objectContaining({ paymentIntentId: "pi-raced", amount: 1000 })] }));
-    expect(dbMocks.reschedulePackageIntervention).toHaveBeenCalledWith(expect.objectContaining({ lastError: "Legacy all-refund completion race" }));
+    expect(dbMocks.schedulePackageResolutionRefunds).toHaveBeenCalledWith(
+      expect.objectContaining({
+        canonicalSessionId: null,
+        refunds: [expect.objectContaining({ paymentIntentId: "pi-raced", amount: 1000 })],
+      }),
+    );
+    expect(dbMocks.reschedulePackageIntervention).toHaveBeenCalledWith(
+      expect.objectContaining({ lastError: "Legacy all-refund completion race" }),
+    );
     expect(dbMocks.finalizePackageResolution).not.toHaveBeenCalled();
   });
 });

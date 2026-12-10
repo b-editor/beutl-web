@@ -1,7 +1,12 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { normalizeNugetId, normalizeNugetVersion } from "@beutl/core";
-import { packageNameFilter, refreshNugetPackageMetadata, reservePublishedReleaseIdentity, startRetryableTransaction } from "@beutl/db";
+import {
+  packageNameFilter,
+  refreshNugetPackageMetadata,
+  reservePublishedReleaseIdentity,
+  startRetryableTransaction,
+} from "@beutl/db";
 import { authenticateNuget } from "../tokens";
 import { pushNugetPackage } from "../push";
 import type { NugetEnv } from "../protocol";
@@ -21,7 +26,9 @@ const requirePushKey = createMiddleware<PublishEnv>(async (c, next) => {
 
 routes.put("/", requirePushKey, async (c) => {
   const result = await pushNugetPackage(c.req.raw, c.get("publisherId"), c.env?.execution);
-  return result.kind === "created" ? c.body(null, 201) : c.json({ message: "Storage quota exceeded" }, 413);
+  return result.kind === "created"
+    ? c.body(null, 201)
+    : c.json({ message: "Storage quota exceeded" }, 413);
 });
 
 routes.on(["DELETE", "POST"], "/:id/:version", requirePushKey, async (c) => {
@@ -29,13 +36,19 @@ routes.on(["DELETE", "POST"], "/:id/:version", requirePushKey, async (c) => {
   const result = await startRetryableTransaction(async (tx) => {
     const pkg = await tx.package.findFirst({
       where: { name: packageNameFilter(normalizeNugetId(c.req.param("id"))) },
-      include: { Release: { where: { nugetVersion: version },
-        select: { id: true, packageId: true, version: true, published: true, fileId: true } } },
+      include: {
+        Release: {
+          where: { nugetVersion: version },
+          select: { id: true, packageId: true, version: true, published: true, fileId: true },
+        },
+      },
     });
     if (!pkg) return 404;
     if (pkg.userId !== c.get("publisherId")) return 403;
 
-    const release = pkg.Release.find((candidate) => normalizeNugetVersion(candidate.version) === version);
+    const release = pkg.Release.find(
+      (candidate) => normalizeNugetVersion(candidate.version) === version,
+    );
     if (!release?.published || !release.fileId) return 404;
     await reservePublishedReleaseIdentity(tx, release);
     await tx.release.update({

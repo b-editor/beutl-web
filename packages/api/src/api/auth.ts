@@ -2,16 +2,12 @@ import { decode, verify as jwtVerify } from "hono/jwt";
 import type { Context } from "hono";
 import { verifyNativeOAuthRequest } from "./oauth-auth";
 
-const nameIdentifierClaim =
-  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
+const nameIdentifierClaim = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
 
 function hasValidNumericDateClaims(payload: Record<string, unknown>) {
   return ["exp", "nbf", "iat"].every((claim) => {
     const value = payload[claim];
-    return (
-      value === undefined ||
-      (typeof value === "number" && Number.isFinite(value))
-    );
+    return value === undefined || (typeof value === "number" && Number.isFinite(value));
   });
 }
 
@@ -47,9 +43,7 @@ async function verifyBearer(authHeader: string | null) {
     }
 
     const userId = payload[nameIdentifierClaim];
-    return typeof userId === "string" && userId.trim().length > 0
-      ? userId
-      : null;
+    return typeof userId === "string" && userId.trim().length > 0 ? userId : null;
   } catch {
     // Only the token is read here (the secret was checked above), so a token
     // that cannot be verified is simply not an identity.
@@ -72,8 +66,12 @@ export function getUserIdFromRequest(request: Request) {
 }
 
 export async function tryGetUserIdFromRequest(request: Request) {
-  try { return await getUserIdFromRequest(request); }
-  catch (error) { console.error("Optional authentication failed", error); return null; }
+  try {
+    return await getUserIdFromRequest(request);
+  } catch (error) {
+    console.error("Optional authentication failed", error);
+    return null;
+  }
 }
 
 export async function getUserId(c: Context) {

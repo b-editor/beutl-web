@@ -63,9 +63,7 @@ export async function ClientPage({
       <div>
         <div className="flex gap-2 items-center">
           {statusContent.icon()}
-          <h2 className="text-2xl font-bold text-wrap">
-            {statusContent.title}
-          </h2>
+          <h2 className="text-2xl font-bold text-wrap">{statusContent.title}</h2>
         </div>
         <div className="mt-4">{statusContent.text}</div>
       </div>

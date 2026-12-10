@@ -51,9 +51,7 @@ export async function reconcileTopUpDuplicateRefunds(
           id: row.id,
           leaseToken,
           interventionAt: row.interventionAt ?? now,
-          nextCanonicalCheckAt: new Date(
-            now.getTime() + INTERVENTION_RECHECK_MS,
-          ),
+          nextCanonicalCheckAt: new Date(now.getTime() + INTERVENTION_RECHECK_MS),
           lastError: message,
           observedAt: now,
         });
@@ -71,13 +69,13 @@ export async function reconcileTopUpDuplicateRefunds(
     };
 
     try {
-      const paymentIntent = await stripe.paymentIntents.retrieve(
-        row.stripePaymentIntentId,
-        { expand: ["latest_charge"] },
-      );
-      const customerId = typeof paymentIntent.customer === "string"
-        ? paymentIntent.customer
-        : paymentIntent.customer?.id;
+      const paymentIntent = await stripe.paymentIntents.retrieve(row.stripePaymentIntentId, {
+        expand: ["latest_charge"],
+      });
+      const customerId =
+        typeof paymentIntent.customer === "string"
+          ? paymentIntent.customer
+          : paymentIntent.customer?.id;
       if (
         paymentIntent.status !== "succeeded" ||
         paymentIntent.amount_received !== paymentIntent.amount ||
@@ -107,12 +105,8 @@ export async function reconcileTopUpDuplicateRefunds(
         }
       }
 
-      const succeeded = refunds.filter((refund) =>
-        refund.status === "succeeded");
-      const refundedAmount = succeeded.reduce(
-        (total, refund) => total + refund.amount,
-        0,
-      );
+      const succeeded = refunds.filter((refund) => refund.status === "succeeded");
+      const refundedAmount = succeeded.reduce((total, refund) => total + refund.amount, 0);
       if (refundedAmount >= row.amount) {
         const settled = await completeTopUpDuplicateRefundAttempt({
           id: row.id,
@@ -125,16 +119,12 @@ export async function reconcileTopUpDuplicateRefunds(
         continue;
       }
 
-      const nonTerminal = refunds.filter((refund) =>
-        refund.status !== "succeeded" && !refundIsTerminalFailure(refund));
+      const nonTerminal = refunds.filter(
+        (refund) => refund.status !== "succeeded" && !refundIsTerminalFailure(refund),
+      );
       if (nonTerminal.length > 0) {
-        const reservedAmount = nonTerminal.reduce(
-          (total, refund) => total + refund.amount,
-          0,
-        );
-        await defer(
-          `Stripe refund remains nonterminal (${reservedAmount} reserved)`,
-        );
+        const reservedAmount = nonTerminal.reduce((total, refund) => total + refund.amount, 0);
+        await defer(`Stripe refund remains nonterminal (${reservedAmount} reserved)`);
         continue;
       }
 
@@ -150,10 +140,7 @@ export async function reconcileTopUpDuplicateRefunds(
       }
 
       const failed = refunds.filter(refundIsTerminalFailure);
-      const failedAmount = failed.reduce(
-        (total, refund) => total + refund.amount,
-        0,
-      );
+      const failedAmount = failed.reduce((total, refund) => total + refund.amount, 0);
       const refund = await stripe.refunds.create(
         {
           payment_intent: row.stripePaymentIntentId,
@@ -161,8 +148,7 @@ export async function reconcileTopUpDuplicateRefunds(
           metadata: { topUpDuplicateRefundAttemptId: row.id },
         },
         {
-          idempotencyKey:
-            `top-up-duplicate-refund:${row.id}:${refundedAmount}:${failed.length}:${failedAmount}`,
+          idempotencyKey: `top-up-duplicate-refund:${row.id}:${refundedAmount}:${failed.length}:${failedAmount}`,
         },
       );
       if (refund.status === "succeeded") {
@@ -170,10 +156,7 @@ export async function reconcileTopUpDuplicateRefunds(
           id: row.id,
           leaseToken,
           refundId: refund.id,
-          refundedAmount: Math.min(
-            row.amount,
-            refundedAmount + refund.amount,
-          ),
+          refundedAmount: Math.min(row.amount, refundedAmount + refund.amount),
           observedAt: now,
         });
         if (settled.count === 1) completed++;

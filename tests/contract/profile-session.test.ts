@@ -69,27 +69,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("profile identity in authenticated sessions", () => {
-  it.each(["Google", "GitHub"])("uses the saved identity instead of the %s identity", async (provider) => {
-    db.user.findFirst.mockResolvedValue({
-      ...user,
-      name: `${provider} Account Name`,
-      image: `https://${provider.toLowerCase()}.example/avatar.png`,
-    });
-    const result = await auth.api.getSession({ headers: headers() });
-    expect(result?.user).toMatchObject({
-      id: user.id,
-      email: user.email,
-      name: profile.displayName,
-      image: "/api/contents/profile-icon",
-    });
-    expect(result?.session.id).toBe(session.id);
-    // Better Auth loads the real OAuth providers lazily on the first request.
-  }, 30_000);
+  it.each(["Google", "GitHub"])(
+    "uses the saved identity instead of the %s identity",
+    async (provider) => {
+      db.user.findFirst.mockResolvedValue({
+        ...user,
+        name: `${provider} Account Name`,
+        image: `https://${provider.toLowerCase()}.example/avatar.png`,
+      });
+      const result = await auth.api.getSession({ headers: headers() });
+      expect(result?.user).toMatchObject({
+        id: user.id,
+        email: user.email,
+        name: profile.displayName,
+        image: "/api/contents/profile-icon",
+      });
+      expect(result?.session.id).toBe(session.id);
+      // Better Auth loads the real OAuth providers lazily on the first request.
+    },
+    30_000,
+  );
 
   it("returns the same profile identity through the browser session endpoint", async () => {
-    const response = await auth.handler(new Request("http://localhost:3000/api/auth/get-session", {
-      headers: headers(),
-    }));
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/get-session", {
+        headers: headers(),
+      }),
+    );
     expect(response.status).toBe(200);
     expect((await response.json()).user).toMatchObject({
       name: profile.displayName,
@@ -101,7 +107,8 @@ describe("profile identity in authenticated sessions", () => {
   it("reads updated profile information even when the auth user is cookie-cached", async () => {
     const instance = await getAuth();
     const first = await instance.api.getSession({ headers: headers(), returnHeaders: true });
-    const cached = first.headers.getSetCookie()
+    const cached = first.headers
+      .getSetCookie()
       .filter((value) => value.startsWith("better-auth.session_data="))
       .map((value) => value.split(";")[0]);
     expect(cached).toHaveLength(1);

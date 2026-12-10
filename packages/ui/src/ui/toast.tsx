@@ -51,24 +51,14 @@ function ToastTitle({
   className,
   ...props
 }: StyledPartProps<React.ComponentProps<typeof ToastTitlePrimitive>>) {
-  return (
-    <ToastTitlePrimitive
-      className={cn("text-sm font-semibold", className)}
-      {...props}
-    />
-  );
+  return <ToastTitlePrimitive className={cn("text-sm font-semibold", className)} {...props} />;
 }
 
 function ToastDescription({
   className,
   ...props
 }: StyledPartProps<React.ComponentProps<typeof ToastDescriptionPrimitive>>) {
-  return (
-    <ToastDescriptionPrimitive
-      className={cn("text-sm opacity-90", className)}
-      {...props}
-    />
-  );
+  return <ToastDescriptionPrimitive className={cn("text-sm opacity-90", className)} {...props} />;
 }
 
 function ToastClose({

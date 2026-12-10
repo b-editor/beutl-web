@@ -11,10 +11,7 @@ type MagicLinkContext = {
 // サインイン画面は callbackURL に必ず `/${lang}` 接頭辞付きのパスを渡す
 // (apps/*/account/sign-in/actions.ts)。マジックリンクの URL にはそれが
 // クエリとして残るので、まずそこから言語を取り、無ければ Accept-Language で決める。
-export function resolveMagicLinkLanguage(
-  url: string,
-  ctx?: MagicLinkContext,
-): string {
+export function resolveMagicLinkLanguage(url: string, ctx?: MagicLinkContext): string {
   const callbackURL = new URL(url).searchParams.get("callbackURL");
   if (callbackURL) {
     const pathname = new URL(callbackURL, "http://localhost").pathname;
@@ -22,8 +19,7 @@ export function resolveMagicLinkLanguage(
     if (fromCallback) return fromCallback;
   }
   const acceptLanguage =
-    ctx?.headers?.get("accept-language") ??
-    ctx?.request?.headers.get("accept-language");
+    ctx?.headers?.get("accept-language") ?? ctx?.request?.headers.get("accept-language");
   return resolveLanguage({ acceptLanguage });
 }
 

@@ -23,9 +23,7 @@ describe("getContentUrl (origin 解決)", () => {
 
   it("PUBLIC_ORIGIN env があればそれを最優先で使う", async () => {
     process.env.PUBLIC_ORIGIN = "https://beutl.beditor.net";
-    expect(await getContentUrl("file-1")).toBe(
-      "https://beutl.beditor.net/api/contents/file-1",
-    );
+    expect(await getContentUrl("file-1")).toBe("https://beutl.beditor.net/api/contents/file-1");
   });
 
   it("env が無ければ request の origin を使う", async () => {

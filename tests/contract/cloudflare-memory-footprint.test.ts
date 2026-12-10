@@ -40,12 +40,16 @@ describe("Cloudflare Worker memory footprint", () => {
     expect(prepareImageGeneration).toBeTypeOf("function");
     expect((await import("@beutl/api/ai/image-editing")).prepareImageEdit).toBeTypeOf("function");
     expect((await import("@beutl/api/ai/translation")).prepareTranslation).toBeTypeOf("function");
-    expect((await import("@beutl/api/ai/transcription")).prepareTranscription).toBeTypeOf("function");
+    expect((await import("@beutl/api/ai/transcription")).prepareTranscription).toBeTypeOf(
+      "function",
+    );
 
-    expect(services.parseReplayableAiJobInput("image", {
-      prompt: "A landscape",
-      aspectRatio: "1:1",
-    }).success).toBe(true);
+    expect(
+      services.parseReplayableAiJobInput("image", {
+        prompt: "A landscape",
+        aspectRatio: "1:1",
+      }).success,
+    ).toBe(true);
     expect(services.getEntitlements).toBeTypeOf("function");
     expect(services.readBoundedResponseText).toBeTypeOf("function");
   });
@@ -55,13 +59,11 @@ describe("Cloudflare Worker memory footprint", () => {
     const prisma = source("apps/web/src/prisma.ts");
     const provider = source("packages/api/src/ai/r2-provider.ts");
 
-    expect(apiPackage.exports?.["./ai/r2-provider"])
-      .toBe("./src/ai/r2-provider.ts");
-    expect(apiPackage.exports?.["./storage/bucket-from-env"])
-      .toBe("./src/storage/bucket-from-env.ts");
-    expect(prisma).toContain(
-      'import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";',
+    expect(apiPackage.exports?.["./ai/r2-provider"]).toBe("./src/ai/r2-provider.ts");
+    expect(apiPackage.exports?.["./storage/bucket-from-env"]).toBe(
+      "./src/storage/bucket-from-env.ts",
     );
+    expect(prisma).toContain('import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";');
     expect(prisma).toContain(
       'import { resolveStorageBucket } from "@beutl/api/storage/bucket-from-env";',
     );
@@ -81,9 +83,17 @@ describe("Cloudflare Worker memory footprint", () => {
     const requireApi = createRequire(new URL("../../packages/api/package.json", import.meta.url));
     const root = dirname(requireApi.resolve("isomorphic-git"));
     for (const entry of [
-      "index.js", "index.cjs", "managers/index.js", "managers/index.cjs", "models/index.js", "models/index.cjs",
+      "index.js",
+      "index.cjs",
+      "managers/index.js",
+      "managers/index.cjs",
+      "models/index.js",
+      "models/index.cjs",
     ]) {
-      const { code } = await transform(readFileSync(join(root, entry), "utf8"), { loader: "js", minify: true });
+      const { code } = await transform(readFileSync(join(root, entry), "utf8"), {
+        loader: "js",
+        minify: true,
+      });
       expect(code.match(/[^\x00-\xff]/gu), entry).toBeNull();
     }
   });
@@ -103,7 +113,7 @@ describe("Cloudflare Worker memory footprint", () => {
   it("keeps server API entry points out of browser modules", () => {
     const webSource = new URL("../../apps/web/src", import.meta.url).pathname;
     const clientFiles = sourceFiles(webSource).filter((path) =>
-      readFileSync(path, "utf8").startsWith('"use client";')
+      readFileSync(path, "utf8").startsWith('"use client";'),
     );
 
     expect(clientFiles.length).toBeGreaterThan(0);
@@ -117,11 +127,7 @@ describe("Cloudflare Worker memory footprint", () => {
   it("does not initialize video provider schemas for non-video entitlement reads", () => {
     const entitlements = source("packages/api/src/ai/entitlements.ts");
 
-    expect(entitlements).not.toContain(
-      'from "./video-model-capabilities"',
-    );
-    expect(entitlements).not.toContain(
-      'import("./video-model-capabilities")',
-    );
+    expect(entitlements).not.toContain('from "./video-model-capabilities"');
+    expect(entitlements).not.toContain('import("./video-model-capabilities")');
   });
 });

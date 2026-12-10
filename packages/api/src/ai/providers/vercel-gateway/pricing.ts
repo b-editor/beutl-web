@@ -108,9 +108,7 @@ export type GatewayImagePrice = {
 // draft mode, so only the exact full-render HD/FHD rates are retained here for
 // text/image and source-video requests. Evidence and update rules:
 // docs/ai-gateway-video-pricing.md.
-const VERIFIED_VIDEO_RATE_FALLBACKS: Readonly<
-  Record<string, readonly GatewayVideoRate[]>
-> = {
+const VERIFIED_VIDEO_RATE_FALLBACKS: Readonly<Record<string, readonly GatewayVideoRate[]>> = {
   "bfl/flux-3-video": [
     { label: "hd", usdPerSecond: 0.17, videoInput: false },
     { label: "fhd", usdPerSecond: 0.29, videoInput: false },
@@ -145,10 +143,12 @@ function imagePriceOf(model: z.infer<typeof imageModelSchema>): GatewayImagePric
   if (Array.isArray(variants)) {
     for (const variant of variants) {
       if (
-        typeof variant !== "object" || variant === null ||
+        typeof variant !== "object" ||
+        variant === null ||
         variant.size !== "default" ||
         Object.keys(variant).some((key) => key !== "size" && key !== "cost")
-      ) continue;
+      )
+        continue;
       const costUsd = positiveMoney(variant.cost);
       if (costUsd !== null) return { costUsd, unit: "image" };
     }
@@ -181,14 +181,13 @@ export async function loadGatewayImagePrices(
     throw new AiProviderError("Vercel AI Gateway image prices failed", { cause });
   }
   if (!response.ok) {
-    throw new AiProviderError(
-      `Vercel AI Gateway image prices failed: ${response.status}`,
-      { httpStatus: response.status },
-    );
+    throw new AiProviderError(`Vercel AI Gateway image prices failed: ${response.status}`, {
+      httpStatus: response.status,
+    });
   }
-  const parsed = z.object({ data: z.array(z.unknown()) }).safeParse(
-    await readBoundedJson(response, MAX_CATALOG_RESPONSE_BYTES, "image prices"),
-  );
+  const parsed = z
+    .object({ data: z.array(z.unknown()) })
+    .safeParse(await readBoundedJson(response, MAX_CATALOG_RESPONSE_BYTES, "image prices"));
   if (!parsed.success) {
     throw new InvalidAiProviderOutputError("Vercel AI Gateway returned unreadable image prices", {
       cause: parsed.error,
@@ -201,7 +200,6 @@ export async function loadGatewayImagePrices(
   }
   return prices;
 }
-
 
 /**
  * The published rates for one model.
@@ -220,31 +218,26 @@ export async function loadGatewayRateCard(
 ): Promise<GatewayRateCard> {
   let response: Response;
   try {
-    response = await fetchImpl(
-      `${ENDPOINTS_URL_BASE}/${modelId}/endpoints`,
-      {
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        headers: { accept: "application/json" },
-      },
-    );
+    response = await fetchImpl(`${ENDPOINTS_URL_BASE}/${modelId}/endpoints`, {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: { accept: "application/json" },
+    });
   } catch (cause) {
     throw new AiProviderError("Vercel AI Gateway rate card failed", { cause });
   }
   if (!response.ok) {
-    throw new AiProviderError(
-      `Vercel AI Gateway rate card failed: ${response.status}`,
-      { httpStatus: response.status },
-    );
+    throw new AiProviderError(`Vercel AI Gateway rate card failed: ${response.status}`, {
+      httpStatus: response.status,
+    });
   }
 
   const parsed = endpointsResponseSchema.safeParse(
     await readBoundedJson(response, MAX_RESPONSE_BYTES, "rate card"),
   );
   if (!parsed.success) {
-    throw new InvalidAiProviderOutputError(
-      "Vercel AI Gateway returned an unreadable rate card",
-      { cause: parsed.error },
-    );
+    throw new InvalidAiProviderOutputError("Vercel AI Gateway returned an unreadable rate card", {
+      cause: parsed.error,
+    });
   }
 
   const videoRates: GatewayVideoRate[] = [];
@@ -265,10 +258,7 @@ export async function loadGatewayRateCard(
       promptUsd = prompt;
     }
     const completion = toNumber(pricing.completion);
-    if (
-      completion !== null &&
-      (completionUsd === null || completion > completionUsd)
-    ) {
+    if (completion !== null && (completionUsd === null || completion > completionUsd)) {
       completionUsd = completion;
     }
 
@@ -283,16 +273,12 @@ export async function loadGatewayRateCard(
       });
     }
 
-    const tokenPricing = videoTokenPricingSchema.safeParse(
-      pricing.video_token_pricing,
-    );
+    const tokenPricing = videoTokenPricingSchema.safeParse(pricing.video_token_pricing);
     if (!tokenPricing.success) continue;
     for (const rawTier of tokenPricing.data.tiers ?? []) {
       const tier = videoTokenTierSchema.safeParse(rawTier);
       if (!tier.success) continue;
-      const resolution = aiVideoResolutionOfGatewayLabel(
-        tier.data.resolution,
-      );
+      const resolution = aiVideoResolutionOfGatewayLabel(tier.data.resolution);
       if (resolution === null) continue;
       const tokensPerSecond = videoTokensPerSecond(resolution);
       if (tokensPerSecond === null) continue;
@@ -301,20 +287,11 @@ export async function loadGatewayRateCard(
         [false, tier.data.no_video_input],
         [true, tier.data.with_video_input],
       ] as const) {
-        const costPerMillionTokens = toNumber(
-          rawRate?.cost_per_million_tokens,
-        );
-        if (
-          costPerMillionTokens === null ||
-          costPerMillionTokens <= 0
-        ) continue;
+        const costPerMillionTokens = toNumber(rawRate?.cost_per_million_tokens);
+        if (costPerMillionTokens === null || costPerMillionTokens <= 0) continue;
         videoRates.push({
           label: tier.data.resolution,
-          usdPerSecond: multiplyDecimalAmounts(
-            costPerMillionTokens,
-            0.000001,
-            tokensPerSecond,
-          ),
+          usdPerSecond: multiplyDecimalAmounts(costPerMillionTokens, 0.000001, tokensPerSecond),
           videoInput,
           tokenCalculation: { costPerMillionTokens, tokensPerSecond, resolution },
         });
@@ -362,9 +339,8 @@ export function gatewayDearestVideoRate(
     aspectRatio?: string;
   } = {},
 ): GatewayVideoRate | null {
-  const requestedResolution = resolution === undefined
-    ? undefined
-    : aiVideoResolutionOfGatewayLabel(resolution);
+  const requestedResolution =
+    resolution === undefined ? undefined : aiVideoResolutionOfGatewayLabel(resolution);
   if (requestedResolution === null) return null;
   let best: GatewayVideoRate | null = null;
   for (const original of rateCard.videoRates) {
@@ -380,16 +356,20 @@ export function gatewayDearestVideoRate(
       continue;
     }
     if (
-      requestedResolution !== undefined && rate.label !== null &&
+      requestedResolution !== undefined &&
+      rate.label !== null &&
       aiVideoResolutionOfGatewayLabel(rate.label) !== requestedResolution
-    ) continue;
+    )
+      continue;
     if (aspectRatio !== undefined && rate.tokenCalculation) {
       const tokensPerSecond = videoTokensPerSecond(rate.tokenCalculation.resolution, aspectRatio);
       if (tokensPerSecond === null) continue;
       rate = {
         ...rate,
         usdPerSecond: multiplyDecimalAmounts(
-          rate.tokenCalculation.costPerMillionTokens, 0.000001, tokensPerSecond,
+          rate.tokenCalculation.costPerMillionTokens,
+          0.000001,
+          tokensPerSecond,
         ),
         tokenCalculation: { ...rate.tokenCalculation, tokensPerSecond },
       };

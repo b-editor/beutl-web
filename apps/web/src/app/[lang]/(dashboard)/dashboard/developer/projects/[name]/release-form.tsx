@@ -1,37 +1,27 @@
 "use client";
 
-import {
-  useCallback,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import type { Package } from "./types";
 import { Button } from "@beutl/ui/ui/button";
 import { Edit, Loader2, Plus, Save } from "lucide-react";
 import { Markdown } from "@beutl/ui/ui/markdown";
 import { MarkdownEditor } from "@beutl/ui/ui/markdown-editor";
 import { Input } from "@beutl/ui/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Label } from "@beutl/ui/ui/label";
 import { Checkbox } from "@beutl/ui/ui/checkbox";
 import { useToast } from "@beutl/ui/use-toast";
 import { showOpenFileDialog } from "@/lib/fileDialog";
 import { resumeStorageUploadCompletion, uploadStorageFile } from "@/lib/storage-upload";
 import { Info } from "lucide-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@beutl/ui/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@beutl/ui/ui/popover";
 import SemVer from "semver";
-import { createRelease, deleteRelease, discardReleaseUpload, updateRelease } from "./actions/release";
+import {
+  createRelease,
+  deleteRelease,
+  discardReleaseUpload,
+  updateRelease,
+} from "./actions/release";
 import {
   Dialog,
   DialogContent,
@@ -100,9 +90,7 @@ export function ReleaseForm({
   const [deleting, startDeleteTransition] = useTransition();
   const [creating, startCreateTransition] = useTransition();
   const [releases, setReleases] = useState<ReleaseState[]>(pkg.Release);
-  const [release, setRelease] = useState<ReleaseState | undefined>(
-    releases?.[0],
-  );
+  const [release, setRelease] = useState<ReleaseState | undefined>(releases?.[0]);
   const [title, setTitle] = useState(release?.title || "");
   const [files, setFiles] = useState<File[]>([]);
   const uploadedFile = useRef<{
@@ -110,8 +98,8 @@ export function ReleaseForm({
     result: Awaited<ReturnType<typeof uploadStorageFile>>;
   } | null>(null);
   const [description, setDescription] = useState(release?.description || "");
-  const [translations, setTranslations] = useState<Record<string, string>>(
-    () => initialDescriptions(release, languages),
+  const [translations, setTranslations] = useState<Record<string, string>>(() =>
+    initialDescriptions(release, languages),
   );
   const [targetVersion, setTargetVersion] = useState({
     value: release?.targetVersion || "",
@@ -122,22 +110,20 @@ export function ReleaseForm({
   const { toast } = useToast();
   const { t } = useTranslation(lang);
   const { language: selectedLanguage } = useTranslationMode();
-  const translationLanguage = languages.find(
-    (language) => language.code === selectedLanguage,
-  );
+  const translationLanguage = languages.find((language) => language.code === selectedLanguage);
   const descriptionIsFallback =
     Boolean(selectedLanguage) &&
-    !pickTranslation(release?.ReleaseTranslation, selectedLanguage ?? "")
-      ?.description?.trim();
+    !pickTranslation(release?.ReleaseTranslation, selectedLanguage ?? "")?.description?.trim();
 
   const discardUpload = useCallback(async () => {
     const previous = uploadedFile.current;
     uploadedFile.current = null;
     if (!previous) return;
     try {
-      const result = !previous.result.ok && previous.result.pendingCompletion
-        ? await resumeStorageUploadCompletion(previous.result.pendingCompletion)
-        : previous.result;
+      const result =
+        !previous.result.ok && previous.result.pendingCompletion
+          ? await resumeStorageUploadCompletion(previous.result.pendingCompletion)
+          : previous.result;
       if (result.ok) await discardReleaseUpload(result.file.id);
       // An unknown completion keeps its durable receipt for storage recovery.
     } catch (error) {
@@ -186,10 +172,13 @@ export function ReleaseForm({
       // A .nupkg can be larger than one request may carry. Send it in parts
       // through the storage upload API and attach its file by id below.
       if (files.length === 1 && files[0].name.toLowerCase().endsWith(".nupkg")) {
-        const previous = uploadedFile.current?.file === files[0] ? uploadedFile.current.result : undefined;
-        const uploaded = previous?.ok ? previous
-          : previous?.pendingCompletion ? await resumeStorageUploadCompletion(previous.pendingCompletion)
-          : await uploadStorageFile(files[0], { ownerId });
+        const previous =
+          uploadedFile.current?.file === files[0] ? uploadedFile.current.result : undefined;
+        const uploaded = previous?.ok
+          ? previous
+          : previous?.pendingCompletion
+            ? await resumeStorageUploadCompletion(previous.pendingCompletion)
+            : await uploadStorageFile(files[0], { ownerId });
         uploadedFile.current = { file: files[0], result: uploaded };
         if (!uploaded.ok) {
           toast({
@@ -292,9 +281,7 @@ export function ReleaseForm({
       if (result.success) {
         const data: ReleaseState = result.data!;
         setReleases((releases) =>
-          [...releases, data].toSorted((a, b) =>
-            compareNugetVersions(b.version, a.version),
-          ),
+          [...releases, data].toSorted((a, b) => compareNugetVersions(b.version, a.version)),
         );
         // 新規リリースに翻訳はまだ無いので、下書きも空から始める。
         selectRelease(data);
@@ -396,11 +383,7 @@ export function ReleaseForm({
           {release ? (
             <>
               <p className="mb-3 font-semibold break-words">{release.title}</p>
-              <Markdown
-                className={cn(
-                  descriptionIsFallback && "text-muted-foreground",
-                )}
-              >
+              <Markdown className={cn(descriptionIsFallback && "text-muted-foreground")}>
                 {localizedReleaseDescription(
                   {
                     description: release.description,
@@ -441,7 +424,7 @@ export function ReleaseForm({
             maxLength={1000}
             value={
               pkg.audience === "USER" && translationLanguage
-                ? translations[translationLanguage.code] ?? ""
+                ? (translations[translationLanguage.code] ?? "")
                 : description
             }
             disabled={saving}
@@ -463,36 +446,35 @@ export function ReleaseForm({
               emptyPreview: t("developer:markdown.emptyPreview"),
             }}
           />
-          {pkg.audience === "USER" && <>
-          <Label className="mt-2" htmlFor="release-target-version">
-            {t("developer:release.targetVersion")}
-          </Label>
-          <TargetVersionInput
-            id="release-target-version"
-            lang={lang}
-            versions={beutlVersions}
-            placeholder={t("developer:release.targetVersion")}
-            value={targetVersion.value}
-            disabled={saving}
-            onValueChange={(value) =>
-              setTargetVersion({
-                value,
-                message:
-                  SemVer.valid(value) ||
-                    isValidNuGetVersionRange(value)
-                    ? ""
-                    : t("developer:validation.versionIncorrect"),
-              })
-            }
-          />
-          {targetVersion.message && (
-            <p className="text-sm text-red-300">{targetVersion.message}</p>
+          {pkg.audience === "USER" && (
+            <>
+              <Label className="mt-2" htmlFor="release-target-version">
+                {t("developer:release.targetVersion")}
+              </Label>
+              <TargetVersionInput
+                id="release-target-version"
+                lang={lang}
+                versions={beutlVersions}
+                placeholder={t("developer:release.targetVersion")}
+                value={targetVersion.value}
+                disabled={saving}
+                onValueChange={(value) =>
+                  setTargetVersion({
+                    value,
+                    message:
+                      SemVer.valid(value) || isValidNuGetVersionRange(value)
+                        ? ""
+                        : t("developer:validation.versionIncorrect"),
+                  })
+                }
+              />
+              {targetVersion.message && (
+                <p className="text-sm text-red-300">{targetVersion.message}</p>
+              )}
+            </>
           )}
-          </>}
           <div className="flex items-center gap-2 mt-2">
-            <Label htmlFor="release-package-file">
-              {t("developer:release.packageFile")}
-            </Label>
+            <Label htmlFor="release-package-file">{t("developer:release.packageFile")}</Label>
             <Popover>
               <PopoverTrigger
                 render={
@@ -500,7 +482,11 @@ export function ReleaseForm({
                     variant="ghost"
                     size="icon"
                     className="w-6 h-6"
-                    aria-label={t(pkg.audience === "DEVELOPMENT" ? "developer:nuget.nupkgRequired" : "developer:release.packageFileHelp")}
+                    aria-label={t(
+                      pkg.audience === "DEVELOPMENT"
+                        ? "developer:nuget.nupkgRequired"
+                        : "developer:release.packageFileHelp",
+                    )}
                     disabled={saving}
                   />
                 }
@@ -508,7 +494,11 @@ export function ReleaseForm({
                 <Info className="w-4 h-4" />
               </PopoverTrigger>
               <PopoverContent className="w-80 text-sm">
-                {t(pkg.audience === "DEVELOPMENT" ? "developer:nuget.nupkgRequired" : "developer:release.packageFileHelp")}
+                {t(
+                  pkg.audience === "DEVELOPMENT"
+                    ? "developer:nuget.nupkgRequired"
+                    : "developer:release.packageFileHelp",
+                )}
               </PopoverContent>
             </Popover>
           </div>
@@ -521,7 +511,9 @@ export function ReleaseForm({
           >
             {t("developer:release.selectFiles")}
           </Button>
-          {(release.artifactLocked || release.published) && <p className="text-sm text-muted-foreground">{t("developer:release.artifactLocked")}</p>}
+          {(release.artifactLocked || release.published) && (
+            <p className="text-sm text-muted-foreground">{t("developer:release.artifactLocked")}</p>
+          )}
           {files.length > 0 && (
             <p className="text-sm text-muted-foreground">
               {t("developer:upload.filesSelected", {
@@ -536,9 +528,7 @@ export function ReleaseForm({
               onCheckedChange={(e) => setPublished(!!e)}
               disabled={saving}
             />
-            <Label htmlFor="release-public">
-              {t("developer:common.publish")}
-            </Label>
+            <Label htmlFor="release-public">{t("developer:common.publish")}</Label>
           </div>
           <div className="flex gap-2 mt-4 flex-wrap justify-between">
             <div className="flex gap-2">
@@ -575,9 +565,7 @@ export function ReleaseForm({
       <Dialog open={open} onOpenChange={() => handleClose()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {t("developer:release.createRelease")}
-            </DialogTitle>
+            <DialogTitle>{t("developer:release.createRelease")}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-2 py-4">
             <Label className="mt-2" htmlFor="release-version">
@@ -597,18 +585,13 @@ export function ReleaseForm({
                 })
               }
             />
-            {version.message && (
-              <p className="text-sm text-red-300">{version.message}</p>
-            )}
+            {version.message && <p className="text-sm text-red-300">{version.message}</p>}
           </div>
           <DialogFooter>
             <Button disabled={creating} variant="outline" onClick={handleClose}>
               {t("developer:common.cancel")}
             </Button>
-            <Button
-              disabled={!!version.message || creating}
-              onClick={handleCreate}
-            >
+            <Button disabled={!!version.message || creating} onClick={handleCreate}>
               {creating && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {t("developer:common.create")}
             </Button>
@@ -619,17 +602,13 @@ export function ReleaseForm({
       <AlertDialog open={deleteDialog} onOpenChange={setDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("developer:common.confirmDeleteTitle")}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{t("developer:common.confirmDeleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("developer:release.deleteDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>
-              {t("developer:common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("developer:common.cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete}>
               {t("developer:common.delete")}
             </AlertDialogAction>

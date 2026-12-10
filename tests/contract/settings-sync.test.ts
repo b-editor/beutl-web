@@ -22,8 +22,7 @@ function makeApp() {
 async function authorization(userId: string) {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        userId,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": userId,
       exp: Math.floor(Date.now() / 1_000) + 300,
     },
     JWT_SECRET,
@@ -124,9 +123,7 @@ describe("settings sync document store", () => {
       const response = await request(path, {
         method,
         userId: null,
-        ...(method === "PUT"
-          ? { body: JSON.stringify({ baseRevision: null, content: {} }) }
-          : {}),
+        ...(method === "PUT" ? { body: JSON.stringify({ baseRevision: null, content: {} }) } : {}),
       });
       expect(response.status, `${method} ${path}`).toBe(401);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -252,7 +249,10 @@ describe("settings sync document store", () => {
     // its recreation cannot land on a stale revision by chance.
     drawRandomValues([0, 41]);
     const first = await create("settings", { device: "A" });
-    const updated = await put("settings", { baseRevision: first, content: { device: "A", step: 2 } });
+    const updated = await put("settings", {
+      baseRevision: first,
+      content: { device: "A", step: 2 },
+    });
     expect(await updated.json()).toMatchObject({ revision: first + 1 });
 
     expect((await request("", { method: "DELETE" })).status).toBe(204);
@@ -364,7 +364,10 @@ describe("settings sync document store", () => {
   it("answers 404 when deleting a document the user does not have", async () => {
     const revision = await create("settings", { owner: true });
 
-    for (const [name, userId] of [["keymap", OWNER], ["settings", OTHER]]) {
+    for (const [name, userId] of [
+      ["keymap", OWNER],
+      ["settings", OTHER],
+    ]) {
       const response = await request(`/${name}`, { method: "DELETE", userId });
       expect(response.status, `${userId} ${name}`).toBe(404);
       expect(await errorCodeOf(response)).toBe("settingsSyncDocumentNotFound");
@@ -430,13 +433,10 @@ describe("settings sync document store", () => {
     "x-1",
     // What the desktop app names a template: the prefix and 26 base32 characters.
     `tpl-${"a2".repeat(13)}`,
-  ])(
-    "accepts the document name %s",
-    async (name) => {
-      expect((await put(name, { baseRevision: null, content: {} })).status).toBe(200);
-      expect((await request(`/${name}`)).status).toBe(200);
-    },
-  );
+  ])("accepts the document name %s", async (name) => {
+    expect((await put(name, { baseRevision: null, content: {} })).status).toBe(200);
+    expect((await request(`/${name}`)).status).toBe(200);
+  });
 
   it.each([
     ["no baseRevision", { content: {} }],
@@ -502,18 +502,26 @@ describe("settings sync document store", () => {
   });
 
   it("accepts an 80-character deviceName and null optional members", async () => {
-    expect((await put("settings", {
-      baseRevision: null,
-      content: {},
-      deviceName: "x".repeat(80),
-      clientVersion: "1".repeat(64),
-    })).status).toBe(200);
-    expect((await put("keymap", {
-      baseRevision: null,
-      content: {},
-      deviceName: null,
-      clientVersion: null,
-    })).status).toBe(200);
+    expect(
+      (
+        await put("settings", {
+          baseRevision: null,
+          content: {},
+          deviceName: "x".repeat(80),
+          clientVersion: "1".repeat(64),
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await put("keymap", {
+          baseRevision: null,
+          content: {},
+          deviceName: null,
+          clientVersion: null,
+        })
+      ).status,
+    ).toBe(200);
     expect(await (await request("/keymap")).json()).toMatchObject({
       deviceName: null,
       clientVersion: null,
@@ -584,8 +592,9 @@ describe("settings sync document store", () => {
 
     // The limit is about creating: existing documents stay writable, and an
     // existing name is still reported as the conflict it is.
-    expect((await put("doc-3", { baseRevision: revisions[3], content: { a: 1 } })).status)
-      .toBe(200);
+    expect((await put("doc-3", { baseRevision: revisions[3], content: { a: 1 } })).status).toBe(
+      200,
+    );
     const existing = await put("doc-3", { baseRevision: null, content: {} });
     expect(existing.status).toBe(409);
     expect(await errorCodeOf(existing)).toBe("settingsSyncConflict");
@@ -605,8 +614,9 @@ describe("settings sync document store", () => {
     expect(extra.status).toBe(409);
     expect(await errorCodeOf(extra)).toBe("settingsSyncDocumentLimitReached");
 
-    expect((await put("tpl-3", { baseRevision: revisions[3], content: { a: 1 } })).status)
-      .toBe(200);
+    expect((await put("tpl-3", { baseRevision: revisions[3], content: { a: 1 } })).status).toBe(
+      200,
+    );
     const existing = await put("tpl-3", { baseRevision: null, content: {} });
     expect(existing.status).toBe(409);
     expect(await errorCodeOf(existing)).toBe("settingsSyncConflict");
@@ -677,8 +687,9 @@ describe("settings sync document store", () => {
     expect(await (await request("", { userId: OTHER })).json()).toEqual({ documents: [] });
 
     // The same name is a separate document for the other user.
-    expect((await put("settings", { baseRevision: null, content: { other: true } }, OTHER)).status)
-      .toBe(200);
+    expect(
+      (await put("settings", { baseRevision: null, content: { other: true } }, OTHER)).status,
+    ).toBe(200);
     expect(await (await request("/settings")).json()).toMatchObject({
       revision,
       content: { owner: true },

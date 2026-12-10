@@ -21,13 +21,7 @@ const SOURCES: ReadonlyArray<ShowcaseSource> = [
   { src: "/img/showcase.mp4", type: "video/mp4" },
 ];
 
-export default function ShowcaseSection({
-  label,
-  caption,
-}: {
-  label: string;
-  caption: string;
-}) {
+export default function ShowcaseSection({ label, caption }: { label: string; caption: string }) {
   return (
     <section className="pb-[clamp(40px,6vw,72px)]">
       <figure className={LP_WRAP}>

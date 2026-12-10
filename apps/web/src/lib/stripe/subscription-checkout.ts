@@ -21,15 +21,9 @@ import {
 } from "@beutl/db";
 import type Stripe from "stripe";
 import { getSubscriptionPeriod } from "./ai-billing";
-import {
-  getScheduledCancellationTime,
-  isCancellationScheduled,
-} from "./cancellation";
+import { getScheduledCancellationTime, isCancellationScheduled } from "./cancellation";
 import type { createStripe } from "./config";
-import {
-  isStripeInvalidRequestError,
-  isStripeResourceMissingError,
-} from "./errors";
+import { isStripeInvalidRequestError, isStripeResourceMissingError } from "./errors";
 import {
   getExpandableId as expandableId,
   getStripeCustomerOwnershipProof,
@@ -41,10 +35,7 @@ import {
   blocksNewSubscriptionCheckout,
   resolveSubscriptionOffer,
 } from "./subscription-billing";
-import {
-  configuredPriceIds,
-  type SubscriptionPlanConfig,
-} from "./subscription-plans";
+import { configuredPriceIds, type SubscriptionPlanConfig } from "./subscription-plans";
 import { syncSubscriptionFromStripe } from "./subscription-sync";
 
 const BILLING_PATH = "/dashboard/account/billing";
@@ -102,8 +93,7 @@ function subscriptionMatchesOffer(
     item.price.unit_amount === billingOffer.unitAmount &&
     item.price.currency.toLowerCase() === billingOffer.currency.toLowerCase() &&
     item.price.recurring?.interval === billingOffer.recurringInterval &&
-    item.price.recurring.interval_count ===
-      billingOffer.recurringIntervalCount
+    item.price.recurring.interval_count === billingOffer.recurringIntervalCount
   );
 }
 
@@ -136,9 +126,7 @@ export async function expireOpenCheckoutSession(
     const resolved = await stripe.checkout.sessions.expire(checkoutSession.id);
     // Stripe normally returns an expired Session here. Defensively hydrate a
     // completed result before callers perform exact line-item validation.
-    return resolved.status === "complete"
-      ? await retrieveExpanded()
-      : resolved;
+    return resolved.status === "complete" ? await retrieveExpanded() : resolved;
   } catch (error) {
     const resolved = await retrieveExpanded();
     if (resolved.status !== "complete" && resolved.status !== "expired") {
@@ -156,24 +144,15 @@ export function persistedCheckoutParams(
   try {
     persisted = JSON.parse(paramsJson);
   } catch {
-    throw new Error(
-      "Persisted Pro Checkout parameters do not match the current offer",
-    );
+    throw new Error("Persisted Pro Checkout parameters do not match the current offer");
   }
   const legacy = { ...current };
   delete legacy.allow_promotion_codes;
-  const canonicalPersisted = JSON.stringify(
-    canonicalizeCheckoutParams(persisted),
-  );
+  const canonicalPersisted = JSON.stringify(canonicalizeCheckoutParams(persisted));
   const canonicalCurrent = JSON.stringify(canonicalizeCheckoutParams(current));
   const canonicalLegacy = JSON.stringify(canonicalizeCheckoutParams(legacy));
-  if (
-    canonicalPersisted !== canonicalCurrent &&
-    canonicalPersisted !== canonicalLegacy
-  ) {
-    throw new Error(
-      "Persisted Pro Checkout parameters do not match the current offer",
-    );
+  if (canonicalPersisted !== canonicalCurrent && canonicalPersisted !== canonicalLegacy) {
+    throw new Error("Persisted Pro Checkout parameters do not match the current offer");
   }
   return persisted as Stripe.Checkout.SessionCreateParams;
 }
@@ -213,8 +192,7 @@ async function compensateSupersededSubscriptionCheckout({
   }
 
   const invoiceId =
-    expandableId(checkoutSession.invoice) ??
-    expandableId(subscription.latest_invoice);
+    expandableId(checkoutSession.invoice) ?? expandableId(subscription.latest_invoice);
   const paymentIntentIds = new Set<string>();
   if (invoiceId) {
     let startingAfter: string | undefined;
@@ -234,9 +212,7 @@ async function compensateSupersededSubscriptionCheckout({
       if (!payments.has_more) break;
       const lastPayment = payments.data.at(-1);
       if (!lastPayment) {
-        throw new Error(
-          "Stripe returned an empty invoice-payment page with has_more",
-        );
+        throw new Error("Stripe returned an empty invoice-payment page with has_more");
       }
       startingAfter = lastPayment.id;
     }
@@ -248,39 +224,33 @@ async function compensateSupersededSubscriptionCheckout({
   }
   const refundAttempts = await startRetryableTransaction(async (tx) => {
     const attempts = [];
-    for (const paymentIntentId of
-      paymentIntentIds.size > 0 ? [...paymentIntentIds] : [null]) {
-        const attempt = await scheduleBillingRefundAttempt({
-          disposition: plan.supersededDisposition,
-          sourceKey:
-            `${checkoutSession.id}:${paymentIntentId ?? "no-payment"}`,
-          stripeCustomerId: customerId,
-          stripeCheckoutSessionId: checkoutSession.id,
-          stripeSubscriptionId: subscription.id,
-          stripeInvoiceId: invoiceId,
-          stripePaymentIntentId: paymentIntentId,
-          prisma: tx,
-        });
-        if (!attempt) {
-          throw new Error("Failed to persist superseded Checkout compensation");
-        }
-        attempts.push(attempt);
+    for (const paymentIntentId of paymentIntentIds.size > 0 ? [...paymentIntentIds] : [null]) {
+      const attempt = await scheduleBillingRefundAttempt({
+        disposition: plan.supersededDisposition,
+        sourceKey: `${checkoutSession.id}:${paymentIntentId ?? "no-payment"}`,
+        stripeCustomerId: customerId,
+        stripeCheckoutSessionId: checkoutSession.id,
+        stripeSubscriptionId: subscription.id,
+        stripeInvoiceId: invoiceId,
+        stripePaymentIntentId: paymentIntentId,
+        prisma: tx,
+      });
+      if (!attempt) {
+        throw new Error("Failed to persist superseded Checkout compensation");
+      }
+      attempts.push(attempt);
     }
     return attempts;
   });
 
   try {
     let canceledSubscription = subscription;
-    if (
-      subscription.status !== "canceled" &&
-      subscription.status !== "incomplete_expired"
-    ) {
+    if (subscription.status !== "canceled" && subscription.status !== "incomplete_expired") {
       canceledSubscription = await stripe.subscriptions.cancel(
         subscription.id,
         { invoice_now: false, prorate: false },
         {
-          idempotencyKey:
-            `beutl:${plan.supersededDisposition}-cancel:${checkoutSession.id}`,
+          idempotencyKey: `beutl:${plan.supersededDisposition}-cancel:${checkoutSession.id}`,
         },
       );
     }
@@ -298,7 +268,7 @@ async function compensateSupersededSubscriptionCheckout({
         recordBillingRefundCancellation({
           attemptId: attempt.id,
           now: canceledAt,
-        })
+        }),
       ),
     );
     if (!cancellationRecorded.every(Boolean)) {
@@ -380,15 +350,10 @@ async function resolveRejectedSubscriptionCheckoutSession({
 
   if (checkoutSession.status === "open") {
     try {
-      checkoutSession = await stripe.checkout.sessions.expire(
-        stripeCheckoutSessionId,
-      );
+      checkoutSession = await stripe.checkout.sessions.expire(stripeCheckoutSessionId);
     } catch (error) {
       checkoutSession = await retrieve();
-      if (
-        checkoutSession.status !== "complete" &&
-        checkoutSession.status !== "expired"
-      ) {
+      if (checkoutSession.status !== "complete" && checkoutSession.status !== "expired") {
         throw error;
       }
     }
@@ -432,9 +397,7 @@ async function resolveRejectedSubscriptionCheckoutSession({
 
   const subscriptionId = expandableId(checkoutSession.subscription);
   if (!subscriptionId) {
-    throw new Error(
-      `Completed Checkout Session ${checkoutSession.id} has no subscription`,
-    );
+    throw new Error(`Completed Checkout Session ${checkoutSession.id} has no subscription`);
   }
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
   return await compensateSupersededSubscriptionCheckout({
@@ -459,9 +422,7 @@ export async function getSafeBillingPortalConfigurationId(
   if (!configurationId) {
     throw new Error("STRIPE_BILLING_PORTAL_CONFIGURATION_ID is not set");
   }
-  const configuration = await stripe.billingPortal.configurations.retrieve(
-    configurationId,
-  );
+  const configuration = await stripe.billingPortal.configurations.retrieve(configurationId);
   if (
     !configuration.active ||
     !configuration.features.subscription_cancel.enabled ||
@@ -476,9 +437,7 @@ export async function getSafeBillingPortalConfigurationId(
     options?.requirePaymentMethodUpdate &&
     !configuration.features.payment_method_update?.enabled
   ) {
-    throw new Error(
-      "The Stripe billing portal must allow payment method updates",
-    );
+    throw new Error("The Stripe billing portal must allow payment method updates");
   }
   return configuration.id;
 }
@@ -487,10 +446,7 @@ async function hasBlockingStripeSubscription(
   stripe: ReturnType<typeof createStripe>,
   customerId: string,
   recognizedPriceIds: ReadonlySet<string>,
-  blocks: (
-    subscription: Stripe.Subscription,
-    recognizedPriceIds: ReadonlySet<string>,
-  ) => boolean,
+  blocks: (subscription: Stripe.Subscription, recognizedPriceIds: ReadonlySet<string>) => boolean,
 ): Promise<boolean> {
   let startingAfter: string | undefined;
   for (;;) {
@@ -500,9 +456,7 @@ async function hasBlockingStripeSubscription(
       limit: 100,
       ...(startingAfter ? { starting_after: startingAfter } : {}),
     });
-    if (
-      subscriptions.data.some((item) => blocks(item, recognizedPriceIds))
-    ) {
+    if (subscriptions.data.some((item) => blocks(item, recognizedPriceIds))) {
       return true;
     }
     if (!subscriptions.has_more) {
@@ -515,7 +469,6 @@ async function hasBlockingStripeSubscription(
     startingAfter = lastSubscription.id;
   }
 }
-
 
 // The two-attempt Checkout loop. Reuses an open bound Session, expires or
 // compensates a stale one, and creates a new Session under a durable
@@ -566,9 +519,7 @@ async function runSubscriptionCheckout({
         }),
         findBillingOfferById({ id: attempt.billingOfferId }),
       ]);
-      const isValidatedBoundSession = (
-        candidate: Stripe.Checkout.Session,
-      ): boolean =>
+      const isValidatedBoundSession = (candidate: Stripe.Checkout.Session): boolean =>
         attemptOffer !== null &&
         candidate.id === attempt.stripeCheckoutSessionId &&
         candidate.mode === "subscription" &&
@@ -577,11 +528,8 @@ async function runSubscriptionCheckout({
         candidate.metadata?.billingOfferId === attempt.billingOfferId &&
         hasStripeOwnerMetadata(candidate.metadata, userId) &&
         checkoutSessionMatchesOffer(plan, candidate, attemptOffer);
-      const authorizedOffer =
-        attemptOffer !== null && isReusableBoundOffer(attemptOffer);
-      const promotionCodesEnabled = allowsStripePromotionCodes(
-        attempt.paramsJson,
-      );
+      const authorizedOffer = attemptOffer !== null && isReusableBoundOffer(attemptOffer);
+      const promotionCodesEnabled = allowsStripePromotionCodes(attempt.paramsJson);
       if (!isValidatedBoundSession(existingSession)) {
         if (
           existingSession.id === attempt.stripeCheckoutSessionId &&
@@ -606,28 +554,19 @@ async function runSubscriptionCheckout({
       ) {
         return existingSession.url;
       }
-      if (
-        authorizedOffer &&
-        existingSession.status === "complete"
-      ) {
+      if (authorizedOffer && existingSession.status === "complete") {
         return `/dashboard/account/billing?checkout=${plan.checkoutSuccessParam}&session_id=${existingSession.id}`;
       }
 
       let finalSession = existingSession;
       if (existingSession.status === "open") {
         try {
-          finalSession = await stripe.checkout.sessions.expire(
-            existingSession.id,
-          );
+          finalSession = await stripe.checkout.sessions.expire(existingSession.id);
         } catch (error) {
-          finalSession = await stripe.checkout.sessions.retrieve(
-            existingSession.id,
-            { expand: ["line_items.data.price"] },
-          );
-          if (
-            finalSession.status !== "complete" &&
-            finalSession.status !== "expired"
-          ) {
+          finalSession = await stripe.checkout.sessions.retrieve(existingSession.id, {
+            expand: ["line_items.data.price"],
+          });
+          if (finalSession.status !== "complete" && finalSession.status !== "expired") {
             throw error;
           }
         }
@@ -637,10 +576,9 @@ async function runSubscriptionCheckout({
         finalSession.status === "complete" &&
         (!attemptOffer || !isValidatedBoundSession(finalSession))
       ) {
-        finalSession = await stripe.checkout.sessions.retrieve(
-          finalSession.id,
-          { expand: ["line_items.data.price"] },
-        );
+        finalSession = await stripe.checkout.sessions.retrieve(finalSession.id, {
+          expand: ["line_items.data.price"],
+        });
       }
       if (
         authorizedOffer &&
@@ -657,9 +595,7 @@ async function runSubscriptionCheckout({
         }
         const subscriptionId = expandableId(finalSession.subscription);
         if (!subscriptionId) {
-          throw new Error(
-            `Completed Checkout Session ${finalSession.id} has no subscription`,
-          );
+          throw new Error(`Completed Checkout Session ${finalSession.id} has no subscription`);
         }
         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
         const cancellationConfirmed = await compensateSupersededSubscriptionCheckout({
@@ -699,10 +635,7 @@ async function runSubscriptionCheckout({
       // Preserve the exact parameters attached to this idempotency key. An
       // attempt started before promotion codes were enabled may already exist
       // at Stripe even when its create response never reached this process.
-      createParams = persistedCheckoutParams(
-        attempt.paramsJson,
-        checkoutParams,
-      );
+      createParams = persistedCheckoutParams(attempt.paramsJson, checkoutParams);
     } else {
       const persisted = await setSubscriptionCheckoutAttemptParams({
         userId: userId,
@@ -713,12 +646,9 @@ async function runSubscriptionCheckout({
         continue;
       }
     }
-    const checkoutSession = await stripe.checkout.sessions.create(
-      createParams,
-      {
-        idempotencyKey: `${plan.checkoutIdempotencyPrefix}:${attempt.checkoutKey}`,
-      },
-    );
+    const checkoutSession = await stripe.checkout.sessions.create(createParams, {
+      idempotencyKey: `${plan.checkoutIdempotencyPrefix}:${attempt.checkoutKey}`,
+    });
     const binding = await bindSubscriptionCheckoutSession({
       planId: plan.id,
       userId: userId,
@@ -752,23 +682,17 @@ async function runSubscriptionCheckout({
       try {
         finalSession = await stripe.checkout.sessions.expire(checkoutSession.id);
       } catch (error) {
-        finalSession = await stripe.checkout.sessions.retrieve(
-          checkoutSession.id,
-          { expand: ["line_items.data.price"] },
-        );
-        if (
-          finalSession.status !== "complete" &&
-          finalSession.status !== "expired"
-        ) {
+        finalSession = await stripe.checkout.sessions.retrieve(checkoutSession.id, {
+          expand: ["line_items.data.price"],
+        });
+        if (finalSession.status !== "complete" && finalSession.status !== "expired") {
           throw error;
         }
       }
       if (finalSession.status === "complete") {
         const subscriptionId = expandableId(finalSession.subscription);
         if (!subscriptionId) {
-          throw new Error(
-            `Completed Checkout Session ${finalSession.id} has no subscription`,
-          );
+          throw new Error(`Completed Checkout Session ${finalSession.id} has no subscription`);
         }
         const subscription = await stripe.subscriptions.retrieve(subscriptionId);
         const cancellationConfirmed = await compensateSupersededSubscriptionCheckout({
@@ -788,10 +712,7 @@ async function runSubscriptionCheckout({
     }
 
     if (!allowsStripePromotionCodes(createParams)) {
-      const finalSession = await expireOpenCheckoutSession(
-        stripe,
-        checkoutSession,
-      );
+      const finalSession = await expireOpenCheckoutSession(stripe, checkoutSession);
       if (finalSession.status === "complete") {
         return `/dashboard/account/billing?checkout=${plan.checkoutSuccessParam}&session_id=${finalSession.id}`;
       }
@@ -897,9 +818,7 @@ export async function reconcileSubscriptionCheckoutSuccess({
   }
   let checkoutSession: Stripe.Checkout.Session;
   try {
-    checkoutSession = await stripe.checkout.sessions.retrieve(
-      stripeCheckoutSessionId,
-    );
+    checkoutSession = await stripe.checkout.sessions.retrieve(stripeCheckoutSessionId);
   } catch (error) {
     if (!isStripeInvalidRequestError(error)) throw error;
     return false;
@@ -948,10 +867,7 @@ export async function reconcileSubscriptionCheckoutSuccess({
     }),
     getSubscription({ userId, planId: plan.id }),
   ]);
-  if (
-    !Number.isSafeInteger(subscription.created) ||
-    subscription.created < 0
-  ) {
+  if (!Number.isSafeInteger(subscription.created) || subscription.created < 0) {
     return false;
   }
   const subscriptionCreatedAt = new Date(subscription.created * 1_000);
@@ -961,11 +877,7 @@ export async function reconcileSubscriptionCheckoutSuccess({
   ) {
     return false;
   }
-  if (
-    usesCurrentCustomer &&
-    !attempt &&
-    stored?.stripeSubscriptionId !== subscription.id
-  ) {
+  if (usesCurrentCustomer && !attempt && stored?.stripeSubscriptionId !== subscription.id) {
     return false;
   }
   if (attempt) {
@@ -1096,17 +1008,11 @@ export async function changeSubscriptionTier({
 }): Promise<SubscriptionTierChangeOutcome> {
   const newOffer = await activateConfiguredSubscriptionOffer(plan, stripe, tier);
   const stored = await getSubscription({ userId, planId: plan.id });
-  if (
-    !stored ||
-    stored.status === "canceled" ||
-    stored.status === "incomplete_expired"
-  ) {
+  if (!stored || stored.status === "canceled" || stored.status === "incomplete_expired") {
     return "no-subscription";
   }
   const customer = await findCustomerByUserId({ userId });
-  const subscription = await stripe.subscriptions.retrieve(
-    stored.stripeSubscriptionId,
-  );
+  const subscription = await stripe.subscriptions.retrieve(stored.stripeSubscriptionId);
   if (
     !customer ||
     expandableId(subscription.customer) !== customer.stripeId ||
@@ -1170,9 +1076,7 @@ export async function changeSubscriptionTier({
     throw error;
   }
   if (updated.items.data[0]?.price.id !== newOffer.stripePriceId) {
-    throw new Error(
-      `Subscription ${subscription.id} did not switch to ${newOffer.stripePriceId}`,
-    );
+    throw new Error(`Subscription ${subscription.id} did not switch to ${newOffer.stripePriceId}`);
   }
 
   // Persist what Stripe holds now rather than this call's response. Two
@@ -1202,20 +1106,14 @@ export async function createSubscriptionCancelPortalLink({
   customerId: string;
 }): Promise<string | null> {
   const stored = await getSubscription({ userId, planId: plan.id });
-  if (
-    !stored ||
-    stored.status === "canceled" ||
-    stored.status === "incomplete_expired"
-  ) {
+  if (!stored || stored.status === "canceled" || stored.status === "incomplete_expired") {
     return null;
   }
   // The webhook (or the page that rendered the button) can lag behind Stripe.
   // An already-canceling subscription cannot enter the cancellation flow again.
   let subscription: Stripe.Subscription;
   try {
-    subscription = await stripe.subscriptions.retrieve(
-      stored.stripeSubscriptionId,
-    );
+    subscription = await stripe.subscriptions.retrieve(stored.stripeSubscriptionId);
   } catch (error) {
     if (isStripeResourceMissingError(error)) {
       // Use the normal observation path so the billing page no longer offers

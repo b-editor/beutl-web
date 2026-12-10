@@ -14,14 +14,7 @@ import { Badge } from "@beutl/ui/ui/badge";
 import { Progress } from "@beutl/ui/ui/progress";
 import { Separator } from "@beutl/ui/ui/separator";
 import SubmitButton from "@beutl/ui/submit-button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@beutl/ui/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
 import { AlertTriangle, ExternalLink } from "lucide-react";
 import { SectionCard } from "@/components/dashboard/section-card";
 import type { BillingHistoryEntry } from "@/lib/billing-history";
@@ -70,16 +63,8 @@ function ManageSubscriptionButton({
   product: BillingSubscriptionEntry["product"];
 }) {
   return (
-    <form
-      action={
-        product === "storage"
-          ? createStorageCancelPortalLink
-          : createBillingPortalLink
-      }
-    >
-      <SubmitButton variant="outline">
-        {t("account:aiPlan.manageSubscription")}
-      </SubmitButton>
+    <form action={product === "storage" ? createStorageCancelPortalLink : createBillingPortalLink}>
+      <SubmitButton variant="outline">{t("account:aiPlan.manageSubscription")}</SubmitButton>
     </form>
   );
 }
@@ -110,16 +95,12 @@ export function PlanSection({
           <Alert variant="destructive">
             <AlertTriangle className="h-4 w-4" />
             <AlertTitle>{t("account:billing.paymentActionRequired")}</AlertTitle>
-            <AlertDescription>
-              {t("account:billing.paymentActionRequiredNotice")}
-            </AlertDescription>
+            <AlertDescription>{t("account:billing.paymentActionRequiredNotice")}</AlertDescription>
           </Alert>
         )}
 
         {subscriptions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("account:billing.noSubscriptions")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("account:billing.noSubscriptions")}</p>
         ) : (
           subscriptions.map((subscription) => (
             <div
@@ -206,9 +187,7 @@ export function PlanSection({
                   key={offer.product}
                   className="flex flex-wrap items-center justify-between gap-4"
                 >
-                  <p className="font-bold">
-                    {formatBillingProductLabel(t, offer.product)}
-                  </p>
+                  <p className="font-bold">{formatBillingProductLabel(t, offer.product)}</p>
                   <form action={createProCheckout}>
                     <SubmitButton>{t("account:aiPlan.subscribe")}</SubmitButton>
                   </form>
@@ -219,9 +198,7 @@ export function PlanSection({
                   className="flex flex-wrap items-center justify-between gap-4"
                 >
                   <div>
-                    <p className="font-bold">
-                      {formatBillingProductLabel(t, offer.product)}
-                    </p>
+                    <p className="font-bold">{formatBillingProductLabel(t, offer.product)}</p>
                     <p className="text-sm text-muted-foreground">
                       {t("account:storagePlan.description")}
                     </p>
@@ -268,9 +245,7 @@ export function AiUsageSection({
   return (
     <SectionCard title={t("account:billing.aiUsage")}>
       <div className="flex items-baseline justify-between gap-4">
-        <p className="text-sm text-muted-foreground">
-          {t("account:aiPlan.monthlyUsage")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("account:aiPlan.monthlyUsage")}</p>
         <p className="text-2xl font-bold">{usage.monthlyUsage.usedPercent}%</p>
       </div>
       <Progress
@@ -292,17 +267,11 @@ export function AiUsageSection({
       {usage.canUseAi && (
         <>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground">
-              {t("account:aiPlan.additionalCredits")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("account:aiPlan.additionalCredits")}</p>
             <div className="flex items-center gap-4">
-              <p className="text-lg font-bold">
-                {formatCount(usage.additionalCredits, lang)}
-              </p>
+              <p className="text-lg font-bold">{formatCount(usage.additionalCredits, lang)}</p>
               <form action={createCreditCheckout}>
-                <SubmitButton variant="outline">
-                  {t("account:aiPlan.buyCredits")}
-                </SubmitButton>
+                <SubmitButton variant="outline">{t("account:aiPlan.buyCredits")}</SubmitButton>
               </form>
             </div>
           </div>
@@ -337,16 +306,12 @@ export function PaymentMethodSection({
         // 顧客がまだ無い人にも出す。ポータルの payment_method_update フローは
         // 1 枚目のカードを登録する画面でもあるので、初回の登録もここから通る。
         <form action={createPaymentMethodPortalLink}>
-          <SubmitButton variant="outline">
-            {t("account:billing.changePaymentMethod")}
-          </SubmitButton>
+          <SubmitButton variant="outline">{t("account:billing.changePaymentMethod")}</SubmitButton>
         </form>
       }
     >
       {hasStripeCustomer ? undefined : (
-        <p className="text-sm text-muted-foreground">
-          {t("account:billing.noPaymentMethodYet")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("account:billing.noPaymentMethodYet")}</p>
       )}
     </SectionCard>
   );
@@ -370,12 +335,8 @@ export function PaymentHistorySection({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className={EDGE_CELL}>
-              {t("account:billing.historyDate")}
-            </TableHead>
-            <TableHead className={EDGE_CELL}>
-              {t("account:billing.historyItem")}
-            </TableHead>
+            <TableHead className={EDGE_CELL}>{t("account:billing.historyDate")}</TableHead>
+            <TableHead className={EDGE_CELL}>{t("account:billing.historyItem")}</TableHead>
             <TableHead className={`${EDGE_CELL} text-right`}>
               {t("account:billing.historyAmount")}
             </TableHead>
@@ -405,11 +366,7 @@ export function PaymentHistorySection({
                 </TableCell>
                 <TableCell className={`${EDGE_CELL} align-top`}>
                   <p className="font-bold">{entry.product}</p>
-                  {entry.detail && (
-                    <p className="text-sm text-muted-foreground">
-                      {entry.detail}
-                    </p>
-                  )}
+                  {entry.detail && <p className="text-sm text-muted-foreground">{entry.detail}</p>}
                   {entry.reversalNote && (
                     <p className="text-sm text-amber-600 dark:text-amber-500">
                       {entry.reversalNote}
@@ -418,19 +375,13 @@ export function PaymentHistorySection({
                 </TableCell>
                 <TableCell
                   className={`${EDGE_CELL} whitespace-nowrap text-right align-top tabular-nums`}
-                  title={
-                    entry.amount
-                      ? undefined
-                      : t("account:billing.amountUnavailableLabel")
-                  }
+                  title={entry.amount ? undefined : t("account:billing.amountUnavailableLabel")}
                 >
                   {entry.amount
                     ? formatAmount(entry.amount.value, entry.amount.currency, lang)
                     : "—"}
                 </TableCell>
-                <TableCell
-                  className={`${EDGE_CELL} whitespace-nowrap text-right align-top`}
-                >
+                <TableCell className={`${EDGE_CELL} whitespace-nowrap text-right align-top`}>
                   {entry.document ? (
                     <a
                       className="inline-flex items-center gap-1 underline underline-offset-4"

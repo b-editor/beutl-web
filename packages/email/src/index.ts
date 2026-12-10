@@ -1,10 +1,6 @@
 // AUTH_RESEND_KEY を読むため、クライアントバンドルに入らないことを保証する。
 import "server-only";
-import {
-  getTranslation,
-  defaultLanguage,
-  type AvailableLanguage,
-} from "@beutl/i18n";
+import { getTranslation, defaultLanguage, type AvailableLanguage } from "@beutl/i18n";
 import { emailAssets, type EmailAssetKey } from "./assets";
 
 const SITE_URL = "https://beutl.beditor.net";
@@ -48,10 +44,7 @@ export async function sendEmail(params: SendEmailParams) {
       to: params.to,
       subject: params.subject,
       text: htmlToPlainText(params.body),
-      html: await renderUnsafeEmailTemplate(
-        params.body,
-        params.lang ?? defaultLanguage,
-      ),
+      html: await renderUnsafeEmailTemplate(params.body, params.lang ?? defaultLanguage),
       // ロゴと SNS アイコンは cid: 参照のインライン添付にする。サイト側の配信に
       // 依存しないので、デプロイ前後や画像プロキシの都合で欠けることがない。
       attachments: Object.entries(emailAssets).map(([key, asset]) => ({
@@ -63,8 +56,7 @@ export async function sendEmail(params: SendEmailParams) {
     }),
   });
 
-  if (!res.ok)
-    throw new Error(`Resend error: ${JSON.stringify(await res.json())}`);
+  if (!res.ok) throw new Error(`Resend error: ${JSON.stringify(await res.json())}`);
 }
 
 const options = {
@@ -143,9 +135,7 @@ export function emailButton(href: string, label: string): string {
  * ボタンは自分の面の中で blend を解決しているので、外側で二重に包まない。
  */
 function wrapContentForGmail(content: string): string {
-  const buttonPattern = new RegExp(
-    `(<table[^>]*class="${BUTTON_CLASS}"[\\s\\S]*?</table>)`,
-  );
+  const buttonPattern = new RegExp(`(<table[^>]*class="${BUTTON_CLASS}"[\\s\\S]*?</table>)`);
   return content
     .split(buttonPattern)
     .map((segment) => {
@@ -176,13 +166,10 @@ function escapeAttribute(value: string): string {
  */
 function htmlToPlainText(html: string): string {
   return html
-    .replace(
-      /<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi,
-      (_, href: string, label: string) => {
-        const text = label.replace(/<[^>]+>/g, "").trim();
-        return text && text !== href ? `${text}: ${href}` : href;
-      },
-    )
+    .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, label: string) => {
+      const text = label.replace(/<[^>]+>/g, "").trim();
+      return text && text !== href ? `${text}: ${href}` : href;
+    })
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|h[1-6]|li|tr|table)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
@@ -229,7 +216,9 @@ async function renderUnsafeEmailTemplate(
     .join("\n                      ");
   const footerLinkCells = footerLinks
     .map(
-      (link) => `<td style="padding-right: 12px; font-family: ${fontFamily}; font-size: 14px; line-height: 20px;">
+      (
+        link,
+      ) => `<td style="padding-right: 12px; font-family: ${fontFamily}; font-size: 14px; line-height: 20px;">
                         <a href="${link.href}" target="_blank" style="color: ${palette.foreground}; text-decoration: none;">${escapeHtml(link.label)}</a>
                       </td>`,
     )

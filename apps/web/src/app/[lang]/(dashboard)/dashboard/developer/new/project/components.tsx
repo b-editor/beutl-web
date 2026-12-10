@@ -2,13 +2,7 @@
 
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Separator } from "@beutl/ui/ui/separator";
 import { createNewProject } from "./actions";
 import { useActionState, useState } from "react";
@@ -24,9 +18,7 @@ export function Form({ lang }: { lang: string }) {
   return (
     <div className="max-w-5xl mx-auto py-10 px-4">
       <form action={dispatch}>
-        <h2 className="font-bold text-2xl">
-          {t("developer:newProject.title")}
-        </h2>
+        <h2 className="font-bold text-2xl">{t("developer:newProject.title")}</h2>
         <div className="rounded-lg border text-card-foreground flex flex-col mt-4">
           <Label className="font-bold text-md m-6 mb-4" htmlFor="audience">
             {t("developer:nuget.audience")}
@@ -46,7 +38,11 @@ export function Form({ lang }: { lang: string }) {
             </SelectContent>
           </Select>
           <p id="audience-description" className="text-sm text-muted-foreground m-6 mt-2">
-            {t(audience === "DEVELOPMENT" ? "developer:nuget.description" : "developer:nuget.userDescription")}
+            {t(
+              audience === "DEVELOPMENT"
+                ? "developer:nuget.description"
+                : "developer:nuget.userDescription",
+            )}
           </p>
         </div>
         <div className="rounded-lg border text-card-foreground flex flex-col mt-4">
@@ -66,17 +62,12 @@ export function Form({ lang }: { lang: string }) {
             {t("developer:newProject.packageIdDescription")}
           </p>
           {state.errors?.packageId && (
-            <ErrorDisplay
-              className="mx-6 mb-6 -mt-2"
-              errors={state.errors.packageId}
-            />
+            <ErrorDisplay className="mx-6 mb-6 -mt-2" errors={state.errors.packageId} />
           )}
         </div>
         <div className="rounded-lg border text-card-foreground mt-4 p-6">
           {state.message && (
-            <p className="text-sm font-medium text-destructive mb-6">
-              {state.message}
-            </p>
+            <p className="text-sm font-medium text-destructive mb-6">{state.message}</p>
           )}
           <div className="flex gap-2">
             <SubmitButton>{t("developer:common.create")}</SubmitButton>

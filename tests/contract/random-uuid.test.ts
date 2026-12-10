@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { randomUuid } from "@beutl/core";
 
-const UUID_V4 =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 // crypto.randomUUID is exposed only in a secure context. A page served over
 // plain HTTP — a dev server reached from another device, an older Safari — has
@@ -31,4 +30,4 @@ describe("randomUuid", () => {
     // the fallback has to stay random rather than derived from the clock.
     expect(values.size).toBe(200);
   });
-})
+});

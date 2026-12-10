@@ -92,16 +92,15 @@ export async function createVideoJob({
     try {
       parsedCallbackUrl = new URL(callbackUrl);
     } catch (cause) {
-      throw new AiVideoSubmissionError(
-        "OpenRouter video callback URL is invalid",
-        { outcome: "definite_failure", cause },
-      );
+      throw new AiVideoSubmissionError("OpenRouter video callback URL is invalid", {
+        outcome: "definite_failure",
+        cause,
+      });
     }
     if (parsedCallbackUrl.protocol !== "https:") {
-      throw new AiVideoSubmissionError(
-        "OpenRouter video callback URL must use HTTPS",
-        { outcome: "definite_failure" },
-      );
+      throw new AiVideoSubmissionError("OpenRouter video callback URL must use HTTPS", {
+        outcome: "definite_failure",
+      });
     }
   }
   if (signal?.aborted) {

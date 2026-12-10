@@ -18,7 +18,10 @@ import {
   type GitRepositorySummary,
 } from "@beutl/core";
 
-async function action<T>(run: (userId: string) => Promise<T>, mutation = false): Promise<ActionResult<T>> {
+async function action<T>(
+  run: (userId: string) => Promise<T>,
+  mutation = false,
+): Promise<ActionResult<T>> {
   const lang = await getLanguage();
   const { t } = await getTranslation(lang);
   const result = await authenticated(async (session) => {
@@ -31,9 +34,16 @@ async function action<T>(run: (userId: string) => Promise<T>, mutation = false):
       return { success: true, data };
     } catch (error) {
       if (!(error instanceof GitRepositoryError)) {
-        console.error("Git repository action failed", { type: error instanceof Error ? error.name : "unknown" });
+        console.error("Git repository action failed", {
+          type: error instanceof Error ? error.name : "unknown",
+        });
       }
-      return { success: false, message: t(`dashboard:repositories.errors.${error instanceof GitRepositoryError ? error.code : "requestFailed"}`) };
+      return {
+        success: false,
+        message: t(
+          `dashboard:repositories.errors.${error instanceof GitRepositoryError ? error.code : "requestFailed"}`,
+        ),
+      };
     }
   });
   return !result.success && result.message === "Unauthenticated"
@@ -50,7 +60,11 @@ export async function retrieveRepositories(): Promise<ActionResult<GitRepository
   return action(async (userId) => listGitRepositories(userId, (await hostedGit()).origin));
 }
 
-export async function createRepository(name: string, creationId: string, expectedOwnerId: string): Promise<ActionResult<GitRepositorySummary>> {
+export async function createRepository(
+  name: string,
+  creationId: string,
+  expectedOwnerId: string,
+): Promise<ActionResult<GitRepositorySummary>> {
   return action(async (userId) => {
     if (userId !== expectedOwnerId) throw new GitRepositoryError("accountChanged");
     if (!isValidGitRepositoryName(name)) throw new GitRepositoryError("invalidName");
@@ -62,11 +76,19 @@ export async function createRepository(name: string, creationId: string, expecte
   }, true);
 }
 
-export async function renameRepository(id: string, name: string): Promise<ActionResult<GitRepositorySummary>> {
+export async function renameRepository(
+  id: string,
+  name: string,
+): Promise<ActionResult<GitRepositorySummary>> {
   return action(async (userId) => {
     if (!isValidGitRepositoryName(name)) throw new GitRepositoryError("invalidName");
     const repoId = repositoryId(id);
-    const repository = await renameGitRepository(userId, repoId, name.trim(), (await hostedGit()).origin);
+    const repository = await renameGitRepository(
+      userId,
+      repoId,
+      name.trim(),
+      (await hostedGit()).origin,
+    );
     if (!repository) throw new GitRepositoryError("notFound");
     return repository;
   }, true);
@@ -75,7 +97,8 @@ export async function renameRepository(id: string, name: string): Promise<Action
 export async function deleteRepository(id: string): Promise<ActionResult> {
   return action(async (userId) => {
     const repoId = repositoryId(id);
-    if (!await deleteGitRepository((await hostedGit()).env, userId, repoId)) throw new GitRepositoryError("notFound");
+    if (!(await deleteGitRepository((await hostedGit()).env, userId, repoId)))
+      throw new GitRepositoryError("notFound");
     return undefined;
   }, true);
 }

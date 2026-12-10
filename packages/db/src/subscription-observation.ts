@@ -2,10 +2,7 @@
 // subscription.ts にあり、ここには比較と順位付けだけを置く。
 export const MAX_OBSERVATION_CAS_ATTEMPTS = 8;
 
-const IRREVERSIBLE_SUBSCRIPTION_STATUSES = new Set([
-  "canceled",
-  "incomplete_expired",
-]);
+const IRREVERSIBLE_SUBSCRIPTION_STATUSES = new Set(["canceled", "incomplete_expired"]);
 
 export type StripeSubscriptionObservation = {
   userId: string;
@@ -51,10 +48,7 @@ export function createSubscriptionObservationRank({
   currentPeriodEnd,
 }: Pick<
   StripeSubscriptionObservation,
-  | "stripeSubscriptionId"
-  | "stripeSubscriptionCreatedAt"
-  | "currentPeriodStart"
-  | "currentPeriodEnd"
+  "stripeSubscriptionId" | "stripeSubscriptionCreatedAt" | "currentPeriodStart" | "currentPeriodEnd"
 >): string {
   return [
     rankTimestamp(stripeSubscriptionCreatedAt),
@@ -83,12 +77,8 @@ export function compareSubscriptionObservation(
   },
 ): number {
   if (incoming.stripeSubscriptionId === stored.stripeSubscriptionId) {
-    const incomingIsTerminal = IRREVERSIBLE_SUBSCRIPTION_STATUSES.has(
-      incoming.status,
-    );
-    const storedIsTerminal = IRREVERSIBLE_SUBSCRIPTION_STATUSES.has(
-      stored.status,
-    );
+    const incomingIsTerminal = IRREVERSIBLE_SUBSCRIPTION_STATUSES.has(incoming.status);
+    const storedIsTerminal = IRREVERSIBLE_SUBSCRIPTION_STATUSES.has(stored.status);
     if (incomingIsTerminal !== storedIsTerminal) {
       return incomingIsTerminal ? 1 : -1;
     }
@@ -98,8 +88,7 @@ export function compareSubscriptionObservation(
     return 1;
   }
   const createdDifference =
-    incoming.stripeEventCreatedAt.getTime() -
-    stored.stripeEventCreatedAt.getTime();
+    incoming.stripeEventCreatedAt.getTime() - stored.stripeEventCreatedAt.getTime();
   if (createdDifference !== 0) {
     return createdDifference;
   }
@@ -122,4 +111,3 @@ export function compareSubscriptionObservation(
   }
   return incoming.stripeEventId > storedEventId ? 1 : -1;
 }
-

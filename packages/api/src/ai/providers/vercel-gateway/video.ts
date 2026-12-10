@@ -22,32 +22,16 @@ import {
   experimental_startVideo as startVideo,
 } from "ai";
 import { GatewayResponseError } from "@ai-sdk/gateway";
-import {
-  AiProviderError,
-  AiVideoSubmissionError,
-  InvalidAiProviderOutputError,
-} from "../errors";
-import {
-  gatewayExecutionOf,
-  gatewayResponseErrorType,
-  toGatewayProviderError,
-} from "./errors";
+import { AiProviderError, AiVideoSubmissionError, InvalidAiProviderOutputError } from "../errors";
+import { gatewayExecutionOf, gatewayResponseErrorType, toGatewayProviderError } from "./errors";
 import { readBoundedBytes as readBoundedGatewayBytes } from "./bounded";
-import type {
-  AiVideoContent,
-  AiVideoJobInfo,
-  AiVideoJobRef,
-  AiVideoStartRequest,
-} from "../types";
+import type { AiVideoContent, AiVideoJobInfo, AiVideoJobRef, AiVideoStartRequest } from "../types";
 import {
   inspectGeneratedVideo,
   InvalidGeneratedVideoError,
   MAX_AI_GENERATED_VIDEO_BYTES,
 } from "../../video-validation";
-import {
-  createGatewayClient,
-  gatewayRequestSignal,
-} from "./config";
+import { createGatewayClient, gatewayRequestSignal } from "./config";
 import { gatewayVideoResolution } from "./resolution";
 import { gatewayProviderCostUsd, providerCostUsd, type ProviderCostUsd } from "../../provider-cost";
 
@@ -85,9 +69,12 @@ function generationCostFromSchemaError(
   const data = (error.response as Record<string, unknown>).data;
   if (typeof data !== "object" || data === null) return undefined;
   const entry = data as Record<string, unknown>;
-  if (entry.id !== generationId ||
+  if (
+    entry.id !== generationId ||
     typeof entry.model !== "string" ||
-    !sameGatewayVideoModel(model, entry.model)) return undefined;
+    !sameGatewayVideoModel(model, entry.model)
+  )
+    return undefined;
   return providerCostUsd(entry.total_cost);
 }
 
@@ -135,22 +122,22 @@ async function completedVideoCost(
       const cost = generationCostFromSchemaError(error, generationId, model);
       if (cost !== undefined) return cost;
       const response = error.response;
-      const data = typeof response === "object" && response !== null
-        ? (response as Record<string, unknown>).data
-        : undefined;
-      const value = typeof data === "object" && data !== null
-        ? data as Record<string, unknown>
-        : null;
+      const data =
+        typeof response === "object" && response !== null
+          ? (response as Record<string, unknown>).data
+          : undefined;
+      const value =
+        typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
       console.warn("Gateway video generation info fields did not match", {
         model,
         statusCode: error.statusCode ?? null,
-        responseFields: typeof response === "object" && response !== null
-          ? Object.keys(response).slice(0, 12)
-          : [],
+        responseFields:
+          typeof response === "object" && response !== null
+            ? Object.keys(response).slice(0, 12)
+            : [],
         dataFields: value ? Object.keys(value).slice(0, 16) : [],
         generationMatches: value?.id === generationId,
-        modelMatches: typeof value?.model === "string" &&
-          sameGatewayVideoModel(model, value.model),
+        modelMatches: typeof value?.model === "string" && sameGatewayVideoModel(model, value.model),
         actualModel: typeof value?.model === "string" ? value.model.slice(0, 80) : null,
         costType: typeof value?.total_cost,
       });
@@ -206,10 +193,9 @@ function modeProviderOptions(
 ): Parameters<typeof startVideo>[0]["providerOptions"] {
   if (request.mode === undefined) return undefined;
   if (!request.sourceVideoUrl) {
-    throw new AiVideoSubmissionError(
-      `A ${request.mode} request needs a source video`,
-      { outcome: "definite_failure" },
-    );
+    throw new AiVideoSubmissionError(`A ${request.mode} request needs a source video`, {
+      outcome: "definite_failure",
+    });
   }
 
   const creator = request.model.split("/")[0];
@@ -243,24 +229,21 @@ type GatewayVideoResult = {
   }[];
 };
 
-export async function startGatewayVideoJob(
-  request: AiVideoStartRequest,
-): Promise<AiVideoJobInfo> {
+export async function startGatewayVideoJob(request: AiVideoStartRequest): Promise<AiVideoJobInfo> {
   if (request.callbackUrl !== undefined) {
     let parsed: URL;
     try {
       parsed = new URL(request.callbackUrl);
     } catch (cause) {
-      throw new AiVideoSubmissionError(
-        "Vercel AI Gateway video callback URL is invalid",
-        { outcome: "definite_failure", cause },
-      );
+      throw new AiVideoSubmissionError("Vercel AI Gateway video callback URL is invalid", {
+        outcome: "definite_failure",
+        cause,
+      });
     }
     if (parsed.protocol !== "https:") {
-      throw new AiVideoSubmissionError(
-        "Vercel AI Gateway video callback URL must use HTTPS",
-        { outcome: "definite_failure" },
-      );
+      throw new AiVideoSubmissionError("Vercel AI Gateway video callback URL must use HTTPS", {
+        outcome: "definite_failure",
+      });
     }
   }
   if (request.signal?.aborted) {
@@ -274,32 +257,24 @@ export async function startGatewayVideoJob(
   // nothing is better than sending a size no model was documented to take: the
   // model then picks, and the request is still refused up front by the
   // capability check if the label itself was unsupported.
-  const resolution = gatewayVideoResolution(
-    request.resolution,
-    request.aspectRatio,
-  );
+  const resolution = gatewayVideoResolution(request.resolution, request.aspectRatio);
 
   const providerOptions = modeProviderOptions(request);
   // Motion control reads the character picture from the prompt rather than
   // from the frame list, so the one picture a motion request carries travels
   // with the words.
-  const characterImage = request.mode === "motion"
-    ? request.frameImages?.[0]?.image_url.url
-    : undefined;
+  const characterImage =
+    request.mode === "motion" ? request.frameImages?.[0]?.image_url.url : undefined;
 
   let result: Awaited<ReturnType<typeof startVideo>>;
   try {
     result = await startVideo({
       model: createGatewayClient().videoModel(request.model),
-      prompt: characterImage
-        ? { image: characterImage, text: request.prompt }
-        : request.prompt,
+      prompt: characterImage ? { image: characterImage, text: request.prompt } : request.prompt,
       duration: request.durationSeconds,
       ...(resolution === null ? {} : { resolution }),
       ...(request.aspectRatio ? { aspectRatio: request.aspectRatio } : {}),
-      ...(request.generateAudio === undefined
-        ? {}
-        : { generateAudio: request.generateAudio }),
+      ...(request.generateAudio === undefined ? {} : { generateAudio: request.generateAudio }),
       ...(request.seed === undefined ? {} : { seed: request.seed }),
       // Both arrive as hosted URLs: the submission path uploads them because
       // this provider persists the request and caps what it will persist.
@@ -311,9 +286,7 @@ export async function startGatewayVideoJob(
             })),
           }
         : {}),
-      ...(providerOptions === undefined
-        ? {}
-        : { providerOptions }),
+      ...(providerOptions === undefined ? {} : { providerOptions }),
       // Frames win where both are given — the Gateway would ignore the
       // references and warn — so the entry point refuses the combination and
       // this never sends both.
@@ -325,31 +298,22 @@ export async function startGatewayVideoJob(
             })),
           }
         : {}),
-      ...(request.callbackUrl === undefined
-        ? {}
-        : { webhookUrl: request.callbackUrl }),
+      ...(request.callbackUrl === undefined ? {} : { webhookUrl: request.callbackUrl }),
       ...(request.idempotencyKey === undefined
         ? {}
         : { headers: { "idempotency-key": request.idempotencyKey } }),
       abortSignal: gatewayRequestSignal(request.signal),
     });
   } catch (cause) {
-    const error = toGatewayProviderError(
-      cause,
-      "Vercel AI Gateway video submission failed",
-    );
-    const gatewayErrorType = error.httpStatus === 402
-      ? gatewayResponseErrorType(cause)
-      : null;
+    const error = toGatewayProviderError(cause, "Vercel AI Gateway video submission failed");
+    const gatewayErrorType = error.httpStatus === 402 ? gatewayResponseErrorType(cause) : null;
     // Submission failures otherwise become only a generic user error. Record
     // the status and model, never the response body, prompt, or signed URLs.
     console.warn("Gateway video submission failed", {
       model: request.model,
       httpStatus: error.httpStatus,
       errorType: cause instanceof Error ? cause.name : typeof cause,
-      ...(gatewayErrorType === null
-        ? {}
-        : { gatewayErrorType }),
+      ...(gatewayErrorType === null ? {} : { gatewayErrorType }),
     });
     throw new AiVideoSubmissionError(error.message, {
       outcome: gatewayExecutionOf(cause),
@@ -376,9 +340,7 @@ export async function startGatewayVideoJob(
   };
 }
 
-export async function getGatewayVideoJob(
-  ref: AiVideoJobRef,
-): Promise<AiVideoJobInfo> {
+export async function getGatewayVideoJob(ref: AiVideoJobRef): Promise<AiVideoJobInfo> {
   if (!ref.model) {
     // A status request is addressed by model as well as by id, and a row from
     // before the model column cannot name one.
@@ -407,14 +369,18 @@ export async function getGatewayVideoJob(
       const metadata = status.providerMetadata;
       const fields = (value: unknown) =>
         typeof value === "object" && value !== null
-          ? Object.keys(value).filter((key) => key !== "webhookSigningSecret").slice(0, 12)
+          ? Object.keys(value)
+              .filter((key) => key !== "webhookSigningSecret")
+              .slice(0, 12)
           : [];
-      const gateway = typeof metadata === "object" && metadata !== null
-        ? (metadata as Record<string, unknown>).gateway
-        : undefined;
-      const asyncJob = typeof gateway === "object" && gateway !== null
-        ? (gateway as Record<string, unknown>).asyncJob
-        : undefined;
+      const gateway =
+        typeof metadata === "object" && metadata !== null
+          ? (metadata as Record<string, unknown>).gateway
+          : undefined;
+      const asyncJob =
+        typeof gateway === "object" && gateway !== null
+          ? (gateway as Record<string, unknown>).asyncJob
+          : undefined;
       console.warn("Gateway video completed without provider cost", {
         model: ref.model,
         metadataFields: fields(metadata),
@@ -453,16 +419,11 @@ async function readBoundedBytes(response: Response): Promise<ArrayBuffer> {
   // reply declares no length, so measuring the buffer means the whole video
   // is already in the isolate before it is refused.
   try {
-    return await readBoundedGatewayBytes(
-      response,
-      MAX_AI_GENERATED_VIDEO_BYTES,
-      "video",
-    );
+    return await readBoundedGatewayBytes(response, MAX_AI_GENERATED_VIDEO_BYTES, "video");
   } catch (cause) {
-    throw new InvalidAiProviderOutputError(
-      "Vercel AI Gateway video exceeds the size limit",
-      { cause },
-    );
+    throw new InvalidAiProviderOutputError("Vercel AI Gateway video exceeds the size limit", {
+      cause,
+    });
   }
 }
 
@@ -474,7 +435,7 @@ function base64ToArrayBuffer(value: string): ArrayBuffer {
   const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
   if (
     value.length > maximumEncodedLength ||
-    Math.floor(value.length * 3 / 4) - padding > MAX_AI_GENERATED_VIDEO_BYTES
+    Math.floor((value.length * 3) / 4) - padding > MAX_AI_GENERATED_VIDEO_BYTES
   ) {
     throw new InvalidAiProviderOutputError("Vercel AI Gateway video exceeds the size limit");
   }
@@ -482,7 +443,9 @@ function base64ToArrayBuffer(value: string): ArrayBuffer {
   try {
     binary = atob(value);
   } catch (cause) {
-    throw new InvalidAiProviderOutputError("Vercel AI Gateway returned invalid base64 video", { cause });
+    throw new InvalidAiProviderOutputError("Vercel AI Gateway returned invalid base64 video", {
+      cause,
+    });
   }
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index++) {
@@ -519,16 +482,16 @@ export async function downloadGatewayVideoContent(
         signal: gatewayRequestSignal(undefined),
       });
     } catch (cause) {
-      throw new AiProviderError(
-        "Vercel AI Gateway video download failed",
-        { cause, execution: "unknown" },
-      );
+      throw new AiProviderError("Vercel AI Gateway video download failed", {
+        cause,
+        execution: "unknown",
+      });
     }
     if (!response.ok) {
-      throw new AiProviderError(
-        `Vercel AI Gateway video download failed: ${response.status}`,
-        { httpStatus: response.status, execution: "unknown" },
-      );
+      throw new AiProviderError(`Vercel AI Gateway video download failed: ${response.status}`, {
+        httpStatus: response.status,
+        execution: "unknown",
+      });
     }
     bytes = await readBoundedBytes(response);
     if (!declaredMimeType) {
@@ -550,17 +513,13 @@ export async function downloadGatewayVideoContent(
   }
 
   try {
-    const { mimeType, extension } = inspectGeneratedVideo(
-      bytes,
-      declaredMimeType,
-    );
+    const { mimeType, extension } = inspectGeneratedVideo(bytes, declaredMimeType);
     return { bytes, mimeType, extension };
   } catch (cause) {
     if (cause instanceof InvalidGeneratedVideoError) {
-      throw new InvalidAiProviderOutputError(
-        "Vercel AI Gateway returned invalid video bytes",
-        { cause },
-      );
+      throw new InvalidAiProviderOutputError("Vercel AI Gateway returned invalid video bytes", {
+        cause,
+      });
     }
     throw cause;
   }

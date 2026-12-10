@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  deleteStorageFolderTree,
-  setDbProvider,
-  STORAGE_FOLDER_DELETE_BATCH,
-} from "@beutl/db";
+import { deleteStorageFolderTree, setDbProvider, STORAGE_FOLDER_DELETE_BATCH } from "@beutl/db";
 
 // A folder may hold as many files as the account is allowed. Deleting it must
 // not put every file into one statement or one transaction, and the tree it
@@ -34,20 +30,38 @@ describe("deleting a folder with many files", () => {
       },
       file: {
         count: vi.fn(async () => inUse),
-        findMany: vi.fn(async ({ where, take, select }: { where: { id?: { in: string[] }; folderId?: { in: string[] } }; take?: number; select: Record<string, unknown> }) => {
-          if (where.id) {
+        findMany: vi.fn(
+          async ({
+            where,
+            take,
+            select,
+          }: {
+            where: { id?: { in: string[] }; folderId?: { in: string[] } };
+            take?: number;
+            select: Record<string, unknown>;
+          }) => {
+            if (where.id) {
+              return remaining
+                .filter((file) => where.id!.in.includes(file.id))
+                .map((file) => ({
+                  ...file,
+                  visibility: "PRIVATE",
+                  Package: [],
+                  PackageScreenshot: [],
+                  Profile: [],
+                  Release: [],
+                  aiJobResult: null,
+                }));
+            }
+            expect(select).toEqual({ id: true });
+            expect(take).toBe(STORAGE_FOLDER_DELETE_BATCH);
             return remaining
-              .filter((file) => where.id!.in.includes(file.id))
-              .map((file) => ({ ...file, visibility: "PRIVATE", Package: [], PackageScreenshot: [], Profile: [], Release: [], aiJobResult: null }));
-          }
-          expect(select).toEqual({ id: true });
-          expect(take).toBe(STORAGE_FOLDER_DELETE_BATCH);
-          return remaining
-            .filter((file) => where.folderId!.in.includes(file.folderId))
-            .sort((left, right) => left.id.localeCompare(right.id))
-            .slice(0, take)
-            .map((file) => ({ id: file.id }));
-        }),
+              .filter((file) => where.folderId!.in.includes(file.folderId))
+              .sort((left, right) => left.id.localeCompare(right.id))
+              .slice(0, take)
+              .map((file) => ({ id: file.id }));
+          },
+        ),
         deleteMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => {
           deleteSizes.push(where.id.in.length);
           const ids = new Set(where.id.in);
@@ -58,11 +72,13 @@ describe("deleting a folder with many files", () => {
       },
       aiStorageCleanup: {
         createMany: vi.fn(async ({ data }: { data: unknown[] }) => ({ count: data.length })),
-        updateMany: vi.fn(async ({ where }: { where: { objectKey: { in: string[] } } }) => ({ count: where.objectKey.in.length })),
+        updateMany: vi.fn(async ({ where }: { where: { objectKey: { in: string[] } } }) => ({
+          count: where.objectKey.in.length,
+        })),
       },
     };
     const db = {
-      $transaction: async <T,>(run: (tx: unknown) => Promise<T>) => {
+      $transaction: async <T>(run: (tx: unknown) => Promise<T>) => {
         transactions.push(remaining.length);
         return await run(tx);
       },
@@ -86,7 +102,11 @@ describe("deleting a folder with many files", () => {
       deleteStorageFolderTree({ folderId: "folder-1", userId: "user-1" }),
     ).resolves.toEqual({ kind: "deleted", fileCount: files, folderCount: 1 });
 
-    expect(fake.deleteSizes).toEqual([STORAGE_FOLDER_DELETE_BATCH, STORAGE_FOLDER_DELETE_BATCH, 17]);
+    expect(fake.deleteSizes).toEqual([
+      STORAGE_FOLDER_DELETE_BATCH,
+      STORAGE_FOLDER_DELETE_BATCH,
+      17,
+    ]);
     // Preflight, three batches, the empty check, the folder: never one
     // transaction over the whole tree.
     expect(fake.transactions).toHaveLength(6);
@@ -109,15 +129,25 @@ describe("deleting a folder with many files", () => {
       ],
       childrenOf,
     });
-    fake.tx.file.deleteMany.mockImplementationOnce(async (args: { where: { id: { in: string[] } } }) => {
-      const result = await (fake.tx.file.deleteMany.getMockImplementation() as (a: typeof args) => Promise<{ count: number }>)?.(args);
-      childrenOf["folder-1"] = [];
-      return result ?? { count: 0 };
-    });
+    fake.tx.file.deleteMany.mockImplementationOnce(
+      async (args: { where: { id: { in: string[] } } }) => {
+        const result = await (
+          fake.tx.file.deleteMany.getMockImplementation() as (
+            a: typeof args,
+          ) => Promise<{ count: number }>
+        )?.(args);
+        childrenOf["folder-1"] = [];
+        return result ?? { count: 0 };
+      },
+    );
 
     await expect(
       deleteStorageFolderTree({ folderId: "folder-1", userId: "user-1" }),
-    ).resolves.toEqual({ kind: "deleted", fileCount: STORAGE_FOLDER_DELETE_BATCH + 50, folderCount: 1 });
+    ).resolves.toEqual({
+      kind: "deleted",
+      fileCount: STORAGE_FOLDER_DELETE_BATCH + 50,
+      folderCount: 1,
+    });
 
     // Every one of the moved folder's files survives.
     expect(fake.remaining().every((file) => file.folderId === "folder-2")).toBe(true);

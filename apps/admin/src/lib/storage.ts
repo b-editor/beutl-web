@@ -64,9 +64,7 @@ export async function locateFiles(
       }
     }
   };
-  await Promise.all(
-    Array.from({ length: Math.min(LOCATE_CONCURRENCY, queue.length) }, worker),
-  );
+  await Promise.all(Array.from({ length: Math.min(LOCATE_CONCURRENCY, queue.length) }, worker));
   return result;
 }
 
@@ -95,7 +93,9 @@ export function fileStorageMoveLease(file: { id: string; objectKey: string }): S
           return false;
         } catch (error) {
           lastError = error;
-          await new Promise((resolve) => setTimeout(resolve, CLEANUP_INTENT_RETRY_MILLISECONDS * (attempt + 1)));
+          await new Promise((resolve) =>
+            setTimeout(resolve, CLEANUP_INTENT_RETRY_MILLISECONDS * (attempt + 1)),
+          );
         }
       }
       throw new Error(
@@ -104,7 +104,11 @@ export function fileStorageMoveLease(file: { id: string; objectKey: string }): S
     },
     async release() {
       await releaseFileStorageMoveLease({ id: file.id, leaseToken }).catch((error) => {
-        console.error("Failed to release a storage move lease; it expires on its own", file.id, error);
+        console.error(
+          "Failed to release a storage move lease; it expires on its own",
+          file.id,
+          error,
+        );
       });
     },
   };
@@ -112,8 +116,9 @@ export function fileStorageMoveLease(file: { id: string; objectKey: string }): S
 
 // 一括移動の走査位置。(createdAt, id) をクライアントが持ち回れる文字列にする。
 export function encodeFileCursor(position: { createdAt: Date; id: string }): string {
-  return Buffer.from(`${position.createdAt.toISOString()}\n${position.id}`, "utf8")
-    .toString("base64url");
+  return Buffer.from(`${position.createdAt.toISOString()}\n${position.id}`, "utf8").toString(
+    "base64url",
+  );
 }
 
 export function decodeFileCursor(

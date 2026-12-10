@@ -71,6 +71,7 @@ Use this deployment order:
    ```
 
    The expected result is no rows.
+
 4. Deploy the new application and Worker, then resume billing traffic.
 
 This maintenance window is required only for the migration batch containing
@@ -365,6 +366,7 @@ Use the following order for every environment:
    Also verify that a row in `unknown` state accepts either both probe values or
    neither, while an `idle`, `retry`, `resumed`, `settled`, or `intervention`
    row rejects a non-null probe value.
+
 4. Deploy the Web, admin, and standalone API runtimes that understand the
    probe pair and the fail-closed `unknown` state. Drain every old finisher
    instance before enabling any new finish call; an old finisher is

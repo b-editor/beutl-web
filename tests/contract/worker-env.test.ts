@@ -1,9 +1,6 @@
 import { describe, expect, it, afterEach, vi } from "vite-plus/test";
 import { sign } from "hono/jwt";
-import worker, {
-  requestBodyLimitForWorker,
-  type Env,
-} from "../../packages/api/src/runtime";
+import worker, { requestBodyLimitForWorker, type Env } from "../../packages/api/src/runtime";
 import {
   MAX_API_JSON_REQUEST_BYTES,
   MAX_OPENROUTER_CALLBACK_BODY_BYTES,
@@ -16,18 +13,14 @@ import { resolveWorkerSecrets } from "../../packages/api/src/worker-secrets";
 // the pre-parse database lookups local so the body-limit assertion is not tied
 // to a live database or entitlement catalog.
 vi.mock("../../packages/api/src/ai/credits", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/credits")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/credits")>();
   return {
     ...actual,
     aiJobStateForIdempotencyKey: vi.fn().mockResolvedValue("none"),
   };
 });
 vi.mock("../../packages/api/src/ai/entitlements", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/entitlements")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/entitlements")>();
   return {
     ...actual,
     getEntitlements: vi.fn().mockResolvedValue({
@@ -88,10 +81,9 @@ describe("embedded API env → process.env コピー", () => {
     } satisfies Env;
 
     const res = await worker.fetch(
-      new Request(
-        "https://beutl.beditor.net/api/v2/identity/signInWith?provider=github",
-        { headers: { host: "beutl.beditor.net" } },
-      ),
+      new Request("https://beutl.beditor.net/api/v2/identity/signInWith?provider=github", {
+        headers: { host: "beutl.beditor.net" },
+      }),
       env as any,
     );
 
@@ -108,10 +100,9 @@ describe("embedded API env → process.env コピー", () => {
     };
 
     await worker.fetch(
-      new Request(
-        "https://beutl.beditor.net/api/v2/identity/signInWith?provider=github",
-        { headers: { host: "beutl.beditor.net" } },
-      ),
+      new Request("https://beutl.beditor.net/api/v2/identity/signInWith?provider=github", {
+        headers: { host: "beutl.beditor.net" },
+      }),
       env as any,
     );
 
@@ -126,9 +117,10 @@ describe("embedded API env → process.env コピー", () => {
       BEUTL_R2_BUCKET: bucket,
       JWT_SECRET: { get },
     };
-    const response = await worker.fetch(new Request(
-      "https://beutl.beditor.net/api/v2/identity/signInWith?provider=github",
-    ), bindings);
+    const response = await worker.fetch(
+      new Request("https://beutl.beditor.net/api/v2/identity/signInWith?provider=github"),
+      bindings,
+    );
     expect(response.status).toBe(307);
     expect(process.env.JWT_SECRET).toBe("store-jwt-secret");
     expect(get).toHaveBeenCalledOnce();
@@ -177,10 +169,18 @@ describe("embedded API env → process.env コピー", () => {
     vi.useFakeTimers();
     process.env.JWT_SECRET = "old-jwt";
     const jwt = vi.fn(async () => "new-jwt");
-    const stripe = vi.fn().mockRejectedValueOnce(new Error("Network connection lost."))
+    const stripe = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Network connection lost."))
       .mockResolvedValueOnce("new-stripe");
-    const result = resolveWorkerSecrets({ JWT_SECRET: { get: jwt }, STRIPE_SECRET_KEY: { get: stripe } });
-    const resolved = expect(result).resolves.toMatchObject({ JWT_SECRET: "new-jwt", STRIPE_SECRET_KEY: "new-stripe" });
+    const result = resolveWorkerSecrets({
+      JWT_SECRET: { get: jwt },
+      STRIPE_SECRET_KEY: { get: stripe },
+    });
+    const resolved = expect(result).resolves.toMatchObject({
+      JWT_SECRET: "new-jwt",
+      STRIPE_SECRET_KEY: "new-stripe",
+    });
     void resolved.catch(() => {});
     await vi.advanceTimersByTimeAsync(0);
     expect(process.env.JWT_SECRET).toBe("old-jwt");
@@ -190,14 +190,20 @@ describe("embedded API env → process.env コピー", () => {
     expect(stripe).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["", undefined, null, {}])("rejects an invalid Secrets Store value: %j", async (value) => {
-    await expect(resolveWorkerSecrets({ JWT_SECRET: { get: async () => value } }))
-      .rejects.toThrow("Unable to resolve Secrets Store binding JWT_SECRET");
-  });
+  it.each(["", undefined, null, {}])(
+    "rejects an invalid Secrets Store value: %j",
+    async (value) => {
+      await expect(
+        resolveWorkerSecrets({ JWT_SECRET: { get: async () => value } }),
+      ).rejects.toThrow("Unable to resolve Secrets Store binding JWT_SECRET");
+    },
+  );
 
   it("does not share in-flight I/O between concurrent requests", async () => {
     const gates = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
-    const get = vi.fn().mockImplementationOnce(() => gates[0].promise)
+    const get = vi
+      .fn()
+      .mockImplementationOnce(() => gates[0].promise)
       .mockImplementationOnce(() => gates[1].promise);
     const bindings = { JWT_SECRET: { get } };
     const first = resolveWorkerSecrets(bindings);
@@ -275,11 +281,7 @@ describe("worker request body route limits", () => {
 
   it("keeps small JSON routes small and AI uploads at their endpoint limits", () => {
     expect(
-      requestBodyLimitForWorker(
-        "POST",
-        "/api/v1/account/createAuthUri",
-        "application/json",
-      ),
+      requestBodyLimitForWorker("POST", "/api/v1/account/createAuthUri", "application/json"),
     ).toBe(MAX_API_JSON_REQUEST_BYTES);
     expect(
       requestBodyLimitForWorker(
@@ -301,24 +303,20 @@ describe("worker request body route limits", () => {
       "/api/v3/account/library",
       "/api/v3/user/ai-availability",
     ]) {
-      expect(requestBodyLimitForWorker("POST", pathname, null)).toBe(
-        MAX_API_JSON_REQUEST_BYTES,
-      );
+      expect(requestBodyLimitForWorker("POST", pathname, null)).toBe(MAX_API_JSON_REQUEST_BYTES);
       expect(requestBodyLimitForWorker("POST", pathname, "text/plain")).toBe(
         MAX_API_JSON_REQUEST_BYTES,
       );
     }
     expect(
-      requestBodyLimitForWorker(
-        "POST",
-        "/api/v3/ai/videos/123/openrouter-callback",
-        "text/plain",
-      ),
+      requestBodyLimitForWorker("POST", "/api/v3/ai/videos/123/openrouter-callback", "text/plain"),
     ).toBe(MAX_OPENROUTER_CALLBACK_BODY_BYTES);
-    expect(requestBodyLimitForWorker("POST", "/api/v3/unknown", "application/json"))
-      .toBe(MAX_API_JSON_REQUEST_BYTES);
-    expect(requestBodyLimitForWorker("POST", "/api/v3/unknown", "text/plain"))
-      .toBe(MAX_API_JSON_REQUEST_BYTES);
+    expect(requestBodyLimitForWorker("POST", "/api/v3/unknown", "application/json")).toBe(
+      MAX_API_JSON_REQUEST_BYTES,
+    );
+    expect(requestBodyLimitForWorker("POST", "/api/v3/unknown", "text/plain")).toBe(
+      MAX_API_JSON_REQUEST_BYTES,
+    );
   });
 
   it.each([
@@ -372,7 +370,11 @@ describe("worker request body route limits", () => {
   it("maps a chunked createAuthUri body over the cap to 413", async () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode(`{"continue_uri":"https://beutl.beditor.net/?x=${"a".repeat(40_000)}"}`));
+        controller.enqueue(
+          new TextEncoder().encode(
+            `{"continue_uri":"https://beutl.beditor.net/?x=${"a".repeat(40_000)}"}`,
+          ),
+        );
         controller.close();
       },
     });
@@ -416,7 +418,11 @@ describe("worker request body route limits", () => {
   it("ignores a forged low Content-Length while API downstream consumes the body", async () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode(`{"continue_uri":"https://beutl.beditor.net/?x=${"a".repeat(40_000)}"}`));
+        controller.enqueue(
+          new TextEncoder().encode(
+            `{"continue_uri":"https://beutl.beditor.net/?x=${"a".repeat(40_000)}"}`,
+          ),
+        );
         controller.close();
       },
     });
@@ -499,12 +505,13 @@ describe("worker request body route limits", () => {
       BEUTL_DATABASE_HYPERDRIVE: { connectionString: "postgres://test" },
     } satisfies Env;
     const response = await worker.fetch(
-      new Request(
-        "https://beutl.beditor.net/api/v3/ai/videos/job-1/openrouter-callback",
-        { method: "POST", body, duplex: "half" } as RequestInit & {
-          duplex: "half";
-        },
-      ),
+      new Request("https://beutl.beditor.net/api/v3/ai/videos/job-1/openrouter-callback", {
+        method: "POST",
+        body,
+        duplex: "half",
+      } as RequestInit & {
+        duplex: "half";
+      }),
       env,
     );
     await expectFileTooLarge(response);

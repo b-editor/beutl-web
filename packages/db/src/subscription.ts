@@ -1,9 +1,6 @@
 import { isSubscriptionTier, subscriptionPlanOf } from "@beutl/core";
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 import {
   assertValidDate,
   compareSubscriptionObservation,
@@ -37,7 +34,7 @@ export async function upsertSubscription({
   billingOfferId: string | null;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.subscription.upsert({
     where: {
       userId_planId: { userId, planId },
@@ -79,7 +76,7 @@ export async function getSubscription({
   planId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const subscription = await db.subscription.findUnique({
     where: {
       userId_planId: { userId, planId },
@@ -93,8 +90,7 @@ export async function getSubscription({
       userId,
       stripeSubscriptionId: subscription.stripeSubscriptionId,
       active: true,
-      ...(subscription.currentPeriodStart !== null &&
-          subscription.currentPeriodEnd !== null
+      ...(subscription.currentPeriodStart !== null && subscription.currentPeriodEnd !== null
         ? {
             billingPeriodStart: { lt: subscription.currentPeriodEnd },
             billingPeriodEnd: { gt: subscription.currentPeriodStart },
@@ -128,9 +124,7 @@ export async function listSubscriptionsByUserId({
 // past_due, paused, and unpaid can all recover. The conditional update is a
 // database CAS, so a handler that stalled after reading cannot overwrite a
 // later canonical observation.
-export async function reconcileSubscriptionObservation(
-  observation: StripeSubscriptionObservation,
-) {
+export async function reconcileSubscriptionObservation(observation: StripeSubscriptionObservation) {
   if (observation.stripeEventId.trim().length === 0) {
     throw new RangeError("stripeEventId must not be empty");
   }
@@ -141,18 +135,10 @@ export async function reconcileSubscriptionObservation(
     throw new RangeError(`Unknown subscription plan ${observation.planId}`);
   }
   if (!isSubscriptionTier(plan, observation.tier ?? null)) {
-    throw new RangeError(
-      `Plan ${plan.id} has no tier ${String(observation.tier)}`,
-    );
+    throw new RangeError(`Plan ${plan.id} has no tier ${String(observation.tier)}`);
   }
-  assertValidDate(
-    observation.stripeEventCreatedAt,
-    "stripeEventCreatedAt",
-  );
-  assertValidDate(
-    observation.stripeCanonicalObservedAt,
-    "stripeCanonicalObservedAt",
-  );
+  assertValidDate(observation.stripeEventCreatedAt, "stripeEventCreatedAt");
+  assertValidDate(observation.stripeCanonicalObservedAt, "stripeCanonicalObservedAt");
   const stripeObservationRank = createSubscriptionObservationRank(observation);
   const incoming = {
     stripeEventCreatedAt: observation.stripeEventCreatedAt,
@@ -211,10 +197,8 @@ export async function reconcileSubscriptionObservation(
         stored.status === observation.status &&
         stored.planId === observation.planId &&
         stored.tier === (observation.tier ?? null) &&
-        stored.currentPeriodStart?.getTime() ===
-          observation.currentPeriodStart?.getTime() &&
-        stored.currentPeriodEnd?.getTime() ===
-          observation.currentPeriodEnd?.getTime() &&
+        stored.currentPeriodStart?.getTime() === observation.currentPeriodStart?.getTime() &&
+        stored.currentPeriodEnd?.getTime() === observation.currentPeriodEnd?.getTime() &&
         stored.cancelAtPeriodEnd === observation.cancelAtPeriodEnd &&
         stored.cancelAt?.getTime() === observation.cancelAt?.getTime() &&
         (observation.billingOfferId === undefined ||
@@ -285,8 +269,7 @@ function compareEntitlementHoldCanonicalObservation(
     (stored.stripeCanonicalObservedAt?.getTime() ?? 0);
   if (canonicalDifference !== 0) return canonicalDifference;
   const eventDifference =
-    incoming.stripeEventCreatedAt.getTime() -
-    stored.stripeEventCreatedAt.getTime();
+    incoming.stripeEventCreatedAt.getTime() - stored.stripeEventCreatedAt.getTime();
   if (eventDifference !== 0) return eventDifference;
   if (incoming.stripeEventId === stored.stripeEventId) return 0;
   return incoming.stripeEventId > stored.stripeEventId ? 1 : -1;
@@ -348,10 +331,7 @@ export async function reconcileSubscriptionEntitlementHold({
   if (normalizedCurrency.length === 0) {
     throw new RangeError("The entitlement hold currency is required");
   }
-  const progressionRank = entitlementHoldProgressionRank(
-    stripeReversalKind,
-    status,
-  );
+  const progressionRank = entitlementHoldProgressionRank(stripeReversalKind, status);
   const effectiveActive = active && reversalAmount >= paymentAmount;
   const run = async (tx: PrismaTransaction) => {
     const hold = await tx.subscriptionEntitlementHold.upsert({
@@ -446,10 +426,8 @@ export async function reconcileSubscriptionEntitlementHold({
 
     const rankDifference = progressionRank - hold.progressionRank;
     const canonicalDifference =
-      stripeCanonicalObservedAt.getTime() -
-      (hold.stripeCanonicalObservedAt?.getTime() ?? 0);
-    const eventDifference =
-      stripeEventCreatedAt.getTime() - hold.stripeEventCreatedAt.getTime();
+      stripeCanonicalObservedAt.getTime() - (hold.stripeCanonicalObservedAt?.getTime() ?? 0);
+    const eventDifference = stripeEventCreatedAt.getTime() - hold.stripeEventCreatedAt.getTime();
     const isNewer =
       rankDifference > 0 ||
       (rankDifference === 0 &&

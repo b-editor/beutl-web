@@ -44,11 +44,7 @@ export async function listAiOperationModels({
       updatedBy: true,
       updatedAt: true,
     },
-    orderBy: [
-      { operation: "asc" },
-      { sortOrder: "asc" },
-      { modelId: "asc" },
-    ],
+    orderBy: [{ operation: "asc" }, { sortOrder: "asc" }, { modelId: "asc" }],
   });
 }
 

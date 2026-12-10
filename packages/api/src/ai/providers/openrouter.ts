@@ -7,10 +7,7 @@
 // also means those mocks reach through this adapter unchanged.
 
 import { AI_OPERATIONS } from "@beutl/core";
-import {
-  AI_SOURCE_VIDEO_OPERATIONS,
-  UNSTATED_VIDEO_INPUT_LIMITS,
-} from "./types";
+import { AI_SOURCE_VIDEO_OPERATIONS, UNSTATED_VIDEO_INPUT_LIMITS } from "./types";
 import {
   AiProviderError,
   downloadVideoContent,
@@ -22,11 +19,7 @@ import {
   translateSegments,
   type ImageEditTask,
 } from "../openrouter";
-import {
-  createVideoJob,
-  getVideoJob,
-  listVideoModels,
-} from "../openrouter-video";
+import { createVideoJob, getVideoJob, listVideoModels } from "../openrouter-video";
 import type { AiExecutionOutcome } from "./errors";
 import type { TranscriptionResult } from "../audio-validation";
 import type {
@@ -97,10 +90,7 @@ const video: AiVideoProvider = {
 
   pollLeaseMilliseconds(): number {
     const timeout = getOpenRouterRequestTimeoutMilliseconds();
-    if (
-      timeout >
-      Number.MAX_SAFE_INTEGER - PROVIDER_POLL_LEASE_MARGIN_MILLISECONDS
-    ) {
+    if (timeout > Number.MAX_SAFE_INTEGER - PROVIDER_POLL_LEASE_MARGIN_MILLISECONDS) {
       throw new AiProviderError(
         "OPENROUTER_REQUEST_TIMEOUT_MS is too large for a safe provider poll lease",
       );

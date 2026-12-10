@@ -82,7 +82,9 @@ export async function SecuritySection({
             <TableBody>
               {passkeys.map((passkey) => (
                 <TableRow key={passkey.id}>
-                  <TableCell>{passkey.name || getAuthenticatorName(passkey.aaguid) || "-"}</TableCell>
+                  <TableCell>
+                    {passkey.name || getAuthenticatorName(passkey.aaguid) || "-"}
+                  </TableCell>
                   <TableCell className="text-xs">
                     {passkey.deviceType}
                     {passkey.backedUp ? ` (${t("admin:users.security.backedUp")})` : ""}
@@ -127,7 +129,10 @@ export async function SecuritySection({
                       {formatTimestamp(row.updatedAt, lang)}
                     </TableCell>
                     <TableCell className="font-mono text-xs">{row.ipAddress || "-"}</TableCell>
-                    <TableCell className="max-w-xs truncate text-xs" title={row.userAgent ?? undefined}>
+                    <TableCell
+                      className="max-w-xs truncate text-xs"
+                      title={row.userAgent ?? undefined}
+                    >
                       {row.userAgent || "-"}
                     </TableCell>
                     <TableCell className="text-muted-foreground">

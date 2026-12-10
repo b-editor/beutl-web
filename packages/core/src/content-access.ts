@@ -46,10 +46,7 @@ export async function resolveContentAccess({
     ),
   ];
 
-  if (
-    file.visibility === "PUBLIC" &&
-    publishedPaidPackageIds.length === 0
-  ) {
+  if (file.visibility === "PUBLIC" && publishedPaidPackageIds.length === 0) {
     return { outcome: "allowed", canUsePublicCache: !isReleasePayload };
   }
   if (file.visibility === "PRIVATE") {
@@ -70,12 +67,9 @@ export async function resolveContentAccess({
 
   const visibleReleases = file.Release.filter(
     (release) =>
-      (release.published && release.package.published) ||
-      release.package.userId === userId,
+      (release.published && release.package.published) || release.package.userId === userId,
   );
-  const releaseIsOwned = visibleReleases.some(
-    (release) => release.package.userId === userId,
-  );
+  const releaseIsOwned = visibleReleases.some((release) => release.package.userId === userId);
   const freeReleaseAllowsAnonymousAccess = visibleReleases.some(
     (release) =>
       release.published &&
@@ -84,22 +78,14 @@ export async function resolveContentAccess({
   );
 
   const allowsAnonymousAccess =
-    packageIsPublic ||
-    screenshotIsPublic ||
-    profileIsPublic ||
-    freeReleaseAllowsAnonymousAccess;
+    packageIsPublic || screenshotIsPublic || profileIsPublic || freeReleaseAllowsAnonymousAccess;
   if (allowsAnonymousAccess && publishedPaidPackageIds.length === 0) {
     return {
       outcome: "allowed",
       canUsePublicCache: !isReleasePayload,
     };
   }
-  if (
-    file.userId === userId ||
-    packageIsOwned ||
-    screenshotIsOwned ||
-    releaseIsOwned
-  ) {
+  if (file.userId === userId || packageIsOwned || screenshotIsOwned || releaseIsOwned) {
     return { outcome: "allowed", canUsePublicCache: false };
   }
 
@@ -111,9 +97,7 @@ export async function resolveContentAccess({
   }
 
   const paymentRecords = await Promise.all(
-    publishedPaidPackageIds.map((packageId) =>
-      hasPurchasedPackage(packageId),
-    ),
+    publishedPaidPackageIds.map((packageId) => hasPurchasedPackage(packageId)),
   );
   return paymentRecords.some(Boolean)
     ? { outcome: "allowed", canUsePublicCache: false }

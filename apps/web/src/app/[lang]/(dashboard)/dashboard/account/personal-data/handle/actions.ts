@@ -63,9 +63,7 @@ export async function deleteUser(token: string, identifier: string) {
       throw new Error("Checkout recovery is pending before account deletion");
     }
     if (prepared.customerProvisioningRecoveries > 0) {
-      throw new Error(
-        "Stripe Customer provisioning recovery is pending before account deletion",
-      );
+      throw new Error("Stripe Customer provisioning recovery is pending before account deletion");
     }
     await enqueueUserStorageCleanups({
       userId: intent.userId,

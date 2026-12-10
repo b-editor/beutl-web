@@ -77,7 +77,9 @@ export default async function Page(props: {
           <option value="draft">{t("admin:users.draftValue")}</option>
         </select>
         {owner && <input type="hidden" name="owner" value={owner} />}
-        <Button type="submit" variant="outline">{t("admin:users.search")}</Button>
+        <Button type="submit" variant="outline">
+          {t("admin:users.search")}
+        </Button>
       </form>
 
       {owner && (

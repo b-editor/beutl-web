@@ -84,45 +84,34 @@ describe("reading one Gateway video model", () => {
   it("does not infer mandatory audio from a model ID or generate_audio", () => {
     expect(toVideoModelDescriptor(minimax).audioRequired).toBeUndefined();
     expect(toVideoModelDescriptor(veo).audioRequired).toBeUndefined();
-    expect(toVideoModelDescriptor({ id: "minimax/future-model", type: "video" }).audioRequired)
-      .toBeUndefined();
+    expect(
+      toVideoModelDescriptor({ id: "minimax/future-model", type: "video" }).audioRequired,
+    ).toBeUndefined();
   });
 
   it("drops the sizes this service will not price", () => {
     // 4K carries four times 1080p's pixels at a price set against 1080p, and
     // 768p has no name here at all. Both have to disappear before a screen can
     // offer them.
-    expect(toVideoModelDescriptor(veo).supportedResolutions).toEqual([
-      "720p",
-      "1080p",
-    ]);
+    expect(toVideoModelDescriptor(veo).supportedResolutions).toEqual(["720p", "1080p"]);
     expect(toVideoModelDescriptor(minimax).supportedResolutions).toEqual(["2K"]);
   });
 
   it("derives the frames a model takes from its operations", () => {
     // The Gateway has no frame field; only the operation names say so.
-    expect(toVideoModelDescriptor(veo).supportedFrameImages).toEqual([
-      "first_frame",
-      "last_frame",
-    ]);
+    expect(toVideoModelDescriptor(veo).supportedFrameImages).toEqual(["first_frame", "last_frame"]);
     // Text-to-video only: an empty list, not "unrestricted". Reading this as
     // no restriction would offer a starting frame on a model that refuses one.
-    expect(toVideoModelDescriptor(wanTextToVideo).supportedFrameImages).toEqual(
-      [],
-    );
+    expect(toVideoModelDescriptor(wanTextToVideo).supportedFrameImages).toEqual([]);
   });
 
   it("marks a model that does not generate from a prompt", () => {
     // Kling's motion-control models publish resolutions, lengths and shapes
     // like any other. Nothing but the operation list says they cannot take an
     // ordinary prompt, and offering one would only ever be refused.
-    expect(toVideoModelDescriptor(motionControl).supportsPromptToVideo).toBe(
-      false,
-    );
+    expect(toVideoModelDescriptor(motionControl).supportsPromptToVideo).toBe(false);
     expect(toVideoModelDescriptor(veo).supportsPromptToVideo).toBe(true);
-    expect(
-      toVideoModelDescriptor(wanTextToVideo).supportsPromptToVideo,
-    ).toBe(true);
+    expect(toVideoModelDescriptor(wanTextToVideo).supportsPromptToVideo).toBe(true);
   });
 
   it("reads reference support off the operation list", () => {
@@ -130,12 +119,8 @@ describe("reading one Gateway video model", () => {
     // metadata distinguishes them.
     expect(toVideoModelDescriptor(veo).supportsReferenceToVideo).toBe(true);
     expect(toVideoModelDescriptor(minimax).supportsReferenceToVideo).toBe(true);
-    expect(
-      toVideoModelDescriptor(wanTextToVideo).supportsReferenceToVideo,
-    ).toBe(false);
-    expect(
-      toVideoModelDescriptor(motionControl).supportsReferenceToVideo,
-    ).toBe(false);
+    expect(toVideoModelDescriptor(wanTextToVideo).supportsReferenceToVideo).toBe(false);
+    expect(toVideoModelDescriptor(motionControl).supportsReferenceToVideo).toBe(false);
   });
 
   it("states nothing where the provider states nothing", () => {
@@ -245,9 +230,7 @@ describe("reading the whole Gateway model list", () => {
   it("lists a model its video endpoint refuses as taking nothing", async () => {
     // Left out, it would read as a model nothing is known about, and one of
     // those is offered without restriction.
-    const models = await listGatewayVideoModels(
-      respondWith({ data: [omni, veo] }),
-    );
+    const models = await listGatewayVideoModels(respondWith({ data: [omni, veo] }));
 
     expect(models.map((model) => model.id)).toEqual([omni.id, veo.id]);
     expect(models[0]).toMatchObject({
@@ -288,23 +271,17 @@ describe("reading the whole Gateway model list", () => {
     // must not take the other thirty-four offline.
     const models = await listGatewayVideoModels(
       respondWith({
-        data: [
-          { type: "video" },
-          { id: 42, type: "video" },
-          veo,
-        ],
+        data: [{ type: "video" }, { id: 42, type: "video" }, veo],
       }),
     );
 
-    expect(models.map((model) => model.id)).toEqual([
-      "google/veo-3.1-generate-001",
-    ]);
+    expect(models.map((model) => model.id)).toEqual(["google/veo-3.1-generate-001"]);
   });
 
   it("reports a refused request as a provider error", async () => {
-    await expect(
-      listGatewayVideoModels(respondWith({ error: "nope" }, 503)),
-    ).rejects.toThrow(AiProviderError);
+    await expect(listGatewayVideoModels(respondWith({ error: "nope" }, 503))).rejects.toThrow(
+      AiProviderError,
+    );
   });
 
   it("reports an unreadable body as a provider error", async () => {
@@ -313,8 +290,6 @@ describe("reading the whole Gateway model list", () => {
         status: 200,
       })) as unknown as typeof fetch;
 
-    await expect(listGatewayVideoModels(notJson)).rejects.toThrow(
-      AiProviderError,
-    );
+    await expect(listGatewayVideoModels(notJson)).rejects.toThrow(AiProviderError);
   });
 });

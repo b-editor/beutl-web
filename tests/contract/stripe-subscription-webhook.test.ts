@@ -34,8 +34,7 @@ vi.mock("@beutl/db", () => ({
   findBillingOfferByStripePriceId: mocks.findBillingOfferByStripePriceId,
   getSubscription: mocks.getSubscription,
   reconcilePurchasedCreditReversal: vi.fn(),
-  reconcileSubscriptionObservation:
-    mocks.reconcileSubscriptionObservation,
+  reconcileSubscriptionObservation: mocks.reconcileSubscriptionObservation,
 }));
 
 import { POST } from "../../apps/web/src/app/api/stripe/webhook/route";
@@ -199,9 +198,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
 
   it("returns 500 when retrieving the stored canonical subscription fails retryably", async () => {
     mocks.retrieveSubscription
-      .mockResolvedValueOnce(
-        proSubscription({ id: "sub_incoming", created: 100 }),
-      )
+      .mockResolvedValueOnce(proSubscription({ id: "sub_incoming", created: 100 }))
       .mockRejectedValueOnce({
         statusCode: 503,
         type: "StripeAPIError",
@@ -215,9 +212,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
 
   it("falls back only when the stored subscription is definitively missing", async () => {
     mocks.retrieveSubscription
-      .mockResolvedValueOnce(
-        proSubscription({ id: "sub_incoming", created: 200 }),
-      )
+      .mockResolvedValueOnce(proSubscription({ id: "sub_incoming", created: 200 }))
       .mockRejectedValueOnce({
         code: "resource_missing",
         statusCode: 404,
@@ -239,12 +234,8 @@ describe("canonical Stripe subscription webhook fallback", () => {
 
   it("does not let an older event replace the current active subscription", async () => {
     mocks.retrieveSubscription
-      .mockResolvedValueOnce(
-        proSubscription({ id: "sub_incoming", created: 100 }),
-      )
-      .mockResolvedValueOnce(
-        proSubscription({ id: "sub_current", created: 200 }),
-      );
+      .mockResolvedValueOnce(proSubscription({ id: "sub_incoming", created: 100 }))
+      .mockResolvedValueOnce(proSubscription({ id: "sub_current", created: 200 }));
 
     const response = await POST(request() as never);
 

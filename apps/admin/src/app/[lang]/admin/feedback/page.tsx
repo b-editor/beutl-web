@@ -105,7 +105,9 @@ export default async function Page(props: {
                       {/* 一覧では 1 行に収め、開くと全文を読めるようにする。 */}
                       <details>
                         <summary className="cursor-pointer truncate">{item.message}</summary>
-                        <p className="mt-2 whitespace-pre-wrap break-words text-sm">{item.message}</p>
+                        <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+                          {item.message}
+                        </p>
                       </details>
                     </TableCell>
                     <TableCell className="text-muted-foreground">

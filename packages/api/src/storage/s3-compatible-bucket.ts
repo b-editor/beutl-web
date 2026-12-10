@@ -60,9 +60,7 @@ const MAX_ERROR_BODY_BYTES = 64 * 1024;
 
 type BucketValue = ArrayBuffer | ReadableStream | string;
 
-type MultipartHandle = ReturnType<
-  NonNullable<R2BucketLike["resumeMultipartUpload"]>
->;
+type MultipartHandle = ReturnType<NonNullable<R2BucketLike["resumeMultipartUpload"]>>;
 
 function trimTrailingSlashes(value: string): string {
   return value.replace(/\/+$/u, "");
@@ -167,9 +165,7 @@ async function readErrorBody(response: Response): Promise<string> {
     combined.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return new TextDecoder("utf-8").decode(
-    combined.subarray(0, MAX_ERROR_BODY_BYTES),
-  );
+  return new TextDecoder("utf-8").decode(combined.subarray(0, MAX_ERROR_BODY_BYTES));
 }
 
 function isRetryableStatus(status: number): boolean {
@@ -190,9 +186,7 @@ const RETRYABLE_ERROR_CODES = new Set([
 // workerd exposes FixedLengthStream, whose length it turns into Content-Length
 // on the outgoing request. Elsewhere (Node, for `next dev` and tests) fetch
 // sends a stream chunked unless the header is given explicitly.
-type FixedLengthStreamConstructor = new (
-  length: number,
-) => TransformStream<Uint8Array, Uint8Array>;
+type FixedLengthStreamConstructor = new (length: number) => TransformStream<Uint8Array, Uint8Array>;
 
 // How many bytes a buffered body is. A string goes on the wire as UTF-8.
 function byteLengthOf(value: ArrayBuffer | ArrayBufferView | string): number {
@@ -238,14 +232,10 @@ function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-export function createS3CompatibleBucket(
-  options: S3CompatibleBucketOptions,
-): R2BucketLike {
+export function createS3CompatibleBucket(options: S3CompatibleBucketOptions): R2BucketLike {
   const endpoint = new URL(options.endpoint);
   if (endpoint.protocol !== "https:" && endpoint.protocol !== "http:") {
-    throw new TypeError(
-      `The S3 endpoint must be an http(s) URL, received ${options.endpoint}`,
-    );
+    throw new TypeError(`The S3 endpoint must be an http(s) URL, received ${options.endpoint}`);
   }
   if (endpoint.protocol === "http:" && !options.allowInsecureHttp) {
     throw new TypeError(
@@ -348,9 +338,8 @@ export function createS3CompatibleBucket(
     url.searchParams.set("X-Amz-Expires", String(expiresSeconds));
     const signed = await client.sign(url.toString(), {
       method: "PUT",
-      headers: contentLength === undefined
-        ? undefined
-        : { "content-length": String(contentLength) },
+      headers:
+        contentLength === undefined ? undefined : { "content-length": String(contentLength) },
       // Sign the length when one is known, so the URL cannot upload a larger
       // part than the reservation allowed.
       aws: { signQuery: true, allHeaders: contentLength !== undefined },
@@ -496,7 +485,9 @@ export function createS3CompatibleBucket(
       const response = await send({
         method: "GET",
         url: objectUrl(key),
-        headers: range ? { range: `bytes=${range.offset}-${range.offset + range.length - 1}` } : undefined,
+        headers: range
+          ? { range: `bytes=${range.offset}-${range.offset + range.length - 1}` }
+          : undefined,
       });
       if (response.status === 404) {
         await response.body?.cancel().catch(() => undefined);
@@ -506,7 +497,12 @@ export function createS3CompatibleBucket(
       // A service that ignored the range would hand back the whole object.
       if (range && response.status !== 206) {
         await response.body?.cancel().catch(() => undefined);
-        throw new S3StorageError({ operation: "get", key, status: response.status, detail: "the range was not honored" });
+        throw new S3StorageError({
+          operation: "get",
+          key,
+          status: response.status,
+          detail: "the range was not honored",
+        });
       }
       return {
         body: response.body ?? undefined,

@@ -14,15 +14,10 @@ import { languageLabels } from "@/lib/language-labels";
 import { findAppReleaseAssetVersions } from "@beutl/db";
 import SemVer from "semver";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string; name: string }>;
-}) {
+export default async function Page(props: { params: Promise<{ lang: string; name: string }> }) {
   const params = await props.params;
 
-  const {
-    lang,
-    name
-  } = params;
+  const { lang, name } = params;
 
   const session = await throwIfUnauth();
   const isAdminUser = isAdmin(session.user.id);
@@ -43,21 +38,20 @@ export default async function Page(props: {
 
   let beutlVersions: string[] = [];
   try {
-    beutlVersions = [...new Set(
-      (await findAppReleaseAssetVersions({}))
-        .map(({ version }) => SemVer.valid(version))
-        .filter((version): version is string => version !== null),
-    )].sort(SemVer.rcompare);
+    beutlVersions = [
+      ...new Set(
+        (await findAppReleaseAssetVersions({}))
+          .map(({ version }) => SemVer.valid(version))
+          .filter((version): version is string => version !== null),
+      ),
+    ].sort(SemVer.rcompare);
   } catch (error) {
     // Suggestions are optional; manual target-version entry remains available.
     console.error("Failed to load Beutl version suggestions", error);
   }
 
   return (
-    <TranslationModeProvider
-      languages={languages}
-      initialLanguages={translatedLanguages}
-    >
+    <TranslationModeProvider languages={languages} initialLanguages={translatedLanguages}>
       <div className="max-w-5xl mx-auto py-10 lg:py-6 px-4 lg:px-6 bg-card lg:rounded-lg border text-card-foreground lg:my-4">
         <PackageInfoForm pkg={pkg} lang={lang} languages={languages} />
 
@@ -65,8 +59,16 @@ export default async function Page(props: {
 
         <div className="flex max-lg:flex-col mt-6">
           <div className="lg:basis-2/3 lg:pr-6">
-            {pkg.audience === "USER" && <PackageDescriptionForm pkg={pkg} lang={lang} languages={languages} />}
-            <ReleaseForm pkg={pkg} lang={lang} languages={languages} beutlVersions={beutlVersions} ownerId={session.user.id} />
+            {pkg.audience === "USER" && (
+              <PackageDescriptionForm pkg={pkg} lang={lang} languages={languages} />
+            )}
+            <ReleaseForm
+              pkg={pkg}
+              lang={lang}
+              languages={languages}
+              beutlVersions={beutlVersions}
+              ownerId={session.user.id}
+            />
           </div>
           <div className="lg:basis-1/3">
             <PackageDownloads pkg={pkg} lang={lang} />

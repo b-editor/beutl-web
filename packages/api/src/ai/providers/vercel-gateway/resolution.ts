@@ -57,11 +57,10 @@ export function gatewayVideoResolution(
   const ratio = ASPECT_RATIOS[(aspectRatio ?? "16:9") as AiVideoAspectRatio];
   if (ratio === undefined) return null;
 
-  const longSide = toEven((shortSide * Math.max(ratio.width, ratio.height)) /
-    Math.min(ratio.width, ratio.height));
-  return ratio.width >= ratio.height
-    ? `${longSide}x${shortSide}`
-    : `${shortSide}x${longSide}`;
+  const longSide = toEven(
+    (shortSide * Math.max(ratio.width, ratio.height)) / Math.min(ratio.width, ratio.height),
+  );
+  return ratio.width >= ratio.height ? `${longSide}x${shortSide}` : `${shortSide}x${longSide}`;
 }
 
 // What the provider calls the labels this service knows. `/v1/models` spells
@@ -85,8 +84,6 @@ const LABEL_ALIASES: Record<string, AiVideoResolution> = {
  * assumes the largest shape a model offers at 16:9, and four times the pixels
  * of 1080p would be billed at a price set against something cheaper.
  */
-export function aiVideoResolutionOfGatewayLabel(
-  label: string,
-): AiVideoResolution | null {
+export function aiVideoResolutionOfGatewayLabel(label: string): AiVideoResolution | null {
   return LABEL_ALIASES[label.toLowerCase()] ?? null;
 }

@@ -23,11 +23,14 @@ export async function fetchWithBodyLimit(
     return await downstream(request, env, context);
   }
 
-  const limit = Math.min(maximum, requestBodyLimit(
-    new URL(request.url).pathname,
-    request.method,
-    request.headers.get("content-type"),
-  ));
+  const limit = Math.min(
+    maximum,
+    requestBodyLimit(
+      new URL(request.url).pathname,
+      request.method,
+      request.headers.get("content-type"),
+    ),
+  );
   const declared = request.headers.get("content-length");
   if (declared !== null) {
     const length = Number(declared);

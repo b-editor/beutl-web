@@ -57,9 +57,9 @@ export function TargetVersionInput({
         aria-autocomplete="list"
         aria-expanded={showOptions}
         aria-controls={showOptions ? listId : undefined}
-        aria-activedescendant={showOptions && activeIndex >= 0
-          ? `${listId}-${activeIndex}`
-          : undefined}
+        aria-activedescendant={
+          showOptions && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
+        }
         autoComplete="off"
         value={value}
         placeholder={placeholder}
@@ -86,9 +86,12 @@ export function TargetVersionInput({
           if ((event.key === "ArrowDown" || event.key === "ArrowUp") && options.length) {
             event.preventDefault();
             const direction = event.key === "ArrowDown" ? 1 : -1;
-            const nextIndex = !showOptions || activeIndex < 0
-              ? direction === 1 ? 0 : options.length - 1
-              : (activeIndex + direction + options.length) % options.length;
+            const nextIndex =
+              !showOptions || activeIndex < 0
+                ? direction === 1
+                  ? 0
+                  : options.length - 1
+                : (activeIndex + direction + options.length) % options.length;
             setOpen(true);
             setActiveIndex(nextIndex);
           } else if (event.key === "Enter" && showOptions && activeIndex >= 0) {

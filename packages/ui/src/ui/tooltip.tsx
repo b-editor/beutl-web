@@ -10,10 +10,7 @@ import type { StyledPartProps } from "../lib/props";
 
 // Tooltips open at once, as the Radix provider's delay of 0 did. ui-sdk needs no
 // provider: a tooltip opened right after another one skips its delay anyway.
-function Tooltip({
-  delay = 0,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive>) {
+function Tooltip({ delay = 0, ...props }: React.ComponentProps<typeof TooltipPrimitive>) {
   return <TooltipPrimitive delay={delay} {...props} />;
 }
 

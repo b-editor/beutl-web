@@ -1,9 +1,7 @@
-const FRESH_SCHEMA_ERROR =
-  "FRESH_COCKROACH_DATABASE_URL must target an empty public schema";
+const FRESH_SCHEMA_ERROR = "FRESH_COCKROACH_DATABASE_URL must target an empty public schema";
 const APPLIED_MIGRATIONS_ERROR =
   "FRESH_COCKROACH_DATABASE_URL must target a database with no applied migrations";
-const PREFLIGHT_ERROR =
-  "Unable to verify FRESH_COCKROACH_DATABASE_URL; refusing to run migrations";
+const PREFLIGHT_ERROR = "Unable to verify FRESH_COCKROACH_DATABASE_URL; refusing to run migrations";
 
 class PreflightValidationError extends Error {
   constructor(message) {

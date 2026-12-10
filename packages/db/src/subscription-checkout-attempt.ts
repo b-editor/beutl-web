@@ -1,10 +1,7 @@
 // サブスクリプションのチェックアウト試行。ユーザー × プランで 1 行。AI Pro も
 // ストレージも同じ手続きで、cleanup の kind にはプラン ID が入る。
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 import { scheduleStripeCheckoutCleanup } from "./stripe-checkout-cleanup";
 
 export async function getOrCreateSubscriptionCheckoutAttempt({
@@ -40,7 +37,8 @@ export async function getOrCreateSubscriptionCheckoutAttempt({
     const existing = await tx.subscriptionCheckoutAttempt.findUnique({
       where: { userId_planId: { userId, planId } },
     });
-    const settledDeletionTombstone = existing?.accountDeletionAt !== null &&
+    const settledDeletionTombstone =
+      existing?.accountDeletionAt !== null &&
       existing?.accountDeletionAt !== undefined &&
       existing.recoveryCompletedAt !== null &&
       existing.stripeCheckoutSessionId === null;
@@ -152,19 +150,21 @@ export async function bindSubscriptionCheckoutSession({
             userId,
             planId,
             checkoutKey,
-            ...(current.stripeCheckoutSessionId === null
-              ? { stripeCheckoutSessionId: null }
-              : {}),
+            ...(current.stripeCheckoutSessionId === null ? { stripeCheckoutSessionId: null } : {}),
           },
           data: {
             stripeCheckoutSessionId,
             expiresAt: now,
           },
         });
-        const customerId = current.customerId ?? (await tx.customer.findUnique({
-          where: { userId },
-          select: { stripeId: true },
-        }))?.stripeId;
+        const customerId =
+          current.customerId ??
+          (
+            await tx.customer.findUnique({
+              where: { userId },
+              select: { stripeId: true },
+            })
+          )?.stripeId;
         if (customerId) {
           await scheduleStripeCheckoutCleanup({
             sessionId: stripeCheckoutSessionId,
@@ -199,55 +199,196 @@ export async function bindSubscriptionCheckoutSession({
         expiresAt,
       },
     });
-    return updated.count === 1 ? "bound" as const : "superseded" as const;
+    return updated.count === 1 ? ("bound" as const) : ("superseded" as const);
   };
   return prisma ? await run(prisma) : await startRetryableTransaction(run);
 }
 
-export async function setSubscriptionCheckoutAttemptParams({ userId, checkoutKey, paramsJson, prisma }: { userId: string; checkoutKey: string; paramsJson: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  return await db.subscriptionCheckoutAttempt.updateMany({ where: { userId, checkoutKey, stripeCheckoutSessionId: null, accountDeletionAt: null }, data: { paramsJson } });
+export async function setSubscriptionCheckoutAttemptParams({
+  userId,
+  checkoutKey,
+  paramsJson,
+  prisma,
+}: {
+  userId: string;
+  checkoutKey: string;
+  paramsJson: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  return await db.subscriptionCheckoutAttempt.updateMany({
+    where: { userId, checkoutKey, stripeCheckoutSessionId: null, accountDeletionAt: null },
+    data: { paramsJson },
+  });
 }
 
 // Attempts frozen by account deletion before a Session was bound. Every plan's
 // rows come back; each carries its planId and tier so the caller can replay
 // the create with the right key.
-export async function claimDetachedSubscriptionCheckoutAttempts({ now, leaseToken, leaseExpiresAt, limit = 50, prisma }: { now: Date; leaseToken: string; leaseExpiresAt: Date; limit?: number; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  const rows = await db.subscriptionCheckoutAttempt.findMany({ where: { accountDeletionAt: { not: null }, stripeCheckoutSessionId: null, recoveryInterventionAt: null, recoveryCompletedAt: null, OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }], AND: [{ OR: [{ recoveryNotBefore: null }, { recoveryNotBefore: { lte: now } }] }] }, take: limit });
+export async function claimDetachedSubscriptionCheckoutAttempts({
+  now,
+  leaseToken,
+  leaseExpiresAt,
+  limit = 50,
+  prisma,
+}: {
+  now: Date;
+  leaseToken: string;
+  leaseExpiresAt: Date;
+  limit?: number;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  const rows = await db.subscriptionCheckoutAttempt.findMany({
+    where: {
+      accountDeletionAt: { not: null },
+      stripeCheckoutSessionId: null,
+      recoveryInterventionAt: null,
+      recoveryCompletedAt: null,
+      OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }],
+      AND: [{ OR: [{ recoveryNotBefore: null }, { recoveryNotBefore: { lte: now } }] }],
+    },
+    take: limit,
+  });
   const claimed = [];
   for (const row of rows) {
-    const updated = await db.subscriptionCheckoutAttempt.updateMany({ where: { userId: row.userId, planId: row.planId, stripeCheckoutSessionId: null, recoveryLeaseToken: row.recoveryLeaseToken, OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }] }, data: { recoveryLeaseToken: leaseToken, recoveryLeaseExpiresAt: leaseExpiresAt, recoveryAttempts: { increment: 1 } } });
+    const updated = await db.subscriptionCheckoutAttempt.updateMany({
+      where: {
+        userId: row.userId,
+        planId: row.planId,
+        stripeCheckoutSessionId: null,
+        recoveryLeaseToken: row.recoveryLeaseToken,
+        OR: [{ recoveryLeaseExpiresAt: null }, { recoveryLeaseExpiresAt: { lte: now } }],
+      },
+      data: {
+        recoveryLeaseToken: leaseToken,
+        recoveryLeaseExpiresAt: leaseExpiresAt,
+        recoveryAttempts: { increment: 1 },
+      },
+    });
     if (updated.count === 1) claimed.push({ ...row, recoveryLeaseToken: leaseToken });
   }
   return claimed;
 }
 
-export async function completeDetachedSubscriptionCheckoutRecovery({ userId, planId, leaseToken, stripeCheckoutSessionId, now = new Date(), prisma }: { userId: string; planId: string; leaseToken: string; stripeCheckoutSessionId: string; now?: Date; prisma?: PrismaTransaction }) {
+export async function completeDetachedSubscriptionCheckoutRecovery({
+  userId,
+  planId,
+  leaseToken,
+  stripeCheckoutSessionId,
+  now = new Date(),
+  prisma,
+}: {
+  userId: string;
+  planId: string;
+  leaseToken: string;
+  stripeCheckoutSessionId: string;
+  now?: Date;
+  prisma?: PrismaTransaction;
+}) {
   const run = async (tx: PrismaTransaction) => {
-    const row = await tx.subscriptionCheckoutAttempt.findUnique({ where: { userId_planId: { userId, planId } } });
-    if (!row || row.recoveryLeaseToken !== leaseToken || row.stripeCheckoutSessionId !== null || !row.customerId) return false;
-    const updated = await tx.subscriptionCheckoutAttempt.updateMany({ where: { userId, planId, recoveryLeaseToken: leaseToken, stripeCheckoutSessionId: null }, data: { stripeCheckoutSessionId, recoveryLeaseToken: null, recoveryLeaseExpiresAt: null } });
+    const row = await tx.subscriptionCheckoutAttempt.findUnique({
+      where: { userId_planId: { userId, planId } },
+    });
+    if (
+      !row ||
+      row.recoveryLeaseToken !== leaseToken ||
+      row.stripeCheckoutSessionId !== null ||
+      !row.customerId
+    )
+      return false;
+    const updated = await tx.subscriptionCheckoutAttempt.updateMany({
+      where: { userId, planId, recoveryLeaseToken: leaseToken, stripeCheckoutSessionId: null },
+      data: { stripeCheckoutSessionId, recoveryLeaseToken: null, recoveryLeaseExpiresAt: null },
+    });
     if (updated.count !== 1) return false;
-    await scheduleStripeCheckoutCleanup({ sessionId: stripeCheckoutSessionId, userId, kind: planId, customerId: row.customerId, billingOfferId: row.billingOfferId, now, prisma: tx });
+    await scheduleStripeCheckoutCleanup({
+      sessionId: stripeCheckoutSessionId,
+      userId,
+      kind: planId,
+      customerId: row.customerId,
+      billingOfferId: row.billingOfferId,
+      now,
+      prisma: tx,
+    });
     return true;
   };
   return prisma ? await run(prisma) : await startRetryableTransaction(run);
 }
 
-export async function rescheduleDetachedSubscriptionCheckoutRecovery({ userId, planId, leaseToken, notBefore, lastError, prisma }: { userId: string; planId: string; leaseToken: string; notBefore: Date; lastError: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  return await db.subscriptionCheckoutAttempt.updateMany({ where: { userId, planId, recoveryLeaseToken: leaseToken }, data: { recoveryLeaseToken: null, recoveryLeaseExpiresAt: null, recoveryNotBefore: notBefore, recoveryLastError: lastError } });
+export async function rescheduleDetachedSubscriptionCheckoutRecovery({
+  userId,
+  planId,
+  leaseToken,
+  notBefore,
+  lastError,
+  prisma,
+}: {
+  userId: string;
+  planId: string;
+  leaseToken: string;
+  notBefore: Date;
+  lastError: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  return await db.subscriptionCheckoutAttempt.updateMany({
+    where: { userId, planId, recoveryLeaseToken: leaseToken },
+    data: {
+      recoveryLeaseToken: null,
+      recoveryLeaseExpiresAt: null,
+      recoveryNotBefore: notBefore,
+      recoveryLastError: lastError,
+    },
+  });
 }
 
-export async function markDetachedSubscriptionCheckoutRecoveryIntervention({ userId, planId, leaseToken, lastError, prisma }: { userId: string; planId: string; leaseToken: string; lastError: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  return await db.subscriptionCheckoutAttempt.updateMany({ where: { userId, planId, recoveryLeaseToken: leaseToken }, data: { recoveryLeaseToken: null, recoveryLeaseExpiresAt: null, recoveryInterventionAt: new Date(), recoveryLastError: lastError } });
+export async function markDetachedSubscriptionCheckoutRecoveryIntervention({
+  userId,
+  planId,
+  leaseToken,
+  lastError,
+  prisma,
+}: {
+  userId: string;
+  planId: string;
+  leaseToken: string;
+  lastError: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  return await db.subscriptionCheckoutAttempt.updateMany({
+    where: { userId, planId, recoveryLeaseToken: leaseToken },
+    data: {
+      recoveryLeaseToken: null,
+      recoveryLeaseExpiresAt: null,
+      recoveryInterventionAt: new Date(),
+      recoveryLastError: lastError,
+    },
+  });
 }
 
-export async function markDetachedSubscriptionCheckoutRecoveryTerminal({ userId, planId, leaseToken, prisma }: { userId: string; planId: string; leaseToken: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
-  return await db.subscriptionCheckoutAttempt.updateMany({ where: { userId, planId, recoveryLeaseToken: leaseToken, stripeCheckoutSessionId: null }, data: { recoveryLeaseToken: null, recoveryLeaseExpiresAt: null, recoveryNotBefore: null, recoveryCompletedAt: new Date() } });
+export async function markDetachedSubscriptionCheckoutRecoveryTerminal({
+  userId,
+  planId,
+  leaseToken,
+  prisma,
+}: {
+  userId: string;
+  planId: string;
+  leaseToken: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
+  return await db.subscriptionCheckoutAttempt.updateMany({
+    where: { userId, planId, recoveryLeaseToken: leaseToken, stripeCheckoutSessionId: null },
+    data: {
+      recoveryLeaseToken: null,
+      recoveryLeaseExpiresAt: null,
+      recoveryNotBefore: null,
+      recoveryCompletedAt: new Date(),
+    },
+  });
 }
 
 export async function deleteBoundSubscriptionCheckoutAttempt({
@@ -261,7 +402,7 @@ export async function deleteBoundSubscriptionCheckoutAttempt({
   stripeCheckoutSessionId: string;
   prisma?: PrismaTransaction;
 }): Promise<boolean> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const deleted = await db.subscriptionCheckoutAttempt.deleteMany({
     where: { userId, checkoutKey, stripeCheckoutSessionId },
   });
@@ -279,7 +420,7 @@ export async function expireSubscriptionCheckoutAttempt({
   now: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   await db.subscriptionCheckoutAttempt.updateMany({
     where: {
       userId,
@@ -300,14 +441,20 @@ export async function deleteSubscriptionCheckoutAttempt({
   stripeCheckoutSessionId: string;
   prisma?: PrismaTransaction;
 }): Promise<boolean> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const deleted = await db.subscriptionCheckoutAttempt.deleteMany({
     where: { userId, stripeCheckoutSessionId },
   });
   return deleted.count === 1;
 }
 
-export async function deleteSubscriptionCheckoutAttemptBySessionId({ stripeCheckoutSessionId, prisma }: { stripeCheckoutSessionId: string; prisma?: PrismaTransaction }) {
-  const db = prisma ?? await getDb();
+export async function deleteSubscriptionCheckoutAttemptBySessionId({
+  stripeCheckoutSessionId,
+  prisma,
+}: {
+  stripeCheckoutSessionId: string;
+  prisma?: PrismaTransaction;
+}) {
+  const db = prisma ?? (await getDb());
   return await db.subscriptionCheckoutAttempt.deleteMany({ where: { stripeCheckoutSessionId } });
 }

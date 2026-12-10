@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import {
-  resolveMagicLinkLanguage,
-  sendMagicLinkEmail,
-} from "@beutl/next/magic-link-email";
+import { resolveMagicLinkLanguage, sendMagicLinkEmail } from "@beutl/next/magic-link-email";
 
 const fetchMock = vi.fn();
 

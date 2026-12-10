@@ -1,22 +1,11 @@
 "use client";
 
 import { type ComponentProps, useState } from "react";
-import {
-  deletePasskey,
-  removeAccount,
-  renamePasskey,
-} from "./actions";
+import { deletePasskey, removeAccount, renamePasskey } from "./actions";
 import SubmitButton from "@beutl/ui/submit-button";
 import { GitHubLogo, GoogleLogo } from "@beutl/ui/logo";
 import { Button } from "@beutl/ui/ui/button";
-import {
-  Edit,
-  KeyRound,
-  Loader2,
-  MoreVertical,
-  Save,
-  Trash,
-} from "lucide-react";
+import { Edit, KeyRound, Loader2, MoreVertical, Save, Trash } from "lucide-react";
 import { useToast } from "@beutl/ui/use-toast";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@beutl/core";
@@ -33,10 +22,7 @@ import {
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { useRouter } from "next/navigation";
 
-export function Form({
-  lang,
-  ...props
-}: ComponentProps<"div"> & { lang: string }) {
+export function Form({ lang, ...props }: ComponentProps<"div"> & { lang: string }) {
   const { toast } = useToast();
   const [loading, setLoading] = useState<string | null>(null);
   const { t } = useTranslation(lang);
@@ -251,16 +237,9 @@ export function List({
   lang: string;
 }) {
   return (
-    <ul
-      {...props}
-      className={cn(props.className, "[&_li:last-child]:border-0")}
-    >
+    <ul {...props} className={cn(props.className, "[&_li:last-child]:border-0")}>
       {accounts.map((account) => (
-        <ListItem
-          key={account.accountId}
-          account={account}
-          lang={lang}
-        />
+        <ListItem key={account.accountId} account={account} lang={lang} />
       ))}
     </ul>
   );
@@ -340,10 +319,7 @@ function PasskeyListItem({
               )}
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem
-                onSelect={() => setEditing(true)}
-                disabled={pending}
-              >
+              <DropdownMenuItem onSelect={() => setEditing(true)} disabled={pending}>
                 <Edit className="w-4 h-4 mr-2" />
                 {t("edit")}
               </DropdownMenuItem>
@@ -436,10 +412,7 @@ export function PasskeysList({
   lang: string;
 }) {
   return (
-    <ul
-      {...props}
-      className={cn(props.className, "[&_li:last-child]:border-0")}
-    >
+    <ul {...props} className={cn(props.className, "[&_li:last-child]:border-0")}>
       {authenticators.map((auth) => (
         <PasskeyListItem key={auth.id} authenticator={auth} lang={lang} />
       ))}

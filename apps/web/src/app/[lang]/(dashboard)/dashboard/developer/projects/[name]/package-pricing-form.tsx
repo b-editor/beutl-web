@@ -4,18 +4,8 @@ import { Button } from "@beutl/ui/ui/button";
 import { Checkbox } from "@beutl/ui/ui/checkbox";
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@beutl/ui/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@beutl/ui/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Separator } from "@beutl/ui/ui/separator";
 import { useToast } from "@beutl/ui/use-toast";
 import { Loader2, Plus, Trash2 } from "lucide-react";
@@ -30,10 +20,7 @@ type Pricing = {
   fallback: boolean;
 };
 
-export function PackagePricingForm({
-  pkg,
-  lang,
-}: { pkg: Package; lang: string }) {
+export function PackagePricingForm({ pkg, lang }: { pkg: Package; lang: string }) {
   const [pricings, setPricings] = useState<Pricing[]>(
     pkg.packagePricing.map((p) => ({
       currency: p.currency,
@@ -48,8 +35,7 @@ export function PackagePricingForm({
 
   const handleIntervalChange = useCallback(
     (value: string) => {
-      const interval =
-        value === "FREE" ? null : (value as "ONCE" | "MONTHLY" | "YEARLY");
+      const interval = value === "FREE" ? null : (value as "ONCE" | "MONTHLY" | "YEARLY");
       startIntervalTransition(async () => {
         const res = await updateInterval({
           packageId: pkg.id,
@@ -143,9 +129,7 @@ export function PackagePricingForm({
 
   return (
     <div>
-      <h4 className="font-bold text-lg mt-6 border-b pb-2">
-        {t("developer:pricing.titleAdmin")}
-      </h4>
+      <h4 className="font-bold text-lg mt-6 border-b pb-2">{t("developer:pricing.titleAdmin")}</h4>
 
       <div className="flex flex-col gap-2 my-4">
         <Label>{t("developer:pricing.paymentInterval")}</Label>
@@ -158,18 +142,10 @@ export function PackagePricingForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="FREE">
-              {t("developer:pricing.intervals.free")}
-            </SelectItem>
-            <SelectItem value="ONCE">
-              {t("developer:pricing.intervals.once")}
-            </SelectItem>
-            <SelectItem value="MONTHLY">
-              {t("developer:pricing.intervals.monthly")}
-            </SelectItem>
-            <SelectItem value="YEARLY">
-              {t("developer:pricing.intervals.yearly")}
-            </SelectItem>
+            <SelectItem value="FREE">{t("developer:pricing.intervals.free")}</SelectItem>
+            <SelectItem value="ONCE">{t("developer:pricing.intervals.once")}</SelectItem>
+            <SelectItem value="MONTHLY">{t("developer:pricing.intervals.monthly")}</SelectItem>
+            <SelectItem value="YEARLY">{t("developer:pricing.intervals.yearly")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -179,16 +155,11 @@ export function PackagePricingForm({
       <div className="flex flex-col gap-2 my-4">
         <Label>{t("developer:pricing.priceList")}</Label>
         {pricings.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("developer:pricing.noPrices")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("developer:pricing.noPrices")}</p>
         ) : (
           <div className="flex flex-col gap-2">
             {pricings.map((p) => (
-              <div
-                key={p.currency}
-                className="flex items-center gap-2 text-sm"
-              >
+              <div key={p.currency} className="flex items-center gap-2 text-sm">
                 <span className="font-mono w-10">{p.currency}</span>
                 <span className="flex-1">{p.price.toLocaleString()}</span>
                 {p.fallback && (
@@ -217,9 +188,7 @@ export function PackagePricingForm({
           <PopoverContent className="w-72">
             <form className="flex flex-col gap-3" onSubmit={handleAddPricing}>
               <div className="flex flex-col gap-1">
-                <Label htmlFor="currency">
-                  {t("developer:pricing.currencyCode")}
-                </Label>
+                <Label htmlFor="currency">{t("developer:pricing.currencyCode")}</Label>
                 <Input
                   name="currency"
                   id="currency"
@@ -229,9 +198,7 @@ export function PackagePricingForm({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label htmlFor="price">
-                  {t("developer:pricing.price")}
-                </Label>
+                <Label htmlFor="price">{t("developer:pricing.price")}</Label>
                 <Input
                   name="price"
                   id="price"

@@ -29,8 +29,6 @@ export function decimalNumbers<T extends object>(value: T): DecimalNumbers<T> {
   return result as DecimalNumbers<T>;
 }
 
-export function decimalNumberRows<T extends object>(
-  values: readonly T[],
-): DecimalNumbers<T>[] {
+export function decimalNumberRows<T extends object>(values: readonly T[]): DecimalNumbers<T>[] {
   return values.map(decimalNumbers);
 }

@@ -18,19 +18,13 @@ import {
   getUserPaymentHistory,
   resolveStorageQuota,
 } from "@beutl/db";
-import {
-  getAiPlanPresentation,
-  type AiPlanStatusPresentation,
-} from "@/lib/ai-plan-presentation";
+import { getAiPlanPresentation, type AiPlanStatusPresentation } from "@/lib/ai-plan-presentation";
 import type { BillingProduct } from "@/lib/billing-product";
 import {
   getSubscriptionPresentation,
   type SubscriptionPresentation,
 } from "@/lib/subscription-presentation";
-import {
-  retrieveBillingDocuments,
-  type BillingDocuments,
-} from "@/lib/stripe/billing-documents";
+import { retrieveBillingDocuments, type BillingDocuments } from "@/lib/stripe/billing-documents";
 import { createStripe } from "@/lib/stripe/config";
 import {
   describeConfiguredSubscriptionPrices,
@@ -58,10 +52,7 @@ export type BillingOfferEntry =
   | { product: "storage"; tiers: readonly StorageTierId[] };
 
 // 月額。null は価格を取得できなかったティア (env 未設定や Stripe 不達)。
-export type StorageTierPrices = Record<
-  StorageTierId,
-  SubscriptionPriceDescription | null
->;
+export type StorageTierPrices = Record<StorageTierId, SubscriptionPriceDescription | null>;
 
 // A tier change is charged right away without a Checkout page, so the page
 // must be able to show what each tier costs before offering the change.
@@ -134,8 +125,7 @@ function stripeSubscriptionEntry(
     product,
     tier,
     status: presentation.status,
-    currentPeriodEnd:
-      presentation.showCurrentPeriodEnd && end ? end.toISOString() : null,
+    currentPeriodEnd: presentation.showCurrentPeriodEnd && end ? end.toISOString() : null,
     showCancellationNotice: presentation.showCancellationNotice,
   };
 }
@@ -143,14 +133,13 @@ function stripeSubscriptionEntry(
 export async function retrieveBillingPage(userId: string) {
   // Explicitly share the render-scoped PrismaClient across all billing reads.
   const prisma = await getDb();
-  const [entitlements, customer, payments, creditPurchases, storageQuota] =
-    await Promise.all([
-      getEntitlementSummary(userId, { prisma }),
-      findCustomerByUserId({ userId, prisma }),
-      getUserPaymentHistory({ userId, prisma }),
-      getCreditPurchasesByUserId({ userId, prisma }),
-      resolveStorageQuota({ userId, prisma }),
-    ]);
+  const [entitlements, customer, payments, creditPurchases, storageQuota] = await Promise.all([
+    getEntitlementSummary(userId, { prisma }),
+    findCustomerByUserId({ userId, prisma }),
+    getUserPaymentHistory({ userId, prisma }),
+    getCreditPurchasesByUserId({ userId, prisma }),
+    resolveStorageQuota({ userId, prisma }),
+  ]);
   const storageSubscription = storageQuota.subscription;
   const [
     packagesById,
@@ -178,15 +167,11 @@ export async function retrieveBillingPage(userId: string) {
   ]);
 
   const presentation = getAiPlanPresentation(entitlements);
-  const aiStripe = aiStripeBehindGrant
-    ? stripeOnlyPresentation(aiStripeBehindGrant, "pro")
-    : null;
+  const aiStripe = aiStripeBehindGrant ? stripeOnlyPresentation(aiStripeBehindGrant, "pro") : null;
   const storageStripe = storageStripeBehindGrant
     ? stripeOnlyPresentation(storageStripeBehindGrant, "storage")
     : null;
-  const storageEnd = storageSubscription
-    ? effectiveSubscriptionEnd(storageSubscription)
-    : null;
+  const storageEnd = storageSubscription ? effectiveSubscriptionEnd(storageSubscription) : null;
   const storagePresentation = getSubscriptionPresentation({
     entitled: storageQuota.tier !== null,
     subscriptionStatus: storageSubscription?.status ?? null,
@@ -214,9 +199,7 @@ export async function retrieveBillingPage(userId: string) {
       product: "aiPro",
       tier: null,
       status: presentation.status,
-      currentPeriodEnd: presentation.showCurrentPeriodEnd
-        ? entitlements.currentPeriodEnd
-        : null,
+      currentPeriodEnd: presentation.showCurrentPeriodEnd ? entitlements.currentPeriodEnd : null,
       showCancellationNotice: presentation.showCancellationNotice,
     });
   } else {
@@ -247,9 +230,7 @@ export async function retrieveBillingPage(userId: string) {
       tier: isStorageTierId(storageSubscription.tier) ? storageSubscription.tier : null,
       status: storagePresentation.status,
       currentPeriodEnd:
-        storagePresentation.showCurrentPeriodEnd && storageEnd
-          ? storageEnd.toISOString()
-          : null,
+        storagePresentation.showCurrentPeriodEnd && storageEnd ? storageEnd.toISOString() : null,
       showCancellationNotice: storagePresentation.showCancellationNotice,
     });
   } else {
@@ -274,8 +255,7 @@ export async function retrieveBillingPage(userId: string) {
     creditPurchases,
     packagesById,
     subscriptionPayments: billingDocuments.documents.subscriptionPayments,
-    documentByPaymentIntentId:
-      billingDocuments.documents.documentByPaymentIntentId,
+    documentByPaymentIntentId: billingDocuments.documents.documentByPaymentIntentId,
     billingDocumentsUnavailable: billingDocuments.unavailable,
   };
 }

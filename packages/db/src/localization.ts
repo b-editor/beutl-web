@@ -43,15 +43,14 @@ export async function upsertPackageTranslations({
       ) {
         continue;
       }
-      const displayName = translation.displayName === undefined
-        ? undefined
-        : nonEmpty(translation.displayName);
-      const shortDescription = translation.shortDescription === undefined
-        ? undefined
-        : nonEmpty(translation.shortDescription);
-      const description = translation.description === undefined
-        ? undefined
-        : nonEmpty(translation.description);
+      const displayName =
+        translation.displayName === undefined ? undefined : nonEmpty(translation.displayName);
+      const shortDescription =
+        translation.shortDescription === undefined
+          ? undefined
+          : nonEmpty(translation.shortDescription);
+      const description =
+        translation.description === undefined ? undefined : nonEmpty(translation.description);
       const row = await tx.packageTranslation.upsert({
         where: { packageId_lang: { packageId, lang: translation.lang } },
         create: {

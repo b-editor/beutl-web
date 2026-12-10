@@ -33,10 +33,8 @@ export function getSubscriptionPeriod(subscription: VersionedSubscription) {
   };
 }
 
-function getExpandableId(
-  value: string | { id: string } | null | undefined,
-): string | null {
-  return typeof value === "string" ? value : value?.id ?? null;
+function getExpandableId(value: string | { id: string } | null | undefined): string | null {
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 // The one-time credit top-up. Subscription offers (AI Pro, storage) resolve
@@ -44,9 +42,7 @@ function getExpandableId(
 function topUpTermsFromPrice(price: Stripe.Price): BillingOfferTerms {
   const stripeProductId = getExpandableId(price.product);
   if (!price.active || price.unit_amount === null || !stripeProductId) {
-    throw new Error(
-      `Stripe Price ${price.id} is not a valid fixed-price billing offer`,
-    );
+    throw new Error(`Stripe Price ${price.id} is not a valid fixed-price billing offer`);
   }
   if (price.type !== "one_time") {
     throw new Error("STRIPE_CREDIT_PRICE_ID must identify a one-time Price");
@@ -81,19 +77,13 @@ export function topUpPaymentMatchesOffer(
     offer.kind === "top_up" &&
     paymentIntent.metadata?.billingOfferId === offer.id &&
     paymentIntent.amount_received === paymentIntent.amount &&
-    isValidStripeCheckoutAmount(
-      paymentIntent.amount,
-      offer.unitAmount,
-      promotionCodesEnabled,
-    ) &&
+    isValidStripeCheckoutAmount(paymentIntent.amount, offer.unitAmount, promotionCodesEnabled) &&
     paymentIntent.currency.toLowerCase() === offer.currency.toLowerCase() &&
     Number(paymentIntent.metadata?.creditAmount) === offer.creditAmount
   );
 }
 
-export async function resolveTopUpPayment(
-  paymentIntent: Stripe.PaymentIntent,
-) {
+export async function resolveTopUpPayment(paymentIntent: Stripe.PaymentIntent) {
   const attemptId = paymentIntent.metadata?.topUpAttemptId;
   if (!attemptId) {
     return null;
@@ -148,10 +138,7 @@ export async function fulfillOrRefundTopUpPayment(
         pendingAmount: canonical.pendingAmount,
       },
     });
-    if (
-      fulfillment.status === "fulfilled" ||
-      fulfillment.status === "already-fulfilled"
-    ) {
+    if (fulfillment.status === "fulfilled" || fulfillment.status === "already-fulfilled") {
       return fulfillment;
     }
     if (fulfillment.status === "recovery-pending") {
@@ -167,9 +154,8 @@ export async function fulfillOrRefundTopUpPayment(
     attemptId: attempt.id,
     stripePaymentIntentId: paymentIntent.id,
   });
-  const managedRefund = canonical.refunds.find(
-    (item) => item.metadata?.topUpAttemptId === attempt.id,
-  ) ?? null;
+  const managedRefund =
+    canonical.refunds.find((item) => item.metadata?.topUpAttemptId === attempt.id) ?? null;
   await recordTopUpRefund({
     attemptId: attempt.id,
     stripePaymentIntentId: paymentIntent.id,
@@ -204,8 +190,7 @@ export async function fulfillOrRefundTopUpPayment(
       },
     },
     {
-      idempotencyKey:
-        `beutl:ai-top-up-refund:${attempt.id}:${canonical.succeededAmount}:${canonical.refundableAmount}`,
+      idempotencyKey: `beutl:ai-top-up-refund:${attempt.id}:${canonical.succeededAmount}:${canonical.refundableAmount}`,
     },
   );
   canonical = await getCanonicalPaymentRefundState({

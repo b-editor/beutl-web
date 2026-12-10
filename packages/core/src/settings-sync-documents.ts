@@ -73,13 +73,15 @@ export function readSettingsSyncEnvironments(
   if (!isJsonObject(environments)) return [];
   return Object.entries(environments).flatMap(([id, entry]) =>
     isJsonObject(entry)
-      ? [{
-          id,
-          name: readString(entry, "name") ?? id,
-          os: readString(entry, "os"),
-          clientVersion: readString(entry, "clientVersion"),
-          lastSyncAt: readTime(entry, "lastSyncAt"),
-        }]
+      ? [
+          {
+            id,
+            name: readString(entry, "name") ?? id,
+            os: readString(entry, "os"),
+            clientVersion: readString(entry, "clientVersion"),
+            lastSyncAt: readTime(entry, "lastSyncAt"),
+          },
+        ]
       : [],
   );
 }

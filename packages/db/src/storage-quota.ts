@@ -4,10 +4,7 @@ import {
   storageQuotaFor,
   type StorageQuota,
 } from "@beutl/core";
-import {
-  getEntitlementSubscription,
-  type EntitlementSubscription,
-} from "./subscription-grant";
+import { getEntitlementSubscription, type EntitlementSubscription } from "./subscription-grant";
 import type { PrismaTransaction } from "./transaction";
 
 type ResolvedStorageQuota = StorageQuota & {
@@ -36,9 +33,7 @@ export async function resolveStorageQuota({
     prisma,
   });
   return {
-    ...storageQuotaFor(
-      activeSubscriptionTierOf(subscription, STORAGE_PLAN.id, now),
-    ),
+    ...storageQuotaFor(activeSubscriptionTierOf(subscription, STORAGE_PLAN.id, now)),
     subscription,
   };
 }

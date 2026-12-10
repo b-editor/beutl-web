@@ -18,18 +18,16 @@ function bytesToHex(bytes: Uint8Array): string {
     .join("");
 }
 
-export async function sha256Hex(
-  value: string | ArrayBuffer | Uint8Array,
-): Promise<string> {
+export async function sha256Hex(value: string | ArrayBuffer | Uint8Array): Promise<string> {
   // Callers pass Uint8Array<ArrayBufferLike>; never backed by a SharedArrayBuffer here.
-  const bytes = (typeof value === "string"
-    ? new TextEncoder().encode(value)
-    : value instanceof Uint8Array
-      ? value
-      : new Uint8Array(value)) as Uint8Array<ArrayBuffer>;
-  return bytesToHex(
-    new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
-  );
+  const bytes = (
+    typeof value === "string"
+      ? new TextEncoder().encode(value)
+      : value instanceof Uint8Array
+        ? value
+        : new Uint8Array(value)
+  ) as Uint8Array<ArrayBuffer>;
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
 }
 
 function canonicalJson(value: unknown): string {
@@ -92,9 +90,7 @@ export async function getAiRequestIdentity({
 
 // リクエストが名乗った名前のハッシュ。指紋は要らない——「その名前の job が
 // 既にあるか」を、本文を読む前に確かめるためだけのもの。
-export async function getAiIdempotencyKeyHash(
-  request: Request,
-): Promise<string | null> {
+export async function getAiIdempotencyKeyHash(request: Request): Promise<string | null> {
   return await hashAiIdempotencyKey(request.headers.get(IDEMPOTENCY_KEY_HEADER));
 }
 

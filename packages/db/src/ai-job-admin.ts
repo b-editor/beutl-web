@@ -9,15 +9,18 @@ import {
 } from "./credit-account";
 
 export const ADMIN_AI_JOB_BILLING_FILTERS = [
-  "all", "actual", "estimated", "pending", "legacy", "unknown", "not_settled",
+  "all",
+  "actual",
+  "estimated",
+  "pending",
+  "legacy",
+  "unknown",
+  "not_settled",
 ] as const;
-type AdminAiJobBillingFilter = typeof ADMIN_AI_JOB_BILLING_FILTERS[number];
+type AdminAiJobBillingFilter = (typeof ADMIN_AI_JOB_BILLING_FILTERS)[number];
 type AdminAiJobBillingState = Exclude<AdminAiJobBillingFilter, "all">;
 
-const ESTIMATE_KINDS = [
-  AI_USAGE_ESTIMATE_PENDING_KIND,
-  AI_USAGE_ESTIMATE_FINAL_KIND,
-] as const;
+const ESTIMATE_KINDS = [AI_USAGE_ESTIMATE_PENDING_KIND, AI_USAGE_ESTIMATE_FINAL_KIND] as const;
 const AUDIT_KINDS = [...ESTIMATE_KINDS, AI_USAGE_ACTUAL_CORRECTION_KIND];
 
 type BillingFacts = {
@@ -109,7 +112,7 @@ export async function listAdminAiJobs({
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
     throw new RangeError("Admin AI job page size must be between 1 and 100");
   }
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const where: Prisma.AiJobWhereInput = {
     AND: [
       billingWhere(billing),
@@ -117,10 +120,16 @@ export async function listAdminAiJobs({
       ...(status ? [{ status }] : []),
       ...(provider ? [{ provider }] : []),
       ...(userId ? [{ userId }] : []),
-      ...(cursor ? [{ OR: [
-        { createdAt: { lt: cursor.createdAt } },
-        { createdAt: cursor.createdAt, id: { lt: cursor.id } },
-      ] }] : []),
+      ...(cursor
+        ? [
+            {
+              OR: [
+                { createdAt: { lt: cursor.createdAt } },
+                { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+              ],
+            },
+          ]
+        : []),
     ],
   };
   const rows = await db.aiJob.findMany({
@@ -154,8 +163,6 @@ export async function listAdminAiJobs({
   const last = jobs.at(-1);
   return {
     jobs,
-    nextCursor: rows.length > limit && last
-      ? { createdAt: last.createdAt, id: last.id }
-      : null,
+    nextCursor: rows.length > limit && last ? { createdAt: last.createdAt, id: last.id } : null,
   };
 }

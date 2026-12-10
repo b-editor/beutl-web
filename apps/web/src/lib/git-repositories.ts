@@ -5,9 +5,17 @@ import { gitAvailability, gitPublicOrigin, type GitEnvironment } from "@beutl/ap
 export class GitRepositoryError extends Error {
   constructor(
     public readonly code:
-      | "unavailable" | "requestFailed" | "unauthorized" | "notFound"
-      | "invalidName" | "limitReached" | "conflict" | "accountChanged",
-  ) { super(code); }
+      | "unavailable"
+      | "requestFailed"
+      | "unauthorized"
+      | "notFound"
+      | "invalidName"
+      | "limitReached"
+      | "conflict"
+      | "accountChanged",
+  ) {
+    super(code);
+  }
 }
 
 /**
@@ -16,8 +24,11 @@ export class GitRepositoryError extends Error {
  */
 export async function hostedGit(): Promise<{ env: GitEnvironment; origin: string }> {
   let env: GitEnvironment;
-  try { env = (await getCloudflareContext({ async: true })).env; }
-  catch { throw new GitRepositoryError("unavailable"); }
+  try {
+    env = (await getCloudflareContext({ async: true })).env;
+  } catch {
+    throw new GitRepositoryError("unavailable");
+  }
   if (gitAvailability(env) !== "ready") throw new GitRepositoryError("unavailable");
   return { env, origin: gitPublicOrigin(env, "https://beutl.beditor.net") };
 }

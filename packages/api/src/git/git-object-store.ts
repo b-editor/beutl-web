@@ -1,5 +1,11 @@
-export interface ListOptions { delimiter?: string; limit?: number }
-export interface ListResult { objects: { key: string; size: number }[]; prefixes: string[] }
+export interface ListOptions {
+  delimiter?: string;
+  limit?: number;
+}
+export interface ListResult {
+  objects: { key: string; size: number }[];
+  prefixes: string[];
+}
 export interface ObjectStore {
   get(key: string): Promise<Uint8Array | null>;
   put(key: string, data: Uint8Array): Promise<void>;
@@ -14,8 +20,17 @@ export const MAX_GIT_OBJECT_BYTES = 16 * 1024 * 1024;
 const MAX_LIST_ENTRIES = 10_000;
 
 export interface GitObjectBucket {
-  download(key: string, versionId: string, method: "GET" | "HEAD", range?: string, signal?: AbortSignal): Promise<Response>;
-  get(key: string, versionId?: string): Promise<{
+  download(
+    key: string,
+    versionId: string,
+    method: "GET" | "HEAD",
+    range?: string,
+    signal?: AbortSignal,
+  ): Promise<Response>;
+  get(
+    key: string,
+    versionId?: string,
+  ): Promise<{
     size: number;
     versionId?: string;
     body: ReadableStream<Uint8Array>;
@@ -33,18 +48,25 @@ export interface GitObjectBucket {
   deletePrefix?(prefix: string): Promise<void>;
   pruneVersions?(key: string, keepVersionIds: readonly string[]): Promise<void>;
   pruneGitVersions?(prefix: string): Promise<void>;
-  cleanupMultipartUploads?(prefix: string, activeUploadIds: readonly string[], initiatedBefore: number): Promise<void>;
+  cleanupMultipartUploads?(
+    prefix: string,
+    activeUploadIds: readonly string[],
+    initiatedBefore: number,
+  ): Promise<void>;
   /** With `checksum`, also returns the SHA-256 checksum the object was stored with, base64-encoded. */
-  head(key: string, versionId?: string, options?: { checksum?: boolean }):
-    Promise<{ size: number; versionId?: string; checksumSha256?: string } | null>;
+  head(
+    key: string,
+    versionId?: string,
+    options?: { checksum?: boolean },
+  ): Promise<{ size: number; versionId?: string; checksumSha256?: string } | null>;
   /** A presigned PUT URL that only accepts a body of exactly `size` bytes with this SHA-256. */
-  presignUpload?(key: string, size: number, sha256Hex: string, expiresInSeconds: number): Promise<string>;
-  list(options: {
-    prefix: string;
-    delimiter?: string;
-    cursor?: string;
-    limit: number;
-  }): Promise<{
+  presignUpload?(
+    key: string,
+    size: number,
+    sha256Hex: string,
+    expiresInSeconds: number,
+  ): Promise<string>;
+  list(options: { prefix: string; delimiter?: string; cursor?: string; limit: number }): Promise<{
     objects: { key: string; size: number }[];
     delimitedPrefixes?: string[];
     truncated: boolean;
@@ -56,8 +78,15 @@ export interface GitObjectBucket {
 
 export interface GitMultipartUpload {
   uploadId: string;
-  uploadPart(partNumber: number, value: ReadableStream<Uint8Array>, length: number): Promise<{ partNumber: number; etag: string }>;
-  complete(parts: { partNumber: number; etag: string }[], expectedSize?: number): Promise<{ size: number; versionId?: string }>;
+  uploadPart(
+    partNumber: number,
+    value: ReadableStream<Uint8Array>,
+    length: number,
+  ): Promise<{ partNumber: number; etag: string }>;
+  complete(
+    parts: { partNumber: number; etag: string }[],
+    expectedSize?: number,
+  ): Promise<{ size: number; versionId?: string }>;
   abort(): Promise<void>;
 }
 

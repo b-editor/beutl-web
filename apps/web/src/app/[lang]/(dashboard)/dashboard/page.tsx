@@ -9,19 +9,12 @@ import { LibraryPackageCard } from "./library/package-card";
 import { retrieveDashboardOverview } from "./queries";
 import { getDashboardGreeting } from "./greeting";
 
-export default async function Page(props: {
-  params: Promise<{ lang: string }>;
-}) {
+export default async function Page(props: { params: Promise<{ lang: string }> }) {
   const { lang } = await props.params;
   const session = await authOrSignIn();
   const { t } = await getTranslation(lang);
-  const {
-    libraryPackages,
-    storageUsedBytes,
-    storageFileCount,
-    storageQuota,
-    entitlements,
-  } = await retrieveDashboardOverview(session.user.id, lang);
+  const { libraryPackages, storageUsedBytes, storageFileCount, storageQuota, entitlements } =
+    await retrieveDashboardOverview(session.user.id, lang);
 
   // File.size は BigInt。上限は最大でも 1TiB = 2^40 なので Number 化しても精度は落ちない。
   const usedBytes = Number(storageUsedBytes);
@@ -36,15 +29,12 @@ export default async function Page(props: {
   // entitlements が null なのは残高を読めなかったときだけ。数値は出さず、
   // AI のページ側で実際の状態を出す。
   const usagePercent = entitlements?.balance.monthlyUsage.usedPercent ?? 0;
-  const remainingPercent =
-    entitlements?.balance.monthlyUsage.remainingPercent ?? 0;
+  const remainingPercent = entitlements?.balance.monthlyUsage.remainingPercent ?? 0;
   const isActive = entitlements?.canUseAi ?? false;
 
   return (
     <div className="flex flex-col gap-8">
-      <h1 className="text-2xl font-bold">
-        {getDashboardGreeting(t, session.user.name)}
-      </h1>
+      <h1 className="text-2xl font-bold">{getDashboardGreeting(t, session.user.name)}</h1>
 
       <div className="flex flex-col gap-4 md:flex-row md:flex-wrap">
         {/* リンクの入れ子はできないので、カードは div にして中のリンクを分ける。 */}
@@ -58,13 +48,9 @@ export default async function Page(props: {
               <HardDrive className="h-8 w-8 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <div className="truncate text-2xl font-bold">
-                    {formatBytes(usedBytes)}
-                  </div>
+                  <div className="truncate text-2xl font-bold">{formatBytes(usedBytes)}</div>
                   {storageQuota.tier !== null && (
-                    <Badge variant="secondary">
-                      {t(`storage:plan.tier.${storageQuota.tier}`)}
-                    </Badge>
+                    <Badge variant="secondary">{t(`storage:plan.tier.${storageQuota.tier}`)}</Badge>
                   )}
                 </div>
                 <div className="truncate text-sm text-muted-foreground">
@@ -149,18 +135,14 @@ export default async function Page(props: {
               )}
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              {t("dashboard:overview.aiJoinPro")}
-            </p>
+            <p className="text-sm text-muted-foreground">{t("dashboard:overview.aiJoinPro")}</p>
           )}
         </Link>
       </div>
 
       <div>
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">
-            {t("dashboard:overview.myLibrary")}
-          </h2>
+          <h2 className="text-lg font-semibold">{t("dashboard:overview.myLibrary")}</h2>
           <Link
             href={`/${lang}/dashboard/library`}
             prefetch={false}

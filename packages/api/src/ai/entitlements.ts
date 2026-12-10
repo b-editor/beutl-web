@@ -75,10 +75,7 @@ type EntitlementsResponse = {
   modelAvailability: AiModelAvailability;
 };
 
-type EntitlementSummaryResponse = Omit<
-  EntitlementsResponse,
-  "availability" | "modelAvailability"
->;
+type EntitlementSummaryResponse = Omit<EntitlementsResponse, "availability" | "modelAvailability">;
 
 export function toAiBalanceSnapshot(
   account: {
@@ -100,11 +97,13 @@ export function toAiBalanceSnapshot(
 }
 
 export function getMonthlyUsageRemaining(balance: AiBalanceSnapshot): number {
-  return Math.max(
-    Math.round(balance.monthlyUsage.limit * USAGE_UNIT_MICROS_PER_UNIT) -
-      Math.round(balance.monthlyUsage.used * USAGE_UNIT_MICROS_PER_UNIT),
-    0,
-  ) / USAGE_UNIT_MICROS_PER_UNIT;
+  return (
+    Math.max(
+      Math.round(balance.monthlyUsage.limit * USAGE_UNIT_MICROS_PER_UNIT) -
+        Math.round(balance.monthlyUsage.used * USAGE_UNIT_MICROS_PER_UNIT),
+      0,
+    ) / USAGE_UNIT_MICROS_PER_UNIT
+  );
 }
 
 export function toUsedPercent(used: number, limit: number): number {
@@ -114,13 +113,8 @@ export function toUsedPercent(used: number, limit: number): number {
   return Math.min(100, Math.max(0, Math.round((used / limit) * 100)));
 }
 
-function toAiBalancePresentation(
-  balance: AiBalanceSnapshot,
-): AiBalancePresentation {
-  const usedPercent = toUsedPercent(
-    balance.monthlyUsage.used,
-    balance.monthlyUsage.limit,
-  );
+function toAiBalancePresentation(balance: AiBalanceSnapshot): AiBalancePresentation {
+  const usedPercent = toUsedPercent(balance.monthlyUsage.used, balance.monthlyUsage.limit);
   return {
     monthlyUsage: {
       usedPercent,
@@ -130,9 +124,7 @@ function toAiBalancePresentation(
       // exhausted, and the AI screens tell them their allowance is used up
       // beside the notice explaining that they do not have one. An active plan
       // always carries a limit of at least one unit.
-      isExhausted:
-        balance.monthlyUsage.limit > 0 &&
-        getMonthlyUsageRemaining(balance) <= 0,
+      isExhausted: balance.monthlyUsage.limit > 0 && getMonthlyUsageRemaining(balance) <= 0,
     },
     additionalCredits: balance.additionalCredits,
     hasAdditionalCreditDebt: balance.additionalCreditDebt > 0,
@@ -151,9 +143,9 @@ function toAiOperationAvailability(
   for (const operation of Object.keys(AI_PRICING_CATALOG)) {
     const models: Record<string, boolean> = {};
     for (const entry of catalog.list(operation)) {
-      if (rawImageInputs && providerRequiresPreparedOutpaintCanvas(entry.provider, operation)) continue;
-      models[entry.modelId] =
-        canUseAi && available > 0;
+      if (rawImageInputs && providerRequiresPreparedOutpaintCanvas(entry.provider, operation))
+        continue;
+      models[entry.modelId] = canUseAi && available > 0;
     }
     modelAvailability[operation] = models;
     availability[operation] = Object.values(models).some(Boolean);
@@ -185,12 +177,8 @@ function getEffectiveSubscriptionEnd(
   return subscription.currentPeriodEnd;
 }
 
-export function isActiveProSubscription(
-  subscription: SubscriptionState | null,
-): boolean {
-  const effectiveEnd = subscription
-    ? getEffectiveSubscriptionEnd(subscription)
-    : null;
+export function isActiveProSubscription(subscription: SubscriptionState | null): boolean {
+  const effectiveEnd = subscription ? getEffectiveSubscriptionEnd(subscription) : null;
   return (
     subscription?.status === "active" &&
     subscription.entitlementHeld !== true &&
@@ -216,11 +204,8 @@ async function loadEntitlementSnapshot(
     findAccountDeletionIntentByUserId({ userId, prisma }),
     loadAiSettings({ prisma }),
   ]);
-  const isActive =
-    deletionIntent === null && isActiveProSubscription(subscription);
-  const effectiveEnd = subscription
-    ? getEffectiveSubscriptionEnd(subscription)
-    : null;
+  const isActive = deletionIntent === null && isActiveProSubscription(subscription);
+  const effectiveEnd = subscription ? getEffectiveSubscriptionEnd(subscription) : null;
   // Reading what someone is entitled to must not touch the ledger at all —
   // not to open a row, and not to apply the period reset. A subscriber's
   // account is opened and rolled over by the operation that first spends
@@ -245,10 +230,7 @@ async function loadEntitlementSnapshot(
               ? 0
               : stored.monthlyUsageUsed,
         };
-  const balance = toAiBalanceSnapshot(
-    account,
-    isActive ? settings.getMonthlyUsageLimit() : 0,
-  );
+  const balance = toAiBalanceSnapshot(account, isActive ? settings.getMonthlyUsageLimit() : 0);
 
   return {
     summary: {
@@ -281,7 +263,7 @@ export async function getEntitlementSummary(
   // revalidates entitlement inside its own transaction, so keeping several UI
   // reads in an interactive transaction adds a fragile connection-start
   // deadline without providing an authorization guarantee.
-  const prisma = options.prisma ?? await getDb();
+  const prisma = options.prisma ?? (await getDb());
   const { summary } = await loadEntitlementSnapshot(userId, prisma);
   return summary;
 }
@@ -306,7 +288,7 @@ export async function getEntitlements(
   // without making the later authorization decision atomic. This is the same
   // boundary as getEntitlementSummary(), with the catalog joined for the model
   // availability shown by AI screens and clients.
-  const prisma = options.prisma ?? await getDb();
+  const prisma = options.prisma ?? (await getDb());
   const [{ summary, balance }, catalog] = await Promise.all([
     loadEntitlementSnapshot(userId, prisma),
     options.catalog ?? loadAiModelCatalog({ prisma }),
@@ -314,12 +296,7 @@ export async function getEntitlements(
 
   return {
     ...summary,
-    ...toAiOperationAvailability(
-      balance,
-      summary.canUseAi,
-      catalog,
-      options.rawImageInputs,
-    ),
+    ...toAiOperationAvailability(balance, summary.canUseAi, catalog, options.rawImageInputs),
   };
 }
 
@@ -342,31 +319,29 @@ export async function canStartAiOperation(
   if (!(operation in AI_PRICING_CATALOG)) {
     throw new RangeError("operation must identify a billable AI operation");
   }
-  const [settings, catalog] = await Promise.all([
-    loadAiSettings(),
-    loadAiModelCatalog(),
-  ]);
+  const [settings, catalog] = await Promise.all([loadAiSettings(), loadAiModelCatalog()]);
   const selectedModel = catalog.resolve(operation, request.model);
   if (!selectedModel) return false;
-  if (options.rawImageInputs && providerRequiresPreparedOutpaintCanvas(selectedModel.provider, operation)) return false;
-  const quantity = aiBillingUnitOf(operation) === "second"
-    ? operation === "video.edit" && request.durationSeconds !== undefined
-      ? Math.ceil(request.durationSeconds)
-      : request.durationSeconds
-    : operation === "audio.transcribe"
-      ? request.durationSeconds === undefined
-        ? undefined
-        : Math.max(1, Math.ceil(request.durationSeconds / 60))
-      : operation === "subtitle.translate"
-        ? request.characterCount === undefined
-          ? undefined
-          : Math.max(1, Math.ceil(request.characterCount / 1_000))
-        : 1;
   if (
-    quantity === undefined ||
-    !Number.isSafeInteger(quantity) ||
-    quantity <= 0
-  ) {
+    options.rawImageInputs &&
+    providerRequiresPreparedOutpaintCanvas(selectedModel.provider, operation)
+  )
+    return false;
+  const quantity =
+    aiBillingUnitOf(operation) === "second"
+      ? operation === "video.edit" && request.durationSeconds !== undefined
+        ? Math.ceil(request.durationSeconds)
+        : request.durationSeconds
+      : operation === "audio.transcribe"
+        ? request.durationSeconds === undefined
+          ? undefined
+          : Math.max(1, Math.ceil(request.durationSeconds / 60))
+        : operation === "subtitle.translate"
+          ? request.characterCount === undefined
+            ? undefined
+            : Math.max(1, Math.ceil(request.characterCount / 1_000))
+          : 1;
+  if (quantity === undefined || !Number.isSafeInteger(quantity) || quantity <= 0) {
     throw new RangeError("operation quantity must be a positive integer");
   }
   const quote = await quoteAiOperationReservation({
@@ -377,16 +352,14 @@ export async function canStartAiOperation(
     imageOutputTokenProfile: selectedModel.imageOutputTokenProfile,
     request,
   });
-  const requiredUsage = quote === null
-    ? ceilUsageUnits(
-        (selectedModel.priceUnits * quantity * selectedModel.usagePercent) /
-          100,
-      )
-    : usageUnitsForProviderCost(
-        quote.reservationProviderCostUsd,
-        settings.getProviderUsdPerUsageUnit(),
-        selectedModel.usagePercent,
-      );
+  const requiredUsage =
+    quote === null
+      ? ceilUsageUnits((selectedModel.priceUnits * quantity * selectedModel.usagePercent) / 100)
+      : usageUnitsForProviderCost(
+          quote.reservationProviderCostUsd,
+          settings.getProviderUsdPerUsageUnit(),
+          selectedModel.usagePercent,
+        );
   if (requiredUsage === null || requiredUsage <= 0) return false;
 
   return await startRetryableTransaction(async (prisma) => {
@@ -424,8 +397,6 @@ export async function canStartAiOperation(
     const availableMicros =
       Math.round(getMonthlyUsageRemaining(balance) * USAGE_UNIT_MICROS_PER_UNIT) +
       Math.round(balance.additionalCredits * USAGE_UNIT_MICROS_PER_UNIT);
-    return availableMicros >=
-      Math.round(requiredUsage * USAGE_UNIT_MICROS_PER_UNIT);
+    return availableMicros >= Math.round(requiredUsage * USAGE_UNIT_MICROS_PER_UNIT);
   });
 }
-

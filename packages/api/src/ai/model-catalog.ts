@@ -17,10 +17,7 @@ import {
   type AiImageOutputTokenProfile,
   type AiImageSizeMode,
 } from "@beutl/core";
-import {
-  DEFAULT_AI_PROVIDER_ID,
-  isAiProviderConfigured,
-} from "./providers/registry";
+import { DEFAULT_AI_PROVIDER_ID, isAiProviderConfigured } from "./providers/registry";
 
 type AiModelCostTier = "low" | "medium" | "high";
 
@@ -126,9 +123,7 @@ function builtInEntry(operation: string): Omit<AiOperationModelEntry, "costTier"
  * it; the admin console already flags a row whose provider cannot serve its
  * operation.
  */
-function builtInFallbackFor(
-  operation: string,
-): Omit<AiOperationModelEntry, "costTier">[] {
+function builtInFallbackFor(operation: string): Omit<AiOperationModelEntry, "costTier">[] {
   const entry = builtInEntry(operation);
   if (
     builtInDefaultsOf(operation)?.provider !== undefined &&
@@ -161,12 +156,12 @@ export async function loadAiModelCatalog({
       usagePercent: row.usagePercent,
       videoAudioRequired: row.videoAudioRequired,
       imageSizeMode: AI_IMAGE_SIZE_MODES.includes(row.imageSizeMode as AiImageSizeMode)
-        ? row.imageSizeMode as AiImageSizeMode
+        ? (row.imageSizeMode as AiImageSizeMode)
         : "aspect_ratio",
       imageOutputTokenProfile: AI_IMAGE_OUTPUT_TOKEN_PROFILES.includes(
         row.imageOutputTokenProfile as AiImageOutputTokenProfile,
       )
-        ? row.imageOutputTokenProfile as AiImageOutputTokenProfile
+        ? (row.imageOutputTokenProfile as AiImageOutputTokenProfile)
         : "legacy",
       priceUnits: row.priceUnits,
       displayName: row.displayName?.trim() || row.modelId,
@@ -179,7 +174,8 @@ export async function loadAiModelCatalog({
   for (const operation of AI_OPERATIONS) {
     // まだ 1 行も無い操作だけが組み込みの既定で動く。これは行を作る前の初期状態
     // であって、止められた状態ではない。
-    const entries = byOperation.get(operation) ??
+    const entries =
+      byOperation.get(operation) ??
       (configured.has(operation) ? [] : builtInFallbackFor(operation));
     resolved.set(operation, assignCostTiers(entries));
   }

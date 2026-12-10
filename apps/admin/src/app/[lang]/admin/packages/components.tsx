@@ -50,11 +50,14 @@ export function PublishToggleButton({
     startTransition(async () => {
       try {
         const input = { published: next, reason };
-        const result = target === "package"
-          ? await setPackagePublished({ ...input, packageId: id })
-          : await setReleasePublished({ ...input, releaseId: id });
+        const result =
+          target === "package"
+            ? await setPackagePublished({ ...input, packageId: id })
+            : await setReleasePublished({ ...input, releaseId: id });
         toast({
-          title: result.success ? t("admin:packages.updateSuccess") : t("admin:packages.updateFailed"),
+          title: result.success
+            ? t("admin:packages.updateSuccess")
+            : t("admin:packages.updateFailed"),
           description: result.success ? undefined : result.message,
           variant: result.success ? undefined : "destructive",
         });
@@ -92,7 +95,11 @@ export function PublishToggleButton({
             {t(next ? `${prefix}.publishConfirmTitle` : `${prefix}.unpublishConfirmTitle`)}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {t(next ? `${prefix}.publishConfirmDescription` : `${prefix}.unpublishConfirmDescription`)}
+            {t(
+              next
+                ? `${prefix}.publishConfirmDescription`
+                : `${prefix}.unpublishConfirmDescription`,
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <Textarea
@@ -120,7 +127,6 @@ export function PublishToggleButton({
     </AlertDialog>
   );
 }
-
 
 /** Repair the hashes of release files uploaded before the multipart path
  * recorded a SHA-256. They are the download ETag and the installer's check. */

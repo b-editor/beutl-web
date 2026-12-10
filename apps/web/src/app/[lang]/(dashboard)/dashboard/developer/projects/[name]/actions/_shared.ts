@@ -27,32 +27,16 @@ type ReleaseRecord = Awaited<ReturnType<typeof updateReleaseRecord>>;
 // 削除になる（原文フォールバックに戻る）。
 const packageTranslationSchema = (t: Translator) =>
   z.object({
-    lang: z
-      .string()
-      .refine(isAvailableLanguage, t("developer:validation.languageUnsupported")),
-    displayName: z
-      .string()
-      .max(50, t("developer:validation.displayNameMax"))
-      .nullish(),
-    shortDescription: z
-      .string()
-      .max(200, t("developer:validation.shortDescriptionMax"))
-      .nullish(),
-    description: z
-      .string()
-      .max(1000, t("developer:validation.descriptionMax"))
-      .nullish(),
+    lang: z.string().refine(isAvailableLanguage, t("developer:validation.languageUnsupported")),
+    displayName: z.string().max(50, t("developer:validation.displayNameMax")).nullish(),
+    shortDescription: z.string().max(200, t("developer:validation.shortDescriptionMax")).nullish(),
+    description: z.string().max(1000, t("developer:validation.descriptionMax")).nullish(),
   });
 
 const releaseTranslationSchema = (t: Translator) =>
   z.object({
-    lang: z
-      .string()
-      .refine(isAvailableLanguage, t("developer:validation.languageUnsupported")),
-    description: z
-      .string()
-      .max(1000, t("developer:validation.descriptionMax"))
-      .nullish(),
+    lang: z.string().refine(isAvailableLanguage, t("developer:validation.languageUnsupported")),
+    description: z.string().max(1000, t("developer:validation.descriptionMax")).nullish(),
   });
 
 // FormData の translations フィールドは JSON 文字列。未指定・空文字は「翻訳に
@@ -81,9 +65,7 @@ const translationsJson = <T extends z.ZodType>(t: Translator, item: T) =>
       if (!result.success) {
         ctx.addIssue({
           code: "custom",
-          message:
-            result.error.issues[0]?.message ??
-            t("developer:validation.translationsInvalid"),
+          message: result.error.issues[0]?.message ?? t("developer:validation.translationsInvalid"),
         });
         return z.NEVER;
       }
@@ -93,9 +75,7 @@ const translationsJson = <T extends z.ZodType>(t: Translator, item: T) =>
 const displayNameAndShortDescriptionSchema = (t: Translator) =>
   z.object({
     displayName: z.string().max(50, t("developer:validation.displayNameMax")),
-    shortDescription: z
-      .string()
-      .max(200, t("developer:validation.shortDescriptionMax")),
+    shortDescription: z.string().max(200, t("developer:validation.shortDescriptionMax")),
     id: z.string().uuid(t("developer:validation.idInvalid")),
     translations: translationsJson(t, packageTranslationSchema(t)),
   });
@@ -114,10 +94,7 @@ const releaseSchema = (t: Translator) =>
       ),
     published: z
       .string()
-      .refine(
-        (v) => v === "on" || v === "off",
-        t("developer:validation.publishedInvalid"),
-      ),
+      .refine((v) => v === "on" || v === "off", t("developer:validation.publishedInvalid")),
     file: z.any().optional(),
   });
 
@@ -156,7 +133,10 @@ async function createDedicatedFile(
   userId: string,
   file: StorageUploadFile,
   t: Translator,
-  publish?: (tx: PrismaTransaction, record: { id: string; objectKey: string; size: bigint }) => Promise<void>,
+  publish?: (
+    tx: PrismaTransaction,
+    record: { id: string; objectKey: string; size: bigint },
+  ) => Promise<void>,
 ) {
   // Reserve the replacement before uploading. The optional publication callback
   // swaps the owning relation and retires the previous File in that same commit
@@ -166,8 +146,10 @@ async function createDedicatedFile(
     userId,
     publish,
   });
-  if (outcome.kind === "overQuota") return { success: false, message: t("developer:errors.storageFull") };
-  if (outcome.kind === "tooManyFiles") return { success: false, message: t("developer:errors.storageFull") };
+  if (outcome.kind === "overQuota")
+    return { success: false, message: t("developer:errors.storageFull") };
+  if (outcome.kind === "tooManyFiles")
+    return { success: false, message: t("developer:errors.storageFull") };
 
   return {
     success: true,
@@ -178,16 +160,18 @@ async function createDedicatedFile(
 const pricingSchema = (t: Translator) =>
   z.object({
     packageId: z.string().uuid(),
-    pricings: z.array(
-      z.object({
-        currency: z.string().length(3, t("developer:validation.currencyCodeLength")),
-        price: z.number().int().min(0, t("developer:validation.priceMin")),
-        fallback: z.boolean(),
-      }),
-    ).refine(
-      (pricings) => pricings.filter((p) => p.fallback).length <= 1,
-      t("developer:validation.defaultCurrencyMax"),
-    ),
+    pricings: z
+      .array(
+        z.object({
+          currency: z.string().length(3, t("developer:validation.currencyCodeLength")),
+          price: z.number().int().min(0, t("developer:validation.priceMin")),
+          fallback: z.boolean(),
+        }),
+      )
+      .refine(
+        (pricings) => pricings.filter((p) => p.fallback).length <= 1,
+        t("developer:validation.defaultCurrencyMax"),
+      ),
   });
 
 const intervalSchema = z.object({

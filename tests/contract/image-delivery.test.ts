@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@beutl/db", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@beutl/db")>(),
+  ...(await importOriginal<typeof import("@beutl/db")>()),
   findFileForContentAccess: mocks.findFileForContentAccess,
   existsUserPaymentHistory: mocks.existsUserPaymentHistory,
 }));
@@ -58,7 +58,12 @@ const file = () => ({
   PackageScreenshot: [],
   Release: [] as {
     published: boolean;
-    package: { id: string; userId: string; published: boolean; packagePricing: { id: string; price: number }[] };
+    package: {
+      id: string;
+      userId: string;
+      published: boolean;
+      packagePricing: { id: string; price: number }[];
+    };
   }[],
 });
 let pending: Promise<unknown>[];
@@ -66,14 +71,19 @@ let stored: Map<string, Response>;
 
 async function request(headers?: HeadersInit, query = "") {
   return GET(
-    new Request(`https://beutl.example/api/contents/file-1${query}`, { headers }) as Parameters<ContentGet>[0],
+    new Request(`https://beutl.example/api/contents/file-1${query}`, {
+      headers,
+    }) as Parameters<ContentGet>[0],
     { params: Promise.resolve({ fileId: "file-1" }) },
   );
 }
 
 async function head(headers?: HeadersInit, query = "") {
   return HEAD(
-    new Request(`https://beutl.example/api/contents/file-1${query}`, { method: "HEAD", headers }) as Parameters<ContentGet>[0],
+    new Request(`https://beutl.example/api/contents/file-1${query}`, {
+      method: "HEAD",
+      headers,
+    }) as Parameters<ContentGet>[0],
     { params: Promise.resolve({ fileId: "file-1" }) },
   );
 }
@@ -115,15 +125,23 @@ afterEach(async () => {
 });
 
 describe("image delivery", () => {
-  it.each([["PUBLIC", 60], ["DEDICATED", 604_800]] as const)(
-    "sets the %s edge lifetime for a published logo and its presets", async (visibility, seconds) => {
+  it.each([
+    ["PUBLIC", 60],
+    ["DEDICATED", 604_800],
+  ] as const)(
+    "sets the %s edge lifetime for a published logo and its presets",
+    async (visibility, seconds) => {
       mocks.findFileForContentAccess.mockResolvedValue({
-        ...file(), visibility, Package: [{ userId: "owner", published: true }],
+        ...file(),
+        visibility,
+        Package: [{ userId: "owner", published: true }],
       });
       for (const query of ["", "?image=icon-64"]) {
         const response = await request(undefined, query);
         expect(response.status).toBe(200);
-        expect(response.headers.get("Cloudflare-CDN-Cache-Control")).toBe(`public, max-age=${seconds}, must-revalidate`);
+        expect(response.headers.get("Cloudflare-CDN-Cache-Control")).toBe(
+          `public, max-age=${seconds}, must-revalidate`,
+        );
         expect(response.headers.get("Cache-Control")).toBe("public, no-cache, must-revalidate");
         await response.arrayBuffer();
       }
@@ -153,30 +171,50 @@ describe("image delivery", () => {
     expect(mocks.get).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["PUBLIC", "PRIVATE"] as const)("HEAD matches cached WebP GET metadata for %s images without encoding", async (visibility) => {
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility });
-    mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
-    const get = await request(undefined, "?image=preview-1024");
-    await get.arrayBuffer();
-    await Promise.all(pending);
-    const response = await head(undefined, "?image=preview-1024");
-    expect(response.status).toBe(200);
-    expect(await response.text()).toBe("");
-    for (const name of ["Content-Type", "ETag", "Content-Length", "Content-Disposition", "Accept-Ranges", "Cache-Control", "Vary"]) {
-      expect(response.headers.get(name)).toBe(get.headers.get(name));
-    }
-    expect(mocks.input).toHaveBeenCalledTimes(1);
-    expect(mocks.get).toHaveBeenCalledTimes(1);
-    const conditional = await head({ "If-None-Match": get.headers.get("ETag")! }, "?image=preview-1024");
-    expect(conditional.status).toBe(visibility === "PUBLIC" ? 304 : 200);
-    expect(mocks.input).toHaveBeenCalledTimes(1);
-  });
+  it.each(["PUBLIC", "PRIVATE"] as const)(
+    "HEAD matches cached WebP GET metadata for %s images without encoding",
+    async (visibility) => {
+      mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility });
+      mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
+      const get = await request(undefined, "?image=preview-1024");
+      await get.arrayBuffer();
+      await Promise.all(pending);
+      const response = await head(undefined, "?image=preview-1024");
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("");
+      for (const name of [
+        "Content-Type",
+        "ETag",
+        "Content-Length",
+        "Content-Disposition",
+        "Accept-Ranges",
+        "Cache-Control",
+        "Vary",
+      ]) {
+        expect(response.headers.get(name)).toBe(get.headers.get(name));
+      }
+      expect(mocks.input).toHaveBeenCalledTimes(1);
+      expect(mocks.get).toHaveBeenCalledTimes(1);
+      const conditional = await head(
+        { "If-None-Match": get.headers.get("ETag")! },
+        "?image=preview-1024",
+      );
+      expect(conditional.status).toBe(visibility === "PUBLIC" ? 304 : 200);
+      expect(mocks.input).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("omits uncertain encoding metadata on cold HEAD without fetching or transforming bytes", async () => {
     const response = await head(undefined, "?image=preview-1024");
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("");
-    for (const name of ["Content-Type", "Content-Length", "ETag", "Content-Disposition", "Accept-Ranges"]) {
+    for (const name of [
+      "Content-Type",
+      "Content-Length",
+      "ETag",
+      "Content-Disposition",
+      "Accept-Ranges",
+    ]) {
       expect(response.headers.get(name)).toBeNull();
     }
     expect(response.headers.get("Cache-Control")).toBe("public, no-cache, must-revalidate");
@@ -189,7 +227,10 @@ describe("image delivery", () => {
     await first.arrayBuffer();
     await Promise.all(pending);
     stored.clear();
-    const response = await head({ "If-None-Match": first.headers.get("ETag")! }, "?image=preview-1024");
+    const response = await head(
+      { "If-None-Match": first.headers.get("ETag")! },
+      "?image=preview-1024",
+    );
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("");
     expect(response.headers.get("ETag")).toBeNull();
@@ -209,7 +250,9 @@ describe("image delivery", () => {
     for (const name of ["Content-Type", "ETag", "Content-Length", "Accept-Ranges"]) {
       expect(response.headers.get(name)).toBe(get.headers.get(name));
     }
-    expect((await head({ "If-None-Match": get.headers.get("ETag")! }, "?image=preview-1024")).status).toBe(304);
+    expect(
+      (await head({ "If-None-Match": get.headers.get("ETag")! }, "?image=preview-1024")).status,
+    ).toBe(304);
     expect(mocks.input).toHaveBeenCalledTimes(1);
     expect(mocks.get).toHaveBeenCalledTimes(1);
   });
@@ -225,8 +268,12 @@ describe("image delivery", () => {
     expect(response.headers.get("Content-Type")).toBe("image/webp");
     expect(response.headers.get("Content-Length")).toBe("2");
     expect(response.headers.get("ETag")).toBe(get.headers.get("ETag"));
-    expect((await head({ "If-None-Match": get.headers.get("ETag")! }, "?image=icon-64")).status).toBe(304);
-    expect((await request({ "If-None-Match": get.headers.get("ETag")! }, "?image=icon-64")).status).toBe(304);
+    expect(
+      (await head({ "If-None-Match": get.headers.get("ETag")! }, "?image=icon-64")).status,
+    ).toBe(304);
+    expect(
+      (await request({ "If-None-Match": get.headers.get("ETag")! }, "?image=icon-64")).status,
+    ).toBe(304);
     expect(mocks.input).toHaveBeenCalledTimes(2);
   });
 
@@ -257,14 +304,20 @@ describe("image delivery", () => {
   });
 
   it("HEAD and GET serve AVIF originals without attempting Enterprise-only decoding", async () => {
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), name: "image.avif", mimeType: "image/avif" });
+    mocks.findFileForContentAccess.mockResolvedValue({
+      ...file(),
+      name: "image.avif",
+      mimeType: "image/avif",
+    });
     const response = await head(undefined, "?image=preview-1024");
     expect(response.headers.get("Content-Type")).toBe("image/avif");
     expect(response.headers.get("Content-Length")).toBe("4");
     expect(response.headers.get("ETag")).toBe(contentEntityTag(file()));
     expect(mocks.get).not.toHaveBeenCalled();
     for (let index = 0; index < 2; index++) {
-      expect(new Uint8Array(await (await request(undefined, "?image=preview-1024")).arrayBuffer())).toEqual(BYTES);
+      expect(
+        new Uint8Array(await (await request(undefined, "?image=preview-1024")).arrayBuffer()),
+      ).toEqual(BYTES);
       await Promise.all(pending);
     }
     expect(mocks.input).not.toHaveBeenCalled();
@@ -276,13 +329,18 @@ describe("image delivery", () => {
     const failure = new Error("Images temporarily unavailable");
     mocks.output.mockRejectedValueOnce(failure).mockRejectedValueOnce(failure);
     mocks.findFileForContentAccess.mockResolvedValue({
-      ...file(), visibility: "DEDICATED", Package: [{ userId: "owner", published: true }],
+      ...file(),
+      visibility: "DEDICATED",
+      Package: [{ userId: "owner", published: true }],
     });
     const url = "https://beutl.example/api/contents/file-1?image=preview-1024";
-    const preview = (headers?: HeadersInit) => servePublicContentImage(
-      new Request(url, { headers }), mocks.getCloudflareContext().ctx,
-      (req) => GET(req as Parameters<ContentGet>[0], { params: Promise.resolve({ fileId: "file-1" }) }),
-    );
+    const preview = (headers?: HeadersInit) =>
+      servePublicContentImage(
+        new Request(url, { headers }),
+        mocks.getCloudflareContext().ctx,
+        (req) =>
+          GET(req as Parameters<ContentGet>[0], { params: Promise.resolve({ fileId: "file-1" }) }),
+      );
     const first = await preview();
     expect(new Uint8Array(await first.arrayBuffer())).toEqual(BYTES);
     await Promise.all(pending);
@@ -299,7 +357,9 @@ describe("image delivery", () => {
     expect(recovered.headers.get("Content-Type")).toBe("image/webp");
     expect(new Uint8Array(await recovered.arrayBuffer())).toEqual(WEBP_BYTES);
     await Promise.all(pending);
-    expect(stored.get(url)?.headers.get("Cache-Control")).toBe("public, max-age=604800, must-revalidate");
+    expect(stored.get(url)?.headers.get("Cache-Control")).toBe(
+      "public, max-age=604800, must-revalidate",
+    );
     expect(new Uint8Array(await (await preview()).arrayBuffer())).toEqual(WEBP_BYTES);
     expect(mocks.findFileForContentAccess).toHaveBeenCalledTimes(3);
     expect(mocks.output).toHaveBeenCalledTimes(3);
@@ -312,7 +372,10 @@ describe("image delivery", () => {
     await Promise.all(pending);
     stored.clear();
     mocks.output.mockRejectedValue(new Error("Images temporarily unavailable"));
-    const response = await request({ "If-None-Match": first.headers.get("ETag")! }, "?image=preview-1024");
+    const response = await request(
+      { "If-None-Match": first.headers.get("ETag")! },
+      "?image=preview-1024",
+    );
     expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
     expect(response.headers.get("Content-Type")).toBe("image/png");
@@ -325,7 +388,10 @@ describe("image delivery", () => {
     await first.arrayBuffer();
     await Promise.all(pending);
     stored.clear();
-    const response = await request({ "If-None-Match": first.headers.get("ETag")! }, "?image=preview-1024");
+    const response = await request(
+      { "If-None-Match": first.headers.get("ETag")! },
+      "?image=preview-1024",
+    );
     expect(response.status).toBe(304);
     expect(await response.text()).toBe("");
     expect(response.headers.get("ETag")).toBe(first.headers.get("ETag"));
@@ -343,7 +409,10 @@ describe("image delivery", () => {
     const first = await request(undefined, "?image=preview-1024");
     expect(new Uint8Array(await first.arrayBuffer())).toEqual(BYTES);
     await Promise.all(pending);
-    const second = await request({ "If-None-Match": first.headers.get("ETag")! }, "?image=preview-1024");
+    const second = await request(
+      { "If-None-Match": first.headers.get("ETag")! },
+      "?image=preview-1024",
+    );
     expect(second.status).toBe(304);
     expect(second.headers.get("ETag")).toBe(contentEntityTag(file()));
     expect(second.headers.has("Cloudflare-CDN-Cache-Control")).toBe(false);
@@ -358,7 +427,10 @@ describe("image delivery", () => {
     await (await request(undefined, "?image=preview-1024")).arrayBuffer();
     await Promise.all(pending);
     stored.clear();
-    const response = await request({ "If-None-Match": contentEntityTag(file()) }, "?image=preview-1024");
+    const response = await request(
+      { "If-None-Match": contentEntityTag(file()) },
+      "?image=preview-1024",
+    );
     expect(response.status).toBe(304);
     expect(await response.text()).toBe("");
     expect(mocks.get).toHaveBeenCalledTimes(1);
@@ -370,31 +442,39 @@ describe("image delivery", () => {
     mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility: "PRIVATE" });
     mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
     mocks.output.mockRejectedValue(new Error("Images temporarily unavailable"));
-    const response = await request({ "If-None-Match": contentEntityTag(file()) }, "?image=preview-1024");
+    const response = await request(
+      { "If-None-Match": contentEntityTag(file()) },
+      "?image=preview-1024",
+    );
     expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it.each([undefined, "false", "1", "TRUE"])("never calls the transformation service without explicit free-plan activation: %s", async (flag) => {
-    mocks.getCloudflareContext.mockReturnValue({
-      env: { IMAGES: { input: mocks.input }, BEUTL_IMAGE_FREE_TRANSFORMS_ENABLED: flag },
-      ctx: { waitUntil: (task: Promise<unknown>) => pending.push(task) },
-    });
-    const response = await request(undefined, "?image=preview-1024");
-    expect(response.status).toBe(200);
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
-    expect(response.headers.get("Content-Type")).toBe("image/png");
-    expect(response.headers.get("ETag")).toBe(contentEntityTag(file()));
-    expect(mocks.input).not.toHaveBeenCalled();
-  });
+  it.each([undefined, "false", "1", "TRUE"])(
+    "never calls the transformation service without explicit free-plan activation: %s",
+    async (flag) => {
+      mocks.getCloudflareContext.mockReturnValue({
+        env: { IMAGES: { input: mocks.input }, BEUTL_IMAGE_FREE_TRANSFORMS_ENABLED: flag },
+        ctx: { waitUntil: (task: Promise<unknown>) => pending.push(task) },
+      });
+      const response = await request(undefined, "?image=preview-1024");
+      expect(response.status).toBe(200);
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
+      expect(response.headers.get("Content-Type")).toBe("image/png");
+      expect(response.headers.get("ETag")).toBe(contentEntityTag(file()));
+      expect(mocks.input).not.toHaveBeenCalled();
+    },
+  );
 
   it("serves the authenticated original when the Images Free quota is exhausted", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});
     mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility: "PRIVATE" });
     mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
-    mocks.output.mockRejectedValue(new Error("ERROR 9422: Image transformation usage limit reached"));
+    mocks.output.mockRejectedValue(
+      new Error("ERROR 9422: Image transformation usage limit reached"),
+    );
     const response = await request(undefined, "?image=preview-1024");
     expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
@@ -413,13 +493,25 @@ describe("image delivery", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-09T00:00:00Z"));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    mocks.output.mockRejectedValue(new Error("IMAGES_TRANSFORM_ERROR: ERROR 9422: usage limit reached"));
-    expect(new Uint8Array(await (await request(undefined, "?image=preview-1024")).arrayBuffer())).toEqual(BYTES);
+    mocks.output.mockRejectedValue(
+      new Error("IMAGES_TRANSFORM_ERROR: ERROR 9422: usage limit reached"),
+    );
+    expect(
+      new Uint8Array(await (await request(undefined, "?image=preview-1024")).arrayBuffer()),
+    ).toEqual(BYTES);
     await Promise.all(pending);
-    expect(new Uint8Array(await (await request(undefined, "?image=thumbnail-320")).arrayBuffer())).toEqual(BYTES);
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), objectKey: "objects/other-image", sha256: "b".repeat(64) });
+    expect(
+      new Uint8Array(await (await request(undefined, "?image=thumbnail-320")).arrayBuffer()),
+    ).toEqual(BYTES);
+    mocks.findFileForContentAccess.mockResolvedValue({
+      ...file(),
+      objectKey: "objects/other-image",
+      sha256: "b".repeat(64),
+    });
     vi.setSystemTime(new Date("2026-10-09T00:04:59Z"));
-    expect(new Uint8Array(await (await request(undefined, "?image=icon-64")).arrayBuffer())).toEqual(BYTES);
+    expect(
+      new Uint8Array(await (await request(undefined, "?image=icon-64")).arrayBuffer()),
+    ).toEqual(BYTES);
     expect(mocks.output).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledTimes(1);
 
@@ -430,7 +522,9 @@ describe("image delivery", () => {
     expect(new Uint8Array(await recovered.arrayBuffer())).toEqual(WEBP_BYTES);
     expect(mocks.output).toHaveBeenCalledTimes(2);
     await Promise.all(pending);
-    expect(new Uint8Array(await (await request(undefined, "?image=thumbnail-640")).arrayBuffer())).toEqual(WEBP_BYTES);
+    expect(
+      new Uint8Array(await (await request(undefined, "?image=thumbnail-640")).arrayBuffer()),
+    ).toEqual(WEBP_BYTES);
     expect(mocks.output).toHaveBeenCalledTimes(3);
   });
 
@@ -443,7 +537,12 @@ describe("image delivery", () => {
     await Promise.all(pending);
     vi.setSystemTime(new Date("2026-10-09T00:05:00Z"));
     let complete!: (result: { response(): Response }) => void;
-    mocks.output.mockImplementation(() => new Promise((resolve) => { complete = resolve; }));
+    mocks.output.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    );
     const probe = request(undefined, "?image=preview-1024");
     await vi.waitFor(() => expect(mocks.output).toHaveBeenCalledTimes(2));
     const concurrent = await request(undefined, "?image=thumbnail-320");
@@ -465,17 +564,17 @@ describe("image delivery", () => {
     expect(mocks.output).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    { code: "9422" },
-    new Error("binding request failed", { cause: { code: 9422 } }),
-  ])("recognizes structured and wrapped quota errors", async (error) => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    mocks.output.mockRejectedValue(error);
-    await (await request(undefined, "?image=preview-1024")).arrayBuffer();
-    await Promise.all(pending);
-    await (await request(undefined, "?image=thumbnail-320")).arrayBuffer();
-    expect(mocks.output).toHaveBeenCalledTimes(1);
-  });
+  it.each([{ code: "9422" }, new Error("binding request failed", { cause: { code: 9422 } })])(
+    "recognizes structured and wrapped quota errors",
+    async (error) => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      mocks.output.mockRejectedValue(error);
+      await (await request(undefined, "?image=preview-1024")).arrayBuffer();
+      await Promise.all(pending);
+      await (await request(undefined, "?image=thumbnail-320")).arrayBuffer();
+      expect(mocks.output).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("renews the pause when a recovery probe still reaches the quota", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -504,14 +603,22 @@ describe("image delivery", () => {
   });
 
   it("delivers and reuses a resized public icon while checking live metadata", async () => {
-    const first = await request({ "If-None-Match": contentEntityTag(file()) }, "?image=icon-64&ignored=1");
+    const first = await request(
+      { "If-None-Match": contentEntityTag(file()) },
+      "?image=icon-64&ignored=1",
+    );
     expect(new Uint8Array(await first.arrayBuffer())).toEqual(WEBP_BYTES);
     expect(first.headers.get("Content-Type")).toBe("image/webp");
     expect(first.headers.get("Content-Disposition")).toContain("image.webp");
     expect(first.headers.get("Content-Length")).toBe("2");
     expect(first.headers.get("Accept-Ranges")).toBe("none");
     expect(first.headers.get("ETag")).toMatch(/^W\/"sha256-.*-webp-q85-v2-icon-64"$/u);
-    expect(mocks.transform).toHaveBeenCalledWith({ width: 64, height: 64, fit: "scale-down", background: "rgba(0,0,0,0)" });
+    expect(mocks.transform).toHaveBeenCalledWith({
+      width: 64,
+      height: 64,
+      fit: "scale-down",
+      background: "rgba(0,0,0,0)",
+    });
     expect(mocks.output).toHaveBeenCalledWith({ format: "image/webp", quality: 85 });
     await Promise.all(pending);
 
@@ -536,7 +643,10 @@ describe("image delivery", () => {
     const oldKey = new URL("https://beutl.example/__beutl_image_content/objects%2Fimage-1");
     oldKey.searchParams.set("sha256", SHA256);
     oldKey.searchParams.set("variant", "webp-q85-v1-icon-64");
-    stored.set(oldKey.href, new Response(new Uint8Array([9]), { headers: { "Content-Length": "1" } }));
+    stored.set(
+      oldKey.href,
+      new Response(new Uint8Array([9]), { headers: { "Content-Length": "1" } }),
+    );
     const response = await request({ "If-None-Match": oldTag }, "?image=icon-64");
     expect(response.status).toBe(200);
     expect(response.headers.get("ETag")).not.toBe(oldTag);
@@ -556,14 +666,24 @@ describe("image delivery", () => {
     expect(mocks.input).toHaveBeenCalledTimes(2);
     expect(mocks.get).toHaveBeenCalledTimes(1);
 
-    const revalidated = await request({ "If-None-Match": large.headers.get("ETag")! }, "?image=icon-128");
+    const revalidated = await request(
+      { "If-None-Match": large.headers.get("ETag")! },
+      "?image=icon-128",
+    );
     expect(revalidated.status).toBe(304);
     expect(revalidated.headers.get("Content-Type")).toBe("image/webp");
     expect(mocks.input).toHaveBeenCalledTimes(2);
     expect(mocks.match).toHaveBeenCalledTimes(5);
 
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), objectKey: "objects/image-2", sha256: "b".repeat(64) });
-    const replaced = await request({ "If-None-Match": large.headers.get("ETag")! }, "?image=icon-128");
+    mocks.findFileForContentAccess.mockResolvedValue({
+      ...file(),
+      objectKey: "objects/image-2",
+      sha256: "b".repeat(64),
+    });
+    const replaced = await request(
+      { "If-None-Match": large.headers.get("ETag")! },
+      "?image=icon-128",
+    );
     expect(replaced.status).toBe(200);
     expect(replaced.headers.get("ETag")).not.toBe(large.headers.get("ETag"));
     expect(mocks.get).toHaveBeenCalledTimes(2);
@@ -579,7 +699,10 @@ describe("image delivery", () => {
       null,
     ]) {
       mocks.findFileForContentAccess.mockResolvedValue(record);
-      const denied = await request({ "If-None-Match": first.headers.get("ETag")! }, "?image=screenshot-320");
+      const denied = await request(
+        { "If-None-Match": first.headers.get("ETag")! },
+        "?image=screenshot-320",
+      );
       expect(denied.status).toBe(404);
       expect(denied.headers.get("Cache-Control")).toBe("no-store");
     }
@@ -587,54 +710,75 @@ describe("image delivery", () => {
     expect(mocks.input).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["thumbnail-320", "preview-1024"])("reuses %s only after authenticating its owner on every request", async (preset) => {
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility: "PRIVATE" });
-    mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
-    const first = await request({ Cookie: "session=owner" }, `?image=${preset}`);
-    expect(first.status).toBe(200);
-    expect(new Uint8Array(await first.arrayBuffer())).toEqual(WEBP_BYTES);
-    expect(first.headers.get("Cache-Control")).toBe("no-store");
-    expect(first.headers.get("Vary")).toBe("Cookie, Authorization");
-    await Promise.all(pending);
+  it.each(["thumbnail-320", "preview-1024"])(
+    "reuses %s only after authenticating its owner on every request",
+    async (preset) => {
+      mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility: "PRIVATE" });
+      mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
+      const first = await request({ Cookie: "session=owner" }, `?image=${preset}`);
+      expect(first.status).toBe(200);
+      expect(new Uint8Array(await first.arrayBuffer())).toEqual(WEBP_BYTES);
+      expect(first.headers.get("Cache-Control")).toBe("no-store");
+      expect(first.headers.get("Vary")).toBe("Cookie, Authorization");
+      await Promise.all(pending);
 
-    const second = await request({ "If-None-Match": first.headers.get("ETag")! }, `?image=${preset}`);
-    expect(second.status).toBe(200);
-    expect(new Uint8Array(await second.arrayBuffer())).toEqual(WEBP_BYTES);
-    expect(second.headers.get("Cache-Control")).toBe("no-store");
-    expect(mocks.getSession).toHaveBeenCalledTimes(2);
-    expect(mocks.findFileForContentAccess).toHaveBeenCalledTimes(2);
-    expect(mocks.get).toHaveBeenCalledTimes(1);
-    expect(mocks.input).toHaveBeenCalledTimes(1);
+      const second = await request(
+        { "If-None-Match": first.headers.get("ETag")! },
+        `?image=${preset}`,
+      );
+      expect(second.status).toBe(200);
+      expect(new Uint8Array(await second.arrayBuffer())).toEqual(WEBP_BYTES);
+      expect(second.headers.get("Cache-Control")).toBe("no-store");
+      expect(mocks.getSession).toHaveBeenCalledTimes(2);
+      expect(mocks.findFileForContentAccess).toHaveBeenCalledTimes(2);
+      expect(mocks.get).toHaveBeenCalledTimes(1);
+      expect(mocks.input).toHaveBeenCalledTimes(1);
 
-    // Downloads and editing inputs still use the unmodified original URL.
-    const original = await request();
-    expect(new Uint8Array(await original.arrayBuffer())).toEqual(BYTES);
-    expect(original.headers.get("Content-Type")).toBe("image/png");
-    expect(original.headers.get("ETag")).toBe(contentEntityTag(file()));
-    expect(mocks.get).toHaveBeenCalledTimes(1);
-    expect(mocks.input).toHaveBeenCalledTimes(1);
+      // Downloads and editing inputs still use the unmodified original URL.
+      const original = await request();
+      expect(new Uint8Array(await original.arrayBuffer())).toEqual(BYTES);
+      expect(original.headers.get("Content-Type")).toBe("image/png");
+      expect(original.headers.get("ETag")).toBe(contentEntityTag(file()));
+      expect(mocks.get).toHaveBeenCalledTimes(1);
+      expect(mocks.input).toHaveBeenCalledTimes(1);
 
-    for (const session of [null, { user: { id: "other-user" } }]) {
-      mocks.getSession.mockResolvedValue(session);
-      const denied = await request({ "If-None-Match": first.headers.get("ETag")! }, `?image=${preset}`);
-      expect(denied.status).toBe(404);
-      expect(denied.headers.get("Cache-Control")).toBe("no-store");
-    }
-    expect(mocks.match).toHaveBeenCalledTimes(4);
-    expect(mocks.input).toHaveBeenCalledTimes(1);
-  });
+      for (const session of [null, { user: { id: "other-user" } }]) {
+        mocks.getSession.mockResolvedValue(session);
+        const denied = await request(
+          { "If-None-Match": first.headers.get("ETag")! },
+          `?image=${preset}`,
+        );
+        expect(denied.status).toBe(404);
+        expect(denied.headers.get("Cache-Control")).toBe("no-store");
+      }
+      expect(mocks.match).toHaveBeenCalledTimes(4);
+      expect(mocks.input).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("redirects paid release payloads to NuGet after purchase checks, without image transformation", async () => {
     mocks.findFileForContentAccess.mockResolvedValue({
-      ...file(), visibility: "DEDICATED", Release: [{ published: true, package: {
-        id: "package-1", userId: "owner", published: true, packagePricing: [{ id: "price-1", price: 100 }],
-      } }],
+      ...file(),
+      visibility: "DEDICATED",
+      Release: [
+        {
+          published: true,
+          package: {
+            id: "package-1",
+            userId: "owner",
+            published: true,
+            packagePricing: [{ id: "price-1", price: 100 }],
+          },
+        },
+      ],
     });
     mocks.getSession.mockResolvedValue({ user: { id: "purchaser" } });
     mocks.existsUserPaymentHistory.mockResolvedValue(true);
     const response = await request(undefined, "?image=preview-1024");
     expect(response.status).toBe(307);
-    expect(response.headers.get("Location")).toMatch(/^https:\/\/nuget\.beditor\.net\/v3\/files\/file-1\?ticket=/u);
+    expect(response.headers.get("Location")).toMatch(
+      /^https:\/\/nuget\.beditor\.net\/v3\/files\/file-1\?ticket=/u,
+    );
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     mocks.existsUserPaymentHistory.mockResolvedValue(false);
     expect((await request(undefined, "?image=preview-1024")).status).toBe(403);
@@ -646,7 +790,10 @@ describe("image delivery", () => {
   it("authenticates a desktop token before serving a private thumbnail", async () => {
     mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility: "PRIVATE" });
     mocks.tryGetUserIdFromRequest.mockResolvedValue("owner");
-    const response = await request({ Authorization: "Bearer desktop-token" }, "?image=thumbnail-320");
+    const response = await request(
+      { Authorization: "Bearer desktop-token" },
+      "?image=thumbnail-320",
+    );
     expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(WEBP_BYTES);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -659,12 +806,18 @@ describe("image delivery", () => {
     await first.arrayBuffer();
     await Promise.all(pending);
     mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility: "PRIVATE" });
-    const denied = await request({ "If-None-Match": first.headers.get("ETag")! }, "?image=thumbnail-320");
+    const denied = await request(
+      { "If-None-Match": first.headers.get("ETag")! },
+      "?image=thumbnail-320",
+    );
     expect(denied.status).toBe(404);
     expect(mocks.match).toHaveBeenCalledTimes(2);
 
     mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
-    const allowed = await request({ "If-None-Match": first.headers.get("ETag")! }, "?image=thumbnail-320");
+    const allowed = await request(
+      { "If-None-Match": first.headers.get("ETag")! },
+      "?image=thumbnail-320",
+    );
     expect(allowed.status).toBe(200);
     expect(new Uint8Array(await allowed.arrayBuffer())).toEqual(WEBP_BYTES);
     expect(allowed.headers.get("Cache-Control")).toBe("no-store");
@@ -673,13 +826,20 @@ describe("image delivery", () => {
   });
 
   it.each([
-    ["thumbnail-320", 320], ["thumbnail-640", 640],
-    ["preview-1024", 1024], ["preview-2048", 2048],
+    ["thumbnail-320", 320],
+    ["thumbnail-640", 640],
+    ["preview-1024", 1024],
+    ["preview-2048", 2048],
   ])("bounds %s to %s pixels without upscaling", async (preset, size) => {
     const response = await request(undefined, `?image=${preset}`);
     expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(WEBP_BYTES);
-    expect(mocks.transform).toHaveBeenCalledWith({ width: size, height: size, fit: "scale-down", background: "rgba(0,0,0,0)" });
+    expect(mocks.transform).toHaveBeenCalledWith({
+      width: size,
+      height: size,
+      fit: "scale-down",
+      background: "rgba(0,0,0,0)",
+    });
     expect(mocks.output).toHaveBeenCalledWith({ format: "image/webp", quality: 85 });
   });
 
@@ -690,13 +850,16 @@ describe("image delivery", () => {
     { query: "?image=icon-64", mimeType: "image/gif", size: BigInt(4) },
     { query: "?image=icon-64", mimeType: "image/avif", size: BigInt(4) },
     { query: "?image=icon-64", mimeType: "image/png", size: BigInt(11 * 1024 * 1024) },
-  ])("uses original delivery for unsupported variants or sources: $query $mimeType $size", async ({ query, mimeType, size }) => {
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), mimeType, size });
-    const response = await request(undefined, query);
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
-    expect(response.headers.get("ETag")).toBe(contentEntityTag(file()));
-    expect(mocks.input).not.toHaveBeenCalled();
-  });
+  ])(
+    "uses original delivery for unsupported variants or sources: $query $mimeType $size",
+    async ({ query, mimeType, size }) => {
+      mocks.findFileForContentAccess.mockResolvedValue({ ...file(), mimeType, size });
+      const response = await request(undefined, query);
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
+      expect(response.headers.get("ETag")).toBe(contentEntityTag(file()));
+      expect(mocks.input).not.toHaveBeenCalled();
+    },
+  );
 
   it("retains original byte-range semantics when an image preset is present", async () => {
     mocks.get.mockResolvedValue({ body: new Response(BYTES.slice(0, 2)).body, size: 4 });
@@ -723,16 +886,22 @@ describe("image delivery", () => {
     expect((mocks.put.mock.calls[0][0] as Request).url).not.toContain("variant");
   });
 
-  it.each([0, 10 * 1024 * 1024 + 1])("rejects empty or oversized transformation output (%s bytes)", async (length) => {
-    mocks.output.mockResolvedValue({ response: () => new Response(new Uint8Array(length)) });
-    const response = await request(undefined, "?image=screenshot-640");
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
-    expect(response.headers.get("ETag")).toBe(contentEntityTag(file()));
-    expect(mocks.put).toHaveBeenCalledTimes(1);
-  });
+  it.each([0, 10 * 1024 * 1024 + 1])(
+    "rejects empty or oversized transformation output (%s bytes)",
+    async (length) => {
+      mocks.output.mockResolvedValue({ response: () => new Response(new Uint8Array(length)) });
+      const response = await request(undefined, "?image=screenshot-640");
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
+      expect(response.headers.get("ETag")).toBe(contentEntityTag(file()));
+      expect(mocks.put).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("serves the original when the Images binding is absent", async () => {
-    mocks.getCloudflareContext.mockReturnValue({ env: {}, ctx: { waitUntil: (task: Promise<unknown>) => pending.push(task) } });
+    mocks.getCloudflareContext.mockReturnValue({
+      env: {},
+      ctx: { waitUntil: (task: Promise<unknown>) => pending.push(task) },
+    });
     const response = await request(undefined, "?image=icon-64");
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
     expect(response.headers.get("Content-Type")).toBe("image/png");
@@ -740,14 +909,19 @@ describe("image delivery", () => {
   });
 
   it("skips session and token lookups for public images", async () => {
-    expect((await request({ Cookie: "session=unused", Authorization: "Bearer unused" })).status).toBe(200);
+    expect(
+      (await request({ Cookie: "session=unused", Authorization: "Bearer unused" })).status,
+    ).toBe(200);
     expect(mocks.getSession).not.toHaveBeenCalled();
     expect(mocks.tryGetUserIdFromRequest).not.toHaveBeenCalled();
     expect(mocks.existsUserPaymentHistory).not.toHaveBeenCalled();
   });
 
   it("reuses cached bytes across requests while rebuilding current metadata", async () => {
-    const first = await request({ Cookie: "session=unused", Authorization: "Bearer unused" }, "?ignored=1");
+    const first = await request(
+      { Cookie: "session=unused", Authorization: "Bearer unused" },
+      "?ignored=1",
+    );
     expect(new Uint8Array(await first.arrayBuffer())).toEqual(BYTES);
     await Promise.all(pending);
     mocks.findFileForContentAccess.mockResolvedValue({ ...file(), name: "renamed.png" });
@@ -773,7 +947,9 @@ describe("image delivery", () => {
     await (await request()).arrayBuffer();
     await Promise.all(pending);
     const unpublished = {
-      ...file(), visibility: "DEDICATED", Package: [{ userId: "owner", published: false }],
+      ...file(),
+      visibility: "DEDICATED",
+      Package: [{ userId: "owner", published: false }],
     };
     for (const record of [unpublished, null]) {
       mocks.findFileForContentAccess.mockResolvedValue(record);
@@ -785,23 +961,26 @@ describe("image delivery", () => {
     expect(mocks.get).toHaveBeenCalledTimes(1);
   });
 
-  it.each(["PRIVATE", "DEDICATED"] as const)("keeps owner-only %s images out of the edge cache", async (visibility) => {
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility });
-    mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await request({ "If-None-Match": contentEntityTag(file()) });
-      expect(response.status).toBe(200);
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
-      expect(response.headers.has("Cloudflare-CDN-Cache-Control")).toBe(false);
-      expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
-      await Promise.all(pending);
-    }
-    expect(mocks.getSession).toHaveBeenCalledTimes(2);
-    expect(mocks.get).toHaveBeenCalledTimes(1);
-    mocks.getSession.mockResolvedValue({ user: { id: "other-user" } });
-    expect((await request()).status).toBe(404);
-    expect(mocks.match).toHaveBeenCalledTimes(2);
-  });
+  it.each(["PRIVATE", "DEDICATED"] as const)(
+    "keeps owner-only %s images out of the edge cache",
+    async (visibility) => {
+      mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility });
+      mocks.getSession.mockResolvedValue({ user: { id: "owner" } });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const response = await request({ "If-None-Match": contentEntityTag(file()) });
+        expect(response.status).toBe(200);
+        expect(response.headers.get("Cache-Control")).toBe("no-store");
+        expect(response.headers.has("Cloudflare-CDN-Cache-Control")).toBe(false);
+        expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
+        await Promise.all(pending);
+      }
+      expect(mocks.getSession).toHaveBeenCalledTimes(2);
+      expect(mocks.get).toHaveBeenCalledTimes(1);
+      mocks.getSession.mockResolvedValue({ user: { id: "other-user" } });
+      expect((await request()).status).toBe(404);
+      expect(mocks.match).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("still accepts a desktop token for a private image", async () => {
     mocks.findFileForContentAccess.mockResolvedValue({ ...file(), visibility: "PRIVATE" });
@@ -812,10 +991,19 @@ describe("image delivery", () => {
 
   it("checks a paid release purchase again before issuing another download ticket", async () => {
     const paid = {
-      ...file(), visibility: "DEDICATED",
-      Release: [{ published: true, package: {
-        id: "package-1", userId: "owner", published: true, packagePricing: [{ id: "price-1", price: 100 }],
-      } }],
+      ...file(),
+      visibility: "DEDICATED",
+      Release: [
+        {
+          published: true,
+          package: {
+            id: "package-1",
+            userId: "owner",
+            published: true,
+            packagePricing: [{ id: "price-1", price: 100 }],
+          },
+        },
+      ],
     };
     mocks.findFileForContentAccess.mockResolvedValue(paid);
     mocks.getSession.mockResolvedValue({ user: { id: "purchaser" } });
@@ -831,7 +1019,8 @@ describe("image delivery", () => {
   });
 
   it.each([`"sha256-${SHA256}"`, `"other", W/"sha256-${SHA256}"`, "*"])(
-    "revalidates public bytes without reading storage for %s", async (validator) => {
+    "revalidates public bytes without reading storage for %s",
+    async (validator) => {
       const response = await request({ "If-None-Match": validator });
       expect(response.status).toBe(304);
       expect(await response.text()).toBe("");
@@ -844,7 +1033,11 @@ describe("image delivery", () => {
   );
 
   it("returns the whole image for a stale validator or If-Range", async () => {
-    const response = await request({ "If-None-Match": '"old"', Range: "bytes=0-1", "If-Range": '"old"' });
+    const response = await request({
+      "If-None-Match": '"old"',
+      Range: "bytes=0-1",
+      "If-Range": '"old"',
+    });
     expect(response.status).toBe(200);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
     expect(mocks.get).toHaveBeenCalledWith("objects/image-1", undefined);
@@ -863,7 +1056,9 @@ describe("image delivery", () => {
   it("revalidates legacy objects with a weak tag without hashing their bodies", async () => {
     const legacy = { ...file(), sha256: null };
     mocks.findFileForContentAccess.mockResolvedValue(legacy);
-    expect((await request({ "If-None-Match": contentEntityTag(legacy).replace("W/", "") })).status).toBe(304);
+    expect(
+      (await request({ "If-None-Match": contentEntityTag(legacy).replace("W/", "") })).status,
+    ).toBe(304);
     expect(mocks.get).not.toHaveBeenCalled();
   });
 
@@ -878,13 +1073,16 @@ describe("image delivery", () => {
     expect(mocks.get).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["text/html", "image/svg+xml", "video/mp4"])("streams %s without image caching", async (mimeType) => {
-    mocks.findFileForContentAccess.mockResolvedValue({ ...file(), mimeType });
-    const response = await request();
-    expect(response.status).toBe(200);
-    expect(response.headers.has("Cloudflare-CDN-Cache-Control")).toBe(false);
-    expect(mocks.open).not.toHaveBeenCalled();
-  });
+  it.each(["text/html", "image/svg+xml", "video/mp4"])(
+    "streams %s without image caching",
+    async (mimeType) => {
+      mocks.findFileForContentAccess.mockResolvedValue({ ...file(), mimeType });
+      const response = await request();
+      expect(response.status).toBe(200);
+      expect(response.headers.has("Cloudflare-CDN-Cache-Control")).toBe(false);
+      expect(mocks.open).not.toHaveBeenCalled();
+    },
+  );
 
   it("streams large images without cloning or buffering their bodies", async () => {
     mocks.findFileForContentAccess.mockResolvedValue({ ...file(), size: BigInt(20 * 1024 * 1024) });
@@ -898,24 +1096,31 @@ describe("image delivery", () => {
   });
 
   it("still streams images outside a Cloudflare execution context", async () => {
-    mocks.getCloudflareContext.mockImplementation(() => { throw new Error("no Worker context"); });
+    mocks.getCloudflareContext.mockImplementation(() => {
+      throw new Error("no Worker context");
+    });
     expect((await request()).status).toBe(200);
     expect(mocks.open).not.toHaveBeenCalled();
   });
 
-  it.each(["open", "match", "put"] as const)("keeps delivering an image when cache %s fails", async (operation) => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks[operation].mockRejectedValue(new Error("cache unavailable"));
-    const response = await request();
-    expect(response.status).toBe(200);
-    expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
-    await Promise.all(pending);
-    expect(mocks.get).toHaveBeenCalledTimes(1);
-  });
+  it.each(["open", "match", "put"] as const)(
+    "keeps delivering an image when cache %s fails",
+    async (operation) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks[operation].mockRejectedValue(new Error("cache unavailable"));
+      const response = await request();
+      expect(response.status).toBe(200);
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(BYTES);
+      await Promise.all(pending);
+      expect(mocks.get).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("does not block the response on a pending cache write", async () => {
     let finish: () => void;
-    const write = new Promise<void>((resolve) => { finish = resolve; });
+    const write = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     mocks.put.mockReturnValue(write);
     try {
       const response = await request();

@@ -6,9 +6,11 @@ import {
 
 describe("billing history presentation", () => {
   it("labels revoked package payments without hiding the money-in record", () => {
-    expect(packagePaymentReversalTranslationKey({
-      revokedAt: new Date("2026-08-11T00:00:00.000Z"),
-    })).toBe("account:billing.paymentReversed");
+    expect(
+      packagePaymentReversalTranslationKey({
+        revokedAt: new Date("2026-08-11T00:00:00.000Z"),
+      }),
+    ).toBe("account:billing.paymentReversed");
   });
 
   it("leaves active package payments unmarked", () => {
@@ -103,11 +105,7 @@ describe("buildBillingHistory", () => {
       creditPurchases: [creditPurchase()],
     });
 
-    expect(entries.map((entry) => entry.kind)).toEqual([
-      "credit",
-      "subscription",
-      "package",
-    ]);
+    expect(entries.map((entry) => entry.kind)).toEqual(["credit", "subscription", "package"]);
   });
 
   it("names a subscription payment by product and tier, with its period", () => {
@@ -143,9 +141,7 @@ describe("buildBillingHistory", () => {
       subscriptionPayments: [subscriptionPayment({ refundedAmount: 500 })],
     });
 
-    expect(entry.reversalNote).toBe(
-      'account:billing.paymentPartiallyRefunded:{"amount":"￥500"}',
-    );
+    expect(entry.reversalNote).toBe('account:billing.paymentPartiallyRefunded:{"amount":"￥500"}');
   });
 
   it("links each payment to the Stripe document recorded for its charge", () => {
@@ -158,9 +154,7 @@ describe("buildBillingHistory", () => {
       ],
     });
 
-    expect(
-      entries.map((entry) => [entry.kind, entry.document?.kind ?? null]),
-    ).toEqual([
+    expect(entries.map((entry) => [entry.kind, entry.document?.kind ?? null])).toEqual([
       ["credit", "receipt"],
       ["package", "invoice"],
     ]);
@@ -182,9 +176,7 @@ describe("buildBillingHistory", () => {
 
   it("reports no amount for a payment written before amount capture", () => {
     const [entry] = build({
-      payments: [
-        packagePayment({ stripePaymentAmount: null, stripeCurrency: null }),
-      ],
+      payments: [packagePayment({ stripePaymentAmount: null, stripeCurrency: null })],
     });
 
     expect(entry.amount).toBeNull();
@@ -201,10 +193,7 @@ describe("buildBillingHistory", () => {
     const [entry] = build({
       payments: [packagePayment()],
       packages: [
-        [
-          "package-1",
-          { ...PACKAGE, displayName: null, user: { name: "seller", Profile: null } },
-        ],
+        ["package-1", { ...PACKAGE, displayName: null, user: { name: "seller", Profile: null } }],
       ],
     });
 
@@ -215,19 +204,25 @@ describe("buildBillingHistory", () => {
   it("uses the profile username for a seller whose display name is empty", () => {
     const [entry] = build({
       payments: [packagePayment()],
-      packages: [["package-1", {
-        ...PACKAGE,
-        user: { name: "Provider Name", Profile: { displayName: "", userName: "seller-profile" } },
-      }]],
+      packages: [
+        [
+          "package-1",
+          {
+            ...PACKAGE,
+            user: {
+              name: "Provider Name",
+              Profile: { displayName: "", userName: "seller-profile" },
+            },
+          },
+        ],
+      ],
     });
     expect(entry.detail).toBe("seller-profile");
   });
 
   it("marks a revoked package payment", () => {
     const [entry] = build({
-      payments: [
-        packagePayment({ revokedAt: new Date("2026-07-05T00:00:00.000Z") }),
-      ],
+      payments: [packagePayment({ revokedAt: new Date("2026-07-05T00:00:00.000Z") })],
     });
 
     expect(entry.reversalNote).toBe("account:billing.paymentReversed");
@@ -237,17 +232,13 @@ describe("buildBillingHistory", () => {
     const [entry] = build({ creditPurchases: [creditPurchase()] });
 
     expect(entry.product).toBe("account:billing.creditPurchase");
-    expect(entry.detail).toBe(
-      'account:billing.creditPurchaseAmount:{"credits":"500"}',
-    );
+    expect(entry.detail).toBe('account:billing.creditPurchaseAmount:{"credits":"500"}');
     expect(entry.amount).toEqual({ value: 1_000, currency: "jpy" });
   });
 
   it("marks a fully refunded credit purchase", () => {
     const [entry] = build({
-      creditPurchases: [
-        creditPurchase({ reversedCredits: 500, isFullyReversed: true }),
-      ],
+      creditPurchases: [creditPurchase({ reversedCredits: 500, isFullyReversed: true })],
     });
 
     expect(entry.reversalNote).toBe("account:billing.creditPurchaseRefunded");
@@ -268,9 +259,7 @@ describe("buildBillingHistory", () => {
     // the purchase entirely; the package branch renders the same state as an
     // em dash, and this follows it.
     const [entry] = build({
-      creditPurchases: [
-        creditPurchase({ stripePaymentAmount: null, stripeCurrency: null }),
-      ],
+      creditPurchases: [creditPurchase({ stripePaymentAmount: null, stripeCurrency: null })],
     });
 
     expect(entry).toMatchObject({ kind: "credit", amount: null });

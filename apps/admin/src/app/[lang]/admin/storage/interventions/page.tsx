@@ -1,9 +1,6 @@
 import { getTranslation } from "@beutl/i18n";
 import { requireAdmin } from "@/lib/auth-guard";
-import {
-  getStorageMultipartInterventions,
-  getStorageUploadInterventions,
-} from "../../ai/queries";
+import { getStorageMultipartInterventions, getStorageUploadInterventions } from "../../ai/queries";
 import {
   StorageMultipartInterventions,
   StorageUploadInterventions,

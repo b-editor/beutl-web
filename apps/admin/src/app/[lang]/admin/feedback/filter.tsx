@@ -2,13 +2,7 @@
 
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { useRouter } from "next/navigation";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { categories, statuses } from "./enums";
 
 export function FeedbackFilterForm({
@@ -32,10 +26,7 @@ export function FeedbackFilterForm({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Select
-        value={status || "ALL"}
-        onValueChange={(v) => navigate(v, category || "ALL")}
-      >
+      <Select value={status || "ALL"} onValueChange={(v) => navigate(v, category || "ALL")}>
         <SelectTrigger className="w-40">
           <SelectValue />
         </SelectTrigger>
@@ -49,10 +40,7 @@ export function FeedbackFilterForm({
         </SelectContent>
       </Select>
 
-      <Select
-        value={category || "ALL"}
-        onValueChange={(v) => navigate(status || "ALL", v)}
-      >
+      <Select value={category || "ALL"} onValueChange={(v) => navigate(status || "ALL", v)}>
         <SelectTrigger className="w-44">
           <SelectValue />
         </SelectTrigger>

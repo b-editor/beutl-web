@@ -4,14 +4,7 @@ import type { StorageStores } from "@beutl/api/storage/bucket-from-env";
 import { getTranslation } from "@beutl/i18n";
 
 import { Badge } from "@beutl/ui/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@beutl/ui/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth-guard";
 import { formatTimestamp } from "@/lib/format";
@@ -68,8 +61,7 @@ export default async function Page(props: {
   const { lang } = await props.params;
   const searchParams = await props.searchParams;
   const q = firstSearchParam(searchParams.q);
-  const order: AdminFileOrder =
-    firstSearchParam(searchParams.order) === "desc" ? "desc" : "asc";
+  const order: AdminFileOrder = firstSearchParam(searchParams.order) === "desc" ? "desc" : "asc";
   const { t } = await getTranslation(lang);
 
   let stores: StorageStores | null = null;
@@ -81,8 +73,7 @@ export default async function Page(props: {
   }
 
   const { result, currentPage, totalPages } = await fetchPaginated(
-    (pageNumber) =>
-      listFilesForAdmin({ query: q, page: pageNumber, pageSize: PAGE_SIZE, order }),
+    (pageNumber) => listFilesForAdmin({ query: q, page: pageNumber, pageSize: PAGE_SIZE, order }),
     parsePageParam(searchParams.page),
     PAGE_SIZE,
   );
@@ -138,8 +129,13 @@ export default async function Page(props: {
                   return (
                     <TableRow key={file.id}>
                       <TableCell className="max-w-xs">
-                        <div className="truncate font-medium" title={file.name}>{file.name}</div>
-                        <div className="truncate text-xs text-muted-foreground" title={file.objectKey}>
+                        <div className="truncate font-medium" title={file.name}>
+                          {file.name}
+                        </div>
+                        <div
+                          className="truncate text-xs text-muted-foreground"
+                          title={file.objectKey}
+                        >
                           {file.objectKey}
                         </div>
                       </TableCell>

@@ -15,16 +15,13 @@ import {
 } from "@beutl/core";
 
 const defaultPriceOf = (operation: string) =>
-  (AI_DEFAULT_OPERATION_MODELS as Record<string, { price: number }>)[operation]!
-    .price;
+  (AI_DEFAULT_OPERATION_MODELS as Record<string, { price: number }>)[operation]!.price;
 
 describe("AI billing catalog", () => {
   // The catalog and the built-in model table are separate objects that must
   // list the same operations. Nothing checked that until now.
   it("covers exactly the operations that have a built-in model", () => {
-    expect(Object.keys(AI_PRICING_CATALOG).sort()).toEqual(
-      [...AI_OPERATIONS].sort(),
-    );
+    expect(Object.keys(AI_PRICING_CATALOG).sort()).toEqual([...AI_OPERATIONS].sort());
   });
 });
 
@@ -222,12 +219,7 @@ describe("actual provider cost conversion", () => {
     [0.01, 0.03, 100, 0.333334],
     [0.000000000001, 1000, 1, 0.000001],
     [0, 0.01, 150, 0],
-  ])("converts $%s at $%s/unit and %s%% to %s units", (
-    cost,
-    rate,
-    percent,
-    expected,
-  ) => {
+  ])("converts $%s at $%s/unit and %s%% to %s units", (cost, rate, percent, expected) => {
     expect(usageUnitsForProviderCost(cost, rate, percent)).toBe(expected);
   });
 

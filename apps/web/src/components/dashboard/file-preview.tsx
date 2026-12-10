@@ -10,12 +10,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Button } from "@beutl/ui/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@beutl/ui/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@beutl/ui/ui/dialog";
 import { cn, formatBytes, normalizeMimeType } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { servedInline } from "@/lib/content-cache";
@@ -106,10 +101,21 @@ function TextPreview({ file, lang }: { file: PreviewFile; lang: string }) {
   }, [file.url, file.size]);
 
   if (state.status === "loading") {
-    return <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-label={t("storage:previewLoading")} />;
+    return (
+      <Loader2
+        className="h-8 w-8 animate-spin text-muted-foreground"
+        aria-label={t("storage:previewLoading")}
+      />
+    );
   }
   if (state.status !== "loaded") {
-    return <Unavailable file={file} lang={lang} reason={state.status === "failed" ? "failed" : "unsupported"} />;
+    return (
+      <Unavailable
+        file={file}
+        lang={lang}
+        reason={state.status === "failed" ? "failed" : "unsupported"}
+      />
+    );
   }
   return (
     <div className="flex h-full w-full flex-col gap-2">
@@ -125,7 +131,15 @@ function TextPreview({ file, lang }: { file: PreviewFile; lang: string }) {
   );
 }
 
-function Unavailable({ file, lang, reason }: { file: PreviewFile; lang: string; reason: "unsupported" | "failed" }) {
+function Unavailable({
+  file,
+  lang,
+  reason,
+}: {
+  file: PreviewFile;
+  lang: string;
+  reason: "unsupported" | "failed";
+}) {
   const { t } = useTranslation(lang);
   return (
     <div className="flex flex-col items-center gap-3 text-center">
@@ -133,7 +147,13 @@ function Unavailable({ file, lang, reason }: { file: PreviewFile; lang: string; 
       <p className="text-sm text-muted-foreground">
         {t(reason === "failed" ? "storage:previewFailed" : "storage:previewUnsupported")}
       </p>
-      <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => downloadPreviewFile(file)}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="gap-2"
+        onClick={() => downloadPreviewFile(file)}
+      >
         <Download className="h-4 w-4" aria-hidden />
         {t("storage:download")}
       </Button>
@@ -145,7 +165,10 @@ function Unavailable({ file, lang, reason }: { file: PreviewFile; lang: string; 
 function MediaLoading({ lang }: { lang: string }) {
   const { t } = useTranslation(lang);
   return (
-    <span role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+    <span
+      role="status"
+      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+    >
       <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
       <span className="sr-only">{t("storage:previewLoading")}</span>
     </span>
@@ -161,31 +184,54 @@ function PreviewBody({ file, lang }: { file: PreviewFile; lang: string }) {
   const loaded = loadedUrl === file.url;
   const kind = previewKind(file.mimeType);
   if (failed) return <Unavailable file={file} lang={lang} reason="failed" />;
-  const media = { onError: () => setFailedUrl(file.url), className: cn("transition-opacity", !loaded && "opacity-0") };
+  const media = {
+    onError: () => setFailedUrl(file.url),
+    className: cn("transition-opacity", !loaded && "opacity-0"),
+  };
   switch (kind) {
     case "image":
       return (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={file.url} {...contentImageSources(file.url, "preview", { intrinsicSizing: true })} alt={file.name} onLoad={() => setLoadedUrl(file.url)} {...media}
+          <img
+            key={file.url}
+            {...contentImageSources(file.url, "preview", { intrinsicSizing: true })}
+            alt={file.name}
+            onLoad={() => setLoadedUrl(file.url)}
+            {...media}
             decoding="async"
-            className={cn(media.className, "max-h-full max-w-full object-contain")} />
+            className={cn(media.className, "max-h-full max-w-full object-contain")}
+          />
           {!loaded && <MediaLoading lang={lang} />}
         </>
       );
     case "video":
       return (
         <>
-          <video key={file.url} src={file.url} controls preload="metadata" onLoadedMetadata={() => setLoadedUrl(file.url)} {...media}
-            className={cn(media.className, "max-h-full max-w-full")} />
+          <video
+            key={file.url}
+            src={file.url}
+            controls
+            preload="metadata"
+            onLoadedMetadata={() => setLoadedUrl(file.url)}
+            {...media}
+            className={cn(media.className, "max-h-full max-w-full")}
+          />
           {!loaded && <MediaLoading lang={lang} />}
         </>
       );
     case "audio":
       return (
         <>
-          <audio key={file.url} src={file.url} controls preload="metadata" onLoadedMetadata={() => setLoadedUrl(file.url)} {...media}
-            className={cn(media.className, "w-full max-w-xl")} />
+          <audio
+            key={file.url}
+            src={file.url}
+            controls
+            preload="metadata"
+            onLoadedMetadata={() => setLoadedUrl(file.url)}
+            {...media}
+            className={cn(media.className, "w-full max-w-xl")}
+          />
           {!loaded && <MediaLoading lang={lang} />}
         </>
       );
@@ -221,12 +267,23 @@ export function FilePreviewDialog({
   const onKeyDown = (event: KeyboardEvent) => {
     // Media controls use the arrow keys while they have focus.
     if (event.target instanceof HTMLMediaElement) return;
-    if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
-    if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      move(-1);
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      move(1);
+    }
   };
 
   return (
-    <Dialog open={file !== undefined} onOpenChange={(open) => { if (!open) onIndexChange(null); }}>
+    <Dialog
+      open={file !== undefined}
+      onOpenChange={(open) => {
+        if (!open) onIndexChange(null);
+      }}
+    >
       <DialogContent
         className="flex h-[85vh] max-w-[calc(100%-2rem)] flex-col gap-3 p-4 sm:max-w-5xl"
         onKeyDown={onKeyDown}
@@ -238,10 +295,17 @@ export function FilePreviewDialog({
                 <DialogTitle className="truncate text-base">{file.name}</DialogTitle>
                 <DialogDescription className="tabular-nums">
                   {formatBytes(file.size)}
-                  {files.length > 1 && ` · ${t("storage:previewPosition", { index: index! + 1, count: files.length })}`}
+                  {files.length > 1 &&
+                    ` · ${t("storage:previewPosition", { index: index! + 1, count: files.length })}`}
                 </DialogDescription>
               </div>
-              <Button type="button" variant="ghost" size="icon" onClick={() => downloadPreviewFile(file)} aria-label={t("storage:download")}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => downloadPreviewFile(file)}
+                aria-label={t("storage:download")}
+              >
                 <Download className="h-4 w-4" aria-hidden />
               </Button>
               <Button

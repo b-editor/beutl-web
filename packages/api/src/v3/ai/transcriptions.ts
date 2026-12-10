@@ -2,10 +2,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { getUserId } from "../../api/auth";
 import { apiErrorResponse } from "../../api/error";
-import {
-  findReplayableAiJob,
-  aiJobStateForIdempotencyKey,
-} from "../../ai/credits";
+import { findReplayableAiJob, aiJobStateForIdempotencyKey } from "../../ai/credits";
 import { getEntitlements } from "../../ai/entitlements";
 import { parseAudio } from "../../ai/audio-metadata";
 import {
@@ -14,10 +11,7 @@ import {
   MAX_AI_TRANSCRIPTION_UPLOAD_BYTES,
   parseBodyWithUploadLimit,
 } from "../../ai/upload-limits";
-import {
-  AiProviderError,
-  aiProviderFailureCode,
-} from "../../ai/openrouter";
+import { AiProviderError, aiProviderFailureCode } from "../../ai/openrouter";
 import { publicAiJobError } from "../../ai/job-errors";
 import {
   getAiIdempotencyKeyHash,
@@ -29,11 +23,7 @@ import { prepareTranscription, recoverTranscription } from "../../ai/transcripti
 import { isIso6391LanguageCode } from "../../ai/subtitle-validation";
 import { aiApiMultipartBodyLimit } from "@beutl/core";
 
-const languageSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .refine(isIso6391LanguageCode);
+const languageSchema = z.string().trim().toLowerCase().refine(isIso6391LanguageCode);
 
 // Speech recognition for caption automation: POST /api/v3/ai/transcriptions
 // multipart/form-data: file (audio)
@@ -57,11 +47,7 @@ async function answerFromExistingTranscription(
     // キーでもう一度取りに来られる形で返す。
     return c.json(await apiErrorResponse("aiResultUnavailable"), { status: 503 });
   }
-  if (
-    job.status === "queued" ||
-    job.status === "running" ||
-    job.status === "finalizing"
-  ) {
+  if (job.status === "queued" || job.status === "running" || job.status === "finalizing") {
     return c.json(await apiErrorResponse("aiRequestInProgress"), { status: 409 });
   }
   return c.json(await apiErrorResponse(publicAiJobError(job.error)), { status: 500 });
@@ -106,8 +92,7 @@ const app = new Hono().post("/", async (c) => {
         ? await recoverableDenial()
         : c.json(await apiErrorResponse("aiPlanRequired"), { status: 402 });
     }
-    const modelAvailability =
-      entitlements.modelAvailability["audio.transcribe"] ?? {};
+    const modelAvailability = entitlements.modelAvailability["audio.transcribe"] ?? {};
     if (Object.keys(modelAvailability).length === 0) {
       return keyState === "none"
         ? await recoverableDenial()
@@ -136,10 +121,7 @@ const app = new Hono().post("/", async (c) => {
   }
   const file = body["file"];
   const rawLanguage = body["language"];
-  if (
-    file instanceof File &&
-    fileExceedsUploadLimit(file, MAX_AI_TRANSCRIPTION_UPLOAD_BYTES)
-  ) {
+  if (file instanceof File && fileExceedsUploadLimit(file, MAX_AI_TRANSCRIPTION_UPLOAD_BYTES)) {
     return c.json(await apiErrorResponse("fileIsTooLarge"), {
       status: 413,
     });
@@ -216,10 +198,14 @@ const app = new Hono().post("/", async (c) => {
   }
 
   const reservation = await prepareTranscription({
-    userId, model: selectedModel, identity: requestIdentity,
+    userId,
+    model: selectedModel,
+    identity: requestIdentity,
     input: {
-      audio: parsedAudio.bytes, durationSeconds: parsedAudio.durationSeconds,
-      filename: file.name, mimeType: file.type || "audio/mpeg",
+      audio: parsedAudio.bytes,
+      durationSeconds: parsedAudio.durationSeconds,
+      filename: file.name,
+      mimeType: file.type || "audio/mpeg",
       ...(language ? { language } : {}),
     },
   });

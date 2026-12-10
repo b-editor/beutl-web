@@ -6,7 +6,9 @@ import { loadSettingsSyncOverview, type SettingsSyncActionResult } from "./setti
 
 // Runs a change for the signed-in user and answers with the data as it is
 // afterwards: a change rewrites documents the list shows.
-async function change(run: (userId: string) => Promise<boolean>): Promise<SettingsSyncActionResult> {
+async function change(
+  run: (userId: string) => Promise<boolean>,
+): Promise<SettingsSyncActionResult> {
   try {
     const result = await authenticated(async (session): Promise<SettingsSyncActionResult> => {
       if (!(await run(session.user.id))) return { success: false };

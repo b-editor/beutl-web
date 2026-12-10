@@ -11,12 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@beutl/ui/ui/dropdown-menu";
 import { useCallback, useState, useTransition } from "react";
-import {
-  cn,
-  localizedDisplayName,
-  localizedShortDescription,
-  pickTranslation,
-} from "@beutl/core";
+import { cn, localizedDisplayName, localizedShortDescription, pickTranslation } from "@beutl/core";
 import { Input } from "@beutl/ui/ui/input";
 import type { State } from "./actions/_shared";
 import {
@@ -32,10 +27,7 @@ import type { Package } from "./types";
 import { useTranslation } from "@beutl/ui/i18n-client";
 import type { LanguageLabel } from "@/lib/language-labels";
 import { useTranslationMode } from "./translation-mode";
-import {
-  TranslationLanguageDialog,
-  TranslationLanguageMenu,
-} from "./translation-language-menu";
+import { TranslationLanguageDialog, TranslationLanguageMenu } from "./translation-language-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -89,33 +81,29 @@ export function PackageInfoForm({
   pkg,
   lang,
   languages,
-}: { pkg: Package; lang: string; languages: LanguageLabel[] }) {
+}: {
+  pkg: Package;
+  lang: string;
+  languages: LanguageLabel[];
+}) {
   const [edit, setEdit] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(false);
   const [languageDialog, setLanguageDialog] = useState(false);
   const [pending, setPending] = useState(false);
   const [displayName, setDisplayName] = useState(pkg.displayName || "");
-  const [shortDescription, setShortDescription] = useState(
-    pkg.shortDescription,
+  const [shortDescription, setShortDescription] = useState(pkg.shortDescription);
+  const [translations, setTranslations] = useState<Record<string, TranslationDraft>>(() =>
+    initialTranslations(pkg, languages),
   );
-  const [translations, setTranslations] = useState<
-    Record<string, TranslationDraft>
-  >(() => initialTranslations(pkg, languages));
   const [state, setState] = useState<State>({});
   const [pendingActions, startDropdownActions] = useTransition();
   const [pendingIcon, startUploadIcon] = useTransition();
   const { toast } = useToast();
   const { t } = useTranslation(lang);
   const { language: selectedLanguage } = useTranslationMode();
-  const translationLanguage = languages.find(
-    (language) => language.code === selectedLanguage,
-  );
-  const editLanguage =
-    pkg.audience === "USER" ? translationLanguage : undefined;
-  const activeTranslation = pickTranslation(
-    pkg.PackageTranslation,
-    selectedLanguage ?? "",
-  );
+  const translationLanguage = languages.find((language) => language.code === selectedLanguage);
+  const editLanguage = pkg.audience === "USER" ? translationLanguage : undefined;
+  const activeTranslation = pickTranslation(pkg.PackageTranslation, selectedLanguage ?? "");
   // 選択言語の翻訳が空で原文へフォールバックしている間は、原文を薄い色で
   // 表示して翻訳未入力であることを分かるようにする。
   const displayNameIsFallback =
@@ -138,8 +126,7 @@ export function PackageInfoForm({
           languages.map((language) => ({
             lang: language.code,
             displayName: translations[language.code]?.displayName ?? "",
-            shortDescription:
-              translations[language.code]?.shortDescription ?? "",
+            shortDescription: translations[language.code]?.shortDescription ?? "",
           })),
         ),
       );
@@ -248,45 +235,52 @@ export function PackageInfoForm({
               >
                 {localizedDisplayName(pkg, selectedLanguage ?? "") || pkg.name}
               </h2>
-              {pkg.audience === "USER" && <Input
-                className={cn(!edit && "hidden")}
-                value={
-                  editLanguage
-                    ? translations[editLanguage.code]?.displayName ?? ""
-                    : displayName
-                }
-                type="text"
-                placeholder={
-                  editLanguage
-                    ? pkg.displayName || pkg.name
-                    : t("developer:forms.displayNamePlaceholder")
-                }
-                onChange={(e) => {
-                  if (editLanguage) {
-                    setTranslations((current) =>
-                      updateTranslation(current, editLanguage.code, {
-                        displayName: e.target.value,
-                      })
-                    );
-                  } else {
-                    setDisplayName(e.target.value);
+              {pkg.audience === "USER" && (
+                <Input
+                  className={cn(!edit && "hidden")}
+                  value={
+                    editLanguage
+                      ? (translations[editLanguage.code]?.displayName ?? "")
+                      : displayName
                   }
-                }}
-              />}
+                  type="text"
+                  placeholder={
+                    editLanguage
+                      ? pkg.displayName || pkg.name
+                      : t("developer:forms.displayNamePlaceholder")
+                  }
+                  onChange={(e) => {
+                    if (editLanguage) {
+                      setTranslations((current) =>
+                        updateTranslation(current, editLanguage.code, {
+                          displayName: e.target.value,
+                        }),
+                      );
+                    } else {
+                      setDisplayName(e.target.value);
+                    }
+                  }}
+                />
+              )}
               {state?.errors?.displayName && !editLanguage && (
                 <ErrorDisplay errors={state.errors.displayName} />
               )}
-              <p className="text-muted-foreground text-sm font-medium break-all">
-                {pkg.name}
-              </p>
+              <p className="text-muted-foreground text-sm font-medium break-all">{pkg.name}</p>
             </div>
           </div>
 
           {!edit && (
             <div className="flex gap-2">
-              {pkg.audience === "USER" && <Button variant="ghost" size="icon" aria-label={t("developer:common.edit")} onClick={() => setEdit(true)}>
-                <Edit className="w-4 h-4" />
-              </Button>}
+              {pkg.audience === "USER" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("developer:common.edit")}
+                  onClick={() => setEdit(true)}
+                >
+                  <Edit className="w-4 h-4" />
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={<Button variant="ghost" size="icon" disabled={pendingActions} />}
@@ -298,9 +292,7 @@ export function PackageInfoForm({
                   )}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuLabel>
-                    {t("developer:common.actions")}
-                  </DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("developer:common.actions")}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => setDeleteDialog(true)}>
                     {t("developer:common.delete")}
@@ -325,9 +317,7 @@ export function PackageInfoForm({
       <p
         className={cn(
           "mt-4",
-          shortDescriptionIsFallback
-            ? "text-muted-foreground"
-            : "text-foreground/70",
+          shortDescriptionIsFallback ? "text-muted-foreground" : "text-foreground/70",
           edit && "hidden",
         )}
       >
@@ -338,7 +328,7 @@ export function PackageInfoForm({
           className={cn("mt-4", !edit && "hidden")}
           value={
             editLanguage
-              ? translations[editLanguage.code]?.shortDescription ?? ""
+              ? (translations[editLanguage.code]?.shortDescription ?? "")
               : shortDescription
           }
           placeholder={editLanguage ? shortDescription : undefined}
@@ -347,7 +337,7 @@ export function PackageInfoForm({
               setTranslations((current) =>
                 updateTranslation(current, editLanguage.code, {
                   shortDescription: e.target.value,
-                })
+                }),
               );
             } else {
               setShortDescription(e.target.value);
@@ -399,17 +389,13 @@ export function PackageInfoForm({
       <AlertDialog open={deleteDialog} onOpenChange={setDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("developer:common.confirmDeleteTitle")}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{t("developer:common.confirmDeleteTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("developer:packageInfo.deleteDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>
-              {t("developer:common.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("developer:common.cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete}>
               {t("developer:common.delete")}
             </AlertDialogAction>

@@ -31,8 +31,7 @@ export const STORAGE_UPLOAD_FINISH_BODY_BYTES =
 // 1 ファイルの上限。パートの大きさを固定しているので、パート数の上限がそのまま
 // ファイルの上限になる (16MiB × 10,000 = 160,000MiB、およそ 156GiB)。有料ティアの容量がこれより
 // 大きくても、1 ファイルでこれを超えるものは受けない。
-export const STORAGE_MAX_FILE_BYTES =
-  STORAGE_MULTIPART_MAX_PARTS * STORAGE_UPLOAD_PART_BYTES;
+export const STORAGE_MAX_FILE_BYTES = STORAGE_MULTIPART_MAX_PARTS * STORAGE_UPLOAD_PART_BYTES;
 
 // Worker 経由のアップロードで受けられる単一ファイルの上限。
 export const STORAGE_MAX_PROXIED_FILE_BYTES =

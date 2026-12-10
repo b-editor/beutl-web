@@ -36,9 +36,7 @@ describe("durable storage-upload start saga", () => {
   }
 
   function abandonExpectation(
-    upload: NonNullable<
-      Awaited<ReturnType<typeof findStorageUploadByIdAndUserId>>
-    >,
+    upload: NonNullable<Awaited<ReturnType<typeof findStorageUploadByIdAndUserId>>>,
   ) {
     return {
       createdAt: upload.createdAt,
@@ -60,34 +58,60 @@ describe("durable storage-upload start saga", () => {
   it("rejects an old creator token after lease reclaim", async () => {
     const id = await intent();
     const now = new Date();
-    expect(await claimStorageUploadCreation({
-      id, userId, now, leaseUntil: new Date(now.getTime() - 1), leaseToken: "A",
-    })).toBe(true);
-    expect(await claimStorageUploadCreation({
-      id, userId, now, leaseUntil: new Date(now.getTime() + 60_000), leaseToken: "B",
-    })).toBe(true);
-    expect(await attachStorageUploadRemote({ id, userId, uploadId: "remote-A", leaseToken: "A" })).toBe(false);
-    expect(await attachStorageUploadRemote({ id, userId, uploadId: "remote-B", leaseToken: "B" })).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil: new Date(now.getTime() - 1),
+        leaseToken: "A",
+      }),
+    ).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil: new Date(now.getTime() + 60_000),
+        leaseToken: "B",
+      }),
+    ).toBe(true);
+    expect(
+      await attachStorageUploadRemote({ id, userId, uploadId: "remote-A", leaseToken: "A" }),
+    ).toBe(false);
+    expect(
+      await attachStorageUploadRemote({ id, userId, uploadId: "remote-B", leaseToken: "B" }),
+    ).toBe(true);
     expect((await findStorageUploadByIdAndUserId({ id, userId }))?.uploadId).toBe("remote-B");
   });
 
   it("rejects attachment after cancellation claims the intent", async () => {
     const id = await intent();
     const now = new Date();
-    expect(await claimStorageUploadCreation({
-      id, userId, now, leaseUntil: new Date(now.getTime() + 60_000), leaseToken: "A",
-    })).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil: new Date(now.getTime() + 60_000),
+        leaseToken: "A",
+      }),
+    ).toBe(true);
     const current = await findStorageUploadByIdAndUserId({ id, userId });
     expect(current).not.toBeNull();
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now,
-      cleanupLeaseToken: "cleanup-a",
-      cleanupLeaseUntil: new Date(now.getTime() + 60_000),
-      expected: abandonExpectation(current!),
-    })).toBe(true);
-    expect(await attachStorageUploadRemote({ id, userId, uploadId: "remote-A", leaseToken: "A" })).toBe(false);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now,
+        cleanupLeaseToken: "cleanup-a",
+        cleanupLeaseUntil: new Date(now.getTime() + 60_000),
+        expected: abandonExpectation(current!),
+      }),
+    ).toBe(true);
+    expect(
+      await attachStorageUploadRemote({ id, userId, uploadId: "remote-A", leaseToken: "A" }),
+    ).toBe(false);
   });
 
   it("does not claim a row a part has touched since it was listed", async () => {
@@ -105,39 +129,61 @@ describe("durable storage-upload start saga", () => {
     const partAt = new Date(now.getTime() + 1);
     expect(await touchStorageUploadActivity({ id, userId, now: partAt })).toBe(true);
 
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now: new Date(now.getTime() + 2),
-      cleanupLeaseToken: "cleanup-stale",
-      cleanupLeaseUntil: new Date(now.getTime() + 60_000),
-      expected: { ...abandonExpectation(listed!), lastActivityAt: listed!.lastActivityAt ?? null },
-    })).toBe(false);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now: new Date(now.getTime() + 2),
+        cleanupLeaseToken: "cleanup-stale",
+        cleanupLeaseUntil: new Date(now.getTime() + 60_000),
+        expected: {
+          ...abandonExpectation(listed!),
+          lastActivityAt: listed!.lastActivityAt ?? null,
+        },
+      }),
+    ).toBe(false);
     expect((await findStorageUploadByIdAndUserId({ id, userId }))?.abandonedAt).toBeNull();
 
     // The other order: once the sweep has claimed the row, the touch fails
     // and the part is not sent.
     const current = await findStorageUploadByIdAndUserId({ id, userId });
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now: new Date(now.getTime() + 3),
-      cleanupLeaseToken: "cleanup-current",
-      cleanupLeaseUntil: new Date(now.getTime() + 60_000),
-      expected: { ...abandonExpectation(current!), lastActivityAt: current!.lastActivityAt ?? null },
-    })).toBe(true);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now: new Date(now.getTime() + 3),
+        cleanupLeaseToken: "cleanup-current",
+        cleanupLeaseUntil: new Date(now.getTime() + 60_000),
+        expected: {
+          ...abandonExpectation(current!),
+          lastActivityAt: current!.lastActivityAt ?? null,
+        },
+      }),
+    ).toBe(true);
     expect(await touchStorageUploadActivity({ id, userId })).toBe(false);
   });
 
   it("does not let an old sweeper release a newer creator lease", async () => {
     const id = await intent();
     const now = new Date();
-    expect(await claimStorageUploadCreation({
-      id, userId, now, leaseUntil: new Date(now.getTime() - 1), leaseToken: "A",
-    })).toBe(true);
-    expect(await claimStorageUploadCreation({
-      id, userId, now, leaseUntil: new Date(now.getTime() + 60_000), leaseToken: "B",
-    })).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil: new Date(now.getTime() - 1),
+        leaseToken: "A",
+      }),
+    ).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil: new Date(now.getTime() + 60_000),
+        leaseToken: "B",
+      }),
+    ).toBe(true);
     expect((await findStorageUploadByIdAndUserId({ id, userId }))?.creationLeaseToken).toBe("B");
   });
 
@@ -152,24 +198,34 @@ describe("durable storage-upload start saga", () => {
     });
     expect(listed?.uploadId).toBeNull();
 
-    expect(await claimStorageUploadCreation({
-      id, userId, now, leaseUntil, leaseToken: "creator",
-    })).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil,
+        leaseToken: "creator",
+      }),
+    ).toBe(true);
 
-    expect(await attachStorageUploadRemote({
-      id,
-      userId,
-      uploadId: "remote-current",
-      leaseToken: "creator",
-    })).toBe(true);
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now: new Date(now.getTime() + 2),
-      cleanupLeaseToken: "cleanup-stale",
-      cleanupLeaseUntil: new Date(now.getTime() + 60_000),
-      expected: abandonExpectation(listed!),
-    })).toBe(false);
+    expect(
+      await attachStorageUploadRemote({
+        id,
+        userId,
+        uploadId: "remote-current",
+        leaseToken: "creator",
+      }),
+    ).toBe(true);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now: new Date(now.getTime() + 2),
+        cleanupLeaseToken: "cleanup-stale",
+        cleanupLeaseUntil: new Date(now.getTime() + 60_000),
+        expected: abandonExpectation(listed!),
+      }),
+    ).toBe(false);
 
     const current = await findStorageUploadByIdAndUserId({ id, userId });
     expect(current).toMatchObject({
@@ -185,13 +241,15 @@ describe("durable storage-upload start saga", () => {
     const row = state.storageUploads.get(id)!;
     row.createdAt = new Date(now.getTime() - 25 * 60 * 60_000);
     const leaseUntil = new Date(now.getTime() + 5 * 60_000);
-    expect(await claimStorageUploadCreation({
-      id,
-      userId,
-      now,
-      leaseUntil,
-      leaseToken: "fresh-creator",
-    })).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil,
+        leaseToken: "fresh-creator",
+      }),
+    ).toBe(true);
 
     const listed = await listStorageUploadsStartedBefore({
       before: new Date(now.getTime() - 24 * 60 * 60_000),
@@ -201,29 +259,33 @@ describe("durable storage-upload start saga", () => {
     expect(listed).toEqual([]);
     const current = await findStorageUploadByIdAndUserId({ id, userId });
     expect(current).not.toBeNull();
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now,
-      cleanupLeaseToken: "cleanup-live",
-      cleanupLeaseUntil: new Date(now.getTime() + 60_000),
-      requireExpiredCreationLease: true,
-      expected: abandonExpectation(current!),
-    })).toBe(false);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now,
+        cleanupLeaseToken: "cleanup-live",
+        cleanupLeaseUntil: new Date(now.getTime() + 60_000),
+        requireExpiredCreationLease: true,
+        expected: abandonExpectation(current!),
+      }),
+    ).toBe(false);
     expect(state.storageUploads.get(id)).toMatchObject({
       abandonedAt: null,
       creationLeaseToken: "fresh-creator",
     });
 
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now: new Date(leaseUntil.getTime() + 1),
-      cleanupLeaseToken: "cleanup-expired",
-      cleanupLeaseUntil: new Date(leaseUntil.getTime() + 60_000),
-      requireExpiredCreationLease: true,
-      expected: abandonExpectation(current!),
-    })).toBe(true);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now: new Date(leaseUntil.getTime() + 1),
+        cleanupLeaseToken: "cleanup-expired",
+        cleanupLeaseUntil: new Date(leaseUntil.getTime() + 60_000),
+        requireExpiredCreationLease: true,
+        expected: abandonExpectation(current!),
+      }),
+    ).toBe(true);
   });
 
   it("does not claim a replacement row from an identical old snapshot", async () => {
@@ -235,14 +297,16 @@ describe("durable storage-upload start saga", () => {
     const replacement = state.storageUploads.get(id)!;
     replacement.createdAt = new Date(original!.createdAt.getTime() + 1);
 
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now: new Date(),
-      cleanupLeaseToken: "cleanup-replacement",
-      cleanupLeaseUntil: new Date(Date.now() + 60_000),
-      expected: abandonExpectation(original!),
-    })).toBe(false);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now: new Date(),
+        cleanupLeaseToken: "cleanup-replacement",
+        cleanupLeaseUntil: new Date(Date.now() + 60_000),
+        expected: abandonExpectation(original!),
+      }),
+    ).toBe(false);
     expect(state.storageUploads.get(id)?.abandonedAt).toBeNull();
   });
 
@@ -251,14 +315,16 @@ describe("durable storage-upload start saga", () => {
     const original = await findStorageUploadByIdAndUserId({ id, userId });
     expect(original).not.toBeNull();
     const now = new Date();
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now,
-      cleanupLeaseToken: "old-cleaner",
-      cleanupLeaseUntil: new Date(now.getTime() + 60_000),
-      expected: abandonExpectation(original!),
-    })).toBe(true);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now,
+        cleanupLeaseToken: "old-cleaner",
+        cleanupLeaseUntil: new Date(now.getTime() + 60_000),
+        expected: abandonExpectation(original!),
+      }),
+    ).toBe(true);
     const claimed = await findStorageUploadByIdAndUserId({ id, userId });
     expect(claimed?.abandonedAt).not.toBeNull();
 
@@ -267,44 +333,52 @@ describe("durable storage-upload start saga", () => {
     const replacement = state.storageUploads.get(id)!;
     replacement.createdAt = new Date(claimed!.createdAt.getTime() + 1);
 
-    await expect(deleteClaimedStorageUpload({
-      id,
-      userId,
-      expected: {
-        ...abandonExpectation(claimed!),
-        abandonedAt: claimed!.abandonedAt!,
-      },
-    })).resolves.toBe(false);
+    await expect(
+      deleteClaimedStorageUpload({
+        id,
+        userId,
+        expected: {
+          ...abandonExpectation(claimed!),
+          abandonedAt: claimed!.abandonedAt!,
+        },
+      }),
+    ).resolves.toBe(false);
     expect(state.storageUploads.get(id)?.createdAt).toEqual(replacement.createdAt);
   });
 
   it("does not let cancellation act on an intent snapshot after attachment", async () => {
     const id = await intent();
     const now = new Date();
-    expect(await claimStorageUploadCreation({
-      id,
-      userId,
-      now,
-      leaseUntil: new Date(now.getTime() + 60_000),
-      leaseToken: "creator",
-    })).toBe(true);
+    expect(
+      await claimStorageUploadCreation({
+        id,
+        userId,
+        now,
+        leaseUntil: new Date(now.getTime() + 60_000),
+        leaseToken: "creator",
+      }),
+    ).toBe(true);
     const cancelSnapshot = await findStorageUploadByIdAndUserId({ id, userId });
     expect(cancelSnapshot).not.toBeNull();
 
-    expect(await attachStorageUploadRemote({
-      id,
-      userId,
-      uploadId: "remote-attached-during-cancel",
-      leaseToken: "creator",
-    })).toBe(true);
-    expect(await claimStorageUploadForAbandon({
-      id,
-      userId,
-      now: new Date(now.getTime() + 1),
-      cleanupLeaseToken: "cleanup-cancel",
-      cleanupLeaseUntil: new Date(now.getTime() + 60_000),
-      expected: abandonExpectation(cancelSnapshot!),
-    })).toBe(false);
+    expect(
+      await attachStorageUploadRemote({
+        id,
+        userId,
+        uploadId: "remote-attached-during-cancel",
+        leaseToken: "creator",
+      }),
+    ).toBe(true);
+    expect(
+      await claimStorageUploadForAbandon({
+        id,
+        userId,
+        now: new Date(now.getTime() + 1),
+        cleanupLeaseToken: "cleanup-cancel",
+        cleanupLeaseUntil: new Date(now.getTime() + 60_000),
+        expected: abandonExpectation(cancelSnapshot!),
+      }),
+    ).toBe(false);
 
     expect(await findStorageUploadByIdAndUserId({ id, userId })).toMatchObject({
       uploadId: "remote-attached-during-cancel",

@@ -29,24 +29,29 @@ describe("inline Gateway video allocation limits", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it.each([12, 16])("rejects an oversized %s-character base64 result before decoding", async (length) => {
-    // Eight and nine decoded bytes both fit in twelve base64 characters:
-    // checking the encoded ceiling alone misses the one-byte overflow.
-    const decode = vi.spyOn(globalThis, "atob");
-    const error = await downloadGatewayVideoContent(job("base64", "A".repeat(length)))
-      .catch((cause: unknown) => cause);
+  it.each([12, 16])(
+    "rejects an oversized %s-character base64 result before decoding",
+    async (length) => {
+      // Eight and nine decoded bytes both fit in twelve base64 characters:
+      // checking the encoded ceiling alone misses the one-byte overflow.
+      const decode = vi.spyOn(globalThis, "atob");
+      const error = await downloadGatewayVideoContent(job("base64", "A".repeat(length))).catch(
+        (cause: unknown) => cause,
+      );
 
-    expect(error).toBeInstanceOf(InvalidAiProviderOutputError);
-    expect(error).toMatchObject({ execution: "definite_failure" });
-    expect(decode).not.toHaveBeenCalled();
-    expect(inspectVideo).not.toHaveBeenCalled();
-  });
+      expect(error).toBeInstanceOf(InvalidAiProviderOutputError);
+      expect(error).toMatchObject({ execution: "definite_failure" });
+      expect(decode).not.toHaveBeenCalled();
+      expect(inspectVideo).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects an oversized binary result before copying", async () => {
     const input = new Uint8Array(9);
     const copy = vi.spyOn(input, "slice");
-    const error = await downloadGatewayVideoContent(job("binary", input))
-      .catch((cause: unknown) => cause);
+    const error = await downloadGatewayVideoContent(job("binary", input)).catch(
+      (cause: unknown) => cause,
+    );
 
     expect(error).toBeInstanceOf(InvalidAiProviderOutputError);
     expect(error).toMatchObject({ execution: "definite_failure" });
@@ -72,8 +77,9 @@ describe("inline Gateway video allocation limits", () => {
   });
 
   it("classifies malformed base64 as invalid provider output", async () => {
-    const error = await downloadGatewayVideoContent(job("base64", "!!!!"))
-      .catch((cause: unknown) => cause);
+    const error = await downloadGatewayVideoContent(job("base64", "!!!!")).catch(
+      (cause: unknown) => cause,
+    );
 
     expect(error).toBeInstanceOf(InvalidAiProviderOutputError);
     expect(error).toMatchObject({ execution: "definite_failure" });

@@ -62,10 +62,7 @@ async function recordMove({
   }
 }
 
-export async function moveFileToProvider(
-  lang: string,
-  input: unknown,
-): Promise<ActionResult> {
+export async function moveFileToProvider(lang: string, input: unknown): Promise<ActionResult> {
   const { t } = await getTranslation(lang);
   return await adminAction(async (session) => {
     if (!input || typeof input !== "object") {
@@ -82,8 +79,7 @@ export async function moveFileToProvider(
     const file = await findFileForAdminById({ id: fileId });
     if (!file) return { success: false, message: t("admin:storage.noResults") };
 
-    const providerName = (provider: StorageProvider) =>
-      t(`admin:storage.providers.${provider}`);
+    const providerName = (provider: StorageProvider) => t(`admin:storage.providers.${provider}`);
     try {
       const outcome = await moveStorageObject({
         objectKey: file.objectKey,
@@ -120,14 +116,16 @@ export async function moveFileToProvider(
           }),
         };
       }
-      return { success: false, message: t("admin:storage.messages.missing", { name: file.name, ...RAW }) };
+      return {
+        success: false,
+        message: t("admin:storage.messages.missing", { name: file.name, ...RAW }),
+      };
     } catch (error) {
       console.error("Failed to move a storage object", file.id, error);
       return {
         success: false,
-        message: error instanceof StorageMoveError
-          ? error.message
-          : t("admin:storage.messages.failed"),
+        message:
+          error instanceof StorageMoveError ? error.message : t("admin:storage.messages.failed"),
       };
     }
   });

@@ -1,15 +1,7 @@
 import { getDb } from "./provider";
-import {
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "./transaction";
+import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
-const CLAIMABLE_STATUSES = [
-  "required",
-  "retry",
-  "processing",
-  "intervention",
-] as const;
+const CLAIMABLE_STATUSES = ["required", "retry", "processing", "intervention"] as const;
 
 type ResolutionOperatorState = {
   operatorLeaseToken: string | null;
@@ -36,7 +28,7 @@ export async function scheduleTopUpDuplicateRefundAttempt({
   currency: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const existing = await db.topUpDuplicateRefundAttempt.findUnique({
     where: { stripePaymentIntentId },
   });
@@ -86,45 +78,36 @@ export async function claimTopUpDuplicateRefundAttempts({
   limit?: number;
   prisma?: PrismaTransaction;
 }): Promise<ClaimedTopUpDuplicateRefund[]> {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.topUpDuplicateRefundAttempt.findMany({
     where: {
       status: { in: [...CLAIMABLE_STATUSES] },
       notBefore: { lte: now },
-      OR: [
-        { leaseExpiresAt: null },
-        { leaseExpiresAt: { lte: now } },
-      ],
+      OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: now } }],
     },
     orderBy: [{ notBefore: "asc" }, { createdAt: "asc" }],
     take: limit,
   });
   const claimed: ClaimedTopUpDuplicateRefund[] = [];
   for (const row of rows) {
-    const claimKind = row.status === "intervention" || row.interventionAt !== null
-      ? "canonical-recheck" as const
-      : "automatic" as const;
-    const nextAttempts = claimKind === "automatic"
-      ? row.attempts + 1
-      : row.attempts;
+    const claimKind =
+      row.status === "intervention" || row.interventionAt !== null
+        ? ("canonical-recheck" as const)
+        : ("automatic" as const);
+    const nextAttempts = claimKind === "automatic" ? row.attempts + 1 : row.attempts;
     const updated = await db.topUpDuplicateRefundAttempt.updateMany({
       where: {
         id: row.id,
         status: row.status,
         leaseToken: row.leaseToken,
         updatedAt: row.updatedAt,
-        OR: [
-          { leaseExpiresAt: null },
-          { leaseExpiresAt: { lte: now } },
-        ],
+        OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: now } }],
       },
       data: {
         status: "processing",
         leaseToken,
         leaseExpiresAt,
-        ...(claimKind === "automatic"
-          ? { attempts: { increment: 1 } }
-          : {}),
+        ...(claimKind === "automatic" ? { attempts: { increment: 1 } } : {}),
       },
     });
     if (updated.count === 1) {
@@ -178,21 +161,34 @@ export async function completeTopUpDuplicateRefundAttempt({
     if (!completed) {
       throw new Error("Completed top-up duplicate refund disappeared");
     }
-    const resolution = await tx.topUpCheckoutResolution.findUnique({
+    const resolution = (await tx.topUpCheckoutResolution.findUnique({
       where: { topUpAttemptId: completed.topUpAttemptId },
-    }) as (NonNullable<Awaited<ReturnType<typeof tx.topUpCheckoutResolution.findUnique>>> & ResolutionOperatorState) | null;
+    })) as
+      | (NonNullable<Awaited<ReturnType<typeof tx.topUpCheckoutResolution.findUnique>>> &
+          ResolutionOperatorState)
+      | null;
     if (resolution?.status !== "intervention") return updated;
-    if (resolution.operatorLeaseToken && resolution.operatorLeaseExpiresAt && resolution.operatorLeaseExpiresAt > observedAt) return updated;
-    const expectedIds = JSON.parse(
-      resolution.expectedPaymentIntentIds,
-    ) as string[];
+    if (
+      resolution.operatorLeaseToken &&
+      resolution.operatorLeaseExpiresAt &&
+      resolution.operatorLeaseExpiresAt > observedAt
+    )
+      return updated;
+    const expectedIds = JSON.parse(resolution.expectedPaymentIntentIds) as string[];
     const refunds = await tx.topUpDuplicateRefundAttempt.findMany({
       where: { stripePaymentIntentId: { in: expectedIds } },
       select: { stripePaymentIntentId: true, status: true, amount: true, refundedAmount: true },
     });
-    if (!expectedIds.every((paymentIntentId) => refunds.some((item) =>
-      item.stripePaymentIntentId === paymentIntentId &&
-      item.status === "refunded" && item.refundedAmount === item.amount))) {
+    if (
+      !expectedIds.every((paymentIntentId) =>
+        refunds.some(
+          (item) =>
+            item.stripePaymentIntentId === paymentIntentId &&
+            item.status === "refunded" &&
+            item.refundedAmount === item.amount,
+        ),
+      )
+    ) {
       return updated;
     }
     const attempt = await tx.topUpCheckoutAttempt.findUnique({
@@ -205,30 +201,25 @@ export async function completeTopUpDuplicateRefundAttempt({
           revision: resolution.revision,
           status: "intervention",
         },
-        data: ({
+        data: {
           lastError: "Refund settled but the top-up attempt is missing",
           operatorLeaseToken: null,
           operatorLeaseExpiresAt: null,
           operatorAbsenceObservedAt: null,
           revision: { increment: 1 },
-        } as never),
+        } as never,
       });
       return updated;
     }
 
-    const terminalStatuses = new Set([
-      "fulfilled",
-      "expired",
-      "refunded",
-      "refund_not_required",
-    ]);
-    let resolutionStatus = attempt.stripeCheckoutSessionId !== null
-      ? "resolved"
-      : terminalStatuses.has(attempt.status) ? "terminal" : "refund_pending";
-    if (
-      resolutionStatus === "refund_pending" &&
-      attempt.recoveryInterventionAt !== null
-    ) {
+    const terminalStatuses = new Set(["fulfilled", "expired", "refunded", "refund_not_required"]);
+    let resolutionStatus =
+      attempt.stripeCheckoutSessionId !== null
+        ? "resolved"
+        : terminalStatuses.has(attempt.status)
+          ? "terminal"
+          : "refund_pending";
+    if (resolutionStatus === "refund_pending" && attempt.recoveryInterventionAt !== null) {
       const resumedAttempt = await tx.topUpCheckoutAttempt.updateMany({
         where: {
           id: attempt.id,
@@ -260,13 +251,13 @@ export async function completeTopUpDuplicateRefundAttempt({
               revision: resolution.revision,
               status: "intervention",
             },
-            data: ({
+            data: {
               lastError: "Refund settled but recovery ownership changed",
               operatorLeaseToken: null,
               operatorLeaseExpiresAt: null,
               operatorAbsenceObservedAt: null,
               revision: { increment: 1 },
-            } as never),
+            } as never,
           });
           return updated;
         }
@@ -279,14 +270,14 @@ export async function completeTopUpDuplicateRefundAttempt({
         revision: resolution.revision,
         status: "intervention",
       },
-      data: ({
+      data: {
         status: resolutionStatus,
         lastError: null,
         operatorLeaseToken: null,
         operatorLeaseExpiresAt: null,
         operatorAbsenceObservedAt: null,
         revision: { increment: 1 },
-      } as never),
+      } as never,
     });
     if (resumed.count !== 1) {
       const current = await tx.topUpCheckoutResolution.findUnique({
@@ -316,7 +307,7 @@ export async function rescheduleTopUpDuplicateRefundAttempt({
   observedAt: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.topUpDuplicateRefundAttempt.updateMany({
     where: { id, status: "processing", leaseToken },
     data: {
@@ -347,7 +338,7 @@ export async function markTopUpDuplicateRefundIntervention({
   observedAt: Date;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   return await db.topUpDuplicateRefundAttempt.updateMany({
     where: { id, status: "processing", leaseToken },
     data: {

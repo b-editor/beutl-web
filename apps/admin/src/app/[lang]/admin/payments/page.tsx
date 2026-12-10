@@ -2,10 +2,7 @@ import { getTranslation } from "@beutl/i18n";
 import { requireAdmin } from "@/lib/auth-guard";
 import { Pagination } from "@/components/admin/pagination";
 import { fetchPaginated, parsePageParam } from "@/lib/pagination";
-import {
-  getPackagePaymentRefundInterventions,
-  getTopUpCheckoutInterventions,
-} from "../ai/queries";
+import { getPackagePaymentRefundInterventions, getTopUpCheckoutInterventions } from "../ai/queries";
 import { PackagePaymentRefundInterventions } from "../ai/package-payment-refund-interventions";
 import { TopUpResolutionInterventions } from "../ai/topup-resolution-interventions";
 import { HelpPopover } from "@/components/admin/help-popover";
@@ -49,7 +46,9 @@ export default async function Page(props: {
 
       <section className="flex flex-col gap-3 rounded-lg border bg-card p-4">
         <div className="flex items-center gap-1">
-          <h2 className="text-lg font-semibold">{t("admin:ai.interventions.packagePayment.title")}</h2>
+          <h2 className="text-lg font-semibold">
+            {t("admin:ai.interventions.packagePayment.title")}
+          </h2>
           <HelpPopover lang={lang} title={t("admin:ai.interventions.packagePayment.title")}>
             {t("admin:ai.interventions.packagePayment.description")}
           </HelpPopover>

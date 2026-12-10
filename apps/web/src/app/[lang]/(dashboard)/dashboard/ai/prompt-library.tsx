@@ -3,11 +3,7 @@
 import { randomUuid } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { Button } from "@beutl/ui/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@beutl/ui/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@beutl/ui/ui/collapsible";
 import { Input } from "@beutl/ui/ui/input";
 import { BookMarked, ChevronRight, Pin, PinOff, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -45,15 +41,11 @@ function readTemplate(value: unknown): PromptTemplate | null {
     id: record.id,
     name: record.name,
     prompt: record.prompt,
-    ...(readOptionalText(record.style) === undefined
-      ? {}
-      : { style: record.style as string }),
+    ...(readOptionalText(record.style) === undefined ? {} : { style: record.style as string }),
     ...(readOptionalText(record.composition) === undefined
       ? {}
       : { composition: record.composition as string }),
-    ...(readOptionalText(record.motion) === undefined
-      ? {}
-      : { motion: record.motion as string }),
+    ...(readOptionalText(record.motion) === undefined ? {} : { motion: record.motion as string }),
     ...(readOptionalText(record.exclusions) === undefined
       ? {}
       : { exclusions: record.exclusions as string }),
@@ -85,10 +77,7 @@ function loadPromptLibrary(userId: string): PromptTemplate[] {
 function savePromptLibrary(userId: string, templates: PromptTemplate[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(
-      promptLibraryKey(userId),
-      JSON.stringify(templates),
-    );
+    window.localStorage.setItem(promptLibraryKey(userId), JSON.stringify(templates));
   } catch {
     // ストレージが利用できない環境では保存を諦める。
   }
@@ -130,11 +119,7 @@ export function PromptLibrary({
   }
 
   function togglePin(id: string) {
-    persist(
-      templates.map((item) =>
-        item.id === id ? { ...item, pinned: !item.pinned } : item,
-      ),
-    );
+    persist(templates.map((item) => (item.id === id ? { ...item, pinned: !item.pinned } : item)));
   }
 
   function remove(id: string) {
@@ -165,9 +150,7 @@ export function PromptLibrary({
     setName("");
   }
 
-  const sorted = [...templates].sort(
-    (left, right) => Number(right.pinned) - Number(left.pinned),
-  );
+  const sorted = [...templates].sort((left, right) => Number(right.pinned) - Number(left.pinned));
 
   return (
     <Collapsible className="group/library rounded-lg border">
@@ -192,9 +175,7 @@ export function PromptLibrary({
           {t("dashboard:ai.promptLibraryDescription")}
         </p>
         {sorted.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("dashboard:ai.promptLibraryEmpty")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("dashboard:ai.promptLibraryEmpty")}</p>
         ) : (
           <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
             {sorted.map((item) => (

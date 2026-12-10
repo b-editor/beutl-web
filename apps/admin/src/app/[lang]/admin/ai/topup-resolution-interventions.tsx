@@ -19,20 +19,12 @@ type Row = {
   attempt: unknown;
 };
 
-export function TopUpResolutionInterventions({
-  lang,
-  rows,
-}: {
-  lang: string;
-  rows: Row[];
-}) {
+export function TopUpResolutionInterventions({ lang, rows }: { lang: string; rows: Row[] }) {
   const { t } = useTranslation(lang);
 
   if (!rows.length) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {t("admin:ai.interventions.topUp.empty")}
-      </p>
+      <p className="text-sm text-muted-foreground">{t("admin:ai.interventions.topUp.empty")}</p>
     );
   }
 
@@ -114,15 +106,14 @@ function TopUpResolutionRow({
       <p className="text-muted-foreground">
         {t("admin:ai.interventions.topUp.revision", {
           revision: resolution.revision,
-        })};{" "}
+        })}
+        ;{" "}
         {t("admin:ai.interventions.topUp.expectedPaymentIntents", {
           ids: resolution.expectedPaymentIntentIds || "[]",
           ...RAW,
         })}
       </p>
-      <p>
-        {resolution.lastError ?? t("admin:ai.interventions.topUp.operatorRequired")}
-      </p>
+      <p>{resolution.lastError ?? t("admin:ai.interventions.topUp.operatorRequired")}</p>
       <textarea
         className="mt-2 min-h-16 w-full rounded border p-2"
         aria-label={t("admin:ai.interventions.common.reasonPlaceholder")}

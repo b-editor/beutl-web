@@ -43,11 +43,7 @@ const categoryMap = {
   other: "OTHER",
 } as const;
 
-async function failure(
-  c: Context,
-  errorCode: ApiErrorCode,
-  status: 400 | 429,
-) {
+async function failure(c: Context, errorCode: ApiErrorCode, status: 400 | 429) {
   return c.json(await apiErrorResponse(errorCode), status);
 }
 

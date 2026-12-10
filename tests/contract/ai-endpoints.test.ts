@@ -3,12 +3,7 @@ import { Hono } from "hono";
 import { sign } from "hono/jwt";
 import { createHmac } from "node:crypto";
 import { createAiJob, setDbProvider } from "@beutl/db";
-import {
-  addPurchasedCredits,
-  consumeUsage,
-  getCreditAccount,
-  upsertSubscription,
-} from "@beutl/db";
+import { addPurchasedCredits, consumeUsage, getCreditAccount, upsertSubscription } from "@beutl/db";
 import {
   AI_TEXT_RESULT_RETENTION_MILLISECONDS,
   aiCapabilityKey,
@@ -19,10 +14,7 @@ import {
 import { v3 } from "@beutl/api/app";
 import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
-import {
-  AiProviderError,
-  AiVideoSubmissionError,
-} from "../../packages/api/src/ai/openrouter";
+import { AiProviderError, AiVideoSubmissionError } from "../../packages/api/src/ai/openrouter";
 import {
   MAX_AI_GENERATED_IMAGE_BYTES,
   MAX_AI_GENERATED_IMAGE_DIMENSION,
@@ -35,10 +27,7 @@ import {
   MAX_AI_VIDEO_FRAME_UPLOAD_BYTES,
   aiApiMultipartBodyLimit,
 } from "../../packages/api/src/ai/upload-limits";
-import {
-  getAiRequestIdentity,
-  sha256Hex,
-} from "../../packages/api/src/ai/request-integrity";
+import { getAiRequestIdentity, sha256Hex } from "../../packages/api/src/ai/request-integrity";
 // Contract tests for the v3 AI endpoints, covering authorization, plan and
 // balance failures, and successful response shapes.
 //
@@ -53,9 +42,7 @@ import {
 // v3/ai/images.ts imports the OpenRouter client relatively, so mock the same
 // physical module through its test-relative path.
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>();
   return {
     ...actual,
     generateImage: vi.fn(),
@@ -66,18 +53,12 @@ vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
 });
 // What an image model takes is a live lookup per model; these tests decide it
 // rather than letting the provider's current answer steer them.
-const loadAiImageModelCapabilities = vi.hoisted(() =>
-  vi.fn(async () => new Map()),
-);
-vi.mock(
-  "../../packages/api/src/ai/image-model-capabilities",
-  async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("../../packages/api/src/ai/image-model-capabilities")
-    >();
-    return { ...actual, loadAiImageModelCapabilities };
-  },
-);
+const loadAiImageModelCapabilities = vi.hoisted(() => vi.fn(async () => new Map()));
+vi.mock("../../packages/api/src/ai/image-model-capabilities", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>();
+  return { ...actual, loadAiImageModelCapabilities };
+});
 const inspectInputPngMock = vi.hoisted(() =>
   vi.fn<
     (value: ArrayBuffer) => Promise<{
@@ -88,24 +69,20 @@ const inspectInputPngMock = vi.hoisted(() =>
   >(),
 );
 vi.mock("../../packages/api/src/ai/image-validation", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/image-validation")
-  >();
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/image-validation")>();
   inspectInputPngMock.mockImplementation(actual.inspectInputPng);
   return { ...actual, inspectInputPng: inspectInputPngMock };
 });
 const getEntitlementsMock = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/ai/entitlements", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/entitlements")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/entitlements")>();
   getEntitlementsMock.mockImplementation(actual.getEntitlements);
   return { ...actual, getEntitlements: getEntitlementsMock };
 });
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return {
     ...actual,
     createVideoJob: vi.fn(),
@@ -153,10 +130,7 @@ const WEBP_BYTES = Uint8Array.from(
   ),
 );
 const GIF_BYTES = Uint8Array.from(
-  Buffer.from(
-    "R0lGODdhAQABAIEAAP8AAAAAAAAAAAAAACwAAAAAAQABAAAIBAABBAQAOw==",
-    "base64",
-  ),
+  Buffer.from("R0lGODdhAQABAIEAAP8AAAAAAAAAAAAAACwAAAAAAQABAAAIBAABBAQAOw==", "base64"),
 );
 const SVG_BYTES = new TextEncoder().encode(
   '<svg xmlns="http://www.w3.org/2000/svg"><script /></svg>',
@@ -165,20 +139,15 @@ const PNG_SVG_POLYGLOT = new Uint8Array(PNG_BYTES.length + SVG_BYTES.length);
 PNG_SVG_POLYGLOT.set(PNG_BYTES);
 PNG_SVG_POLYGLOT.set(SVG_BYTES, PNG_BYTES.length);
 const INVALID_GENERATED_JPEG = Uint8Array.from([
-  0xff, 0xd8,
-  0xff, 0xc0, 0x00, 0x08, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01,
-  0xff, 0xda, 0x00, 0x02, 0x01,
-  0xff, 0xd9,
+  0xff, 0xd8, 0xff, 0xc0, 0x00, 0x08, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01, 0xff, 0xda, 0x00, 0x02,
+  0x01, 0xff, 0xd9,
 ]);
 const INVALID_GENERATED_WEBP = Uint8Array.from([
-  0x52, 0x49, 0x46, 0x46, 0x16, 0x00, 0x00, 0x00,
-  0x57, 0x45, 0x42, 0x50,
-  0x56, 0x50, 0x38, 0x20, 0x0a, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x9d, 0x01, 0x2a, 0x01, 0x00, 0x01, 0x00,
+  0x52, 0x49, 0x46, 0x46, 0x16, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20,
+  0x0a, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x9d, 0x01, 0x2a, 0x01, 0x00, 0x01, 0x00,
 ]);
 const INVALID_INPUT_GIF = Uint8Array.from([
-  0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00,
-  0x00, 0x00, 0x00, 0x3b,
+  0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x3b,
 ]);
 
 const OPERATION_USAGE_DISCLOSURE_FIELDS = new Set([
@@ -216,9 +185,7 @@ function testCrc32(bytes: Uint8Array): number {
   for (const byte of bytes) {
     crc ^= byte;
     for (let bit = 0; bit < 8; bit++) {
-      crc = (crc & 1) === 1
-        ? 0xedb88320 ^ (crc >>> 1)
-        : crc >>> 1;
+      crc = (crc & 1) === 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
     }
   }
   return (crc ^ 0xffffffff) >>> 0;
@@ -294,8 +261,7 @@ function makeApp() {
 async function authHeaders(idempotencyKey = crypto.randomUUID()) {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        USER_ID,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
       exp: Math.floor(Date.now() / 1000) + 300,
     },
     JWT_SECRET,
@@ -330,9 +296,7 @@ async function getAiRequestIdentityForTest({
 function expectOpaqueCallbackUrl(value: string, jobId: string): URL {
   const callbackUrl = new URL(value);
   expect(callbackUrl.origin).toBe("https://beutl.beditor.net");
-  expect(callbackUrl.pathname).toBe(
-    `/api/v3/ai/videos/${jobId}/openrouter-callback`,
-  );
+  expect(callbackUrl.pathname).toBe(`/api/v3/ai/videos/${jobId}/openrouter-callback`);
   expect([...callbackUrl.searchParams.keys()]).toEqual(["nonce"]);
   expect(callbackUrl.searchParams.get("nonce")).toMatch(/^[0-9a-f]{64}$/);
   return callbackUrl;
@@ -411,9 +375,7 @@ async function requestOversizedChunkedBody({
       method: "POST",
       headers: {
         "content-type": "multipart/form-data; boundary=stream-limit-test",
-        ...(forgedContentLength
-          ? { "content-length": forgedContentLength }
-          : {}),
+        ...(forgedContentLength ? { "content-length": forgedContentLength } : {}),
         ...(await authHeaders()),
       },
       body: stream,
@@ -486,9 +448,9 @@ describe("v3 AI endpoints contract", () => {
       for (const forbidden of [
         "pricing",
         "usageUnits",
-        "\"used\"",
-        "\"limit\"",
-        "additionalCreditDebt\"",
+        '"used"',
+        '"limit"',
+        'additionalCreditDebt"',
       ]) {
         expect(serialized).not.toContain(forbidden);
       }
@@ -670,9 +632,7 @@ describe("v3 AI endpoints contract", () => {
         usagePeriod: { start: PERIOD_START, end: PERIOD_END },
         aiJobId: "setup-job",
       });
-      const nextPeriodEnd = new Date(
-        PERIOD_END.getTime() + 30 * 24 * 60 * 60 * 1000,
-      );
+      const nextPeriodEnd = new Date(PERIOD_END.getTime() + 30 * 24 * 60 * 60 * 1000);
       await upsertSubscription({
         userId: USER_ID,
         stripeSubscriptionId: "sub_1",
@@ -799,10 +759,7 @@ describe("v3 AI endpoints contract", () => {
         const body = new FormData();
         body.set("prompt", "do not read this reference");
         body.set("aspectRatio", "1:1");
-        body.set(
-          "reference",
-          new File([PNG_BYTES], "private.png", { type: "image/png" }),
-        );
+        body.set("reference", new File([PNG_BYTES], "private.png", { type: "image/png" }));
 
         const response = await makeApp().request("/api/v3/ai/images", {
           method: "POST",
@@ -840,10 +797,7 @@ describe("v3 AI endpoints contract", () => {
         const body = new FormData();
         body.set("prompt", "still do not read this reference");
         body.set("aspectRatio", "1:1");
-        body.set(
-          "reference",
-          new File([PNG_BYTES], "private.png", { type: "image/png" }),
-        );
+        body.set("reference", new File([PNG_BYTES], "private.png", { type: "image/png" }));
 
         const response = await makeApp().request("/api/v3/ai/images", {
           method: "POST",
@@ -882,21 +836,20 @@ describe("v3 AI endpoints contract", () => {
         input: {
           prompt: "one winner",
           aspectRatio: "1:1",
-          references: [{
-            fileName: "style.png",
-            contentType: "image/png",
-            contentSha256: await sha256Hex(PNG_BYTES),
-          }],
+          references: [
+            {
+              fileName: "style.png",
+              contentType: "image/png",
+              contentSha256: await sha256Hex(PNG_BYTES),
+            },
+          ],
         },
       });
       const request = async () => {
         const body = new FormData();
         body.set("prompt", "one winner");
         body.set("aspectRatio", "1:1");
-        body.set(
-          "reference",
-          new File([PNG_BYTES], "style.png", { type: "image/png" }),
-        );
+        body.set("reference", new File([PNG_BYTES], "style.png", { type: "image/png" }));
         return await makeApp().request("/api/v3/ai/images", {
           method: "POST",
           headers: await authHeaders(key),
@@ -918,9 +871,12 @@ describe("v3 AI endpoints contract", () => {
         aiJobs.findFirst = (async (...args: Parameters<FindFirst>) => {
           const result = await originalFindFirst(...args);
           const where = args[0].where;
-          if (!observedNone && result === null &&
+          if (
+            !observedNone &&
+            result === null &&
             where.userId === USER_ID &&
-            where.idempotencyKeyHash === identity.idempotencyKeyHash) {
+            where.idempotencyKeyHash === identity.idempotencyKeyHash
+          ) {
             observedNone = true;
             resolve();
             await blocked;
@@ -963,9 +919,9 @@ describe("v3 AI endpoints contract", () => {
         });
         expect(state.aiJobs.size).toBe(1);
         expect(
-          state.creditTransactions.filter(transaction =>
-            transaction.kind === "usage" &&
-            transaction.aiJobId !== "leave-one-image-charge"
+          state.creditTransactions.filter(
+            (transaction) =>
+              transaction.kind === "usage" && transaction.aiJobId !== "leave-one-image-charge",
           ),
         ).toHaveLength(1);
       } finally {
@@ -1002,10 +958,7 @@ describe("v3 AI endpoints contract", () => {
         const body = new FormData();
         body.set("prompt", "already failed");
         body.set("aspectRatio", "1:1");
-        body.set(
-          "reference",
-          new File([PNG_BYTES], "unused.png", { type: "image/png" }),
-        );
+        body.set("reference", new File([PNG_BYTES], "unused.png", { type: "image/png" }));
 
         const response = await makeApp().request("/api/v3/ai/images", {
           method: "POST",
@@ -1042,30 +995,51 @@ describe("v3 AI endpoints contract", () => {
     });
 
     it.each([
-      ["transcription", "/api/v3/ai/transcriptions", () => {
-        const body = new FormData();
-        body.set("file", new File([new Uint8Array(8)], "voice.wav", {
-          type: "audio/wav",
-        }));
-        return body;
-      }],
-      ["image edit", "/api/v3/ai/images/edit", () => {
-        const body = new FormData();
-        body.set("task", "remove_background");
-        body.set("file", new File([PNG_BYTES], "source.png", {
-          type: "image/png",
-        }));
-        return body;
-      }],
-      ["framed video", "/api/v3/ai/videos/frames", () => {
-        const body = new FormData();
-        body.set("prompt", "a still frame");
-        body.set("durationSeconds", "4");
-        body.set("firstFrame", new File([PNG_BYTES], "frame.png", {
-          type: "image/png",
-        }));
-        return body;
-      }],
+      [
+        "transcription",
+        "/api/v3/ai/transcriptions",
+        () => {
+          const body = new FormData();
+          body.set(
+            "file",
+            new File([new Uint8Array(8)], "voice.wav", {
+              type: "audio/wav",
+            }),
+          );
+          return body;
+        },
+      ],
+      [
+        "image edit",
+        "/api/v3/ai/images/edit",
+        () => {
+          const body = new FormData();
+          body.set("task", "remove_background");
+          body.set(
+            "file",
+            new File([PNG_BYTES], "source.png", {
+              type: "image/png",
+            }),
+          );
+          return body;
+        },
+      ],
+      [
+        "framed video",
+        "/api/v3/ai/videos/frames",
+        () => {
+          const body = new FormData();
+          body.set("prompt", "a still frame");
+          body.set("durationSeconds", "4");
+          body.set(
+            "firstFrame",
+            new File([PNG_BYTES], "frame.png", {
+              type: "image/png",
+            }),
+          );
+          return body;
+        },
+      ],
     ] as const)(
       "rejects a missing or malformed key before reading a %s upload",
       async (_, path, bodyOf) => {
@@ -1101,30 +1075,51 @@ describe("v3 AI endpoints contract", () => {
     );
 
     it.each([
-      ["transcription", "/api/v3/ai/transcriptions", () => {
-        const body = new FormData();
-        body.set("file", new File([new Uint8Array(8)], "voice.wav", {
-          type: "audio/wav",
-        }));
-        return body;
-      }],
-      ["image edit", "/api/v3/ai/images/edit", () => {
-        const body = new FormData();
-        body.set("task", "remove_background");
-        body.set("file", new File([PNG_BYTES], "source.png", {
-          type: "image/png",
-        }));
-        return body;
-      }],
-      ["framed video", "/api/v3/ai/videos/frames", () => {
-        const body = new FormData();
-        body.set("prompt", "a still frame");
-        body.set("durationSeconds", "4");
-        body.set("firstFrame", new File([PNG_BYTES], "frame.png", {
-          type: "image/png",
-        }));
-        return body;
-      }],
+      [
+        "transcription",
+        "/api/v3/ai/transcriptions",
+        () => {
+          const body = new FormData();
+          body.set(
+            "file",
+            new File([new Uint8Array(8)], "voice.wav", {
+              type: "audio/wav",
+            }),
+          );
+          return body;
+        },
+      ],
+      [
+        "image edit",
+        "/api/v3/ai/images/edit",
+        () => {
+          const body = new FormData();
+          body.set("task", "remove_background");
+          body.set(
+            "file",
+            new File([PNG_BYTES], "source.png", {
+              type: "image/png",
+            }),
+          );
+          return body;
+        },
+      ],
+      [
+        "framed video",
+        "/api/v3/ai/videos/frames",
+        () => {
+          const body = new FormData();
+          body.set("prompt", "a still frame");
+          body.set("durationSeconds", "4");
+          body.set(
+            "firstFrame",
+            new File([PNG_BYTES], "frame.png", {
+              type: "image/png",
+            }),
+          );
+          return body;
+        },
+      ],
     ] as const)(
       "rejects an exhausted fresh-key %s request before reading its upload",
       async (name, path, bodyOf) => {
@@ -1141,9 +1136,7 @@ describe("v3 AI endpoints contract", () => {
         try {
           const response = await makeApp().request(path, {
             method: "POST",
-            headers: await authHeaders(
-              `fresh-exhausted-${name.replaceAll(" ", "-")}`,
-            ),
+            headers: await authHeaders(`fresh-exhausted-${name.replaceAll(" ", "-")}`),
             body: bodyOf(),
           });
 
@@ -1171,11 +1164,12 @@ describe("v3 AI endpoints contract", () => {
         "content-type": "application/json",
         ...(await authHeaders("image-replay-key")),
       };
-      const request = () => makeApp().request("/api/v3/ai/images", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ prompt: "test", size: "1024x1024" }),
-      });
+      const request = () =>
+        makeApp().request("/api/v3/ai/images", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ prompt: "test", size: "1024x1024" }),
+        });
 
       const first = await request();
       const second = await request();
@@ -1186,7 +1180,7 @@ describe("v3 AI endpoints contract", () => {
       expect(vi.mocked(generateImage)).toHaveBeenCalledOnce();
       expect(state.aiJobs.size).toBe(1);
       expect(
-        state.creditTransactions.filter(transaction => transaction.kind === "usage"),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
     });
 
@@ -1231,19 +1225,20 @@ describe("v3 AI endpoints contract", () => {
         "content-type": "application/json",
         ...(await authHeaders("image-deleted-replay-key")),
       };
-      const request = () => makeApp().request("/api/v3/ai/images", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ prompt: "deleted replay", size: "1024x1024" }),
-      });
+      const request = () =>
+        makeApp().request("/api/v3/ai/images", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ prompt: "deleted replay", size: "1024x1024" }),
+        });
 
       const first = await request();
       expect(first.status).toBe(200);
-      const firstPayload = await first.json() as { jobId: string };
-      const deleted = await makeApp().request(
-        `/api/v3/ai/jobs/${firstPayload.jobId}`,
-        { method: "DELETE", headers: await authHeaders() },
-      );
+      const firstPayload = (await first.json()) as { jobId: string };
+      const deleted = await makeApp().request(`/api/v3/ai/jobs/${firstPayload.jobId}`, {
+        method: "DELETE",
+        headers: await authHeaders(),
+      });
       expect(deleted.status).toBe(200);
 
       const replay = await request();
@@ -1254,7 +1249,7 @@ describe("v3 AI endpoints contract", () => {
       expect(vi.mocked(generateImage)).toHaveBeenCalledOnce();
       expect(state.aiJobs.size).toBe(1);
       expect(
-        state.creditTransactions.filter(transaction => transaction.kind === "usage"),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
     });
 
@@ -1341,7 +1336,7 @@ describe("v3 AI endpoints contract", () => {
       });
       expect(vi.mocked(generateImage)).not.toHaveBeenCalled();
       expect(
-        state.creditTransactions.filter(transaction => transaction.kind === "usage"),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
     });
 
@@ -1374,7 +1369,7 @@ describe("v3 AI endpoints contract", () => {
       expect(state.aiJobs.size).toBe(1);
       expect(vi.mocked(generateImage)).toHaveBeenCalledOnce();
       expect(
-        state.creditTransactions.filter(transaction => transaction.kind === "usage"),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
     });
 
@@ -1395,10 +1390,7 @@ describe("v3 AI endpoints contract", () => {
           body: JSON.stringify({ prompt, size: "1024x1024" }),
         });
 
-      const responses = await Promise.all([
-        request("first"),
-        request("second"),
-      ]);
+      const responses = await Promise.all([request("first"), request("second")]);
       const payloads = await Promise.all(
         responses.map(async (response) => ({
           status: response.status,
@@ -1407,15 +1399,13 @@ describe("v3 AI endpoints contract", () => {
       );
 
       expect(payloads.map(({ status }) => status).sort()).toEqual([200, 409]);
-      expect(
-        payloads.find(({ status }) => status === 409)?.body,
-      ).toMatchObject({ error_code: "aiRequestChanged" });
+      expect(payloads.find(({ status }) => status === 409)?.body).toMatchObject({
+        error_code: "aiRequestChanged",
+      });
       expect(state.aiJobs.size).toBe(1);
       expect(vi.mocked(generateImage)).toHaveBeenCalledOnce();
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "usage",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
     });
 
@@ -1529,9 +1519,12 @@ describe("v3 AI endpoints contract", () => {
         usageUnits: 4.224,
         resultFileId: body.fileId,
       });
-      expect(state.creditTransactions.some((transaction) =>
-        transaction.aiJobId === job.id && transaction.kind === "usage_estimate_final"
-      )).toBe(true);
+      expect(
+        state.creditTransactions.some(
+          (transaction) =>
+            transaction.aiJobId === job.id && transaction.kind === "usage_estimate_final",
+        ),
+      ).toBe(true);
       expect(state.files.size).toBe(1);
       expect(vi.mocked(generateImage)).toHaveBeenCalledWith({
         prompt: "test",
@@ -1584,8 +1577,7 @@ describe("v3 AI endpoints contract", () => {
       const body = await res.json();
       expect(body).not.toHaveProperty("balance");
       const usage = state.creditTransactions.find(
-        (transaction) =>
-          transaction.kind === "usage" && transaction.aiJobId !== "setup-job",
+        (transaction) => transaction.kind === "usage" && transaction.aiJobId !== "setup-job",
       );
       expect(usage).toMatchObject({
         usageAmount: 2,
@@ -1624,14 +1616,10 @@ describe("v3 AI endpoints contract", () => {
       );
       // Both the reservation and refund are recorded.
       expect(
-        state.creditTransactions.some(
-          (t) => t.kind === "usage" && t.usageAmount === 5.0688,
-        ),
+        state.creditTransactions.some((t) => t.kind === "usage" && t.usageAmount === 5.0688),
       ).toBe(true);
       expect(
-        state.creditTransactions.some(
-          (t) => t.kind === "refund" && t.usageAmount === -5.0688,
-        ),
+        state.creditTransactions.some((t) => t.kind === "refund" && t.usageAmount === -5.0688),
       ).toBe(true);
       // The balance is restored.
       const account = await getCreditAccount({ userId: USER_ID });
@@ -1645,7 +1633,10 @@ describe("v3 AI endpoints contract", () => {
         new AiProviderError("Gateway payment required", { httpStatus: 402 }),
       );
       const idempotencyKey = crypto.randomUUID();
-      const headers = { "content-type": "application/json", ...(await authHeaders(idempotencyKey)) };
+      const headers = {
+        "content-type": "application/json",
+        ...(await authHeaders(idempotencyKey)),
+      };
       const body = JSON.stringify({ prompt: "billing diagnostic", size: "1024x1024" });
 
       const res = await makeApp().request("/api/v3/ai/images", {
@@ -1657,7 +1648,11 @@ describe("v3 AI endpoints contract", () => {
       expect(await res.json()).toMatchObject({ error_code: "aiProviderBillingUnavailable" });
       expect([...state.aiJobs.values()][0]).toMatchObject({ status: "failed" });
       expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
-      const replay = await makeApp().request("/api/v3/ai/images", { method: "POST", headers, body });
+      const replay = await makeApp().request("/api/v3/ai/images", {
+        method: "POST",
+        headers,
+        body,
+      });
       expect(replay.status).toBe(500);
       expect(await replay.json()).toMatchObject({ error_code: "aiProviderBillingUnavailable" });
       expect(state.aiJobs.size).toBe(1);
@@ -1684,10 +1679,9 @@ describe("v3 AI endpoints contract", () => {
       expect(response.status).toBe(500);
       expect([...state.aiJobs.values()][0]).toMatchObject({ status: "failed" });
       expect(
-        state.creditTransactions.filter(transaction => transaction.kind === "refund"),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(1);
-      expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-        .toBe(0);
+      expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
     });
 
     it.each([
@@ -1716,10 +1710,7 @@ describe("v3 AI endpoints contract", () => {
         bytes: () => INVALID_GENERATED_WEBP,
         mediaType: "image/webp",
       },
-    ])("rejects generated $name before storage and refunds usage", async ({
-      bytes,
-      mediaType,
-    }) => {
+    ])("rejects generated $name before storage and refunds usage", async ({ bytes, mediaType }) => {
       await activatePro();
       vi.mocked(generateImage).mockResolvedValue({
         b64Json: Buffer.from(bytes()).toString("base64"),
@@ -1743,9 +1734,7 @@ describe("v3 AI endpoints contract", () => {
       expect(state.files.size).toBe(0);
       expect(state.aiStorageCleanups.size).toBe(0);
       expect([...state.aiJobs.values()][0]?.status).toBe("failed");
-      expect(
-        state.creditTransactions.filter((item) => item.kind === "refund"),
-      ).toHaveLength(1);
+      expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
     });
 
     it("refuses a ratio the model cannot render before reserving usage", async () => {
@@ -1861,10 +1850,7 @@ describe("v3 AI endpoints contract", () => {
       const form = new FormData();
       form.append("prompt", "in this style");
       form.append("aspectRatio", "1:1");
-      form.append(
-        "reference",
-        new File([PNG_BYTES], "style.png", { type: "image/png" }),
-      );
+      form.append("reference", new File([PNG_BYTES], "style.png", { type: "image/png" }));
       const res = await makeApp().request("/api/v3/ai/images", {
         method: "POST",
         headers: await authHeaders(),
@@ -1899,10 +1885,7 @@ describe("v3 AI endpoints contract", () => {
         const body = new FormData();
         body.set("prompt", "remember this style");
         body.set("aspectRatio", "1:1");
-        body.set(
-          "reference",
-          new File([PNG_BYTES], "style.png", { type: "image/png" }),
-        );
+        body.set("reference", new File([PNG_BYTES], "style.png", { type: "image/png" }));
         return await makeApp().request("/api/v3/ai/images", {
           method: "POST",
           headers: await authHeaders(key),
@@ -1923,7 +1906,7 @@ describe("v3 AI endpoints contract", () => {
       expect(vi.mocked(generateImage)).toHaveBeenCalledOnce();
       expect(loadAiImageModelCapabilities).toHaveBeenCalledTimes(capabilityCalls);
       expect(
-        state.creditTransactions.filter(transaction => transaction.kind === "usage"),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
     });
 
@@ -1947,11 +1930,13 @@ describe("v3 AI endpoints contract", () => {
           input: {
             prompt: "held style",
             aspectRatio: "1:1",
-            references: [{
-              fileName: "style.png",
-              contentType: "image/png",
-              contentSha256: await sha256Hex(PNG_BYTES),
-            }],
+            references: [
+              {
+                fileName: "style.png",
+                contentType: "image/png",
+                contentSha256: await sha256Hex(PNG_BYTES),
+              },
+            ],
           },
         })),
       });
@@ -1960,10 +1945,7 @@ describe("v3 AI endpoints contract", () => {
       const body = new FormData();
       body.set("prompt", "held style");
       body.set("aspectRatio", "1:1");
-      body.set(
-        "reference",
-        new File([PNG_BYTES], "style.png", { type: "image/png" }),
-      );
+      body.set("reference", new File([PNG_BYTES], "style.png", { type: "image/png" }));
 
       const response = await makeApp().request("/api/v3/ai/images", {
         method: "POST",
@@ -1978,16 +1960,14 @@ describe("v3 AI endpoints contract", () => {
       expect(loadAiImageModelCapabilities).not.toHaveBeenCalled();
       expect(vi.mocked(generateImage)).not.toHaveBeenCalled();
       expect(
-        state.creditTransactions.filter(transaction => transaction.kind === "usage"),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
     });
 
     it("rejects an oversized generated image before storage", async () => {
       await activatePro();
       vi.mocked(generateImage).mockResolvedValue({
-        b64Json: Buffer.alloc(MAX_AI_GENERATED_IMAGE_BYTES + 1).toString(
-          "base64",
-        ),
+        b64Json: Buffer.alloc(MAX_AI_GENERATED_IMAGE_BYTES + 1).toString("base64"),
         mediaType: "image/png",
       });
 
@@ -2004,9 +1984,7 @@ describe("v3 AI endpoints contract", () => {
       expect(putObject).not.toHaveBeenCalled();
       expect(state.files.size).toBe(0);
       expect([...state.aiJobs.values()][0]?.status).toBe("failed");
-      expect(
-        state.creditTransactions.filter((item) => item.kind === "refund"),
-      ).toHaveLength(1);
+      expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(1);
     });
 
     it("deletes the R2 object when digest calculation fails after put", async () => {
@@ -2019,17 +1997,15 @@ describe("v3 AI endpoints contract", () => {
       const digest = crypto.subtle.digest.bind(crypto.subtle);
       // 落とすのは put のあとのダイジェストだけ。何回目かで狙うと、名前や指紋を
       // 作る呼び出しが増えただけで別のものを落としてしまう。
-      const digestSpy = vi.spyOn(crypto.subtle, "digest").mockImplementation(
-        async (...args: Parameters<typeof crypto.subtle.digest>) => {
+      const digestSpy = vi
+        .spyOn(crypto.subtle, "digest")
+        .mockImplementation(async (...args: Parameters<typeof crypto.subtle.digest>) => {
           if (vi.mocked(putObject).mock.calls.length > 0) {
             throw new Error("digest unavailable");
           }
           return await digest(...args);
-        },
-      );
-      const consoleError = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => undefined);
+        });
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
       const response = await makeApp().request("/api/v3/ai/images", {
         method: "POST",
@@ -2053,13 +2029,9 @@ describe("v3 AI endpoints contract", () => {
         b64Json: Buffer.from(PNG_BYTES).toString("base64"),
         mediaType: "image/png",
       });
-      vi.spyOn(prisma.file, "create").mockRejectedValueOnce(
-        new Error("database write failed"),
-      );
+      vi.spyOn(prisma.file, "create").mockRejectedValueOnce(new Error("database write failed"));
       deleteObject.mockRejectedValueOnce(new Error("R2 unavailable"));
-      const consoleError = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => undefined);
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
       const response = await makeApp().request("/api/v3/ai/images", {
         method: "POST",
@@ -2077,9 +2049,7 @@ describe("v3 AI endpoints contract", () => {
       expect(state.aiStorageCleanups.size).toBe(1);
       expect([...state.aiJobs.values()][0]?.status).toBe("failed");
 
-      const reconciled = await reconcileAiJobs(
-        new Date(Date.now() + 1_000),
-      );
+      const reconciled = await reconcileAiJobs(new Date(Date.now() + 1_000));
       expect(reconciled).toMatchObject({
         cleanupInspected: 1,
         cleanupDeleted: 1,
@@ -2122,9 +2092,7 @@ describe("v3 AI endpoints contract", () => {
       expect(state.files.size).toBe(1);
       expect(state.aiStorageCleanups.size).toBe(0);
       expect([...state.aiJobs.values()][0]?.status).toBe("succeeded");
-      expect(
-        state.creditTransactions.filter((item) => item.kind === "refund"),
-      ).toHaveLength(0);
+      expect(state.creditTransactions.filter((item) => item.kind === "refund")).toHaveLength(0);
     });
   });
 
@@ -2310,7 +2278,9 @@ describe("v3 AI endpoints contract", () => {
       form.append("file", new File([PNG_BYTES], "source.png", { type: "image/png" }));
 
       const response = await makeApp().request("/api/v3/ai/images/edit", {
-        method: "POST", headers: await authHeaders("jpeg-upscale"), body: form,
+        method: "POST",
+        headers: await authHeaders("jpeg-upscale"),
+        body: form,
       });
 
       expect(response.status).toBe(200);
@@ -2321,7 +2291,8 @@ describe("v3 AI endpoints contract", () => {
       });
       expect([...state.files.values()][0]).toMatchObject({ mimeType: "image/jpeg" });
       expect([...state.aiJobs.values()][0]).toMatchObject({
-        status: "succeeded", providerCostUsdMicros: 40_000,
+        status: "succeeded",
+        providerCostUsdMicros: 40_000,
       });
     });
 
@@ -2336,12 +2307,16 @@ describe("v3 AI endpoints contract", () => {
       form.append("file", new File([PNG_BYTES], "source.png", { type: "image/png" }));
 
       const response = await makeApp().request("/api/v3/ai/images/edit", {
-        method: "POST", headers: await authHeaders("truncated-jpeg-upscale"), body: form,
+        method: "POST",
+        headers: await authHeaders("truncated-jpeg-upscale"),
+        body: form,
       });
 
       expect(response.status).toBe(500);
       expect([...state.aiJobs.values()][0]?.status).toBe("failed");
-      expect([...state.creditTransactions.values()].some((row) => row.kind === "refund")).toBe(true);
+      expect([...state.creditTransactions.values()].some((row) => row.kind === "refund")).toBe(
+        true,
+      );
       expect(state.files.size).toBe(0);
     });
 
@@ -2356,7 +2331,9 @@ describe("v3 AI endpoints contract", () => {
       form.append("file", new File([PNG_BYTES], "source.png", { type: "image/png" }));
 
       const response = await makeApp().request("/api/v3/ai/images/edit", {
-        method: "POST", headers: await authHeaders("opaque-background"), body: form,
+        method: "POST",
+        headers: await authHeaders("opaque-background"),
+        body: form,
       });
 
       expect(response.status).toBe(500);
@@ -2424,10 +2401,7 @@ describe("v3 AI endpoints contract", () => {
         const form = new FormData();
         form.append("task", task);
         form.append("prompt", "   ");
-        form.append(
-          "file",
-          new File([new Uint8Array(8)], "a.png", { type: "image/png" }),
-        );
+        form.append("file", new File([new Uint8Array(8)], "a.png", { type: "image/png" }));
 
         const res = await makeApp().request("/api/v3/ai/images/edit", {
           method: "POST",
@@ -2450,10 +2424,7 @@ describe("v3 AI endpoints contract", () => {
       const form = new FormData();
       form.append("task", "restyle");
       form.append("prompt", "x".repeat(MAX_AI_PROMPT_LENGTH + 1));
-      form.append(
-        "file",
-        new File([PNG_BYTES], "source.png", { type: "image/png" }),
-      );
+      form.append("file", new File([PNG_BYTES], "source.png", { type: "image/png" }));
 
       const response = await makeApp().request("/api/v3/ai/images/edit", {
         method: "POST",
@@ -2499,12 +2470,7 @@ describe("v3 AI endpoints contract", () => {
       ["truncated JPEG", INVALID_GENERATED_JPEG, "source.jpg", "image/jpeg"],
       ["truncated WebP", INVALID_GENERATED_WEBP, "source.webp", "image/webp"],
       ["header-only GIF", INVALID_INPUT_GIF, "source.gif", "image/gif"],
-      [
-        "unsupported BMP",
-        Uint8Array.from([0x42, 0x4d, 0x00, 0x00]),
-        "source.bmp",
-        "image/bmp",
-      ],
+      ["unsupported BMP", Uint8Array.from([0x42, 0x4d, 0x00, 0x00]), "source.bmp", "image/bmp"],
     ])("rejects %s bytes before reserving usage", async (_, bytes, name, type) => {
       await activatePro();
       const form = new FormData();
@@ -2535,10 +2501,7 @@ describe("v3 AI endpoints contract", () => {
       });
       const form = new FormData();
       form.append("task", "remove_background");
-      form.append(
-        "file",
-        new File([GIF_BYTES], "source.gif", { type: "image/gif" }),
-      );
+      form.append("file", new File([GIF_BYTES], "source.gif", { type: "image/gif" }));
 
       const response = await makeApp().request("/api/v3/ai/images/edit", {
         method: "POST",
@@ -2554,9 +2517,7 @@ describe("v3 AI endpoints contract", () => {
         model: "openai/gpt-image-1",
         signal: expect.any(AbortSignal),
       });
-      expect(
-        new Uint8Array(vi.mocked(editImage).mock.calls[0][0].image),
-      ).toEqual(GIF_BYTES);
+      expect(new Uint8Array(vi.mocked(editImage).mock.calls[0][0].image)).toEqual(GIF_BYTES);
     });
 
     it("returns 400 invalidRequestBody for an invalid task", async () => {
@@ -2614,9 +2575,7 @@ describe("v3 AI endpoints contract", () => {
         method: "POST",
         headers: {
           "content-type": "multipart/form-data; boundary=test",
-          "content-length": String(
-            aiApiMultipartBodyLimit("/api/v3/ai/transcriptions")! + 1,
-          ),
+          "content-length": String(aiApiMultipartBodyLimit("/api/v3/ai/transcriptions")! + 1),
           ...(await authHeaders()),
         },
         body: "--test--",
@@ -2641,35 +2600,26 @@ describe("v3 AI endpoints contract", () => {
       });
     });
 
-    it.each(["eng", "zz"])(
-      "rejects invalid language code %s before charging",
-      async (language) => {
-        await activatePro();
-        const form = new FormData();
-        form.append(
-          "file",
-          new File([createPcmWav(1)], "a.wav", { type: "audio/wav" }),
-        );
-        form.append("language", language);
+    it.each(["eng", "zz"])("rejects invalid language code %s before charging", async (language) => {
+      await activatePro();
+      const form = new FormData();
+      form.append("file", new File([createPcmWav(1)], "a.wav", { type: "audio/wav" }));
+      form.append("language", language);
 
-        const res = await makeApp().request(
-          "/api/v3/ai/transcriptions",
-          {
-            method: "POST",
-            headers: await authHeaders(),
-            body: form,
-          },
-        );
+      const res = await makeApp().request("/api/v3/ai/transcriptions", {
+        method: "POST",
+        headers: await authHeaders(),
+        body: form,
+      });
 
-        expect(res.status).toBe(400);
-        expect(await res.json()).toMatchObject({
-          error_code: "invalidRequestBody",
-        });
-        expect(state.aiJobs.size).toBe(0);
-        expect(state.creditTransactions).toHaveLength(0);
-        expect(vi.mocked(transcribeAudio)).not.toHaveBeenCalled();
-      },
-    );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        error_code: "invalidRequestBody",
+      });
+      expect(state.aiJobs.size).toBe(0);
+      expect(state.creditTransactions).toHaveLength(0);
+      expect(vi.mocked(transcribeAudio)).not.toHaveBeenCalled();
+    });
 
     it("returns segments and settles the fractional provider cost", async () => {
       await activatePro();
@@ -2731,10 +2681,7 @@ describe("v3 AI endpoints contract", () => {
       );
       expect(
         state.creditTransactions.some(
-          (t) =>
-            t.kind === "usage" &&
-            t.usageAmount === 0.047952 &&
-            t.aiJobId === job.id,
+          (t) => t.kind === "usage" && t.usageAmount === 0.047952 && t.aiJobId === job.id,
         ),
       ).toBe(true);
     });
@@ -2820,24 +2767,25 @@ describe("v3 AI endpoints contract", () => {
         "private audio must not appear in logs",
       );
       expect(
-        state.creditTransactions.some(
-          (t) => t.kind === "usage" && t.usageAmount === 0.047952,
-        ),
+        state.creditTransactions.some((t) => t.kind === "usage" && t.usageAmount === 0.047952),
       ).toBe(true);
       expect(
-        state.creditTransactions.some(
-          (t) => t.kind === "refund" && t.usageAmount === -0.047952,
-        ),
+        state.creditTransactions.some((t) => t.kind === "refund" && t.usageAmount === -0.047952),
       ).toBe(true);
       const account = await getCreditAccount({ userId: USER_ID });
       expect(account.monthlyUsageUsed).toBe(0);
-      expect(warning).toHaveBeenCalledWith("AI provider request failed", expect.objectContaining({
-        operation: "audio.transcribe",
-        provider: "openrouter",
-        httpStatus: 502,
-        execution: "unknown",
-      }));
-      expect(JSON.stringify(warning.mock.calls)).not.toContain("private audio must not appear in logs");
+      expect(warning).toHaveBeenCalledWith(
+        "AI provider request failed",
+        expect.objectContaining({
+          operation: "audio.transcribe",
+          provider: "openrouter",
+          httpStatus: 502,
+          execution: "unknown",
+        }),
+      );
+      expect(JSON.stringify(warning.mock.calls)).not.toContain(
+        "private audio must not appear in logs",
+      );
       warning.mockRestore();
     });
   });
@@ -3082,10 +3030,7 @@ describe("v3 AI endpoints contract", () => {
       // Reserve credits when the job is created.
       expect(
         state.creditTransactions.some(
-          (t) =>
-            t.kind === "usage" &&
-            t.usageAmount === 192 &&
-            t.aiJobId === job.id,
+          (t) => t.kind === "usage" && t.usageAmount === 192 && t.aiJobId === job.id,
         ),
       ).toBe(true);
       expect(vi.mocked(createVideoJob)).toHaveBeenCalledOnce();
@@ -3104,13 +3049,11 @@ describe("v3 AI endpoints contract", () => {
       await activatePro();
       const controller = new AbortController();
       const create = prisma.aiJob.create.bind(prisma.aiJob);
-      const createSpy = vi.spyOn(prisma.aiJob, "create").mockImplementation(
-        async (args) => {
-          const job = await create(args);
-          controller.abort(new DOMException("page reloaded", "AbortError"));
-          return job;
-        },
-      );
+      const createSpy = vi.spyOn(prisma.aiJob, "create").mockImplementation(async (args) => {
+        const job = await create(args);
+        controller.abort(new DOMException("page reloaded", "AbortError"));
+        return job;
+      });
 
       const response = makeApp().request("/api/v3/ai/videos", {
         method: "POST",
@@ -3131,14 +3074,10 @@ describe("v3 AI endpoints contract", () => {
         providerJobId: null,
       });
       expect(
-        state.creditTransactions.filter((transaction) =>
-          transaction.kind === "usage"
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
       expect(
-        state.creditTransactions.filter((transaction) =>
-          transaction.kind === "refund"
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(1);
     });
 
@@ -3172,7 +3111,9 @@ describe("v3 AI endpoints contract", () => {
       });
       expect(second.status).toBe(200);
       expect(state.aiJobs.size).toBe(2);
-      expect(state.creditTransactions.filter((transaction) => transaction.kind === "usage")).toHaveLength(2);
+      expect(
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
+      ).toHaveLength(2);
       expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(384);
 
       const unaffordable = await makeApp().request("/api/v3/ai/videos", {
@@ -3245,9 +3186,7 @@ describe("v3 AI endpoints contract", () => {
       expect(responses.map((response) => response.status)).toEqual(Array(6).fill(200));
       expect(state.aiJobs.size).toBe(6);
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "usage",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(6);
       expect(await getCreditAccount({ userId: USER_ID })).toMatchObject({
         monthlyUsageUsed: 500,
@@ -3287,14 +3226,10 @@ describe("v3 AI endpoints contract", () => {
 
       // Record both reservation and refund, restoring the balance.
       expect(
-        state.creditTransactions.some(
-          (t) => t.kind === "usage" && t.usageAmount === 192,
-        ),
+        state.creditTransactions.some((t) => t.kind === "usage" && t.usageAmount === 192),
       ).toBe(true);
       expect(
-        state.creditTransactions.some(
-          (t) => t.kind === "refund" && t.usageAmount === -192,
-        ),
+        state.creditTransactions.some((t) => t.kind === "refund" && t.usageAmount === -192),
       ).toBe(true);
       const account = await getCreditAccount({ userId: USER_ID });
       expect(account.monthlyUsageUsed).toBe(0);
@@ -3314,7 +3249,10 @@ describe("v3 AI endpoints contract", () => {
             : new AiProviderError("OpenRouter payment required", { httpStatus: 402 }),
         );
         const idempotencyKey = crypto.randomUUID();
-        const headers = { "content-type": "application/json", ...(await authHeaders(idempotencyKey)) };
+        const headers = {
+          "content-type": "application/json",
+          ...(await authHeaders(idempotencyKey)),
+        };
         const body = JSON.stringify({ prompt: "billing diagnostic", durationSeconds: 4 });
 
         const res = await makeApp().request("/api/v3/ai/videos", {
@@ -3326,9 +3264,16 @@ describe("v3 AI endpoints contract", () => {
         expect(await res.json()).toMatchObject({ error_code: "aiProviderBillingUnavailable" });
         expect([...state.aiJobs.values()][0]).toMatchObject({ status: "failed" });
         expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
-        const replay = await makeApp().request("/api/v3/ai/videos", { method: "POST", headers, body });
+        const replay = await makeApp().request("/api/v3/ai/videos", {
+          method: "POST",
+          headers,
+          body,
+        });
         expect(replay.status).toBe(200);
-        expect(await replay.json()).toMatchObject({ status: "failed", error: "aiProviderBillingUnavailable" });
+        expect(await replay.json()).toMatchObject({
+          status: "failed",
+          error: "aiProviderBillingUnavailable",
+        });
         expect(state.aiJobs.size).toBe(1);
         expect(state.creditTransactions.filter(({ kind }) => kind === "refund")).toHaveLength(1);
       },
@@ -3357,14 +3302,10 @@ describe("v3 AI endpoints contract", () => {
         providerJobId: null,
       });
       expect(
-        state.creditTransactions.filter((transaction) =>
-          transaction.kind === "usage"
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
       expect(
-        state.creditTransactions.filter((transaction) =>
-          transaction.kind === "refund"
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(1);
     });
 
@@ -3396,15 +3337,12 @@ describe("v3 AI endpoints contract", () => {
         usageUnits: 192,
       });
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "refund",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(0);
 
-      const pollResponse = await makeApp().request(
-        `/api/v3/ai/videos/${createBody.jobId}`,
-        { headers: await authHeaders() },
-      );
+      const pollResponse = await makeApp().request(`/api/v3/ai/videos/${createBody.jobId}`, {
+        headers: await authHeaders(),
+      });
       expect(pollResponse.status).toBe(200);
       expect(await pollResponse.json()).toMatchObject({
         jobId: createBody.jobId,
@@ -3458,19 +3396,13 @@ describe("v3 AI endpoints contract", () => {
       expect(await response.json()).toMatchObject({
         error_code: "aiProviderError",
       });
-      expect(
-        state.aiRemoteJobCleanups.get(
-          "openrouter:provider-video-orphan",
-        ),
-      ).toMatchObject({
+      expect(state.aiRemoteJobCleanups.get("openrouter:provider-video-orphan")).toMatchObject({
         provider: "openrouter",
         providerJobId: "provider-video-orphan",
         attempts: 0,
       });
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "refund",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(0);
     });
 
@@ -3499,12 +3431,8 @@ describe("v3 AI endpoints contract", () => {
       });
 
       expect(response.status).toBe(500);
-      expect(state.aiRemoteJobCleanups.has(
-        "openrouter:provider-collision",
-      )).toBe(false);
-      const current = [...state.aiJobs.values()].find(
-        (job) => job.userId === USER_ID,
-      );
+      expect(state.aiRemoteJobCleanups.has("openrouter:provider-collision")).toBe(false);
+      const current = [...state.aiJobs.values()].find((job) => job.userId === USER_ID);
       expect(current?.status).toBe("failed");
     });
 
@@ -3516,20 +3444,18 @@ describe("v3 AI endpoints contract", () => {
       });
       const originalUpdateMany = prisma.aiJob.updateMany;
       const originalFindFirst = prisma.aiJob.findFirst;
-      const updateSpy = vi.spyOn(prisma.aiJob, "updateMany")
-        .mockImplementation(async (args) => {
-          if (args.data?.providerJobId === "provider-verification-unavailable") {
-            throw new Error("attachment write unavailable");
-          }
-          return await originalUpdateMany(args);
-        });
-      const findSpy = vi.spyOn(prisma.aiJob, "findFirst")
-        .mockImplementation(async (args) => {
-          if (args.where?.providerJobId === "provider-verification-unavailable") {
-            throw new Error("attachment read unavailable");
-          }
-          return await originalFindFirst(args);
-        });
+      const updateSpy = vi.spyOn(prisma.aiJob, "updateMany").mockImplementation(async (args) => {
+        if (args.data?.providerJobId === "provider-verification-unavailable") {
+          throw new Error("attachment write unavailable");
+        }
+        return await originalUpdateMany(args);
+      });
+      const findSpy = vi.spyOn(prisma.aiJob, "findFirst").mockImplementation(async (args) => {
+        if (args.where?.providerJobId === "provider-verification-unavailable") {
+          throw new Error("attachment read unavailable");
+        }
+        return await originalFindFirst(args);
+      });
 
       const response = await makeApp().request("/api/v3/ai/videos", {
         method: "POST",
@@ -3550,9 +3476,7 @@ describe("v3 AI endpoints contract", () => {
         providerJobId: null,
       });
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "refund",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(0);
     });
   });
@@ -3581,10 +3505,7 @@ describe("v3 AI endpoints contract", () => {
       inspectInputPngMock.mockImplementation(async (bytes) => {
         const call = ++inspectionCalls;
         activeInspections++;
-        maximumActiveInspections = Math.max(
-          maximumActiveInspections,
-          activeInspections,
-        );
+        maximumActiveInspections = Math.max(maximumActiveInspections, activeInspections);
         try {
           if (call === 1) {
             markFirstStarted();
@@ -3601,14 +3522,8 @@ describe("v3 AI endpoints contract", () => {
         const form = new FormData();
         form.append("prompt", "Validate without overlapping decoders");
         form.append("durationSeconds", "4");
-        form.append(
-          "firstFrame",
-          new File([PNG_BYTES], "first.png", { type: "image/png" }),
-        );
-        form.append(
-          "lastFrame",
-          new File([PNG_BYTES], "last.png", { type: "image/png" }),
-        );
+        form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
+        form.append("lastFrame", new File([PNG_BYTES], "last.png", { type: "image/png" }));
 
         responsePromise = makeApp().request("/api/v3/ai/videos/frames", {
           method: "POST",
@@ -3660,14 +3575,8 @@ describe("v3 AI endpoints contract", () => {
         const form = new FormData();
         form.append("prompt", "Stop validating after this page reloads");
         form.append("durationSeconds", "4");
-        form.append(
-          "firstFrame",
-          new File([PNG_BYTES], "first.png", { type: "image/png" }),
-        );
-        form.append(
-          "lastFrame",
-          new File([PNG_BYTES], "last.png", { type: "image/png" }),
-        );
+        form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
+        form.append("lastFrame", new File([PNG_BYTES], "last.png", { type: "image/png" }));
         responsePromise = makeApp().request("/api/v3/ai/videos/frames", {
           method: "POST",
           headers: await authHeaders("disconnect-during-frame-validation"),
@@ -3737,10 +3646,7 @@ describe("v3 AI endpoints contract", () => {
         const form = new FormData();
         form.append("prompt", prompt);
         form.append("durationSeconds", "4");
-        form.append(
-          "firstFrame",
-          new File([PNG_BYTES], "first.png", { type: "image/png" }),
-        );
+        form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
         return await makeApp().request("/api/v3/ai/videos/frames", {
           method: "POST",
           headers: await authHeaders(key),
@@ -3767,9 +3673,7 @@ describe("v3 AI endpoints contract", () => {
       expect(state.aiJobs.size).toBe(1);
       expect(vi.mocked(createVideoJob)).not.toHaveBeenCalled();
       expect(
-        state.creditTransactions.filter((transaction) =>
-          transaction.kind === "usage"
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "usage"),
       ).toHaveLength(1);
       catalogRead.mockRestore();
     });
@@ -3806,10 +3710,7 @@ describe("v3 AI endpoints contract", () => {
       const form = new FormData();
       form.append("prompt", commonInput.prompt);
       form.append("durationSeconds", "4");
-      form.append(
-        "firstFrame",
-        new File([PNG_BYTES], "first.png", { type: "image/png" }),
-      );
+      form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
 
       const response = await makeApp().request("/api/v3/ai/videos/frames", {
         method: "POST",
@@ -3830,10 +3731,7 @@ describe("v3 AI endpoints contract", () => {
       const form = new FormData();
       form.append("prompt", "Encode this frame");
       form.append("durationSeconds", "4");
-      form.append(
-        "firstFrame",
-        new File([PNG_BYTES], "first.png", { type: "image/png" }),
-      );
+      form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
       vi.stubGlobal("btoa", () => {
         throw new RangeError("base64 allocation failed");
       });
@@ -3924,10 +3822,7 @@ describe("v3 AI endpoints contract", () => {
       const form = new FormData();
       form.append("prompt", "Animate the scene");
       form.append("durationSeconds", "4");
-      form.append(
-        "firstFrame",
-        new File([bytes], name, { type }),
-      );
+      form.append("firstFrame", new File([bytes], name, { type }));
 
       const response = await makeApp().request("/api/v3/ai/videos/frames", {
         method: "POST",
@@ -3950,9 +3845,7 @@ describe("v3 AI endpoints contract", () => {
         method: "POST",
         headers: {
           "content-type": "multipart/form-data; boundary=test",
-          "content-length": String(
-            aiApiMultipartBodyLimit("/api/v3/ai/videos/frames")! + 1,
-          ),
+          "content-length": String(aiApiMultipartBodyLimit("/api/v3/ai/videos/frames")! + 1),
           ...(await authHeaders()),
         },
         body: "--test--",
@@ -3974,21 +3867,16 @@ describe("v3 AI endpoints contract", () => {
       form.append("durationSeconds", "4");
       form.append(
         "firstFrame",
-        new File(
-          [new Uint8Array(MAX_AI_VIDEO_FRAME_UPLOAD_BYTES + 1)],
-          "first.png",
-          { type: "image/png" },
-        ),
+        new File([new Uint8Array(MAX_AI_VIDEO_FRAME_UPLOAD_BYTES + 1)], "first.png", {
+          type: "image/png",
+        }),
       );
 
-      const response = await makeApp().request(
-        "/api/v3/ai/videos/frames",
-        {
-          method: "POST",
-          headers: await authHeaders(),
-          body: form,
-        },
-      );
+      const response = await makeApp().request("/api/v3/ai/videos/frames", {
+        method: "POST",
+        headers: await authHeaders(),
+        body: form,
+      });
 
       expect(response.status).toBe(413);
       expect(state.aiJobs.size).toBe(0);
@@ -4000,19 +3888,13 @@ describe("v3 AI endpoints contract", () => {
       const form = new FormData();
       form.append("prompt", "x".repeat(MAX_AI_PROMPT_LENGTH + 1));
       form.append("durationSeconds", "4");
-      form.append(
-        "firstFrame",
-        new File([PNG_BYTES], "first.png", { type: "image/png" }),
-      );
+      form.append("firstFrame", new File([PNG_BYTES], "first.png", { type: "image/png" }));
 
-      const response = await makeApp().request(
-        "/api/v3/ai/videos/frames",
-        {
-          method: "POST",
-          headers: await authHeaders(),
-          body: form,
-        },
-      );
+      const response = await makeApp().request("/api/v3/ai/videos/frames", {
+        method: "POST",
+        headers: await authHeaders(),
+        body: form,
+      });
 
       expect(response.status).toBe(400);
       expect(state.aiJobs.size).toBe(0);
@@ -4205,10 +4087,9 @@ describe("v3 AI endpoints contract", () => {
     it("recovers a terminal job when the accepted submission response was lost", async () => {
       await activatePro();
       vi.mocked(createVideoJob).mockRejectedValue(
-        new AiVideoSubmissionError(
-          "OpenRouter accepted the request but returned invalid JSON",
-          { outcome: "unknown" },
-        ),
+        new AiVideoSubmissionError("OpenRouter accepted the request but returned invalid JSON", {
+          outcome: "unknown",
+        }),
       );
 
       const createResponse = await makeApp().request("/api/v3/ai/videos", {
@@ -4249,13 +4130,12 @@ describe("v3 AI endpoints contract", () => {
       });
 
       const invalidSignature = await makeApp().request(callbackPath, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "X-OpenRouter-Signature":
-              `t=${Math.floor(Date.now() / 1_000)},v1=${"0".repeat(64)}`,
-          },
-          body: webhookBody,
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "X-OpenRouter-Signature": `t=${Math.floor(Date.now() / 1_000)},v1=${"0".repeat(64)}`,
+        },
+        body: webhookBody,
       });
       expect(invalidSignature.status).toBe(401);
       expect(state.aiJobs.get(jobId)).toMatchObject({
@@ -4279,9 +4159,7 @@ describe("v3 AI endpoints contract", () => {
       expect(vi.mocked(getVideoJob)).toHaveBeenCalledOnce();
       expect(vi.mocked(downloadVideoContent)).toHaveBeenCalledOnce();
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "refund",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(0);
 
       expect((await deliver()).status).toBe(204);
@@ -4305,10 +4183,8 @@ describe("v3 AI endpoints contract", () => {
         },
         body: JSON.stringify({ prompt: "test", durationSeconds: 4 }),
       });
-      const { jobId } = await createResponse.json() as { jobId: string };
-      const callbackUrl = new URL(
-        vi.mocked(createVideoJob).mock.calls[0][0].callbackUrl,
-      );
+      const { jobId } = (await createResponse.json()) as { jobId: string };
+      const callbackUrl = new URL(vi.mocked(createVideoJob).mock.calls[0][0].callbackUrl);
       const owner = await createAiJob({
         userId: "another-user",
         kind: "video",
@@ -4326,14 +4202,11 @@ describe("v3 AI endpoints contract", () => {
         },
       });
 
-      const response = await makeApp().request(
-        `${callbackUrl.pathname}${callbackUrl.search}`,
-        {
-          method: "POST",
-          headers: signedOpenRouterWebhook(webhookBody),
-          body: webhookBody,
-        },
-      );
+      const response = await makeApp().request(`${callbackUrl.pathname}${callbackUrl.search}`, {
+        method: "POST",
+        headers: signedOpenRouterWebhook(webhookBody),
+        body: webhookBody,
+      });
 
       expect(response.status).toBe(409);
       expect(state.aiJobs.get(jobId)).toMatchObject({
@@ -4364,17 +4237,14 @@ describe("v3 AI endpoints contract", () => {
           body: JSON.stringify({ prompt, durationSeconds: 4 }),
         });
         expect(response.status).toBe(200);
-        return await response.json() as { jobId: string };
+        return (await response.json()) as { jobId: string };
       };
 
       const jobA = await create("video-callback-a", "first");
       // Both jobs stay active; A's signed callback cannot finalize B.
       const jobB = await create("video-callback-b", "second");
-      const callbackA = new URL(
-        vi.mocked(createVideoJob).mock.calls[0][0].callbackUrl,
-      );
-      const replayPath =
-        `/api/v3/ai/videos/${jobB.jobId}/openrouter-callback${callbackA.search}`;
+      const callbackA = new URL(vi.mocked(createVideoJob).mock.calls[0][0].callbackUrl);
+      const replayPath = `/api/v3/ai/videos/${jobB.jobId}/openrouter-callback${callbackA.search}`;
       const webhookBody = JSON.stringify({
         type: "video.generation.completed",
         created_at: new Date().toISOString(),
@@ -4409,24 +4279,19 @@ describe("v3 AI endpoints contract", () => {
         },
         body: JSON.stringify({ prompt: "first", durationSeconds: 4 }),
       });
-      const { jobId } = await created.json() as { jobId: string };
-      const callback = new URL(
-        vi.mocked(createVideoJob).mock.calls[0][0].callbackUrl,
-      );
+      const { jobId } = (await created.json()) as { jobId: string };
+      const callback = new URL(vi.mocked(createVideoJob).mock.calls[0][0].callbackUrl);
       const bodyFromB = JSON.stringify({
         type: "video.generation.completed",
         created_at: new Date().toISOString(),
         data: { id: "provider-owned-by-b", status: "completed" },
       });
 
-      const response = await makeApp().request(
-        `${callback.pathname}${callback.search}`,
-        {
-          method: "POST",
-          headers: signedOpenRouterWebhook(bodyFromB),
-          body: bodyFromB,
-        },
-      );
+      const response = await makeApp().request(`${callback.pathname}${callback.search}`, {
+        method: "POST",
+        headers: signedOpenRouterWebhook(bodyFromB),
+        body: bodyFromB,
+      });
 
       expect(response.status).toBe(409);
       expect(state.aiJobs.get(jobId)?.providerJobId).toBe("provider-owned-by-a");
@@ -4502,18 +4367,12 @@ describe("v3 AI endpoints contract", () => {
       });
       expect(
         state.creditTransactions.some(
-          (t) =>
-            t.kind === "usage" &&
-            t.usageAmount === 192 &&
-            t.aiJobId === job.id,
+          (t) => t.kind === "usage" && t.usageAmount === 192 && t.aiJobId === job.id,
         ),
       ).toBe(true);
       expect(
         state.creditTransactions.some(
-          (t) =>
-            t.kind === "usage_settlement" &&
-            t.usageAmount === -32 &&
-            t.aiJobId === job.id,
+          (t) => t.kind === "usage_settlement" && t.usageAmount === -32 && t.aiJobId === job.id,
         ),
       ).toBe(true);
 
@@ -4524,9 +4383,7 @@ describe("v3 AI endpoints contract", () => {
       expect(await retry.json()).toEqual(body);
       expect(vi.mocked(getVideoJob)).toHaveBeenCalledTimes(1);
       expect(vi.mocked(downloadVideoContent)).toHaveBeenCalledOnce();
-      expect(vi.mocked(downloadVideoContent)).toHaveBeenCalledWith(
-        "provider-video-1",
-      );
+      expect(vi.mocked(downloadVideoContent)).toHaveBeenCalledWith("provider-video-1");
       expect(state.files.size).toBe(1);
     });
 
@@ -4577,10 +4434,11 @@ describe("v3 AI endpoints contract", () => {
       vi.mocked(getVideoJob).mockImplementationOnce(
         () =>
           new Promise((resolve) => {
-            finishProviderPoll = () => resolve({
-              id: "provider-video-parallel-poll",
-              status: "in_progress",
-            });
+            finishProviderPoll = () =>
+              resolve({
+                id: "provider-video-parallel-poll",
+                status: "in_progress",
+              });
           }),
       );
 
@@ -4599,9 +4457,7 @@ describe("v3 AI endpoints contract", () => {
         });
 
       const firstPoll = requestStatus();
-      await vi.waitFor(() =>
-        expect(vi.mocked(getVideoJob)).toHaveBeenCalledOnce(),
-      );
+      await vi.waitFor(() => expect(vi.mocked(getVideoJob)).toHaveBeenCalledOnce());
       const secondPoll = await requestStatus();
 
       expect(secondPoll.status).toBe(200);
@@ -4655,16 +4511,12 @@ describe("v3 AI endpoints contract", () => {
       expect(body).not.toHaveProperty("balance");
       expectOperationResponseToHideUsage(body);
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "refund",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(1);
       expect(state.aiJobs.get(jobId)).toMatchObject({
         error: "AI video generation failed",
       });
-      expect(JSON.stringify(state.aiJobs.get(jobId))).not.toContain(
-        "private provider detail",
-      );
+      expect(JSON.stringify(state.aiJobs.get(jobId))).not.toContain("private provider detail");
 
       const retry = await makeApp().request(`/api/v3/ai/videos/${jobId}`, {
         headers: await authHeaders(),
@@ -4677,9 +4529,7 @@ describe("v3 AI endpoints contract", () => {
       });
       expect(retryBody).not.toHaveProperty("balance");
       expect(
-        state.creditTransactions.filter(
-          (transaction) => transaction.kind === "refund",
-        ),
+        state.creditTransactions.filter((transaction) => transaction.kind === "refund"),
       ).toHaveLength(1);
     });
   });
@@ -4691,15 +4541,9 @@ describe("v3 AI endpoints contract", () => {
         segments: [{ start: 0, end: 1, text: "Hello" }],
       });
       const form = new FormData();
-      form.append(
-        "file",
-        new File([createPcmWav(1)], "chunked.wav", { type: "audio/wav" }),
-      );
+      form.append("file", new File([createPcmWav(1)], "chunked.wav", { type: "audio/wav" }));
 
-      const response = await requestChunkedForm(
-        "/api/v3/ai/transcriptions",
-        form,
-      );
+      const response = await requestChunkedForm("/api/v3/ai/transcriptions", form);
 
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({
@@ -4710,16 +4554,8 @@ describe("v3 AI endpoints contract", () => {
 
     it.each([
       ["image edit", "/api/v3/ai/images/edit", MAX_AI_IMAGE_UPLOAD_BYTES],
-      [
-        "transcription",
-        "/api/v3/ai/transcriptions",
-        MAX_AI_TRANSCRIPTION_UPLOAD_BYTES,
-      ],
-      [
-        "video frames",
-        "/api/v3/ai/videos/frames",
-        MAX_AI_VIDEO_FRAME_UPLOAD_BYTES * 2,
-      ],
+      ["transcription", "/api/v3/ai/transcriptions", MAX_AI_TRANSCRIPTION_UPLOAD_BYTES],
+      ["video frames", "/api/v3/ai/videos/frames", MAX_AI_VIDEO_FRAME_UPLOAD_BYTES * 2],
     ] as const)(
       "stops an oversized chunked %s body at the stream limit",
       async (_, path, maximumBytes) => {
@@ -4727,16 +4563,14 @@ describe("v3 AI endpoints contract", () => {
 
         const result = await requestOversizedChunkedBody({
           path,
-        maximumBytes: aiApiMultipartBodyLimit(path)!,
+          maximumBytes: aiApiMultipartBodyLimit(path)!,
         });
 
         expect(result.response.status).toBe(413);
         expect(await result.response.json()).toMatchObject({
           error_code: "fileIsTooLarge",
         });
-        expect(result.chunksRead).toBeLessThanOrEqual(
-          result.maximumExpectedChunks,
-        );
+        expect(result.chunksRead).toBeLessThanOrEqual(result.maximumExpectedChunks);
         expect(result.cancelled).toBe(true);
         expect(state.aiJobs.size).toBe(0);
       },
@@ -4752,9 +4586,7 @@ describe("v3 AI endpoints contract", () => {
       });
 
       expect(result.response.status).toBe(413);
-      expect(result.chunksRead).toBeLessThanOrEqual(
-        result.maximumExpectedChunks,
-      );
+      expect(result.chunksRead).toBeLessThanOrEqual(result.maximumExpectedChunks);
       expect(result.cancelled).toBe(true);
       expect(state.aiJobs.size).toBe(0);
     });

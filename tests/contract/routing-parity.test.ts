@@ -78,8 +78,6 @@ describe("Web 合成 vs Worker 合成のルーティング等価性", () => {
 
     expect(webRes.status).toBe(307);
     expect(workerRes.status).toBe(307);
-    expect(workerRes.headers.get("location")).toBe(
-      webRes.headers.get("location"),
-    );
+    expect(workerRes.headers.get("location")).toBe(webRes.headers.get("location"));
   });
 });

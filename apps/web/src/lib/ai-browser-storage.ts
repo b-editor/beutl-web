@@ -1,7 +1,4 @@
-export function accountScopedAiStorageKey(
-  namespace: string,
-  userId: string,
-): string {
+export function accountScopedAiStorageKey(namespace: string, userId: string): string {
   if (namespace.length === 0) {
     throw new RangeError("A storage namespace is required");
   }

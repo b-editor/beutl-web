@@ -4,7 +4,12 @@ import { useActionState, useEffect } from "react";
 import SubmitButton from "@beutl/ui/submit-button";
 import { issueNativeAuthCodeAction, type NativeAuthIssueState } from "./actions";
 
-export function NativeAuthConsentForm({ identifier, userId, submitLabel, failureText }: {
+export function NativeAuthConsentForm({
+  identifier,
+  userId,
+  submitLabel,
+  failureText,
+}: {
   identifier: string;
   userId: string;
   submitLabel: string;
@@ -24,7 +29,9 @@ export function NativeAuthConsentForm({ identifier, userId, submitLabel, failure
       <input type="hidden" name="identifier" value={identifier} />
       <input type="hidden" name="userId" value={userId} />
       {state.status === "failed" && (
-        <p className="text-sm font-medium text-destructive" role="alert">{failureText}</p>
+        <p className="text-sm font-medium text-destructive" role="alert">
+          {failureText}
+        </p>
       )}
       <SubmitButton
         className="w-full"

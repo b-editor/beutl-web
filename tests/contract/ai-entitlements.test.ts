@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AiModelChargeCapabilities } from "@beutl/core";
-import {
-  consumeUsage,
-  setDbProvider,
-  upsertAiOperationModel,
-  upsertSubscription,
-} from "@beutl/db";
+import { consumeUsage, setDbProvider, upsertAiOperationModel, upsertSubscription } from "@beutl/db";
 import {
   getEntitlements,
   getEntitlementSummary,
@@ -40,8 +35,7 @@ describe("AI entitlements", () => {
   ]);
 
   const readEntitlements = (
-    capabilities: ReadonlyMap<string, AiModelChargeCapabilities> =
-      videoCapabilities,
+    capabilities: ReadonlyMap<string, AiModelChargeCapabilities> = videoCapabilities,
   ) => getEntitlements(USER_ID, { videoCapabilities: capabilities });
 
   async function activatePro() {
@@ -85,13 +79,11 @@ describe("AI entitlements", () => {
 
   it("does not use an interactive transaction for account presentation", async () => {
     await activatePro();
-    const transaction = vi
-      .spyOn(prisma, "$transaction")
-      .mockRejectedValue(
-        Object.assign(new Error("Unable to start a transaction in time"), {
-          code: "P2028",
-        }),
-      );
+    const transaction = vi.spyOn(prisma, "$transaction").mockRejectedValue(
+      Object.assign(new Error("Unable to start a transaction in time"), {
+        code: "P2028",
+      }),
+    );
 
     const summary = await getEntitlementSummary(USER_ID, {
       prisma: prisma as never,
@@ -103,13 +95,11 @@ describe("AI entitlements", () => {
 
   it("does not use an interactive transaction for full AI presentation", async () => {
     await activatePro();
-    const transaction = vi
-      .spyOn(prisma, "$transaction")
-      .mockRejectedValue(
-        Object.assign(new Error("Unable to start a transaction in time"), {
-          code: "P2028",
-        }),
-      );
+    const transaction = vi.spyOn(prisma, "$transaction").mockRejectedValue(
+      Object.assign(new Error("Unable to start a transaction in time"), {
+        code: "P2028",
+      }),
+    );
 
     const entitlements = await readEntitlements();
 
@@ -174,8 +164,7 @@ describe("AI entitlements", () => {
 
     const summary = await getEntitlementSummary(USER_ID);
     const full = await readEntitlements();
-    const { availability: _availability, modelAvailability: _models, ...base } =
-      full;
+    const { availability: _availability, modelAvailability: _models, ...base } = full;
 
     expect(summary).toEqual(base);
   });
@@ -193,8 +182,7 @@ describe("AI entitlements", () => {
     });
 
     const imageModel = catalog.getDefault("image.generate").modelId;
-    expect(entitlements.modelAvailability["image.generate"][imageModel])
-      .toBe(true);
+    expect(entitlements.modelAvailability["image.generate"][imageModel]).toBe(true);
     expect(catalogRead).not.toHaveBeenCalled();
   });
 
@@ -267,7 +255,10 @@ describe("AI entitlements", () => {
     "leaves request-specific quoting for each %s model to submission",
     async (operation) => {
       await activatePro();
-      for (const [modelId, sortOrder] of [["video/short", 0], ["video/long", 1]] as const) {
+      for (const [modelId, sortOrder] of [
+        ["video/short", 0],
+        ["video/long", 1],
+      ] as const) {
         await upsertAiOperationModel({
           operation,
           modelId,
@@ -286,10 +277,12 @@ describe("AI entitlements", () => {
         aiJobId: "entitlements-video-model-minimum",
       });
 
-      const entitlements = await readEntitlements(new Map([
-        [aiCapabilityKey("openrouter", "video/short"), { durations: [2, 4] }],
-        [aiCapabilityKey("openrouter", "video/long"), { durations: [5, 8] }],
-      ]));
+      const entitlements = await readEntitlements(
+        new Map([
+          [aiCapabilityKey("openrouter", "video/short"), { durations: [2, 4] }],
+          [aiCapabilityKey("openrouter", "video/long"), { durations: [5, 8] }],
+        ]),
+      );
 
       expect(entitlements.modelAvailability[operation]).toEqual({
         "video/short": true,
@@ -358,8 +351,14 @@ describe("AI entitlements", () => {
         updatedBy: "admin-1",
       });
       const capabilities = new Map<string, AiModelChargeCapabilities>([
-        [aiCapabilityKey("openrouter", "video/editor"), { durations: [1], minSourceVideoSeconds: 1 }],
-        [aiCapabilityKey("vercel-gateway", "video/editor"), { durations: [], minSourceVideoSeconds }],
+        [
+          aiCapabilityKey("openrouter", "video/editor"),
+          { durations: [1], minSourceVideoSeconds: 1 },
+        ],
+        [
+          aiCapabilityKey("vercel-gateway", "video/editor"),
+          { durations: [], minSourceVideoSeconds },
+        ],
       ]);
       const minimumCharge = VIDEO_UNIT_PRICE * Math.ceil(minSourceVideoSeconds ?? 1);
       await consumeUsage({

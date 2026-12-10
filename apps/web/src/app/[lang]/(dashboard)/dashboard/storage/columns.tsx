@@ -51,8 +51,7 @@ function ColumnHeader({
     return <span>{t(labelKey)}</span>;
   }
   const sorted = column.getIsSorted();
-  const Icon =
-    sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown;
+  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown;
   return (
     <Button
       type="button"
@@ -60,15 +59,10 @@ function ColumnHeader({
       size="sm"
       className={cn("h-8 gap-1 px-2", align === "left" ? "-ml-2" : "-mr-2")}
       onClick={() => column.toggleSorting(sorted === "asc")}
-      title={
-        sorted === "asc" ? t("storage:sortDescending") : t("storage:sortAscending")
-      }
+      title={sorted === "asc" ? t("storage:sortDescending") : t("storage:sortAscending")}
     >
       {t(labelKey)}
-      <Icon
-        className={cn("h-3.5 w-3.5", !sorted && "text-muted-foreground")}
-        aria-hidden
-      />
+      <Icon className={cn("h-3.5 w-3.5", !sorted && "text-muted-foreground")} aria-hidden />
     </Button>
   );
 }
@@ -158,9 +152,7 @@ export function getColumns({
       header: ({ table }) => (
         <SelectAllCheckbox table={table} lang={lang} visible={showCheckboxes} />
       ),
-      cell: ({ row }) => (
-        <SelectRowCheckbox row={row} lang={lang} visible={showCheckboxes} />
-      ),
+      cell: ({ row }) => <SelectRowCheckbox row={row} lang={lang} visible={showCheckboxes} />,
       enableSorting: false,
       enableHiding: false,
     },
@@ -181,10 +173,7 @@ export function getColumns({
         <ColumnHeader column={column} labelKey="storage:location" lang={lang} />
       ),
       cell: ({ cell }) => (
-        <span
-          className="block truncate text-muted-foreground"
-          title={cell.getValue<string>()}
-        >
+        <span className="block truncate text-muted-foreground" title={cell.getValue<string>()}>
           {cell.getValue<string>()}
         </span>
       ),
@@ -194,12 +183,7 @@ export function getColumns({
       id: "size",
       accessorFn: (file) => Number(file.size),
       header: ({ column }) => (
-        <ColumnHeader
-          column={column}
-          labelKey="storage:size"
-          lang={lang}
-          align="right"
-        />
+        <ColumnHeader column={column} labelKey="storage:size" lang={lang} align="right" />
       ),
       cell: ({ cell }) => (
         <span className="tabular-nums">{formatBytes(cell.getValue<number>())}</span>
@@ -210,15 +194,9 @@ export function getColumns({
       id: "visibility",
       accessorKey: "visibility",
       header: ({ column }) => (
-        <ColumnHeader
-          column={column}
-          labelKey="storage:visibilitySettings"
-          lang={lang}
-        />
+        <ColumnHeader column={column} labelKey="storage:visibilitySettings" lang={lang} />
       ),
-      cell: ({ row }) => (
-        <VisibilityBadge visibility={row.original.visibility} lang={lang} />
-      ),
+      cell: ({ row }) => <VisibilityBadge visibility={row.original.visibility} lang={lang} />,
       enableSorting: false,
       filterFn: "equals",
     },
@@ -248,12 +226,7 @@ export function getColumns({
     {
       id: "actions",
       cell: ({ row }) => (
-        <RowActionsButton
-          file={row.original}
-          lang={lang}
-          busy={busy}
-          handlers={handlers}
-        />
+        <RowActionsButton file={row.original} lang={lang} busy={busy} handlers={handlers} />
       ),
       enableSorting: false,
       enableHiding: false,

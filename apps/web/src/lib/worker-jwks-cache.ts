@@ -22,9 +22,11 @@ export const JWKS_CACHE_SECONDS = 300;
  * cross-origin request may get CORS headers that must not reach another origin.
  */
 export function isCacheableJwksRequest(request: Request): boolean {
-  return request.method === "GET" &&
+  return (
+    request.method === "GET" &&
     new URL(request.url).pathname === JWKS_PATH &&
-    !request.headers.has("Origin");
+    !request.headers.has("Origin")
+  );
 }
 
 /** Answer from the location's cache, and store a successful render for the next request. */
@@ -44,19 +46,21 @@ export async function serveJwksFromCache(
   const response = await render(request);
   if (response.status === 200) {
     const copy = response.clone();
-    ctx.waitUntil((async () => {
-      // Keep only what the key set needs. A Set-Cookie header would also stop
-      // the cache from storing it.
-      const stored = new Response(await copy.arrayBuffer(), {
-        headers: {
-          "Content-Type": copy.headers.get("Content-Type") ?? "application/json",
-          "Cache-Control": `public, max-age=${JWKS_CACHE_SECONDS}`,
-        },
-      });
-      await cache.put(key, stored);
-    })().catch((error: unknown) => {
-      console.warn("Could not cache the JWKS", error);
-    }));
+    ctx.waitUntil(
+      (async () => {
+        // Keep only what the key set needs. A Set-Cookie header would also stop
+        // the cache from storing it.
+        const stored = new Response(await copy.arrayBuffer(), {
+          headers: {
+            "Content-Type": copy.headers.get("Content-Type") ?? "application/json",
+            "Cache-Control": `public, max-age=${JWKS_CACHE_SECONDS}`,
+          },
+        });
+        await cache.put(key, stored);
+      })().catch((error: unknown) => {
+        console.warn("Could not cache the JWKS", error);
+      }),
+    );
   }
   return response;
 }

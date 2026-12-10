@@ -13,27 +13,31 @@ export async function getCreditPurchasesByUserId({
   userId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
-  const purchases = decimalNumberRows(await db.creditTransaction.findMany({
-    where: {
-      userId,
-      kind: "purchase",
-      stripePaymentId: { not: null },
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  }));
+  const db = prisma ?? (await getDb());
+  const purchases = decimalNumberRows(
+    await db.creditTransaction.findMany({
+      where: {
+        userId,
+        kind: "purchase",
+        stripePaymentId: { not: null },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    }),
+  );
   if (purchases.length === 0) {
     return [];
   }
 
-  const reversals = decimalNumberRows(await db.creditTransaction.findMany({
-    where: {
-      userId,
-      kind: "purchase_reversal",
-    },
-  }));
+  const reversals = decimalNumberRows(
+    await db.creditTransaction.findMany({
+      where: {
+        userId,
+        kind: "purchase_reversal",
+      },
+    }),
+  );
   const reversedByPayment = new Map<string, number>();
   for (const reversal of reversals) {
     const paymentId = reversal.stripeSourcePaymentId;
@@ -55,8 +59,7 @@ export async function getCreditPurchasesByUserId({
     return {
       ...purchase,
       reversedCredits,
-      isFullyReversed:
-        reversedCredits > 0 && reversedCredits >= purchase.creditAmount,
+      isFullyReversed: reversedCredits > 0 && reversedCredits >= purchase.creditAmount,
     };
   });
 }
@@ -68,7 +71,7 @@ export async function findCreditPurchaseByStripePaymentId({
   stripePaymentId: string;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const purchase = await db.creditTransaction.findFirst({
     where: {
       stripePaymentId,

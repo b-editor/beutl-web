@@ -47,7 +47,10 @@ function keepRange({ start, end }: ByteRange): TransformStream<Uint8Array, Uint8
 }
 
 /** The Workers runtime drops Content-Length from a stream unless the stream declares its length. */
-function withKnownLength(body: ReadableStream<Uint8Array>, length: number): ReadableStream<Uint8Array> {
+function withKnownLength(
+  body: ReadableStream<Uint8Array>,
+  length: number,
+): ReadableStream<Uint8Array> {
   const { FixedLengthStream } = globalThis as {
     FixedLengthStream?: new (length: number) => ReadableWritablePair<Uint8Array, Uint8Array>;
   };
@@ -77,10 +80,13 @@ export async function serveVideoWithRange(
   forwarded.delete("Range");
   forwarded.delete("If-Range");
 
-  const asset = await assets.fetch(new Request(request.url, { method: request.method, headers: forwarded }));
+  const asset = await assets.fetch(
+    new Request(request.url, { method: request.method, headers: forwarded }),
+  );
   const headers = new Headers(asset.headers);
   headers.set("Accept-Ranges", "bytes");
-  const whole = () => new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+  const whole = () =>
+    new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
 
   const size = sizes.get(new URL(request.url).pathname);
   if (
@@ -107,5 +113,8 @@ export async function serveVideoWithRange(
   headers.set("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
   const length = range.end - range.start + 1;
   headers.set("Content-Length", String(length));
-  return new Response(withKnownLength(asset.body.pipeThrough(keepRange(range)), length), { status: 206, headers });
+  return new Response(withKnownLength(asset.body.pipeThrough(keepRange(range)), length), {
+    status: 206,
+    headers,
+  });
 }

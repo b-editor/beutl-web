@@ -23,12 +23,12 @@ export type PackagePurchaseExpectation = {
 };
 
 const PACKAGE_CHECKOUT_FINGERPRINT_VERSION = "package-checkout-v2";
-export const PACKAGE_CHECKOUT_SESSION_EXACT_EXPANDS = ["line_items.data.price.product", "payment_intent"] as const;
+export const PACKAGE_CHECKOUT_SESSION_EXACT_EXPANDS = [
+  "line_items.data.price.product",
+  "payment_intent",
+] as const;
 
-type PackageCheckoutCompletionDecision =
-  | "open"
-  | "complete-pending"
-  | "rotate-terminal";
+type PackageCheckoutCompletionDecision = "open" | "complete-pending" | "rotate-terminal";
 
 export function classifyPackageCheckoutCompletion({
   checkoutSession,
@@ -75,12 +75,35 @@ export async function listAllOpenPackageCheckoutSessions({
   }
 }
 
-export async function listLegacyCompletePackageCheckoutSessions({ stripe, customerId, userId, packageId, pageSize = 100 }: { stripe: StripeClientLike; customerId: string; userId: string; packageId: string; pageSize?: number }): Promise<Stripe.Checkout.Session[]> {
+export async function listLegacyCompletePackageCheckoutSessions({
+  stripe,
+  customerId,
+  userId,
+  packageId,
+  pageSize = 100,
+}: {
+  stripe: StripeClientLike;
+  customerId: string;
+  userId: string;
+  packageId: string;
+  pageSize?: number;
+}): Promise<Stripe.Checkout.Session[]> {
   const sessions: Stripe.Checkout.Session[] = [];
   let startingAfter: string | undefined;
   for (;;) {
-    const page = await stripe.checkout.sessions.list({ customer: customerId, status: "complete", limit: pageSize, ...(startingAfter ? { starting_after: startingAfter } : {}) });
-    sessions.push(...page.data.filter((s) => s.mode === "payment" && isOwnedPackageCheckoutCandidate(s, { customerId, userId, packageId })));
+    const page = await stripe.checkout.sessions.list({
+      customer: customerId,
+      status: "complete",
+      limit: pageSize,
+      ...(startingAfter ? { starting_after: startingAfter } : {}),
+    });
+    sessions.push(
+      ...page.data.filter(
+        (s) =>
+          s.mode === "payment" &&
+          isOwnedPackageCheckoutCandidate(s, { customerId, userId, packageId }),
+      ),
+    );
     if (!page.has_more) return sessions;
     const last = page.data.at(-1);
     if (!last) throw new Error("Stripe returned an empty complete Checkout page with has_more");
@@ -176,10 +199,7 @@ function matchesPrice(
 }
 
 export function isOwnedPackagePaymentIntent(
-  paymentIntent: Pick<
-    Stripe.PaymentIntent,
-    "amount" | "currency" | "customer" | "metadata"
-  >,
+  paymentIntent: Pick<Stripe.PaymentIntent, "amount" | "currency" | "customer" | "metadata">,
   expected: PackagePurchaseExpectation,
 ): boolean {
   const paymentCustomerId =
@@ -189,10 +209,7 @@ export function isOwnedPackagePaymentIntent(
   return (
     paymentCustomerId === expected.customerId &&
     hasPackagePurchaseOwnership(paymentIntent.metadata, expected) &&
-    matchesPrice(
-      { amount: paymentIntent.amount, currency: paymentIntent.currency },
-      expected,
-    )
+    matchesPrice({ amount: paymentIntent.amount, currency: paymentIntent.currency }, expected)
   );
 }
 
@@ -234,50 +251,63 @@ export function matchesPersistedPackageCheckoutSession(
   paymentIntent: Stripe.PaymentIntent | null,
 ): boolean {
   const expectedLine = params.line_items?.[0];
-  const expectedPriceData = expectedLine && "price_data" in expectedLine
-    ? expectedLine.price_data
-    : undefined;
+  const expectedPriceData =
+    expectedLine && "price_data" in expectedLine ? expectedLine.price_data : undefined;
   const actualLine = checkoutSession.line_items?.data;
-  const actualPrice = actualLine?.length === 1 && typeof actualLine[0].price === "object"
-    ? actualLine[0].price
-    : null;
-  const actualProduct = actualPrice?.product && typeof actualPrice.product === "object" && !("deleted" in actualPrice.product)
-    ? actualPrice.product
-    : null;
+  const actualPrice =
+    actualLine?.length === 1 && typeof actualLine[0].price === "object"
+      ? actualLine[0].price
+      : null;
+  const actualProduct =
+    actualPrice?.product &&
+    typeof actualPrice.product === "object" &&
+    !("deleted" in actualPrice.product)
+      ? actualPrice.product
+      : null;
   const expectedProduct = expectedPriceData?.product_data;
-  const productMatches = expectedProduct === undefined
-    ? true
-    : actualProduct !== null &&
-      actualProduct.name === expectedProduct.name &&
-      (expectedProduct.description === undefined || actualProduct.description === expectedProduct.description) &&
-      JSON.stringify(actualProduct.images ?? []) === JSON.stringify(expectedProduct.images ?? []);
+  const productMatches =
+    expectedProduct === undefined
+      ? true
+      : actualProduct !== null &&
+        actualProduct.name === expectedProduct.name &&
+        (expectedProduct.description === undefined ||
+          actualProduct.description === expectedProduct.description) &&
+        JSON.stringify(actualProduct.images ?? []) === JSON.stringify(expectedProduct.images ?? []);
   const metadataMatches = Object.entries(params.metadata ?? {}).every(
     ([key, value]) => checkoutSession.metadata?.[key] === value,
   );
   const expectedPaymentMetadata = Object.entries(params.payment_intent_data?.metadata ?? {});
-  const paymentCustomerId = paymentIntent && (typeof paymentIntent.customer === "string"
-    ? paymentIntent.customer
-    : paymentIntent.customer?.id);
-  const paymentIdentityMatches = paymentIntent === null
-    ? checkoutSession.status !== "complete"
-    : paymentCustomerId === params.customer &&
-      paymentIntent.amount === expectedPriceData?.unit_amount &&
-      paymentIntent.currency?.toLowerCase() === expectedPriceData?.currency?.toLowerCase();
+  const paymentCustomerId =
+    paymentIntent &&
+    (typeof paymentIntent.customer === "string"
+      ? paymentIntent.customer
+      : paymentIntent.customer?.id);
+  const paymentIdentityMatches =
+    paymentIntent === null
+      ? checkoutSession.status !== "complete"
+      : paymentCustomerId === params.customer &&
+        paymentIntent.amount === expectedPriceData?.unit_amount &&
+        paymentIntent.currency?.toLowerCase() === expectedPriceData?.currency?.toLowerCase();
   const expectedSetupFutureUsage = params.payment_intent_data?.setup_future_usage;
-  const setupFutureUsageMatches = expectedSetupFutureUsage === undefined ||
+  const setupFutureUsageMatches =
+    expectedSetupFutureUsage === undefined ||
     (paymentIntent !== null && paymentIntent.setup_future_usage === expectedSetupFutureUsage) ||
     (paymentIntent === null && checkoutSession.status !== "complete");
   const expectedInvoiceCreation = params.invoice_creation?.enabled;
-  const invoiceCreationMatches = expectedInvoiceCreation === undefined || checkoutSession.invoice_creation?.enabled === expectedInvoiceCreation;
-  const paymentMetadataMatches = expectedPaymentMetadata.length === 0 ||
-    (paymentIntent !== null && expectedPaymentMetadata.every(
-      ([key, value]) => paymentIntent.metadata?.[key] === value,
-    )) ||
+  const invoiceCreationMatches =
+    expectedInvoiceCreation === undefined ||
+    checkoutSession.invoice_creation?.enabled === expectedInvoiceCreation;
+  const paymentMetadataMatches =
+    expectedPaymentMetadata.length === 0 ||
+    (paymentIntent !== null &&
+      expectedPaymentMetadata.every(([key, value]) => paymentIntent.metadata?.[key] === value)) ||
     (paymentIntent === null && checkoutSession.status !== "complete");
-  const customerId = typeof checkoutSession.customer === "string"
-    ? checkoutSession.customer
-    : checkoutSession.customer?.id;
-  return checkoutSession.mode === params.mode &&
+  const customerId =
+    typeof checkoutSession.customer === "string"
+      ? checkoutSession.customer
+      : checkoutSession.customer?.id;
+  return (
+    checkoutSession.mode === params.mode &&
     customerId === params.customer &&
     checkoutSession.success_url === params.success_url &&
     checkoutSession.cancel_url === params.cancel_url &&
@@ -290,5 +320,6 @@ export function matchesPersistedPackageCheckoutSession(
     paymentIdentityMatches &&
     setupFutureUsageMatches &&
     invoiceCreationMatches &&
-    paymentMetadataMatches;
+    paymentMetadataMatches
+  );
 }

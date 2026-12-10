@@ -16,9 +16,13 @@ export async function GET(): Promise<NextResponse> {
       // A malformed client cookie is discarded just like an invalid shape.
     }
     if (
-      typeof flow !== "object" || flow === null ||
-      !("type" in flow) || typeof flow.type !== "string" ||
-      !("url" in flow) || typeof flow.url !== "string" || !flow.url ||
+      typeof flow !== "object" ||
+      flow === null ||
+      !("type" in flow) ||
+      typeof flow.type !== "string" ||
+      !("url" in flow) ||
+      typeof flow.url !== "string" ||
+      !flow.url ||
       flow.type === "adding-account"
     ) {
       cookieStore.delete("beutl.auth-flow");

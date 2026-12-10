@@ -31,7 +31,10 @@ import {
   localizedReleaseDescription,
   localizedShortDescription,
 } from "@beutl/core";
-import { TranslationModeProvider, useTranslationMode } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/translation-mode";
+import {
+  TranslationModeProvider,
+  useTranslationMode,
+} from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/translation-mode";
 import { TranslationLanguageDialog } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/translation-language-menu";
 import { PackageDescriptionForm } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-description-form";
 import { PackageInfoForm } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/projects/[name]/package-info-form";
@@ -323,18 +326,9 @@ describe("translation editing UI", () => {
     user: { Profile: { userName: "publisher" } },
   };
 
-  async function renderWithLanguage(
-    children: ReactNode,
-    defaultLanguage = "ja",
-  ) {
+  async function renderWithLanguage(children: ReactNode, defaultLanguage = "ja") {
     await act(() =>
-      root.render(
-        createElement(
-          TranslationModeProvider,
-          { languages, defaultLanguage },
-          children,
-        ),
-      ),
+      root.render(createElement(TranslationModeProvider, { languages, defaultLanguage }, children)),
     );
   }
 
@@ -422,9 +416,7 @@ describe("translation editing UI", () => {
 
     await act(() => editButton().click());
 
-    const editor = container.querySelector<HTMLTextAreaElement>(
-      "#release-description",
-    )!;
+    const editor = container.querySelector<HTMLTextAreaElement>("#release-description")!;
     expect(editor.value).toBe("翻訳ノート");
     expect(editor.placeholder).toBe("Original notes");
   });
@@ -459,9 +451,7 @@ describe("translation editing UI", () => {
     const description = markdowns.find(
       (element) => element.textContent === "Original description",
     )!;
-    const notes = markdowns.find(
-      (element) => element.textContent === "Original notes",
-    )!;
+    const notes = markdowns.find((element) => element.textContent === "Original notes")!;
     expect(description.className).toContain("text-muted-foreground");
     expect(notes.className).toContain("text-muted-foreground");
   });

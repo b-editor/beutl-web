@@ -2,10 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { getUserId } from "../../api/auth";
 import { apiErrorResponse } from "../../api/error";
-import {
-  findReplayableAiJob,
-  aiJobStateForIdempotencyKey,
-} from "../../ai/credits";
+import { findReplayableAiJob, aiJobStateForIdempotencyKey } from "../../ai/credits";
 import { prepareImageEdit } from "../../ai/image-editing";
 import { prepareImageGeneration } from "../../ai/image-generation";
 import { loadAiModelCatalog } from "../../ai/model-catalog";
@@ -20,10 +17,7 @@ import {
   parseBodyWithUploadLimit,
   parseJsonWithBodyLimit,
 } from "../../ai/upload-limits";
-import {
-  AiProviderError,
-  aiProviderFailureCode,
-} from "../../ai/openrouter";
+import { AiProviderError, aiProviderFailureCode } from "../../ai/openrouter";
 import {
   AI_IMAGE_ASPECT_RATIOS,
   AI_IMAGE_BACKGROUNDS,
@@ -37,13 +31,8 @@ import {
   aspectRatioOfLegacyImageSize,
   type AiImageAspectRatio,
 } from "@beutl/core";
-import {
-  InvalidGeneratedImageError,
-} from "../../ai/image-validation";
-import {
-  validateAiInputImage,
-  type AiInputImageMimeType,
-} from "../../ai/input-image-validation";
+import { InvalidGeneratedImageError } from "../../ai/image-validation";
+import { validateAiInputImage, type AiInputImageMimeType } from "../../ai/input-image-validation";
 import { getContentUrl } from "../../content-url";
 import { eventStreamRequested, eventStreamResponse } from "../../ai/sse";
 import { publicAiJobError } from "../../ai/job-errors";
@@ -67,17 +56,18 @@ const generateSchema = z
     model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
   })
   .strict()
-  .refine(
-    (value) => (value.size === undefined) !== (value.aspectRatio === undefined),
-    { message: "Exactly one of size or aspectRatio is required" },
-  );
+  .refine((value) => (value.size === undefined) !== (value.aspectRatio === undefined), {
+    message: "Exactly one of size or aspectRatio is required",
+  });
 
 const editTasks = AI_IMAGE_EDIT_TASKS;
-const editFieldsSchema = z.object({
-  task: z.enum(editTasks),
-  prompt: z.string().trim().max(MAX_AI_PROMPT_LENGTH).optional(),
-  model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
-}).strict();
+const editFieldsSchema = z
+  .object({
+    task: z.enum(editTasks),
+    prompt: z.string().trim().max(MAX_AI_PROMPT_LENGTH).optional(),
+    model: z.string().min(1).max(MAX_MODEL_ID_LENGTH).optional(),
+  })
+  .strict();
 
 // v3 endpoints are shared package logic embedded in the beutl-web Worker.
 // Database and storage providers are injected by that host. Web actions reuse
@@ -92,20 +82,14 @@ const supportedInputImageTypes = new Set<AiInputImageMimeType>([
 
 function isMultipartRequest(request: Request): boolean {
   return (
-    request.headers
-      .get("content-type")
-      ?.toLowerCase()
-      .startsWith("multipart/form-data") === true
+    request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data") === true
   );
 }
 
 // An omitted multipart field and an empty one both mean "use the default".
 // Forwarding "" fails the enums, and Number("") is 0 — a valid seed, which
 // would pin every such generation to one deterministic result.
-function optionalMultipartField(
-  body: Record<string, unknown>,
-  name: string,
-): string | undefined {
+function optionalMultipartField(body: Record<string, unknown>, name: string): string | undefined {
   const value = body[name];
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
@@ -160,31 +144,30 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
           // race a new reservation, so its ordinary terminal refusal is safe.
           return keyState === "none"
             ? c.json(await apiErrorResponse("aiRequestInProgress"), {
-              status: 409,
-            })
+                status: 409,
+              })
             : c.json(await apiErrorResponse("aiPlanRequired"), {
-              status: 402,
-            });
+                status: 402,
+              });
         }
-        const modelAvailability =
-          entitlements.modelAvailability["image.generate"] ?? {};
+        const modelAvailability = entitlements.modelAvailability["image.generate"] ?? {};
         if (Object.keys(modelAvailability).length === 0) {
           return keyState === "none"
             ? c.json(await apiErrorResponse("aiRequestInProgress"), {
-              status: 409,
-            })
+                status: 409,
+              })
             : c.json(await apiErrorResponse("aiModelUnavailable"), {
-              status: 400,
-            });
+                status: 400,
+              });
         }
         if (!entitlements.availability["image.generate"]) {
           return keyState === "none"
             ? c.json(await apiErrorResponse("aiRequestInProgress"), {
-              status: 409,
-            })
+                status: 409,
+              })
             : c.json(await apiErrorResponse("aiUsageLimitExceeded"), {
-              status: 402,
-            });
+                status: 402,
+              });
         }
       }
     }
@@ -213,19 +196,16 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
         throw error;
       }
       const listed = body["reference[]"];
-      referenceFiles = [
-        body["reference"],
-        ...(Array.isArray(listed) ? listed : [listed]),
-      ].filter((value): value is File => value instanceof File && value.size > 0);
+      referenceFiles = [body["reference"], ...(Array.isArray(listed) ? listed : [listed])].filter(
+        (value): value is File => value instanceof File && value.size > 0,
+      );
       if (referenceFiles.length > AI_MAX_IMAGE_REFERENCES) {
         return c.json(await apiErrorResponse("invalidRequestBody"), {
           status: 400,
         });
       }
       if (
-        referenceFiles.some((file) =>
-          fileExceedsUploadLimit(file, MAX_AI_IMAGE_UPLOAD_BYTES),
-        ) ||
+        referenceFiles.some((file) => fileExceedsUploadLimit(file, MAX_AI_IMAGE_UPLOAD_BYTES)) ||
         referenceFiles.reduce((total, file) => total + file.size, 0) >
           MAX_AI_IMAGE_REFERENCES_TOTAL_BYTES
       ) {
@@ -241,9 +221,7 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
       rawBody = {
         prompt: body["prompt"],
         ...(size === undefined ? {} : { size }),
-        ...(aspectRatioField === undefined
-          ? {}
-          : { aspectRatio: aspectRatioField }),
+        ...(aspectRatioField === undefined ? {} : { aspectRatio: aspectRatioField }),
         ...(background === undefined ? {} : { background }),
         ...(seedField === undefined ? {} : { seed: Number(seedField) }),
         ...(modelField === undefined ? {} : { model: modelField }),
@@ -270,13 +248,10 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
       (aspectRatioOfLegacyImageSize(size as string) as AiImageAspectRatio);
 
     const validated = await Promise.all(
-      referenceFiles.map((file) =>
-        validateAiInputImage(file, supportedInputImageTypes),
-      ),
+      referenceFiles.map((file) => validateAiInputImage(file, supportedInputImageTypes)),
     );
     const references = validated.filter(
-      (reference): reference is NonNullable<typeof reference> =>
-        reference !== null,
+      (reference): reference is NonNullable<typeof reference> => reference !== null,
     );
     if (references.length !== referenceFiles.length) {
       return c.json(await apiErrorResponse("invalidRequestBody"), {
@@ -346,15 +321,17 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
           url: await getContentUrl(existingJob.resultFileId, c.req.raw),
           ...(existingJob.resultFile
             ? {
-              fileName: existingJob.resultFile.name,
-              contentType: existingJob.resultFile.mimeType,
-            }
+                fileName: existingJob.resultFile.name,
+                contentType: existingJob.resultFile.mimeType,
+              }
             : {}),
         });
       }
-      if (existingJob.status === "queued" ||
+      if (
+        existingJob.status === "queued" ||
         existingJob.status === "running" ||
-        existingJob.status === "finalizing") {
+        existingJob.status === "finalizing"
+      ) {
         return c.json(await apiErrorResponse("aiRequestInProgress"), {
           status: 409,
         });
@@ -383,7 +360,8 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
         background,
         seed,
         references: references.map((reference, index) => ({
-          ...reference, filename: referenceFiles[index]!.name,
+          ...reference,
+          filename: referenceFiles[index]!.name,
         })),
       },
     });
@@ -500,8 +478,7 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
       }
       const operations = editTasks.map((task) => `image.edit.${task}`);
       const hasConfiguredModel = operations.some(
-        (operation) =>
-          Object.keys(entitlements.modelAvailability[operation] ?? {}).length > 0,
+        (operation) => Object.keys(entitlements.modelAvailability[operation] ?? {}).length > 0,
       );
       if (!hasConfiguredModel) {
         return keyState === "none"
@@ -530,26 +507,17 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
       throw error;
     }
     const file = body["file"];
-    if (
-      file instanceof File &&
-      fileExceedsUploadLimit(file, MAX_AI_IMAGE_UPLOAD_BYTES)
-    ) {
+    if (file instanceof File && fileExceedsUploadLimit(file, MAX_AI_IMAGE_UPLOAD_BYTES)) {
       return c.json(await apiErrorResponse("fileIsTooLarge"), {
         status: 413,
       });
     }
     const fields = editFieldsSchema.safeParse({
       task: body["task"],
-      ...(body["prompt"] !== undefined
-        ? { prompt: body["prompt"] }
-        : {}),
+      ...(body["prompt"] !== undefined ? { prompt: body["prompt"] } : {}),
       ...(body["model"] !== undefined ? { model: body["model"] } : {}),
     });
-    if (
-      !(file instanceof File) ||
-      file.size === 0 ||
-      !fields.success
-    ) {
+    if (!(file instanceof File) || file.size === 0 || !fields.success) {
       return c.json(await apiErrorResponse("invalidRequestBody"), {
         status: 400,
       });
@@ -563,13 +531,12 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
         status: 400,
       });
     }
-    const preparedOutpaint = editTask === "outpaint" &&
-      c.env?.AI_IMAGE_PREPARED_OUTPAINT === true;
-    const outpaintExpansion = preparedOutpaint
-      ? Number(body["outpaintExpansion"])
-      : null;
-    if (preparedOutpaint && (outpaintExpansion === null ||
-      ![10, 25, 50].includes(outpaintExpansion))) {
+    const preparedOutpaint = editTask === "outpaint" && c.env?.AI_IMAGE_PREPARED_OUTPAINT === true;
+    const outpaintExpansion = preparedOutpaint ? Number(body["outpaintExpansion"]) : null;
+    if (
+      preparedOutpaint &&
+      (outpaintExpansion === null || ![10, 25, 50].includes(outpaintExpansion))
+    ) {
       return c.json(await apiErrorResponse("invalidRequestBody"), { status: 400 });
     }
     const editPrompt = !requiresPrompt
@@ -577,10 +544,7 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
       : preparedOutpaint
         ? `Extend the image naturally into the transparent canvas while preserving the original center. ${userPrompt}`
         : userPrompt;
-    const inputImage = await validateAiInputImage(
-      file,
-      supportedInputImageTypes,
-    );
+    const inputImage = await validateAiInputImage(file, supportedInputImageTypes);
     if (!inputImage) {
       return c.json(await apiErrorResponse("invalidRequestBody"), {
         status: 400,
@@ -588,10 +552,7 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
     }
 
     const catalog = await loadAiModelCatalog();
-    const selectedModel = catalog.resolve(
-      `image.edit.${editTask}`,
-      fields.data.model,
-    );
+    const selectedModel = catalog.resolve(`image.edit.${editTask}`, fields.data.model);
 
     const requestIdentity = await getAiRequestIdentity({
       request: c.req.raw,
@@ -628,15 +589,17 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
           url: await getContentUrl(existingJob.resultFileId, c.req.raw),
           ...(existingJob.resultFile
             ? {
-              fileName: existingJob.resultFile.name,
-              contentType: existingJob.resultFile.mimeType,
-            }
+                fileName: existingJob.resultFile.name,
+                contentType: existingJob.resultFile.mimeType,
+              }
             : {}),
         });
       }
-      if (existingJob.status === "queued" ||
+      if (
+        existingJob.status === "queued" ||
         existingJob.status === "running" ||
-        existingJob.status === "finalizing") {
+        existingJob.status === "finalizing"
+      ) {
         return c.json(await apiErrorResponse("aiRequestInProgress"), {
           status: 409,
         });
@@ -656,9 +619,14 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
     }
 
     const reservation = await prepareImageEdit({
-      userId, model: selectedModel, identity: requestIdentity,
+      userId,
+      model: selectedModel,
+      identity: requestIdentity,
       input: {
-        task: editTask, image: inputImage.bytes, mimeType: inputImage.mimeType, filename: file.name,
+        task: editTask,
+        image: inputImage.bytes,
+        mimeType: inputImage.mimeType,
+        filename: file.name,
         ...(editPrompt ? { prompt: editPrompt } : {}),
         ...(preparedOutpaint ? { outpaintExpansion: outpaintExpansion! } : {}),
       },
@@ -685,9 +653,11 @@ const app = new Hono<{ Bindings: { AI_IMAGE_PREPARED_OUTPAINT?: boolean } }>()
     }
     const { file: saved } = outcome;
     return c.json({
-      jobId: job.id, fileId: saved.id,
+      jobId: job.id,
+      fileId: saved.id,
       url: await getContentUrl(saved.id, c.req.raw),
-      fileName: saved.name, contentType: saved.mimeType,
+      fileName: saved.name,
+      contentType: saved.mimeType,
     });
   });
 

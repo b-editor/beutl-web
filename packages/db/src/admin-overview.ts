@@ -9,7 +9,7 @@ export async function countAdminInterventions({
 }: {
   prisma?: PrismaTransaction;
 } = {}) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const [topUp, packagePaymentRefund, storageMultipart, storageUpload] = await Promise.all([
     db.topUpCheckoutResolution.count({ where: { status: "intervention" } }),
     db.packagePaymentRefundAttempt.count({ where: { status: "intervention" } }),
@@ -30,13 +30,16 @@ export async function countActiveSubscriptionsByPlan({
   now?: Date;
   prisma?: PrismaTransaction;
 } = {}) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const rows = await db.subscription.groupBy({
     by: ["planId"],
     where: { status: "active", currentPeriodEnd: { gt: now } },
     _count: { _all: true },
   });
-  return Object.fromEntries(rows.map((row) => [row.planId, row._count._all])) as Record<string, number>;
+  return Object.fromEntries(rows.map((row) => [row.planId, row._count._all])) as Record<
+    string,
+    number
+  >;
 }
 
 export async function listSubscriptionsForAdmin({
@@ -57,7 +60,7 @@ export async function listSubscriptionsForAdmin({
   pageSize: number;
   prisma?: PrismaTransaction;
 }) {
-  const db = prisma ?? await getDb();
+  const db = prisma ?? (await getDb());
   const where = {
     planId,
     status,

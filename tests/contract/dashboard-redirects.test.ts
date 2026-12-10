@@ -27,10 +27,7 @@ describe("旧 URL から /dashboard へのリダイレクト", () => {
     // AI プランの画面が請求ページへ統合されたあとも、発行済みの Checkout
     // success_url / ポータル return_url が戻ってこられるようにする。
     ["/dashboard/account/ai-plan", "/dashboard/account/billing"],
-    [
-      "/:lang(ja|en)/dashboard/account/ai-plan",
-      "/:lang/dashboard/account/billing",
-    ],
+    ["/:lang(ja|en)/dashboard/account/ai-plan", "/:lang/dashboard/account/billing"],
     ["/account/manage/:path*", "/dashboard/account/:path*"],
     ["/:lang(ja|en)/account/manage/:path*", "/:lang/dashboard/account/:path*"],
   ];
@@ -63,9 +60,7 @@ describe("旧 URL から /dashboard へのリダイレクト", () => {
     // /account/manage/email?token=... と
     // /account/manage/personal-data/handle?token=... は送信済みの確認メールに
     // 埋まっている。ConfirmationToken.expires を過ぎるまで外してはいけない。
-    const accountRule = redirects.find(
-      (r) => r.source === "/account/manage/:path*",
-    );
+    const accountRule = redirects.find((r) => r.source === "/account/manage/:path*");
     expect(accountRule).toBeDefined();
     expect(accountRule?.destination).toBe("/dashboard/account/:path*");
   });

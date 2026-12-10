@@ -7,7 +7,10 @@ import { useTranslation } from "@beutl/ui/i18n-client";
 import { Button } from "@beutl/ui/ui/button";
 import { desktopOpenRepositoryUrl } from "@/lib/desktop-install";
 
-type OpenInBeutlButtonProps = Pick<ComponentProps<typeof Button>, "variant" | "size" | "className"> & {
+type OpenInBeutlButtonProps = Pick<
+  ComponentProps<typeof Button>,
+  "variant" | "size" | "className"
+> & {
   repositoryId: string;
   refName?: string | null;
   lang: string;

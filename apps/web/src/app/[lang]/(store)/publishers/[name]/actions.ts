@@ -33,21 +33,20 @@ export async function retrievePublishedPackages(
     lang,
   });
   const items = Promise.all(
-    tmp
-      .map(async (pkg) => {
-        const url = pkg.iconFile && contentPath(pkg.iconFile.id);
+    tmp.map(async (pkg) => {
+      const url = pkg.iconFile && contentPath(pkg.iconFile.id);
 
-        return {
-          id: pkg.id,
-          name: pkg.name,
-          displayName: localizedDisplayName(pkg, lang) || undefined,
-          shortDescription: localizedShortDescription(pkg, lang),
-          userName: pkg.user.Profile?.userName || undefined,
-          iconFileUrl: url || undefined,
-          tags: pkg.tags,
-          price: selectPricing(pkg.packagePricing, currency),
-        };
-      }),
+      return {
+        id: pkg.id,
+        name: pkg.name,
+        displayName: localizedDisplayName(pkg, lang) || undefined,
+        shortDescription: localizedShortDescription(pkg, lang),
+        userName: pkg.user.Profile?.userName || undefined,
+        iconFileUrl: url || undefined,
+        tags: pkg.tags,
+        price: selectPricing(pkg.packagePricing, currency),
+      };
+    }),
   );
 
   return {

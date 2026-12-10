@@ -14,7 +14,10 @@ export const CONTENT_IMAGE_VARIANTS = {
 export type ContentImageVariant = keyof typeof CONTENT_IMAGE_VARIANTS;
 export type ContentImagePreset = "icon" | "screenshot" | "thumbnail" | "preview";
 
-const PRESET_VARIANTS: Record<ContentImagePreset, readonly [ContentImageVariant, ContentImageVariant]> = {
+const PRESET_VARIANTS: Record<
+  ContentImagePreset,
+  readonly [ContentImageVariant, ContentImageVariant]
+> = {
   icon: ["icon-64", "icon-128"],
   screenshot: ["screenshot-320", "screenshot-640"],
   thumbnail: ["thumbnail-320", "thumbnail-640"],
@@ -22,9 +25,13 @@ const PRESET_VARIANTS: Record<ContentImagePreset, readonly [ContentImageVariant,
 };
 
 /** Change only a stored image's display URL; uploads and live data previews pass through. */
-export function contentImageSources(src: string, preset: ContentImagePreset, options?: {
-  intrinsicSizing?: boolean;
-}) {
+export function contentImageSources(
+  src: string,
+  preset: ContentImagePreset,
+  options?: {
+    intrinsicSizing?: boolean;
+  },
+) {
   if (!src.startsWith("/") && !/^https?:\/\//u.test(src)) return { src };
   const base = new URL(src, "https://beutl.invalid");
   if (!/^\/api\/contents\/[^/]+$/u.test(base.pathname)) return { src };

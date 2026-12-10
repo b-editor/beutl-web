@@ -48,9 +48,7 @@ export class InvalidAiProviderOutputError extends AiProviderError {
   }
 }
 
-export function isProviderExecutionOutcomeUnknown(
-  error: unknown,
-): error is AiProviderError {
+export function isProviderExecutionOutcomeUnknown(error: unknown): error is AiProviderError {
   return error instanceof AiProviderError && error.execution === "unknown";
 }
 
@@ -77,11 +75,6 @@ export class AiVideoSubmissionError extends AiProviderError {
   }
 }
 
-export function isDefiniteVideoSubmissionFailure(
-  error: unknown,
-): error is AiVideoSubmissionError {
-  return (
-    error instanceof AiVideoSubmissionError &&
-    error.outcome === "definite_failure"
-  );
+export function isDefiniteVideoSubmissionFailure(error: unknown): error is AiVideoSubmissionError {
+  return error instanceof AiVideoSubmissionError && error.outcome === "definite_failure";
 }

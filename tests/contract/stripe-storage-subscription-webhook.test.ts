@@ -126,7 +126,12 @@ function customerMapping() {
   return {
     userId: "user-1",
     stripeId: "cus_1",
-    ownership: { stripeId: "cus_1", userId: "user-1", migrationCohort: null, verifiedAt: new Date() },
+    ownership: {
+      stripeId: "cus_1",
+      userId: "user-1",
+      migrationCohort: null,
+      verifiedAt: new Date(),
+    },
   };
 }
 
@@ -324,7 +329,11 @@ describe("subscription webhook for the storage plan", () => {
 
     await deliver("customer.subscription.deleted", subscription());
     expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
-      expect.objectContaining({ planId: "storage", status: "canceled", replaceExistingSubscription: false }),
+      expect.objectContaining({
+        planId: "storage",
+        status: "canceled",
+        replaceExistingSubscription: false,
+      }),
     );
     expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledTimes(1);
   });

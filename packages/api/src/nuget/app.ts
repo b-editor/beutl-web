@@ -1,7 +1,11 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { InvalidNugetIdentityError } from "@beutl/core";
-import { PackageIdentityReservedError, ReleaseArtifactLockedError, ReleaseIdentityConflictError } from "@beutl/db";
+import {
+  PackageIdentityReservedError,
+  ReleaseArtifactLockedError,
+  ReleaseIdentityConflictError,
+} from "@beutl/db";
 import { InvalidNugetPackageError } from "./archive";
 import { NUGET_PUSH_LIMIT, NugetOwnershipError, NugetPushTooLargeError } from "./push";
 import { nugetOrigin, type NugetEnv } from "./protocol";
@@ -15,12 +19,15 @@ const NUGET_PUSH_LIMIT_MIB = NUGET_PUSH_LIMIT / (1024 * 1024);
 
 const app = new Hono<NugetEnv>({ strict: false });
 
-app.use("/v3/*", cors({
-  origin: "*",
-  allowMethods: ["GET", "HEAD", "OPTIONS"],
-  allowHeaders: ["Authorization", "Range"],
-  exposeHeaders: ["Content-Length", "Content-Range"],
-}));
+app.use(
+  "/v3/*",
+  cors({
+    origin: "*",
+    allowMethods: ["GET", "HEAD", "OPTIONS"],
+    allowHeaders: ["Authorization", "Range"],
+    exposeHeaders: ["Content-Length", "Content-Range"],
+  }),
+);
 app.use("*", async (c, next) => {
   c.header("X-Content-Type-Options", "nosniff");
   c.header("Cache-Control", "no-store");
@@ -34,9 +41,15 @@ app.route("/api/v2/package", publishRoutes);
 
 app.onError((error, c) => {
   if (error instanceof PackageIdentityReservedError) return c.json({ message: error.message }, 409);
-  if (error instanceof ReleaseIdentityConflictError || error instanceof ReleaseArtifactLockedError ||
-      ("code" in error && error.code === "P2002")) {
-    return c.json({ message: "This package version already exists or was previously published" }, 409);
+  if (
+    error instanceof ReleaseIdentityConflictError ||
+    error instanceof ReleaseArtifactLockedError ||
+    ("code" in error && error.code === "P2002")
+  ) {
+    return c.json(
+      { message: "This package version already exists or was previously published" },
+      409,
+    );
   }
   if (error instanceof NugetOwnershipError) {
     return c.json({ message: "Package belongs to another account" }, 403);

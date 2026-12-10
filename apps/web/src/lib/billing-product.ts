@@ -7,10 +7,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 // 製品名とティア名は別々の語として持つ。請求まわりでは「Beutl AI: Pro」と
 // 繋げて出すが、履歴の明細や将来のティア追加では片方だけを使う場面がある。
-const PRODUCT_LABEL_KEYS: Record<
-  BillingProduct,
-  { product: string; tier: string | null }
-> = {
+const PRODUCT_LABEL_KEYS: Record<BillingProduct, { product: string; tier: string | null }> = {
   aiPro: {
     product: "account:billing.productName",
     tier: "account:billing.tierPro",
@@ -32,11 +29,7 @@ export function formatBillingProductLabel(
 ): string {
   const keys = PRODUCT_LABEL_KEYS[product];
   const tierKey =
-    product === "storage"
-      ? options.tier
-        ? storageTierLabelKey(options.tier)
-        : null
-      : keys.tier;
+    product === "storage" ? (options.tier ? storageTierLabelKey(options.tier) : null) : keys.tier;
   if (!tierKey) {
     return t(keys.product);
   }

@@ -15,7 +15,12 @@ export function Form({
   ...props
 }: ComponentProps<"form"> & {
   email: string;
-  status?: "emailUpdated" | "emailExists" | "emailUpdateFailed" | "emailVerificationSent" | "emailRateLimited";
+  status?:
+    | "emailUpdated"
+    | "emailExists"
+    | "emailUpdateFailed"
+    | "emailVerificationSent"
+    | "emailRateLimited";
   lang: string;
 }) {
   const [state, dispatch] = useActionState(sendConfirmationEmail, {});
@@ -25,9 +30,7 @@ export function Form({
     <form {...props} action={dispatch}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col space-y-1.5 max-w-xs">
-          <Label htmlFor="currentEmail">
-            {t("account:email.currentEmail")}
-          </Label>
+          <Label htmlFor="currentEmail">{t("account:email.currentEmail")}</Label>
           <Input type="email" id="currentEmail" defaultValue={email} readOnly />
         </div>
         <div className="flex flex-col space-y-1.5 max-w-xs">
@@ -36,10 +39,7 @@ export function Form({
         </div>
 
         {state.message && (
-          <Alert
-            variant={state.success ? "default" : "destructive"}
-            className="my-4"
-          >
+          <Alert variant={state.success ? "default" : "destructive"} className="my-4">
             <AlertTitle>{state.success ? t("success") : t("error")}</AlertTitle>
             <AlertDescription>{state.message}</AlertDescription>
           </Alert>
@@ -47,9 +47,7 @@ export function Form({
         {status === "emailUpdated" && (
           <Alert className="my-4">
             <AlertTitle>{t("success")}</AlertTitle>
-            <AlertDescription>
-              {t("account:email.emailUpdated")}
-            </AlertDescription>
+            <AlertDescription>{t("account:email.emailUpdated")}</AlertDescription>
           </Alert>
         )}
         {status === "emailVerificationSent" && (
@@ -67,17 +65,13 @@ export function Form({
         {status === "emailExists" && (
           <Alert className="my-4">
             <AlertTitle>{t("error")}</AlertTitle>
-            <AlertDescription>
-              {t("account:email.emailExists")}
-            </AlertDescription>
+            <AlertDescription>{t("account:email.emailExists")}</AlertDescription>
           </Alert>
         )}
         {status === "emailUpdateFailed" && (
           <Alert className="my-4">
             <AlertTitle>{t("error")}</AlertTitle>
-            <AlertDescription>
-              {t("account:email.emailUpdateFailed")}
-            </AlertDescription>
+            <AlertDescription>{t("account:email.emailUpdateFailed")}</AlertDescription>
           </Alert>
         )}
 

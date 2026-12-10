@@ -31,11 +31,7 @@ import { videoProviderFor } from "./providers/registry";
 import { startAiJobTransaction } from "./transaction";
 
 export { AI_TEXT_RESULT_RETENTION_MILLISECONDS } from "@beutl/core";
-export {
-  getR2Bucket,
-  setR2BucketProvider,
-  type R2BucketLike,
-} from "./r2-provider";
+export { getR2Bucket, setR2BucketProvider, type R2BucketLike } from "./r2-provider";
 const AI_OUTPUT_WRITE_GRACE_MILLISECONDS = 15 * 60 * 1000;
 export const GATEWAY_VIDEO_COST_GRACE_MILLISECONDS = 15 * 60 * 1000;
 export const GATEWAY_VIDEO_COST_POLL_TIMEOUT_MILLISECONDS = 10 * 1000;
@@ -176,12 +172,10 @@ async function compensateAiOutputWrite(
   });
   if (committed) return committed;
 
-  let cleanupIsDurable = await makeAiStorageCleanupDue({ objectKey }).catch(
-    (error) => {
-      console.error("Failed to expedite AI storage cleanup", error);
-      return false;
-    },
-  );
+  let cleanupIsDurable = await makeAiStorageCleanupDue({ objectKey }).catch((error) => {
+    console.error("Failed to expedite AI storage cleanup", error);
+    return false;
+  });
   if (!cleanupIsDurable && safeToCreateCleanup) {
     cleanupIsDurable = await registerAiStorageCleanup({
       objectKey,
@@ -229,20 +223,15 @@ async function settleCompletedAiJobUsage({
     getEntitlementSubscription({ userId: job.userId, planId: PRO_PLAN.id, prisma }),
     loadAiSettings({ prisma }),
   ]);
-  const usesActualCostBilling =
-    job.usageUnitUsdMicros !== null && job.reservedUsageUnits !== null;
+  const usesActualCostBilling = job.usageUnitUsdMicros !== null && job.reservedUsageUnits !== null;
   const usdPerUsageUnit =
-    (job.usageUnitUsdMicros ?? Math.round(
-      settings.getProviderUsdPerUsageUnit() * USD_MICROS_PER_DOLLAR,
-    )) / USD_MICROS_PER_DOLLAR;
+    (job.usageUnitUsdMicros ??
+      Math.round(settings.getProviderUsdPerUsageUnit() * USD_MICROS_PER_DOLLAR)) /
+    USD_MICROS_PER_DOLLAR;
   const actualUsageUnits =
     !usesActualCostBilling || providerCostUsd === undefined
-      ? job.estimatedUsageUnits ?? job.reservedUsageUnits ?? job.usageUnits
-      : usageUnitsForProviderCost(
-          providerCostUsd,
-          usdPerUsageUnit,
-          job.usagePercent,
-        );
+      ? (job.estimatedUsageUnits ?? job.reservedUsageUnits ?? job.usageUnits)
+      : usageUnitsForProviderCost(providerCostUsd, usdPerUsageUnit, job.usagePercent);
   if (actualUsageUnits === null) {
     throw new Error(`AI job ${job.id} provider cost could not be settled`);
   }
@@ -251,8 +240,8 @@ async function settleCompletedAiJobUsage({
       ? null
       : providerCostUsdToMicros(providerCostUsd);
   const costMissing = usesActualCostBilling && providerCostUsd === undefined;
-  const gatewayVideoEstimate = costMissing && job.kind === "video" &&
-    job.provider === "vercel-gateway";
+  const gatewayVideoEstimate =
+    costMissing && job.kind === "video" && job.provider === "vercel-gateway";
   // The optional legacy INT4 audit field can overflow while the actual usage
   // charge is valid. Omit the audit value, not the settlement.
   await settleUsage({
@@ -289,9 +278,13 @@ export async function settleDeferredGatewayVideoUsage({
   return await startAiJobTransaction(async (prisma) => {
     const job = await getAiJobById({ jobId, prisma });
     if (
-      !job || job.userId !== userId || job.kind !== "video" ||
-      job.provider !== "vercel-gateway" || job.status !== "succeeded" ||
-      job.usageSettledAt !== null || job.usageUnitUsdMicros === null ||
+      !job ||
+      job.userId !== userId ||
+      job.kind !== "video" ||
+      job.provider !== "vercel-gateway" ||
+      job.status !== "succeeded" ||
+      job.usageSettledAt !== null ||
+      job.usageUnitUsdMicros === null ||
       job.reservedUsageUnits === null ||
       (leaseExpiresAt !== undefined &&
         job.providerPollLeaseExpiresAt?.getTime() !== leaseExpiresAt.getTime())
@@ -316,10 +309,15 @@ export async function correctEstimatedGatewayVideoUsage({
   return await startAiJobTransaction(async (prisma) => {
     const job = await getAiJobById({ jobId, includeDeleted: true, prisma });
     if (
-      !job || job.userId !== userId || job.kind !== "video" ||
-      job.provider !== "vercel-gateway" || job.status !== "succeeded" ||
-      job.usageSettledAt === null || job.providerCostUsdMicros !== null ||
-      job.usageUnitUsdMicros === null || job.reservedUsageUnits === null
+      !job ||
+      job.userId !== userId ||
+      job.kind !== "video" ||
+      job.provider !== "vercel-gateway" ||
+      job.status !== "succeeded" ||
+      job.usageSettledAt === null ||
+      job.providerCostUsdMicros !== null ||
+      job.usageUnitUsdMicros === null ||
+      job.reservedUsageUnits === null
     ) {
       return false;
     }
@@ -353,18 +351,20 @@ export async function prepareGatewayVideoUsageForDeletion({
 }): Promise<"ready" | "pending"> {
   const job = await getAiJobById({ jobId });
   if (
-    !job || job.userId !== userId || job.kind !== "video" ||
-    job.provider !== "vercel-gateway" || job.status !== "succeeded" ||
-    job.usageSettledAt !== null || job.usageUnitUsdMicros === null ||
+    !job ||
+    job.userId !== userId ||
+    job.kind !== "video" ||
+    job.provider !== "vercel-gateway" ||
+    job.status !== "succeeded" ||
+    job.usageSettledAt !== null ||
+    job.usageUnitUsdMicros === null ||
     job.reservedUsageUnits === null
   ) {
     return "ready";
   }
 
   const now = new Date();
-  const leaseExpiresAt = new Date(
-    now.getTime() + GATEWAY_VIDEO_COST_SETTLEMENT_LEASE_MILLISECONDS,
-  );
+  const leaseExpiresAt = new Date(now.getTime() + GATEWAY_VIDEO_COST_SETTLEMENT_LEASE_MILLISECONDS);
   const claimed = await claimGatewayVideoCostSettlement({ jobId, now, leaseExpiresAt });
   if (!claimed) {
     const current = await getAiJobById({ jobId });
@@ -390,8 +390,8 @@ export async function prepareGatewayVideoUsageForDeletion({
     }
 
     const completedAt = job.resultFile?.createdAt ?? job.updatedAt;
-    const graceExpired = Date.now() - completedAt.getTime() >=
-      GATEWAY_VIDEO_COST_GRACE_MILLISECONDS;
+    const graceExpired =
+      Date.now() - completedAt.getTime() >= GATEWAY_VIDEO_COST_GRACE_MILLISECONDS;
     if (providerCostUsd === undefined && !graceExpired) return "pending";
 
     // A missing ledger cost becomes the estimate only after the same grace
@@ -434,8 +434,7 @@ async function saveAiOutput({
 }) {
   if (
     retentionMilliseconds !== undefined &&
-    (!Number.isSafeInteger(retentionMilliseconds) ||
-      retentionMilliseconds <= 0)
+    (!Number.isSafeInteger(retentionMilliseconds) || retentionMilliseconds <= 0)
   ) {
     throw new RangeError("AI output retention must be a positive integer");
   }
@@ -464,9 +463,10 @@ async function saveAiOutput({
       const completed = await completeAiJobWithOutput({
         jobId,
         finalizationToken,
-        retentionExpiresAt: retentionMilliseconds === undefined
-          ? undefined
-          : new Date(Date.now() + retentionMilliseconds),
+        retentionExpiresAt:
+          retentionMilliseconds === undefined
+            ? undefined
+            : new Date(Date.now() + retentionMilliseconds),
         file: {
           objectKey,
           name: filename,
@@ -641,10 +641,7 @@ export async function reconcileAiStorageCleanups(now = new Date()) {
       deleted++;
     } catch (error) {
       errors++;
-      console.error(
-        `Failed to reconcile AI output cleanup ${cleanup.objectKey}`,
-        error,
-      );
+      console.error(`Failed to reconcile AI output cleanup ${cleanup.objectKey}`, error);
     }
   }
   return { inspected: cleanups.length, deleted, errors };

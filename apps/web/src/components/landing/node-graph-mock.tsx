@@ -66,10 +66,7 @@ const WIRES: [GraphNodeKey, number, GraphNodeKey, number][] = [
 type NodeState = { x: number; y: number; collapsed: boolean };
 
 const INITIAL_STATE = Object.fromEntries(
-  NODE_KEYS.map((key) => [
-    key,
-    { x: NODES[key].x, y: NODES[key].y, collapsed: false },
-  ]),
+  NODE_KEYS.map((key) => [key, { x: NODES[key].x, y: NODES[key].y, collapsed: false }]),
 ) as Record<GraphNodeKey, NodeState>;
 
 /** A collapsed node keeps its wires, gathered onto the header like the editor. */
@@ -116,10 +113,7 @@ export default function NodeGraphMock({
     return new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
   };
 
-  const onPointerDown = (
-    event: PointerEvent<SVGGElement>,
-    key: GraphNodeKey,
-  ) => {
+  const onPointerDown = (event: PointerEvent<SVGGElement>, key: GraphNodeKey) => {
     if (event.button !== 0) return;
     const point = toSvg(event.clientX, event.clientY);
     if (!point) return;
@@ -143,9 +137,7 @@ export default function NodeGraphMock({
     if (!point) return;
     const spec = NODES[drag.key];
     setNodes((current) => {
-      const height = current[drag.key].collapsed
-        ? NODE_HEADER_H
-        : spec.height;
+      const height = current[drag.key].collapsed ? NODE_HEADER_H : spec.height;
       const x = drag.nodeX + point.x - drag.startX;
       const y = drag.nodeY + point.y - drag.startY;
       return {
@@ -170,9 +162,7 @@ export default function NodeGraphMock({
       const node = current[key];
       const collapsed = !node.collapsed;
       // A node collapsed near the bottom edge would expand out of view.
-      const y = collapsed
-        ? node.y
-        : Math.min(node.y, VIEW_H - NODES[key].height);
+      const y = collapsed ? node.y : Math.min(node.y, VIEW_H - NODES[key].height);
       return { ...current, [key]: { ...node, y, collapsed } };
     });
 
@@ -191,18 +181,8 @@ export default function NodeGraphMock({
       aria-hidden="true"
     >
       <defs>
-        <pattern
-          id="node-graph-grid"
-          width="19"
-          height="19"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M19 0H0V19"
-            fill="none"
-            stroke="rgba(255,255,255,0.055)"
-            strokeWidth="1"
-          />
+        <pattern id="node-graph-grid" width="19" height="19" patternUnits="userSpaceOnUse">
+          <path d="M19 0H0V19" fill="none" stroke="rgba(255,255,255,0.055)" strokeWidth="1" />
         </pattern>
       </defs>
       <rect width={VIEW_W} height={VIEW_H} fill="url(#node-graph-grid)" />
@@ -246,7 +226,6 @@ export default function NodeGraphMock({
           onToggle={() => toggle(key)}
         />
       ))}
-
     </svg>
   );
 }
@@ -291,29 +270,9 @@ function GraphNode({
       style={{ touchAction: "none" }}
       className={dragging ? "cursor-grabbing" : "cursor-grab"}
     >
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        rx="6"
-        fill={NODE_BODY_FILL}
-      />
-      <rect
-        x={x}
-        y={y}
-        width={width}
-        height={NODE_HEADER_H}
-        rx="6"
-        fill={accent}
-      />
-      <text
-        x={x + 22}
-        y={headerMid + 3.4}
-        fill="#fff"
-        fontSize="9.5"
-        fontWeight="700"
-      >
+      <rect x={x} y={y} width={width} height={height} rx="6" fill={NODE_BODY_FILL} />
+      <rect x={x} y={y} width={width} height={NODE_HEADER_H} rx="6" fill={accent} />
+      <text x={x + 22} y={headerMid + 3.4} fill="#fff" fontSize="9.5" fontWeight="700">
         {title}
       </text>
       {!collapsed && (

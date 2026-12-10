@@ -2,10 +2,7 @@
 
 import { throwIfUnauth } from "@/lib/auth-guard";
 import { createOrRetrieveOwnedCustomerId } from "@/lib/stripe/customer";
-import {
-  activateConfiguredTopUpOffer,
-  fulfillOrRefundTopUpPayment,
-} from "@/lib/stripe/ai-billing";
+import { activateConfiguredTopUpOffer, fulfillOrRefundTopUpPayment } from "@/lib/stripe/ai-billing";
 import { createStripe } from "@/lib/stripe/config";
 import { isStripeInvalidRequestError } from "@/lib/stripe/errors";
 import {
@@ -20,10 +17,7 @@ import {
   reconcileSubscriptionCheckoutSuccess,
   type PersistedBillingOffer,
 } from "@/lib/stripe/subscription-checkout";
-import {
-  subscriptionPlanConfig,
-  subscriptionPlanConfigOf,
-} from "@/lib/stripe/subscription-plans";
+import { subscriptionPlanConfig, subscriptionPlanConfigOf } from "@/lib/stripe/subscription-plans";
 import { discoverTopUpCheckoutAttempt } from "@beutl/api/package-checkout-discovery";
 import { isActiveProSubscription } from "@beutl/api/ai/entitlements";
 import { PRO_PLAN } from "@beutl/api/ai/pricing";
@@ -49,10 +43,8 @@ import {
 import { redirect } from "next/navigation";
 import type Stripe from "stripe";
 
-function expandableId(
-  value: string | { id: string } | null | undefined,
-): string | null {
-  return typeof value === "string" ? value : value?.id ?? null;
+function expandableId(value: string | { id: string } | null | undefined): string | null {
+  return typeof value === "string" ? value : (value?.id ?? null);
 }
 
 // 追加クレジットは Pro の権利がある間だけ使えるので、購入もそれを条件にする。
@@ -136,11 +128,14 @@ function topUpParamsMatchAttempt({
   userId: string;
 }): boolean {
   const line = params.line_items?.[0];
-  return params.mode === "payment" &&
+  return (
+    params.mode === "payment" &&
     params.customer === customerId &&
     params.line_items?.length === 1 &&
     line?.quantity === 1 &&
-    line !== undefined && "price" in line && line.price === offer.stripePriceId &&
+    line !== undefined &&
+    "price" in line &&
+    line.price === offer.stripePriceId &&
     params.metadata?.beutlApplication === "beutl-web" &&
     params.metadata?.beutlUserId === userId &&
     params.metadata?.topUpAttemptId === attemptId &&
@@ -149,8 +144,8 @@ function topUpParamsMatchAttempt({
     params.payment_intent_data?.metadata?.beutlUserId === userId &&
     params.payment_intent_data.metadata.topUpAttemptId === attemptId &&
     params.payment_intent_data.metadata.billingOfferId === offer.id &&
-    params.payment_intent_data.metadata.creditAmount ===
-      String(offer.creditAmount);
+    params.payment_intent_data.metadata.creditAmount === String(offer.creditAmount)
+  );
 }
 
 type TopUpSessionIdentityExpectation = {
@@ -171,11 +166,14 @@ function topUpSessionIdentityMatches({
   requireLineItems,
 }: TopUpSessionIdentityExpectation): boolean {
   const lines = checkoutSession.line_items?.data;
-  const lineMatches = lines === undefined
-    ? !requireLineItems
-    : lines.length === 1 && lines[0]?.quantity === 1 &&
-      expandableId(lines[0].price) === offer.stripePriceId;
-  return offer.kind === "top_up" &&
+  const lineMatches =
+    lines === undefined
+      ? !requireLineItems
+      : lines.length === 1 &&
+        lines[0]?.quantity === 1 &&
+        expandableId(lines[0].price) === offer.stripePriceId;
+  return (
+    offer.kind === "top_up" &&
     checkoutSession.mode === "payment" &&
     expandableId(checkoutSession.customer) === customerId &&
     checkoutSession.metadata?.beutlApplication === "beutl-web" &&
@@ -185,7 +183,8 @@ function topUpSessionIdentityMatches({
     checkoutSession.metadata?.creditAmount === String(offer.creditAmount) &&
     (checkoutSession.currency === null ||
       checkoutSession.currency.toLowerCase() === offer.currency.toLowerCase()) &&
-    lineMatches;
+    lineMatches
+  );
 }
 
 function topUpSessionMatchesAttempt(
@@ -194,7 +193,8 @@ function topUpSessionMatchesAttempt(
   },
 ): boolean {
   const { checkoutSession, offer, promotionCodesEnabled } = expectation;
-  return topUpSessionIdentityMatches(expectation) &&
+  return (
+    topUpSessionIdentityMatches(expectation) &&
     isValidStripeCheckoutSessionAmount(
       {
         amountSubtotal: checkoutSession.amount_subtotal,
@@ -203,7 +203,8 @@ function topUpSessionMatchesAttempt(
       offer.unitAmount,
       promotionCodesEnabled,
       true,
-    );
+    )
+  );
 }
 
 function isCompletedZeroCostTopUpSession(
@@ -212,7 +213,8 @@ function isCompletedZeroCostTopUpSession(
   },
 ): boolean {
   const { checkoutSession, offer, promotionCodesEnabled } = expectation;
-  return topUpSessionIdentityMatches(expectation) &&
+  return (
+    topUpSessionIdentityMatches(expectation) &&
     checkoutSession.status === "complete" &&
     (checkoutSession.payment_status === "paid" ||
       checkoutSession.payment_status === "no_payment_required") &&
@@ -224,7 +226,8 @@ function isCompletedZeroCostTopUpSession(
       },
       offer.unitAmount,
       promotionCodesEnabled,
-    );
+    )
+  );
 }
 
 export async function createCreditCheckout(): Promise<void> {
@@ -272,13 +275,10 @@ export async function createCreditCheckout(): Promise<void> {
     }
 
     if (attempt.stripeCheckoutSessionId) {
-      const existing = await stripe.checkout.sessions.retrieve(
-        attempt.stripeCheckoutSessionId,
-        { expand: ["line_items.data.price"] },
-      );
-      const promotionCodesEnabled = allowsStripePromotionCodes(
-        attempt.paramsJson,
-      );
+      const existing = await stripe.checkout.sessions.retrieve(attempt.stripeCheckoutSessionId, {
+        expand: ["line_items.data.price"],
+      });
+      const promotionCodesEnabled = allowsStripePromotionCodes(attempt.paramsJson);
       const sessionExpectation = {
         checkoutSession: existing,
         attemptId: attempt.id,
@@ -295,9 +295,7 @@ export async function createCreditCheckout(): Promise<void> {
           stripeCheckoutSessionId: existing.id,
         });
         if (terminalized.count !== 1) {
-          throw new Error(
-            "Zero-cost top-up Checkout changed during terminalization",
-          );
+          throw new Error("Zero-cost top-up Checkout changed during terminalization");
         }
         continue;
       }
@@ -307,17 +305,15 @@ export async function createCreditCheckout(): Promise<void> {
       if (existing.status === "open" && !promotionCodesEnabled) {
         const finalSession = await expireOpenCheckoutSession(stripe, existing);
         if (finalSession.status === "complete") {
-          if (!topUpSessionMatchesAttempt({
-            ...sessionExpectation,
-            checkoutSession: finalSession,
-          })) {
-            throw new Error(
-              "Completed pre-promotion top-up Checkout failed canonical validation",
-            );
+          if (
+            !topUpSessionMatchesAttempt({
+              ...sessionExpectation,
+              checkoutSession: finalSession,
+            })
+          ) {
+            throw new Error("Completed pre-promotion top-up Checkout failed canonical validation");
           }
-          redirect(
-            `/dashboard/account/billing?checkout=success&session_id=${finalSession.id}`,
-          );
+          redirect(`/dashboard/account/billing?checkout=success&session_id=${finalSession.id}`);
         }
         if (finalSession.status !== "expired") {
           throw new Error(
@@ -330,9 +326,7 @@ export async function createCreditCheckout(): Promise<void> {
           stripeCheckoutSessionId: existing.id,
         });
         if (expired.count !== 1) {
-          throw new Error(
-            "Pre-promotion top-up Checkout changed during rotation",
-          );
+          throw new Error("Pre-promotion top-up Checkout changed during rotation");
         }
         continue;
       }
@@ -360,8 +354,7 @@ export async function createCreditCheckout(): Promise<void> {
       leaseExpiresAt: new Date(now.getTime() + TOP_UP_CHECKOUT_CREATE_LEASE_MS),
     });
     if (claim.status === "busy") {
-      await new Promise((resolve) =>
-        setTimeout(resolve, 50 * (generation + 1)));
+      await new Promise((resolve) => setTimeout(resolve, 50 * (generation + 1)));
       continue;
     }
 
@@ -369,16 +362,16 @@ export async function createCreditCheckout(): Promise<void> {
       if (!claim.attempt.paramsJson) {
         throw new Error("Unbound legacy top-up Checkout has no durable parameters");
       }
-      const params = JSON.parse(
-        claim.attempt.paramsJson,
-      ) as Stripe.Checkout.SessionCreateParams;
-      if (!topUpParamsMatchAttempt({
-        params,
-        attemptId: claim.attempt.id,
-        customerId: claim.attempt.stripeCustomerId,
-        offer,
-        userId: authSession.user.id,
-      })) {
+      const params = JSON.parse(claim.attempt.paramsJson) as Stripe.Checkout.SessionCreateParams;
+      if (
+        !topUpParamsMatchAttempt({
+          params,
+          attemptId: claim.attempt.id,
+          customerId: claim.attempt.stripeCustomerId,
+          offer,
+          userId: authSession.user.id,
+        })
+      ) {
         throw new Error("Persisted top-up Checkout parameters failed validation");
       }
 
@@ -398,10 +391,9 @@ export async function createCreditCheckout(): Promise<void> {
 
       let checkoutSession: Stripe.Checkout.Session;
       if (discovery.status === "single") {
-        checkoutSession = await stripe.checkout.sessions.retrieve(
-          discovery.session.id,
-          { expand: ["line_items.data.price"] },
-        );
+        checkoutSession = await stripe.checkout.sessions.retrieve(discovery.session.id, {
+          expand: ["line_items.data.price"],
+        });
         const sessionExpectation = {
           checkoutSession,
           attemptId: claim.attempt.id,
@@ -427,18 +419,12 @@ export async function createCreditCheckout(): Promise<void> {
           throw new Error("Discovered top-up Checkout failed canonical validation");
         }
       } else {
-        if (now.getTime() - claim.attempt.createdAt.getTime() >=
-          TOP_UP_CHECKOUT_RETENTION_MS) {
+        if (now.getTime() - claim.attempt.createdAt.getTime() >= TOP_UP_CHECKOUT_RETENTION_MS) {
           const markerPrefix = `absence:${claim.attempt.id}:`;
-          const previous = claim.attempt.recoveryLastError?.startsWith(
-            markerPrefix,
-          )
+          const previous = claim.attempt.recoveryLastError?.startsWith(markerPrefix)
             ? Date.parse(claim.attempt.recoveryLastError.slice(markerPrefix.length))
             : Number.NaN;
-          if (
-            Number.isFinite(previous) &&
-            now.getTime() - previous >= 5 * 60_000
-          ) {
+          if (Number.isFinite(previous) && now.getTime() - previous >= 5 * 60_000) {
             const expired = await expireTopUpCheckoutAttempt({
               attemptId: claim.attempt.id,
               ownerUserId: authSession.user.id,
@@ -450,9 +436,7 @@ export async function createCreditCheckout(): Promise<void> {
             }
             continue;
           }
-          const observedAt = Number.isFinite(previous)
-            ? previous
-            : now.getTime();
+          const observedAt = Number.isFinite(previous) ? previous : now.getTime();
           await releaseTopUpCheckoutCreation({
             attemptId: claim.attempt.id,
             leaseToken,
@@ -494,10 +478,7 @@ export async function createCreditCheckout(): Promise<void> {
 
       const promotionCodesEnabled = allowsStripePromotionCodes(params);
       if (checkoutSession.status === "open" && !promotionCodesEnabled) {
-        const finalSession = await expireOpenCheckoutSession(
-          stripe,
-          checkoutSession,
-        );
+        const finalSession = await expireOpenCheckoutSession(stripe, checkoutSession);
         if (finalSession.status === "expired") {
           const expired = await expireTopUpCheckoutAttempt({
             attemptId: claim.attempt.id,
@@ -506,9 +487,7 @@ export async function createCreditCheckout(): Promise<void> {
             leaseToken,
           });
           if (expired.count !== 1) {
-            throw new Error(
-              "Pre-promotion top-up Checkout rotation lease was lost",
-            );
+            throw new Error("Pre-promotion top-up Checkout rotation lease was lost");
           }
           continue;
         }
@@ -524,9 +503,7 @@ export async function createCreditCheckout(): Promise<void> {
             promotionCodesEnabled,
           })
         ) {
-          throw new Error(
-            "Completed pre-promotion top-up Checkout failed canonical validation",
-          );
+          throw new Error("Completed pre-promotion top-up Checkout failed canonical validation");
         }
         checkoutSession = finalSession;
       }
@@ -558,9 +535,7 @@ export async function createCreditCheckout(): Promise<void> {
         redirect(checkoutSession.url);
       }
       if (checkoutSession.status === "complete") {
-        redirect(
-          `/dashboard/account/billing?checkout=success&session_id=${checkoutSession.id}`,
-        );
+        redirect(`/dashboard/account/billing?checkout=success&session_id=${checkoutSession.id}`);
       }
       redirect("/dashboard/account/billing");
     } catch (error) {
@@ -586,9 +561,7 @@ export async function reconcileAiCheckoutSuccess(
   const stripe = createStripe();
   let checkoutSession: Stripe.Checkout.Session;
   try {
-    checkoutSession = await stripe.checkout.sessions.retrieve(
-      stripeCheckoutSessionId,
-    );
+    checkoutSession = await stripe.checkout.sessions.retrieve(stripeCheckoutSessionId);
   } catch (error) {
     // The success URL is user-controlled. An expired, forged, or inaccessible
     // session must not prevent the account page from rendering. Stripe being
@@ -632,8 +605,7 @@ export async function reconcileAiCheckoutSuccess(
     return await reconcileSubscriptionCheckoutSuccess({
       stripe,
       plan:
-        subscriptionPlanConfigOf(checkoutSession.metadata?.planId) ??
-        subscriptionPlanConfig("pro"),
+        subscriptionPlanConfigOf(checkoutSession.metadata?.planId) ?? subscriptionPlanConfig("pro"),
       userId: authSession.user.id,
       stripeCheckoutSessionId,
     });
@@ -656,15 +628,17 @@ export async function reconcileAiCheckoutSuccess(
     if (!offer || offer.kind !== "top_up") {
       return false;
     }
-    if (isCompletedZeroCostTopUpSession({
-      checkoutSession,
-      attemptId: attempt.id,
-      customerId: attempt.stripeCustomerId,
-      offer,
-      userId: authSession.user.id,
-      requireLineItems: false,
-      promotionCodesEnabled: allowsStripePromotionCodes(attempt.paramsJson),
-    })) {
+    if (
+      isCompletedZeroCostTopUpSession({
+        checkoutSession,
+        attemptId: attempt.id,
+        customerId: attempt.stripeCustomerId,
+        offer,
+        userId: authSession.user.id,
+        requireLineItems: false,
+        promotionCodesEnabled: allowsStripePromotionCodes(attempt.paramsJson),
+      })
+    ) {
       await expireTopUpCheckoutAttempt({
         attemptId: attempt.id,
         ownerUserId: authSession.user.id,
@@ -692,9 +666,7 @@ export async function reconcileAiCheckoutSuccess(
       return false;
     }
     const result = await fulfillOrRefundTopUpPayment(stripe, paymentIntent);
-    return (
-      result.status === "fulfilled" || result.status === "already-fulfilled"
-    );
+    return result.status === "fulfilled" || result.status === "already-fulfilled";
   }
   return false;
 }

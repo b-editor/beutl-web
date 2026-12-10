@@ -43,11 +43,17 @@ export async function prepareImageGeneration({
     return { ok: false as const, errorCode: "aiModelUnavailable" as const, status: 400 as const };
   }
   const { prompt, aspectRatio, background, seed, references = [] } = input;
-  if (unsupportedImageRequestReason(
-    imageCapabilityOf(await loadAiImageModelCapabilities([model]), model),
-    { aspectRatio, background, seed, referenceImages: references.length },
-  )) {
-    return { ok: false as const, errorCode: "aiModelDoesNotSupportRequest" as const, status: 400 as const };
+  if (
+    unsupportedImageRequestReason(
+      imageCapabilityOf(await loadAiImageModelCapabilities([model]), model),
+      { aspectRatio, background, seed, referenceImages: references.length },
+    )
+  ) {
+    return {
+      ok: false as const,
+      errorCode: "aiModelDoesNotSupportRequest" as const,
+      status: 400 as const,
+    };
   }
 
   const reservation = await createReservedAiJob({
@@ -107,13 +113,17 @@ export async function prepareImageGeneration({
           aiJobId: job.id,
           error: aiJobFailureMessage(error, AI_JOB_FAILURE_MESSAGES.imageGeneration),
         });
-        const providerError = error instanceof InvalidGeneratedImageError
-          ? new AiProviderError("AI provider returned invalid image bytes", { cause: error })
-          : error;
+        const providerError =
+          error instanceof InvalidGeneratedImageError
+            ? new AiProviderError("AI provider returned invalid image bytes", { cause: error })
+            : error;
         if (providerError instanceof AiProviderError) {
           reportAiProviderFailure({
-            operation: "image.generate", jobId: job.id,
-            provider: model.provider, model: model.modelId, error: providerError,
+            operation: "image.generate",
+            jobId: job.id,
+            provider: model.provider,
+            model: model.modelId,
+            error: providerError,
           });
         }
         // A refund failure throws before this result; callers must not turn an

@@ -16,8 +16,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   };
 }
 
-const headingClass =
-  "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
+const headingClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
 const listClass = "my-6 ml-6 list-disc [&>li]:mt-2";
 
 const rows = [
@@ -60,21 +59,15 @@ function JapaneseCommercialTransactionsPage({ lang }: { lang: string }) {
       <h1 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
         特定商取引法に基づく表記
       </h1>
-      <p className="mt-4 text-sm text-muted-foreground">
-        最終更新日：2026年9月6日
-      </p>
+      <p className="mt-4 text-sm text-muted-foreground">最終更新日：2026年9月6日</p>
 
       <div className="my-6 overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse">
           <tbody>
             {rows.map(([label, value]) => (
               <tr key={label}>
-                <th className="w-56 border px-4 py-3 text-left align-top font-semibold">
-                  {label}
-                </th>
-                <td className="border px-4 py-3 text-left align-top">
-                  {value}
-                </td>
+                <th className="w-56 border px-4 py-3 text-left align-top font-semibold">{label}</th>
+                <td className="border px-4 py-3 text-left align-top">{value}</td>
               </tr>
             ))}
           </tbody>

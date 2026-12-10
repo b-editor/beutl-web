@@ -15,17 +15,13 @@ import { ApiKeys } from "./api-keys";
 import { retrieveApiKeys } from "./api-key-actions";
 import { NUGET_ORIGIN } from "@beutl/core";
 
-export default async function Page(
-  props: {
-    params: Promise<{ lang: string }>;
-    searchParams: Promise<{ repository?: string }>;
-  }
-) {
+export default async function Page(props: {
+  params: Promise<{ lang: string }>;
+  searchParams: Promise<{ repository?: string }>;
+}) {
   const params = await props.params;
 
-  const {
-    lang
-  } = params;
+  const { lang } = params;
 
   const session = await authOrSignIn();
 
@@ -44,18 +40,15 @@ export default async function Page(
         try {
           // Workers の fetch は User-Agent を付けないため明示する。
           // 無いと GitHub は JSON ではなくテキストの 403 を返す。
-          const res = await fetch(
-            `https://api.github.com/user/${account.accountId}`,
-            {
-              headers: {
-                Accept: "application/vnd.github+json",
-                "User-Agent": "beutl-web",
-                ...(process.env.GITHUB_PAT
-                  ? { Authorization: `Bearer ${process.env.GITHUB_PAT}` }
-                  : {}),
-              },
+          const res = await fetch(`https://api.github.com/user/${account.accountId}`, {
+            headers: {
+              Accept: "application/vnd.github+json",
+              "User-Agent": "beutl-web",
+              ...(process.env.GITHUB_PAT
+                ? { Authorization: `Bearer ${process.env.GITHUB_PAT}` }
+                : {}),
             },
-          );
+          });
 
           if (res.ok) {
             emailOrUserName = (await res.json()).login;
@@ -101,17 +94,13 @@ export default async function Page(
       <h1 className="text-2xl font-bold">{t("account:security.title")}</h1>
 
       <div className="mt-4 rounded-lg border text-card-foreground">
-        <h3 className="font-bold text-md m-6 mb-4">
-          {t("account:security.addSignInMethod")}
-        </h3>
+        <h3 className="font-bold text-md m-6 mb-4">{t("account:security.addSignInMethod")}</h3>
         <Separator />
         <Form className="py-4 px-6" lang={lang} />
       </div>
 
       <div className="mt-4 rounded-lg border text-card-foreground">
-        <h3 className="font-bold text-md m-6 mb-4">
-          {t("account:security.linkedAccounts")}
-        </h3>
+        <h3 className="font-bold text-md m-6 mb-4">{t("account:security.linkedAccounts")}</h3>
         <Separator />
         <List lang={lang} accounts={safeAccounts} />
         {passkeysList.length !== 0 && <Separator />}
@@ -119,7 +108,12 @@ export default async function Page(
       </div>
       <ConnectedDevices lang={lang} initialDevices={devices} />
       <SettingsSync lang={lang} initialOverview={settingsSync} />
-      <ApiKeys lang={lang} initialResult={apiKeys} initialRepositoryId={repository} nugetSource={`${nugetOrigin}/v3/index.json`} />
+      <ApiKeys
+        lang={lang}
+        initialResult={apiKeys}
+        initialRepositoryId={repository}
+        nugetSource={`${nugetOrigin}/v3/index.json`}
+      />
     </div>
   );
 }

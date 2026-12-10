@@ -3,13 +3,7 @@
 import { type PointerEvent, useRef, useState } from "react";
 import { cn } from "@beutl/core";
 
-const TIMELINE_RULER = [
-  "00:00:00",
-  "00:00:01",
-  "00:00:02",
-  "00:00:03",
-  "00:00:04",
-];
+const TIMELINE_RULER = ["00:00:00", "00:00:01", "00:00:02", "00:00:03", "00:00:04"];
 
 /** How much of the ruler survives below 440px. See TimelineMock. */
 const MOBILE_RULER_TICKS = 3;
@@ -34,8 +28,7 @@ const TIMELINE_CLIPS: {
     lane: 0,
     left: 2,
     width: 46,
-    background:
-      "linear-gradient(90deg,var(--color-lp-accent-bright),var(--color-lp-accent))",
+    background: "linear-gradient(90deg,var(--color-lp-accent-bright),var(--color-lp-accent))",
   },
   {
     key: "text",
@@ -93,9 +86,7 @@ const AUDIO_WAVE_PATH = (() => {
       0.32 +
       0.4 * Math.abs(Math.sin(t * Math.PI * 2.6)) +
       0.22 * Math.abs(Math.sin(t * Math.PI * 9.3 + 0.8));
-    const amplitude =
-      Math.min(1, Math.max(0.06, envelope * (0.45 + 0.55 * fract(i)))) *
-      WAVE_MID;
+    const amplitude = Math.min(1, Math.max(0.06, envelope * (0.45 + 0.55 * fract(i)))) * WAVE_MID;
     const x = (t * 100).toFixed(2);
     top.push(`${x},${(WAVE_MID - amplitude).toFixed(2)}`);
     bottom.push(`${x},${(WAVE_MID + amplitude).toFixed(2)}`);
@@ -104,8 +95,7 @@ const AUDIO_WAVE_PATH = (() => {
   return `M${top.join("L")}L${bottom.reverse().join("L")}Z`;
 })();
 
-const CLIP_LABEL_CLASS =
-  "shrink-0 px-2 text-[14px] font-bold whitespace-nowrap text-[#0e0e0f]";
+const CLIP_LABEL_CLASS = "shrink-0 px-2 text-[14px] font-bold whitespace-nowrap text-[#0e0e0f]";
 
 type Drag = {
   key: TimelineClipKey;
@@ -165,8 +155,7 @@ export default function TimelineMock({
   };
 
   const clipProps = (key: TimelineClipKey, lane: number, width: number) => ({
-    onPointerDown: (event: PointerEvent<HTMLDivElement>) =>
-      onPointerDown(event, key, width),
+    onPointerDown: (event: PointerEvent<HTMLDivElement>) => onPointerDown(event, key, width),
     onPointerMove,
     onPointerUp: onPointerEnd,
     onPointerCancel: onPointerEnd,
@@ -184,9 +173,7 @@ export default function TimelineMock({
     },
   });
 
-  const keyframeClip = TIMELINE_CLIPS.find(
-    (clip) => clip.key === KEYFRAME_CLIP_KEY,
-  )!;
+  const keyframeClip = TIMELINE_CLIPS.find((clip) => clip.key === KEYFRAME_CLIP_KEY)!;
 
   return (
     <div aria-hidden="true">
@@ -261,11 +248,7 @@ export default function TimelineMock({
         {TIMELINE_CLIPS.map((clip) => {
           const props = clipProps(clip.key, clip.lane, clip.width);
           return (
-            <div
-              key={clip.key}
-              {...props}
-              style={{ ...props.style, background: clip.background }}
-            >
+            <div key={clip.key} {...props} style={{ ...props.style, background: clip.background }}>
               <span className={CLIP_LABEL_CLASS}>{clipLabels[clip.key]}</span>
               {clip.key === "audio" && (
                 <div className="h-full flex-1 py-[3px] pr-1.5">

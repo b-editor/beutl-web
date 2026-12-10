@@ -13,7 +13,9 @@ describe("per-model request options migration", () => {
   it("unlocks and relocks the registered-model table around replayable DDL", () => {
     const unlock = migration.indexOf('ALTER TABLE "AiOperationModel" SET (schema_locked = false)');
     const firstColumn = migration.indexOf('ADD COLUMN IF NOT EXISTS "videoAudioRequired"');
-    const relock = migration.lastIndexOf('ALTER TABLE "AiOperationModel" SET (schema_locked = true)');
+    const relock = migration.lastIndexOf(
+      'ALTER TABLE "AiOperationModel" SET (schema_locked = true)',
+    );
     expect(unlock).toBeGreaterThanOrEqual(0);
     expect(firstColumn).toBeGreaterThan(unlock);
     expect(relock).toBeGreaterThan(migration.indexOf("grid_48_medium"));
@@ -24,8 +26,8 @@ describe("per-model request options migration", () => {
     expect(migration).toContain("'openai/gpt-image-2'");
     expect(migration).toContain("'openai/gpt-image-2-2026-04-21'");
     expect(migration).toContain('"videoAudioRequired" IS NULL');
-    expect(migration).toContain('"imageSizeMode" = \'aspect_ratio\'');
-    expect(migration).toContain('"imageOutputTokenProfile" = \'legacy\'');
+    expect(migration).toContain("\"imageSizeMode\" = 'aspect_ratio'");
+    expect(migration).toContain("\"imageOutputTokenProfile\" = 'legacy'");
     const tokenBackfill = migration.slice(
       migration.indexOf('SET "imageOutputTokenProfile"'),
       migration.indexOf('SET "imageSizeMode"'),

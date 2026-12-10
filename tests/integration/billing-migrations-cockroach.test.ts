@@ -21,10 +21,8 @@ type TargetMigration = (typeof migrationFiles)[number];
 
 const targetTables: Record<TargetMigration, string> = {
   "20260825170000_retain_storage_upload_receipts": "StorageUpload",
-  "20260825210000_add_package_checkout_resolution":
-    "PackageCheckoutResolution",
-  "20260825220000_add_topup_duplicate_refund_attempt":
-    "TopUpDuplicateRefundAttempt",
+  "20260825210000_add_package_checkout_resolution": "PackageCheckoutResolution",
+  "20260825220000_add_topup_duplicate_refund_attempt": "TopUpDuplicateRefundAttempt",
   "20260825230000_add_topup_checkout_resolution": "TopUpCheckoutResolution",
   "20260827030000_add_storage_upload_completion_lease": "StorageUpload",
   "20260828000000_harden_unknown_storage_completion": "StorageUpload",
@@ -134,9 +132,7 @@ async function dropDatabase(
 }
 
 async function createReceiptBase(prisma: PrismaClient): Promise<void> {
-  await prisma.$executeRawUnsafe(
-    'CREATE TABLE "File" ("id" STRING PRIMARY KEY)',
-  );
+  await prisma.$executeRawUnsafe('CREATE TABLE "File" ("id" STRING PRIMARY KEY)');
   await prisma.$executeRawUnsafe(
     `CREATE TABLE "StorageUpload" (
       "id" STRING PRIMARY KEY,
@@ -233,11 +229,13 @@ describeWithCockroach(
 
       await runSql(resource.prisma, migration);
       await runSql(resource.prisma, migration);
-      const rows = await resource.prisma.$queryRawUnsafe<Array<{
-        id: string;
-        activeOwnerKey: string | null;
-        checkoutKey: string;
-      }>>(`
+      const rows = await resource.prisma.$queryRawUnsafe<
+        Array<{
+          id: string;
+          activeOwnerKey: string | null;
+          checkoutKey: string;
+        }>
+      >(`
         SELECT "id", "activeOwnerKey", "checkoutKey"
         FROM "TopUpCheckoutAttempt"
         ORDER BY "id"
@@ -248,16 +246,20 @@ describeWithCockroach(
         { id: "single", activeOwnerKey: "owner-single", checkoutKey: "ai-top-up-checkout:single" },
         { id: "terminal", activeOwnerKey: null, checkoutKey: "ai-top-up-checkout:terminal" },
       ]);
-      await expect(resource.prisma.$executeRawUnsafe(`
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         UPDATE "TopUpCheckoutAttempt"
         SET "activeOwnerKey" = 'owner-single'
         WHERE "id" = 'multiple-a'
-      `)).rejects.toThrow();
-      await expect(resource.prisma.$executeRawUnsafe(`
+      `),
+      ).rejects.toThrow();
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         UPDATE "TopUpCheckoutAttempt"
         SET "createLeaseToken" = 'half-lease'
         WHERE "id" = 'single'
-      `)).rejects.toThrow();
+      `),
+      ).rejects.toThrow();
       const indexes = await resource.prisma.$queryRawUnsafe<Array<{ index_name: string }>>(`
         SELECT index_name
         FROM information_schema.statistics
@@ -306,9 +308,9 @@ describeWithCockroach(
       await resource.prisma.$executeRawUnsafe(
         'INSERT INTO "StorageUpload" ("id", "uploadId") VALUES (\'old-writer-2\', \'remote-2\')',
       );
-      const [afterRepair] = await resource.prisma.$queryRawUnsafe<
-        Array<{ startState: string }>
-      >('SELECT "startState" FROM "StorageUpload" WHERE "id" = \'old-writer-2\'');
+      const [afterRepair] = await resource.prisma.$queryRawUnsafe<Array<{ startState: string }>>(
+        'SELECT "startState" FROM "StorageUpload" WHERE "id" = \'old-writer-2\'',
+      );
       expect(afterRepair?.startState).toBe("active");
     }, 120_000);
 
@@ -363,10 +365,12 @@ describeWithCockroach(
       await runSql(resource.prisma, hardeningMigration);
       await runSql(resource.prisma, hardeningMigration);
 
-      const handles = await resource.prisma.$queryRawUnsafe<Array<{
-        objectKey: string;
-        uploadId: string;
-      }>>(`
+      const handles = await resource.prisma.$queryRawUnsafe<
+        Array<{
+          objectKey: string;
+          uploadId: string;
+        }>
+      >(`
         SELECT "objectKey", "uploadId"
         FROM "StorageMultipartCleanup"
         ORDER BY "uploadId"
@@ -375,9 +379,7 @@ describeWithCockroach(
         { objectKey: "storage/shared", uploadId: "multipart-from-ai" },
         { objectKey: "storage/shared", uploadId: "multipart-orphan" },
       ]);
-      const legacyColumns = await resource.prisma.$queryRawUnsafe<
-        Array<{ column_name: string }>
-      >(`
+      const legacyColumns = await resource.prisma.$queryRawUnsafe<Array<{ column_name: string }>>(`
         SELECT column_name
         FROM information_schema.columns
         WHERE table_schema = 'public'
@@ -389,9 +391,9 @@ describeWithCockroach(
         Array<{ uploadId: string | null }>
       >('SELECT "uploadId" FROM "AiStorageCleanup"');
       expect(legacyHandles).toEqual([{ uploadId: null }]);
-      const remainingUploads = await resource.prisma.$queryRawUnsafe<
-        Array<{ id: string }>
-      >('SELECT "id" FROM "StorageUpload" ORDER BY "id"');
+      const remainingUploads = await resource.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+        'SELECT "id" FROM "StorageUpload" ORDER BY "id"',
+      );
       expect(remainingUploads).toEqual([{ id: "live-upload" }]);
       const foreignKeys = await resource.prisma.$queryRawUnsafe<
         Array<{ constraint_name: string }>
@@ -455,9 +457,7 @@ describeWithCockroach(
           }
           await runSql(resource.prisma, await migrationSql(name));
 
-          const [{ count }] = await resource.prisma.$queryRawUnsafe<
-            Array<{ count: bigint }>
-          >(
+          const [{ count }] = await resource.prisma.$queryRawUnsafe<Array<{ count: bigint }>>(
             `SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = $1`,
             table,
           );
@@ -478,16 +478,24 @@ describeWithCockroach(
       const name = "20260827030000_add_storage_upload_completion_lease";
       await runSql(resource.prisma, await migrationSql(name));
       await runSql(resource.prisma, await migrationSql(name));
-      await runSql(resource.prisma, await migrationSql("20260828000000_harden_unknown_storage_completion"));
-      await runSql(resource.prisma, await migrationSql("20260828000000_harden_unknown_storage_completion"));
+      await runSql(
+        resource.prisma,
+        await migrationSql("20260828000000_harden_unknown_storage_completion"),
+      );
+      await runSql(
+        resource.prisma,
+        await migrationSql("20260828000000_harden_unknown_storage_completion"),
+      );
       await runSql(resource.prisma, await migrationSql("20260829010000_add_unknown_probe_lease"));
       await runSql(resource.prisma, await migrationSql("20260829010000_add_unknown_probe_lease"));
 
-      const [legacy] = await resource.prisma.$queryRawUnsafe<Array<{
-        completionState: string;
-        completionLeaseUntil: Date | null;
-        completionLeaseToken: string | null;
-      }>>(`
+      const [legacy] = await resource.prisma.$queryRawUnsafe<
+        Array<{
+          completionState: string;
+          completionLeaseUntil: Date | null;
+          completionLeaseToken: string | null;
+        }>
+      >(`
         SELECT "completionState", "completionLeaseUntil", "completionLeaseToken"
         FROM "StorageUpload"
         WHERE "id" = 'legacy-upload'
@@ -498,11 +506,13 @@ describeWithCockroach(
         completionLeaseToken: null,
       });
 
-      const columns = await resource.prisma.$queryRawUnsafe<Array<{
-        column_name: string;
-        column_default: string | null;
-        is_nullable: string;
-      }>>(`
+      const columns = await resource.prisma.$queryRawUnsafe<
+        Array<{
+          column_name: string;
+          column_default: string | null;
+          is_nullable: string;
+        }>
+      >(`
         SELECT column_name, column_default, is_nullable
         FROM information_schema.columns
         WHERE table_schema = 'public'
@@ -515,12 +525,15 @@ describeWithCockroach(
         "completionLeaseUntil",
         "completionState",
       ]);
-      expect(columns.find((column) => column.column_name === "completionState"))
-        .toMatchObject({ is_nullable: "NO" });
+      expect(columns.find((column) => column.column_name === "completionState")).toMatchObject({
+        is_nullable: "NO",
+      });
 
-      const constraints = await resource.prisma.$queryRawUnsafe<Array<{
-        constraint_name: string;
-      }>>(`
+      const constraints = await resource.prisma.$queryRawUnsafe<
+        Array<{
+          constraint_name: string;
+        }>
+      >(`
         SELECT constraint_name
         FROM information_schema.table_constraints
         WHERE constraint_schema = 'public'
@@ -536,18 +549,22 @@ describeWithCockroach(
         "StorageUpload_completionState_ck",
       ]);
 
-      const indexes = await resource.prisma.$queryRawUnsafe<Array<{
-        index_name: string;
-      }>>(`
+      const indexes = await resource.prisma.$queryRawUnsafe<
+        Array<{
+          index_name: string;
+        }>
+      >(`
         SELECT DISTINCT index_name
         FROM information_schema.statistics
         WHERE table_schema = 'public'
           AND table_name = 'StorageUpload'
           AND index_name = 'StorageUpload_completionState_completionLeaseUntil_idx'
       `);
-      expect(indexes).toEqual([{
-        index_name: "StorageUpload_completionState_completionLeaseUntil_idx",
-      }]);
+      expect(indexes).toEqual([
+        {
+          index_name: "StorageUpload_completionState_completionLeaseUntil_idx",
+        },
+      ]);
 
       await resource.prisma.$executeRawUnsafe(
         'INSERT INTO "StorageUpload" ("id", "completionState") VALUES (\'valid-completion\', \'idle\')',
@@ -559,11 +576,13 @@ describeWithCockroach(
           'valid-resumed', 'resumed', current_timestamp() + INTERVAL '15 minutes'
         )
       `);
-      await expect(resource.prisma.$executeRawUnsafe(`
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         UPDATE "StorageUpload"
         SET "completionRetryNotBefore" = NULL
         WHERE "id" = 'valid-resumed'
-      `)).rejects.toThrow();
+      `),
+      ).rejects.toThrow();
       await resource.prisma.$executeRawUnsafe(`
         UPDATE "StorageUpload"
         SET "completionState" = 'settled', "completionRetryNotBefore" = NULL
@@ -581,16 +600,20 @@ describeWithCockroach(
         SET "completionState" = 'settled', "completionInterventionAt" = NULL
         WHERE "id" = 'valid-unknown'
       `);
-      await expect(resource.prisma.$executeRawUnsafe(`
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         UPDATE "StorageUpload"
         SET "completionState" = 'completing'
         WHERE "id" = 'valid-completion'
-      `)).rejects.toThrow();
-      await expect(resource.prisma.$executeRawUnsafe(`
+      `),
+      ).rejects.toThrow();
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         UPDATE "StorageUpload"
         SET "completionLeaseToken" = 'orphan-token'
         WHERE "id" = 'valid-completion'
-      `)).rejects.toThrow();
+      `),
+      ).rejects.toThrow();
 
       const probeColumns = await resource.prisma.$queryRawUnsafe<Array<{ column_name: string }>>(`
         SELECT column_name FROM information_schema.columns
@@ -602,12 +625,16 @@ describeWithCockroach(
         "unknownProbeLeaseToken",
         "unknownProbeNotBefore",
       ]);
-      const probeConstraints = await resource.prisma.$queryRawUnsafe<Array<{ constraint_name: string }>>(`
+      const probeConstraints = await resource.prisma.$queryRawUnsafe<
+        Array<{ constraint_name: string }>
+      >(`
         SELECT constraint_name FROM information_schema.table_constraints
         WHERE table_schema = 'public' AND table_name = 'StorageUpload'
           AND constraint_name = 'StorageUpload_unknownProbeLease_pair_ck'
       `);
-      expect(probeConstraints).toEqual([{ constraint_name: "StorageUpload_unknownProbeLease_pair_ck" }]);
+      expect(probeConstraints).toEqual([
+        { constraint_name: "StorageUpload_unknownProbeLease_pair_ck" },
+      ]);
       await resource.prisma.$executeRawUnsafe(`
         INSERT INTO "StorageUpload" (
           "id", "completionState", "completionInterventionAt",
@@ -615,44 +642,64 @@ describeWithCockroach(
         )
         VALUES ('valid-probe', 'unknown', current_timestamp(), 'probe-token', current_timestamp())
       `);
-      await expect(resource.prisma.$executeRawUnsafe(`
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         INSERT INTO "StorageUpload" (
           "id", "completionState", "completionInterventionAt", "unknownProbeLeaseToken"
         )
         VALUES ('invalid-half-probe', 'unknown', current_timestamp(), 'probe-token')
-      `)).rejects.toThrow();
-      await expect(resource.prisma.$executeRawUnsafe(`
+      `),
+      ).rejects.toThrow();
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         INSERT INTO "StorageUpload" (
           "id", "completionState", "completionInterventionAt", "unknownProbeNotBefore"
         )
         VALUES ('invalid-half-probe-2', 'unknown', current_timestamp(), current_timestamp())
-      `)).rejects.toThrow();
-      await expect(resource.prisma.$executeRawUnsafe(`
+      `),
+      ).rejects.toThrow();
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         INSERT INTO "StorageUpload" ("id", "completionState", "unknownProbeLeaseToken", "unknownProbeNotBefore")
         VALUES ('invalid-non-unknown-probe', 'idle', 'probe-token', current_timestamp())
-      `)).rejects.toThrow();
+      `),
+      ).rejects.toThrow();
       await resource.prisma.$executeRawUnsafe(`
         UPDATE "StorageUpload"
         SET "completionState" = 'settled', "completionInterventionAt" = NULL,
             "unknownProbeLeaseToken" = NULL, "unknownProbeNotBefore" = NULL
         WHERE "id" = 'valid-probe'
       `);
-      await expect(resource.prisma.$executeRawUnsafe(`
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         UPDATE "StorageUpload"
         SET "completionState" = 'settled', "unknownProbeLeaseToken" = 'stale-token'
         WHERE "id" = 'valid-probe'
-      `)).rejects.toThrow();
+      `),
+      ).rejects.toThrow();
     }, 120_000);
 
     it("enforces dedicated reservation and lease generations idempotently", async () => {
       const resource = await createDatabase();
       resources.push(resource);
       await createReceiptBase(resource.prisma);
-      await runSql(resource.prisma, await migrationSql("20260827030000_add_storage_upload_completion_lease"));
-      await runSql(resource.prisma, await migrationSql("20260828000000_harden_unknown_storage_completion"));
+      await runSql(
+        resource.prisma,
+        await migrationSql("20260827030000_add_storage_upload_completion_lease"),
+      );
+      await runSql(
+        resource.prisma,
+        await migrationSql("20260828000000_harden_unknown_storage_completion"),
+      );
       await runSql(resource.prisma, await migrationSql("20260829010000_add_unknown_probe_lease"));
-      await runSql(resource.prisma, await migrationSql("20260829020000_add_dedicated_storage_reservation"));
-      await runSql(resource.prisma, await migrationSql("20260829020000_add_dedicated_storage_reservation"));
+      await runSql(
+        resource.prisma,
+        await migrationSql("20260829020000_add_dedicated_storage_reservation"),
+      );
+      await runSql(
+        resource.prisma,
+        await migrationSql("20260829020000_add_dedicated_storage_reservation"),
+      );
 
       await resource.prisma.$executeRawUnsafe(`
         INSERT INTO "StorageUpload" (
@@ -665,7 +712,8 @@ describeWithCockroach(
           'writer', current_timestamp() + INTERVAL '1 minute'
         )
       `);
-      await expect(resource.prisma.$executeRawUnsafe(`
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         INSERT INTO "StorageUpload" (
           "id", "reservationKind", "startState", "uploadId",
           "creationLeaseToken", "completionState",
@@ -674,7 +722,8 @@ describeWithCockroach(
           'dedicated-half-lease', 'dedicated', 'dedicated', NULL,
           'writer', 'completing', 'writer', current_timestamp() + INTERVAL '1 minute'
         )
-      `)).rejects.toThrow();
+      `),
+      ).rejects.toThrow();
       await resource.prisma.$executeRawUnsafe(
         'INSERT INTO "File" ("id") VALUES (\'dedicated-file\')',
       );
@@ -685,19 +734,23 @@ describeWithCockroach(
             "completionLeaseToken" = NULL, "completionLeaseUntil" = NULL
         WHERE "id" = 'dedicated-active'
       `);
-      await expect(resource.prisma.$executeRawUnsafe(`
+      await expect(
+        resource.prisma.$executeRawUnsafe(`
         UPDATE "StorageUpload"
         SET "creationLeaseToken" = 'stale',
             "creationLeaseUntil" = current_timestamp() + INTERVAL '1 minute'
         WHERE "id" = 'dedicated-active'
-      `)).rejects.toThrow();
+      `),
+      ).rejects.toThrow();
       await resource.prisma.$executeRawUnsafe(`
         INSERT INTO "StorageUpload" ("id", "uploadId")
         VALUES ('old-multipart-writer', 'multipart-handle')
       `);
-      const [legacy] = await resource.prisma.$queryRawUnsafe<Array<{
-        reservationKind: string;
-      }>>('SELECT "reservationKind" FROM "StorageUpload" WHERE "id" = \'old-multipart-writer\'');
+      const [legacy] = await resource.prisma.$queryRawUnsafe<
+        Array<{
+          reservationKind: string;
+        }>
+      >('SELECT "reservationKind" FROM "StorageUpload" WHERE "id" = \'old-multipart-writer\'');
       expect(legacy.reservationKind).toBe("multipart");
     }, 120_000);
 
@@ -717,9 +770,7 @@ describeWithCockroach(
       await resource.prisma.$executeRawUnsafe(
         'ALTER TABLE "StorageUpload" ADD CONSTRAINT "StorageUpload_completedFileId_fkey" FOREIGN KEY ("completedFileId") REFERENCES "WrongReceiptTarget"("id") ON DELETE NO ACTION ON UPDATE NO ACTION',
       );
-      await resource.prisma.$executeRawUnsafe(
-        'INSERT INTO "File" ("id") VALUES (\'file-repair\')',
-      );
+      await resource.prisma.$executeRawUnsafe('INSERT INTO "File" ("id") VALUES (\'file-repair\')');
       await resource.prisma.$executeRawUnsafe(
         'INSERT INTO "WrongReceiptTarget" ("id") VALUES (\'file-repair\')',
       );

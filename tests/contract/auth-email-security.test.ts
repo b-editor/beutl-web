@@ -257,7 +257,12 @@ afterEach(() => {
 describe("feedback admission", () => {
   function feedback(email = "sender@example.com") {
     const data = new FormData();
-    for (const [key, value] of Object.entries({ name: "Sender", email, category: "OTHER", message: "Feedback" }))
+    for (const [key, value] of Object.entries({
+      name: "Sender",
+      email,
+      category: "OTHER",
+      message: "Feedback",
+    }))
       data.set(key, value);
     return data;
   }
@@ -269,21 +274,33 @@ describe("feedback admission", () => {
     const mail = external.confirmationEmail.mock.calls[0][0];
     expect(mail.subject).toBe("[Feedback] Other: from AliceBob <&> テスト");
     expect(mail.body).toContain("Bob &lt;&amp;&gt; テスト");
-    expect(db.feedback.create).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ name }),
-    }));
+    expect(db.feedback.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ name }),
+      }),
+    );
   });
 
   it("limits anonymous concurrent submissions before saving or sending", async () => {
     external.headers = new Headers({ "cf-connecting-ip": "203.0.113.5" });
-    const results = await Promise.all(Array.from({ length: 25 }, (_, i) => submitFeedback({}, feedback(`sender${i}@example.com`))));
+    const results = await Promise.all(
+      Array.from({ length: 25 }, (_, i) => submitFeedback({}, feedback(`sender${i}@example.com`))),
+    );
     expect(results.filter((result) => result.success)).toHaveLength(3);
-    expect(results.filter((result) => !result.success).every((result) => result.message?.includes("Too many"))).toBe(true);
+    expect(
+      results
+        .filter((result) => !result.success)
+        .every((result) => result.message?.includes("Too many")),
+    ).toBe(true);
     expect(db.feedback.create).toHaveBeenCalledTimes(3);
     expect(external.confirmationEmail).toHaveBeenCalledTimes(3);
-    expect(db.feedback.create.mock.calls.every(([input]: any[]) => input.data.userId === null)).toBe(true);
+    expect(
+      db.feedback.create.mock.calls.every(([input]: any[]) => input.data.userId === null),
+    ).toBe(true);
     // Rejected feedback must not consume the independent authentication budget.
-    await expect(limitAuthEmailSend("owner@example.com", external.headers)).resolves.toBeUndefined();
+    await expect(
+      limitAuthEmailSend("owner@example.com", external.headers),
+    ).resolves.toBeUndefined();
   });
 
   it("shares a ceiling across different IPs and expires it", async () => {
@@ -299,8 +316,9 @@ describe("feedback admission", () => {
   it("does not trust forwarded IPs or accept input when the limiter is unavailable", async () => {
     for (let i = 0; i < 3; i++)
       await limitFeedbackSend(new Headers({ "x-forwarded-for": `203.0.113.${i + 1}` }));
-    await expect(limitFeedbackSend(new Headers({ "x-forwarded-for": "198.51.100.1" })))
-      .rejects.toMatchObject({ statusCode: 429 });
+    await expect(
+      limitFeedbackSend(new Headers({ "x-forwarded-for": "198.51.100.1" })),
+    ).rejects.toMatchObject({ statusCode: 429 });
     db.$transaction.mockRejectedValueOnce(new Error("database unavailable"));
     expect(await submitFeedback({}, feedback())).toMatchObject({ success: false });
     expect(db.feedback.create).not.toHaveBeenCalled();
@@ -310,14 +328,17 @@ describe("feedback admission", () => {
 
 describe("package checkout admission", () => {
   it("caps concurrent attempts per user independently of authentication emails", async () => {
-    const results = await Promise.all(Array.from({ length: 25 }, () =>
-      consumePackageCheckoutLimit("owner", external.headers),
-    ));
+    const results = await Promise.all(
+      Array.from({ length: 25 }, () => consumePackageCheckoutLimit("owner", external.headers)),
+    );
     expect(results.filter((result) => result.allowed)).toHaveLength(10);
     expect(results.find((result) => !result.allowed)).toMatchObject({
-      allowed: false, retryAfter: expect.any(Number),
+      allowed: false,
+      retryAfter: expect.any(Number),
     });
-    await expect(limitAuthEmailSend("owner@example.com", external.headers)).resolves.toBeUndefined();
+    await expect(
+      limitAuthEmailSend("owner@example.com", external.headers),
+    ).resolves.toBeUndefined();
   });
 
   it.each(["trusted IPv4", "trusted IPv6", "no trusted IP"])(
@@ -329,9 +350,11 @@ describe("package checkout admission", () => {
           "x-real-ip": `198.51.100.${i + 1}`,
         });
         if (source === "trusted IPv4") headers.set("cf-connecting-ip", "203.0.113.1");
-        if (source === "trusted IPv6") headers.set("cf-connecting-ip",
-          i % 2 ? "2001:0db8:0000:0001:0:0:0:1" : "2001:db8:0:1::2",
-        );
+        if (source === "trusted IPv6")
+          headers.set(
+            "cf-connecting-ip",
+            i % 2 ? "2001:0db8:0000:0001:0:0:0:1" : "2001:db8:0:1::2",
+          );
         expect((await consumePackageCheckoutLimit(`user-${i}`, headers)).allowed).toBe(i < 30);
       }
     },
@@ -349,7 +372,8 @@ describe("package checkout admission", () => {
     }
     const userId = scope === "user" ? "owner" : "another-user";
     expect(await consumePackageCheckoutLimit(userId, external.headers)).toMatchObject({
-      allowed: false, retryAfter: expect.any(Number),
+      allowed: false,
+      retryAfter: expect.any(Number),
     });
     vi.setSystemTime(Date.now() + 60 * 60_000);
     expect((await consumePackageCheckoutLimit(userId, external.headers)).allowed).toBe(true);
@@ -357,8 +381,9 @@ describe("package checkout admission", () => {
 
   it("fails closed when the shared counters are unavailable", async () => {
     db.$transaction.mockRejectedValueOnce(new Error("database unavailable"));
-    await expect(consumePackageCheckoutLimit("owner", external.headers))
-      .rejects.toThrow("database unavailable");
+    await expect(consumePackageCheckoutLimit("owner", external.headers)).rejects.toThrow(
+      "database unavailable",
+    );
   });
 });
 
@@ -457,8 +482,9 @@ describe("shared authentication-email limits", () => {
     "sends the same sign-in response and applies the same quota for %s",
     async (email) => {
       for (let i = 0; i < 5; i++) {
-        await expect(signInWithEmailAction({}, form(email)))
-          .rejects.toThrow("redirect:/en/account/verify-request");
+        await expect(signInWithEmailAction({}, form(email))).rejects.toThrow(
+          "redirect:/en/account/verify-request",
+        );
       }
       expect(await signInWithEmailAction({}, form(email))).toEqual({
         message: "Too many email requests. Please wait before trying again.",
@@ -466,7 +492,8 @@ describe("shared authentication-email limits", () => {
       expect(db.user.findFirst).not.toHaveBeenCalled();
       expect(external.magicEmail).toHaveBeenCalledTimes(5);
       expect(external.magicEmail).toHaveBeenCalledWith(
-        expect.objectContaining({ email }), expect.anything(),
+        expect.objectContaining({ email }),
+        expect.anything(),
       );
     },
   );

@@ -17,11 +17,7 @@ export async function readBoundedResponseBytes(
   const contentLengthHeader = response.headers.get("content-length");
   if (contentLengthHeader) {
     const contentLength = Number(contentLengthHeader);
-    if (
-      Number.isSafeInteger(contentLength) &&
-      contentLength >= 0 &&
-      contentLength > maximumBytes
-    ) {
+    if (Number.isSafeInteger(contentLength) && contentLength >= 0 && contentLength > maximumBytes) {
       await response.body?.cancel().catch(() => undefined);
       throw new ResponseBodyError("size_limit", `${description} exceeds the size limit`);
     }
@@ -37,9 +33,7 @@ export async function readBoundedResponseBytes(
       if (done) break;
       totalBytes += value.byteLength;
       if (totalBytes > maximumBytes) {
-        const error = new ResponseBodyError(
-          "size_limit", `${description} exceeds the size limit`,
-        );
+        const error = new ResponseBodyError("size_limit", `${description} exceeds the size limit`);
         await reader.cancel(error).catch(() => undefined);
         throw error;
       }
@@ -65,11 +59,7 @@ export async function readBoundedResponseText(
   maximumBytes: number,
   description: string,
 ): Promise<string> {
-  const bytes = await readBoundedResponseBytes(
-    response,
-    maximumBytes,
-    description,
-  );
+  const bytes = await readBoundedResponseBytes(response, maximumBytes, description);
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch (cause) {

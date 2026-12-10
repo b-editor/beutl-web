@@ -64,14 +64,8 @@ describe("transcription timestamp validation", () => {
   });
 
   it.each([
-    [
-      "segment beyond duration",
-      { segments: [{ start: 0, end: 2.051, text: "too long" }] },
-    ],
-    [
-      "zero-length segment",
-      { segments: [{ start: 1, end: 1, text: "invalid" }] },
-    ],
+    ["segment beyond duration", { segments: [{ start: 0, end: 2.051, text: "too long" }] }],
+    ["zero-length segment", { segments: [{ start: 1, end: 1, text: "invalid" }] }],
     [
       "overlapping segments",
       {
@@ -109,16 +103,12 @@ describe("transcription timestamp validation", () => {
       },
     ],
   ])("rejects %s", (_description, response) => {
-    expect(() => validateTranscriptionResult(response, 2))
-      .toThrow(InvalidTranscriptionResultError);
+    expect(() => validateTranscriptionResult(response, 2)).toThrow(InvalidTranscriptionResultError);
   });
 
   it("rejects an invalid audio duration", () => {
     expect(() =>
-      validateTranscriptionResult(
-        { segments: [{ start: 0, end: 1, text: "valid" }] },
-        Number.NaN,
-      )
+      validateTranscriptionResult({ segments: [{ start: 0, end: 1, text: "valid" }] }, Number.NaN),
     ).toThrow("Audio duration is invalid");
   });
 });

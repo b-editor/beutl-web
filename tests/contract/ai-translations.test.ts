@@ -1,41 +1,26 @@
 import { Hono } from "hono";
 import { sign } from "hono/jwt";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   getCreditAccount,
   setDbProvider,
   upsertAiOperationModel,
   upsertSubscription,
 } from "@beutl/db";
-import {
-  AI_TEXT_RESULT_RETENTION_MILLISECONDS,
-  setR2BucketProvider,
-} from "@beutl/api";
+import { AI_TEXT_RESULT_RETENTION_MILLISECONDS, setR2BucketProvider } from "@beutl/api";
 import { v3 } from "@beutl/api/app";
 import { useFixedAiRateCards } from "../stubs/ai-rate-cards";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>();
   return {
     ...actual,
     translateSegments: vi.fn(),
   };
 });
 
-import {
-  AiProviderError,
-  translateSegments,
-} from "../../packages/api/src/ai/openrouter";
+import { AiProviderError, translateSegments } from "../../packages/api/src/ai/openrouter";
 import {
   MAX_AI_JSON_REQUEST_BYTES,
   MAX_AI_TRANSLATION_JSON_REQUEST_BYTES,
@@ -83,8 +68,7 @@ function makeApp() {
 async function authHeaders(idempotencyKey = crypto.randomUUID()) {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        USER_ID,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
       exp: Math.floor(Date.now() / 1_000) + 300,
     },
     JWT_SECRET,
@@ -120,9 +104,7 @@ async function requestTranslation(
     method: "POST",
     headers: {
       "content-type": options?.contentType ?? "application/json",
-      ...(options?.authenticated === false
-        ? {}
-        : await authHeaders(options?.idempotencyKey)),
+      ...(options?.authenticated === false ? {} : await authHeaders(options?.idempotencyKey)),
     },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
@@ -142,18 +124,15 @@ async function requestStreamedTranslation(body: string) {
       offset = end;
     },
   });
-  const request = new Request(
-    "http://localhost/api/v3/ai/translations",
-    {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...await authHeaders(),
-      },
-      body: stream,
-      duplex: "half",
-    } as RequestInit & { duplex: "half" },
-  );
+  const request = new Request("http://localhost/api/v3/ai/translations", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(await authHeaders()),
+    },
+    body: stream,
+    duplex: "half",
+  } as RequestInit & { duplex: "half" });
   return {
     request,
     response: await makeApp().request(request),
@@ -223,10 +202,7 @@ describe("POST /api/v3/ai/translations contract", () => {
   });
 
   it.each([
-    [
-      "a missing target language",
-      { segments: [{ id: "line-1", text: "Hello" }] },
-    ],
+    ["a missing target language", { segments: [{ id: "line-1", text: "Hello" }] }],
     [
       "a non-ISO source language",
       {
@@ -299,16 +275,18 @@ describe("POST /api/v3/ai/translations contract", () => {
       "an invalid recovery context",
       {
         targetLanguage: "ja",
-        segments: [{
-          id: "line-1",
-          text: "Hello",
-          context: {
-            groupId: "cue-1",
-            partIndex: 0,
-            start: 2,
-            end: 1,
+        segments: [
+          {
+            id: "line-1",
+            text: "Hello",
+            context: {
+              groupId: "cue-1",
+              partIndex: 0,
+              start: 2,
+              end: 1,
+            },
           },
-        }],
+        ],
       },
     ],
   ])("rejects %s before reserving usage", async (_, body) => {
@@ -332,8 +310,7 @@ describe("POST /api/v3/ai/translations contract", () => {
     await activatePro();
 
     const response = await requestTranslation(body, {
-      contentType:
-        scenario === "malformed JSON" ? "application/json" : "text/plain",
+      contentType: scenario === "malformed JSON" ? "application/json" : "text/plain",
     });
 
     expect(response.status).toBe(400);
@@ -364,9 +341,7 @@ describe("POST /api/v3/ai/translations contract", () => {
     const bodyBytes = new TextEncoder().encode(body).byteLength;
 
     expect(bodyBytes).toBeGreaterThan(MAX_AI_JSON_REQUEST_BYTES);
-    expect(bodyBytes).toBeLessThanOrEqual(
-      MAX_AI_TRANSLATION_JSON_REQUEST_BYTES,
-    );
+    expect(bodyBytes).toBeLessThanOrEqual(MAX_AI_TRANSLATION_JSON_REQUEST_BYTES);
 
     const response = await requestTranslation(body);
 
@@ -502,11 +477,7 @@ describe("POST /api/v3/ai/translations contract", () => {
     expect(cleanup.notBefore.getTime()).toBeGreaterThanOrEqual(
       Date.now() + AI_TEXT_RESULT_RETENTION_MILLISECONDS - 5_000,
     );
-    expect(
-      state.creditTransactions.filter(
-        (transaction) => transaction.kind === "usage",
-      ),
-    ).toEqual([
+    expect(state.creditTransactions.filter((transaction) => transaction.kind === "usage")).toEqual([
       expect.objectContaining({
         usageAmount: 0.48,
         aiJobId: job.id,
@@ -516,9 +487,7 @@ describe("POST /api/v3/ai/translations contract", () => {
 
   it("charges the five-unit minimum for fewer than 1,000 characters", async () => {
     await activatePro();
-    vi.mocked(translateSegments).mockResolvedValue([
-      { id: "line-1", text: "やあ" },
-    ]);
+    vi.mocked(translateSegments).mockResolvedValue([{ id: "line-1", text: "やあ" }]);
 
     const response = await requestTranslation({
       targetLanguage: "ja",
@@ -531,57 +500,53 @@ describe("POST /api/v3/ai/translations contract", () => {
     expectOperationResponseToHideUsage(body);
   });
 
-  it.each([
-    "provider failure with private upstream body",
-    "invalid structured translation output",
-  ])("refunds reserved usage after %s", async (providerMessage) => {
-    await activatePro();
-    vi.mocked(translateSegments).mockRejectedValue(
-      new AiProviderError(providerMessage),
-    );
+  it.each(["provider failure with private upstream body", "invalid structured translation output"])(
+    "refunds reserved usage after %s",
+    async (providerMessage) => {
+      await activatePro();
+      vi.mocked(translateSegments).mockRejectedValue(new AiProviderError(providerMessage));
 
-    const response = await requestTranslation({
-      sourceLanguage: "en",
-      targetLanguage: "ja",
-      segments: [{ id: "line-1", text: "Sensitive subtitle text" }],
-    });
-
-    expect(response.status).toBe(500);
-    const responseBody = await response.json();
-    expect(responseBody).toMatchObject({ error_code: "aiProviderError" });
-    expect(JSON.stringify(responseBody)).not.toContain(providerMessage);
-    expect(JSON.stringify(responseBody)).not.toContain(
-      "Sensitive subtitle text",
-    );
-
-    const job = [...state.aiJobs.values()][0];
-    expect(job).toMatchObject({
-      kind: "translation",
-      status: "failed",
-      usageUnits: 0.24,
-      error: "AI translation failed",
-      inputParams: {
+      const response = await requestTranslation({
         sourceLanguage: "en",
         targetLanguage: "ja",
-        segmentCount: 1,
-        characterCount: 23,
-      },
-    });
-    expect(JSON.stringify(job)).not.toContain("Sensitive subtitle text");
-    expect(JSON.stringify(job)).not.toContain(providerMessage);
-    expect(
-      state.creditTransactions.map((transaction) => ({
-        kind: transaction.kind,
-        usageAmount: transaction.usageAmount,
-      })),
-    ).toEqual([
-      { kind: "usage", usageAmount: 0.24 },
-      { kind: "refund", usageAmount: -0.24 },
-    ]);
-    const account = await getCreditAccount({ userId: USER_ID });
-    expect(account.monthlyUsageUsed).toBe(0);
-    expect(account.purchasedCredits).toBe(0);
-  });
+        segments: [{ id: "line-1", text: "Sensitive subtitle text" }],
+      });
+
+      expect(response.status).toBe(500);
+      const responseBody = await response.json();
+      expect(responseBody).toMatchObject({ error_code: "aiProviderError" });
+      expect(JSON.stringify(responseBody)).not.toContain(providerMessage);
+      expect(JSON.stringify(responseBody)).not.toContain("Sensitive subtitle text");
+
+      const job = [...state.aiJobs.values()][0];
+      expect(job).toMatchObject({
+        kind: "translation",
+        status: "failed",
+        usageUnits: 0.24,
+        error: "AI translation failed",
+        inputParams: {
+          sourceLanguage: "en",
+          targetLanguage: "ja",
+          segmentCount: 1,
+          characterCount: 23,
+        },
+      });
+      expect(JSON.stringify(job)).not.toContain("Sensitive subtitle text");
+      expect(JSON.stringify(job)).not.toContain(providerMessage);
+      expect(
+        state.creditTransactions.map((transaction) => ({
+          kind: transaction.kind,
+          usageAmount: transaction.usageAmount,
+        })),
+      ).toEqual([
+        { kind: "usage", usageAmount: 0.24 },
+        { kind: "refund", usageAmount: -0.24 },
+      ]);
+      const account = await getCreditAccount({ userId: USER_ID });
+      expect(account.monthlyUsageUsed).toBe(0);
+      expect(account.purchasedCredits).toBe(0);
+    },
+  );
 
   it("refunds an ambiguous synchronous provider failure", async () => {
     await activatePro();
@@ -598,8 +563,7 @@ describe("POST /api/v3/ai/translations contract", () => {
 
     expect(response.status).toBe(500);
     expect([...state.aiJobs.values()][0]).toMatchObject({ status: "failed" });
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(0);
+    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
   });
 
   it("uses the provider quote and calls the administrator-selected model", async () => {
@@ -615,9 +579,7 @@ describe("POST /api/v3/ai/translations contract", () => {
       enabled: true,
       updatedBy: "admin-1",
     });
-    vi.mocked(translateSegments).mockResolvedValue([
-      { id: "line-1", text: "こんにちは" },
-    ]);
+    vi.mocked(translateSegments).mockResolvedValue([{ id: "line-1", text: "こんにちは" }]);
 
     const response = await requestTranslation({
       targetLanguage: "ja",

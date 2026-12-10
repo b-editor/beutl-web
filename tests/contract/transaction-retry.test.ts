@@ -13,12 +13,8 @@ describe("database transactions", () => {
   it("retries CockroachDB write conflicts", async () => {
     const transaction = vi
       .fn()
-      .mockRejectedValueOnce(
-        Object.assign(new Error("write conflict"), { code: "P2034" }),
-      )
-      .mockRejectedValueOnce(
-        Object.assign(new Error("write conflict"), { code: "P2034" }),
-      )
+      .mockRejectedValueOnce(Object.assign(new Error("write conflict"), { code: "P2034" }))
+      .mockRejectedValueOnce(Object.assign(new Error("write conflict"), { code: "P2034" }))
       .mockImplementation(async (callback) => callback({}));
     setDbProvider(async () => ({ $transaction: transaction }) as never);
 
@@ -32,44 +28,29 @@ describe("database transactions", () => {
     const transaction = vi.fn().mockRejectedValue(new Error("invalid data"));
     setDbProvider(async () => ({ $transaction: transaction }) as never);
 
-    await expect(
-      startRetryableTransaction(async () => "unused"),
-    ).rejects.toThrow("invalid data");
+    await expect(startRetryableTransaction(async () => "unused")).rejects.toThrow("invalid data");
     expect(transaction).toHaveBeenCalledTimes(1);
   });
 
   it("passes interactive transaction options to every attempt", async () => {
     const transaction = vi
       .fn()
-      .mockRejectedValueOnce(
-        Object.assign(new Error("write conflict"), { code: "P2034" }),
-      )
+      .mockRejectedValueOnce(Object.assign(new Error("write conflict"), { code: "P2034" }))
       .mockImplementation(async (callback) => callback({}));
     setDbProvider(async () => ({ $transaction: transaction }) as never);
     const options = { isolationLevel: "Serializable" as const };
 
     await startRetryableTransaction(async () => "completed", options);
 
-    expect(transaction).toHaveBeenNthCalledWith(
-      1,
-      expect.any(Function),
-      options,
-    );
-    expect(transaction).toHaveBeenNthCalledWith(
-      2,
-      expect.any(Function),
-      options,
-    );
+    expect(transaction).toHaveBeenNthCalledWith(1, expect.any(Function), options);
+    expect(transaction).toHaveBeenNthCalledWith(2, expect.any(Function), options);
   });
 
   it("retries adapter write conflicts raised while committing", async () => {
-    const adapterConflict = Object.assign(
-      new Error("TransactionWriteConflict"),
-      {
-        name: "DriverAdapterError",
-        cause: { kind: "TransactionWriteConflict" },
-      },
-    );
+    const adapterConflict = Object.assign(new Error("TransactionWriteConflict"), {
+      name: "DriverAdapterError",
+      cause: { kind: "TransactionWriteConflict" },
+    });
     const transaction = vi
       .fn()
       .mockRejectedValueOnce(adapterConflict)
@@ -110,9 +91,7 @@ describe("database transactions", () => {
     const tx = {
       creditAccount: {
         upsert: vi.fn().mockResolvedValue(account),
-        update: vi.fn().mockImplementation(async ({ data }: {
-          data: Record<string, unknown>;
-        }) => ({
+        update: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
           ...account,
           ...data,
         })),

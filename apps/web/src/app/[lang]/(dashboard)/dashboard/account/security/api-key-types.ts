@@ -1,9 +1,16 @@
 type ApiKeyBase = { id: string; name: string; hint: string; createdAt: string };
 
-export type ApiKeySummary = ApiKeyBase & (
-  | { kind: "nuget"; scope: "read" | "push"; expiresAt: string }
-  | { kind: "repository"; scope: "read" | "write"; repositoryId: string; repositoryName: string; lastUsedAt: string | null }
-);
+export type ApiKeySummary = ApiKeyBase &
+  (
+    | { kind: "nuget"; scope: "read" | "push"; expiresAt: string }
+    | {
+        kind: "repository";
+        scope: "read" | "write";
+        repositoryId: string;
+        repositoryName: string;
+        lastUsedAt: string | null;
+      }
+  );
 
 export type ApiKeySettings =
   | { kind: "nuget"; name: string; scope: "read" | "push"; days: number }

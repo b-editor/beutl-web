@@ -22,8 +22,10 @@ type Entry = PackedGitEntry;
  * meanwhile. Packs a push left unindexed are deleted in any case. Returns the
  * bytes before and after, or null when nothing was deleted.
  */
-export async function collectUnreachableHistory(bucket: GitObjectBucket, repoId: string):
-  Promise<{ objects: number; bytes: number; remainingBytes: number } | null> {
+export async function collectUnreachableHistory(
+  bucket: GitObjectBucket,
+  repoId: string,
+): Promise<{ objects: number; bytes: number; remainingBytes: number } | null> {
   const opened = readGitRepository(bucket, repoId);
   const { store, prefix, repo } = opened;
   const reader = new GitObjectReader(opened);
@@ -39,7 +41,11 @@ export async function collectUnreachableHistory(bucket: GitObjectBucket, repoId:
   for (const { key, size } of listing) {
     const name = key.slice(`${objectsPrefix}pack/`.length);
     const looseOid = LOOSE.exec(key);
-    if (looseOid) { loose.set(looseOid[1] + looseOid[2], key); bytes += size; continue; }
+    if (looseOid) {
+      loose.set(looseOid[1] + looseOid[2], key);
+      bytes += size;
+      continue;
+    }
     if (!key.startsWith(`${objectsPrefix}pack/`)) continue;
     if (name.endsWith(".idx")) {
       if (!listing.some((object) => object.key === key.replace(/\.idx$/u, ".pack")))
@@ -51,7 +57,10 @@ export async function collectUnreachableHistory(bucket: GitObjectBucket, repoId:
     if (time === undefined) throw new Error(`Unexpected Git pack name ${name}`);
     bytes += size;
     const indexKey = key.replace(/\.pack$/u, ".idx");
-    if (!listing.some((object) => object.key === indexKey)) { unindexed.push({ key, size }); continue; }
+    if (!listing.some((object) => object.key === indexKey)) {
+      unindexed.push({ key, size });
+      continue;
+    }
     bytes += listing.find((object) => object.key === indexKey)!.size;
     packs.push({ name, time: Number(time), entries: await reader.packEntries(name) });
     removable.push(key.replace(/\.pack$/u, ".idx"), key);
@@ -81,7 +90,11 @@ export async function collectUnreachableHistory(bucket: GitObjectBucket, repoId:
   const dropUnindexed = async () => {
     if (!unindexed.length) return null;
     for (const { key } of unindexed) await store.delete(key);
-    return { objects: 0, bytes, remainingBytes: bytes - unindexed.reduce((sum, { size }) => sum + size, 0) };
+    return {
+      objects: 0,
+      bytes,
+      remainingBytes: bytes - unindexed.reduce((sum, { size }) => sum + size, 0),
+    };
   };
   // Duplicates across packs count too: the rewrite stores each object once.
   if (!unreachable.length && stored === kept.size) return dropUnindexed();
@@ -100,29 +113,39 @@ export async function collectUnreachableHistory(bucket: GitObjectBucket, repoId:
   };
   for (const oid of kept) visit(oid);
   const entries: { oid: string; entry: Entry }[] = [];
-  for (const oid of order) entries.push({ oid, entry: chosen.get(oid) ?? await reader.packed(oid) });
+  for (const oid of order)
+    entries.push({ oid, entry: chosen.get(oid) ?? (await reader.packed(oid)) });
   const pack = createGitPack(entries, { index: true });
   // Replacing relative delta offsets by named bases can grow a nearly unchanged pack.
   if (pack.byteLength + gitIndexBytes(order.length) >= bytes) return dropUnindexed();
   const name = `pack-${Date.now()}.pack`;
   if (packs.some((existing) => existing.name === name)) throw new Error("Git pack name is taken");
-  const packKey = `${objectsPrefix}pack/${name}`, indexKey = packKey.replace(/\.pack$/u, ".idx");
+  const packKey = `${objectsPrefix}pack/${name}`,
+    indexKey = packKey.replace(/\.pack$/u, ".idx");
   try {
     if (bucket.putStream) await bucket.putStream(packKey, pack.stream(), pack.byteLength);
     else await store.put(packKey, await streamBytes(pack.stream(), pack.byteLength));
     const stored = await store.get(packKey);
-    if (!stored || stored.byteLength !== pack.byteLength ||
-        createHash("sha1").update(stored.subarray(0, -20)).digest("hex") !== pack.checksum)
+    if (
+      !stored ||
+      stored.byteLength !== pack.byteLength ||
+      createHash("sha1").update(stored.subarray(0, -20)).digest("hex") !== pack.checksum
+    )
       throw new Error("Collected Git pack differs from its staged contents");
     await store.put(indexKey, pack.index!);
     const verified = await new GitObjectReader(readGitRepository(bucket, repoId)).packEntries(name);
     if (verified.size !== kept.size || [...verified.keys()].some((oid) => !kept.has(oid)))
       throw new Error("Collected Git pack does not hold exactly the kept objects");
   } catch (error) {
-    await store.delete(indexKey); await store.delete(packKey); throw error;
+    await store.delete(indexKey);
+    await store.delete(packKey);
+    throw error;
   }
   // Each index goes before its pack, so a partial run leaves only readable packs.
   for (const key of [...removable, ...unindexed.map(({ key }) => key)]) await store.delete(key);
-  return { objects: unreachable.length, bytes, remainingBytes: pack.byteLength + gitIndexBytes(order.length) };
+  return {
+    objects: unreachable.length,
+    bytes,
+    remainingBytes: pack.byteLength + gitIndexBytes(order.length),
+  };
 }
-

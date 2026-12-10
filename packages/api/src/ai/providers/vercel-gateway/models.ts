@@ -61,7 +61,10 @@ const modelSchema = z.object({
   type: z.string().nullish(),
   // Only asked whether a model of another type makes video, so an unreadable
   // one must not cost the entry it came with.
-  modalities: z.object({ output: z.array(z.string()) }).nullish().catch(null),
+  modalities: z
+    .object({ output: z.array(z.string()) })
+    .nullish()
+    .catch(null),
   video_capabilities: videoCapabilitiesSchema.nullish(),
 });
 
@@ -89,9 +92,7 @@ const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 /** A count or size the provider published, or null for anything unusable. */
 function positive(value: number | null | undefined): number | null {
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : null;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
 
 function wholePositive(value: number | null | undefined): number | null {
@@ -115,9 +116,7 @@ function toInputLimits(
     minVideoDurationSeconds: positive(published.video?.min_duration_seconds),
     maxVideoDurationSeconds: positive(published.video?.max_duration_seconds),
     // 音声は枚数を書かないモデルがある。ブロックがあるなら 1 つは取る。
-    maxAudio: published.audio
-      ? wholePositive(published.audio.max_count) ?? 1
-      : null,
+    maxAudio: published.audio ? (wholePositive(published.audio.max_count) ?? 1) : null,
     maxAudioBytes: megabytes(published.audio?.max_file_size_mb),
     minAudioDurationSeconds: positive(published.audio?.min_duration_seconds),
     maxAudioDurationSeconds: positive(published.audio?.max_duration_seconds),
@@ -146,9 +145,7 @@ function frameImagesOf(operations: readonly string[]): string[] {
   return frames;
 }
 
-export function toVideoModelDescriptor(
-  model: z.infer<typeof modelSchema>,
-): AiVideoModelDescriptor {
+export function toVideoModelDescriptor(model: z.infer<typeof modelSchema>): AiVideoModelDescriptor {
   const capabilities = model.video_capabilities ?? {};
   const operations = capabilities.supported_operations ?? [];
 
@@ -157,9 +154,7 @@ export function toVideoModelDescriptor(
         ...new Set(
           capabilities.supported_resolutions
             .map(aiVideoResolutionOfGatewayLabel)
-            .filter((label): label is NonNullable<typeof label> =>
-              label !== null,
-            ),
+            .filter((label): label is NonNullable<typeof label> => label !== null),
         ),
       ]
     : null;
@@ -171,9 +166,7 @@ export function toVideoModelDescriptor(
     supportedAspectRatios: capabilities.supported_aspect_ratios ?? null,
     // An empty list only when the operations are published and name no frame
     // mode; an unpublished list stays null, meaning nothing is stated.
-    supportedFrameImages: capabilities.supported_operations
-      ? frameImagesOf(operations)
-      : null,
+    supportedFrameImages: capabilities.supported_operations ? frameImagesOf(operations) : null,
     generateAudio: capabilities.generate_audio ?? null,
     // The Gateway publishes nothing about deterministic seeds, and the request
     // API takes one, so nothing is stated rather than nothing is supported.
@@ -223,9 +216,7 @@ function toUnservedVideoModelDescriptor(id: string): AiVideoModelDescriptor {
 }
 
 // The raw entries of GET /v1/models. Each is parsed on its own by the caller.
-async function fetchGatewayModelEntries(
-  fetchImpl: typeof fetch,
-): Promise<unknown[]> {
+async function fetchGatewayModelEntries(fetchImpl: typeof fetch): Promise<unknown[]> {
   let response: Response;
   try {
     response = await fetchImpl(MODELS_URL, {
@@ -236,18 +227,18 @@ async function fetchGatewayModelEntries(
     throw new AiProviderError("Vercel AI Gateway model list failed", { cause });
   }
   if (!response.ok) {
-    throw new AiProviderError(
-      `Vercel AI Gateway model list failed: ${response.status}`,
-      { httpStatus: response.status },
-    );
+    throw new AiProviderError(`Vercel AI Gateway model list failed: ${response.status}`, {
+      httpStatus: response.status,
+    });
   }
 
-  const parsed = modelsResponseSchema.safeParse(await readBoundedJson(response, MAX_RESPONSE_BYTES, "model list"));
+  const parsed = modelsResponseSchema.safeParse(
+    await readBoundedJson(response, MAX_RESPONSE_BYTES, "model list"),
+  );
   if (!parsed.success) {
-    throw new AiProviderError(
-      "Vercel AI Gateway returned an unreadable model list",
-      { cause: parsed.error },
-    );
+    throw new AiProviderError("Vercel AI Gateway returned an unreadable model list", {
+      cause: parsed.error,
+    });
   }
 
   return parsed.data.data;

@@ -7,12 +7,7 @@ import {
   FileVideo,
   type LucideIcon,
 } from "lucide-react";
-import {
-  FILE_KINDS,
-  fileKind,
-  normalizeMimeType,
-  type FileKind,
-} from "@beutl/core";
+import { FILE_KINDS, fileKind, normalizeMimeType, type FileKind } from "@beutl/core";
 import type { StorageFile } from "./types";
 
 // The kinds themselves live in @beutl/core so the listing query can filter by
@@ -62,14 +57,10 @@ export function fileKindIcon(kind: FileKind): LucideIcon {
   return KIND_ICONS[kind];
 }
 
-export function hasThumbnail(
-  file: Pick<StorageFile, "mimeType" | "size">,
-): boolean {
+export function hasThumbnail(file: Pick<StorageFile, "mimeType" | "size">): boolean {
   const size = Number(file.size);
   return (
-    THUMBNAIL_TYPES.has(normalizeMimeType(file.mimeType)) &&
-    size > 0 &&
-    size <= THUMBNAIL_MAX_BYTES
+    THUMBNAIL_TYPES.has(normalizeMimeType(file.mimeType)) && size > 0 && size <= THUMBNAIL_MAX_BYTES
   );
 }
 

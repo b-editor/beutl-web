@@ -52,9 +52,7 @@ export function gatewayResponseErrorType(cause: unknown): string | null {
   const error = (response as Record<string, unknown>).error;
   if (typeof error !== "object" || error === null) return null;
   const type = (error as Record<string, unknown>).type;
-  return typeof type === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(type)
-    ? type
-    : null;
+  return typeof type === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(type) ? type : null;
 }
 
 function gatewayMessage(cause: unknown, fallback: string): string {
@@ -65,10 +63,7 @@ function gatewayMessage(cause: unknown, fallback: string): string {
   return fallback;
 }
 
-export function toGatewayProviderError(
-  cause: unknown,
-  fallback: string,
-): AiProviderError {
+export function toGatewayProviderError(cause: unknown, fallback: string): AiProviderError {
   if (cause instanceof AiProviderError) return cause;
   return new AiProviderError(gatewayMessage(cause, fallback), {
     cause,

@@ -3,13 +3,7 @@
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { Input } from "@beutl/ui/ui/input";
 import { Button } from "@beutl/ui/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@beutl/ui/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Filter } from "lucide-react";
@@ -45,8 +39,7 @@ export function AuditLogFilterForm({
   const apply = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (actionValue && actionValue !== ALL_ACTIONS)
-      params.set("action", actionValue);
+    if (actionValue && actionValue !== ALL_ACTIONS) params.set("action", actionValue);
     if (userIdValue) params.set("userId", userIdValue);
     router.push(`/${lang}/admin/audit-log?${params.toString()}`);
   };
@@ -58,9 +51,7 @@ export function AuditLogFilterForm({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL_ACTIONS}>
-            {t("admin:auditLog.allActions")}
-          </SelectItem>
+          <SelectItem value={ALL_ACTIONS}>{t("admin:auditLog.allActions")}</SelectItem>
           {actions.map((name) => (
             <SelectItem key={name} value={name}>
               {name}

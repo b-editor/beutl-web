@@ -17,31 +17,24 @@ import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 // of the same resolution: charging one model's price for another model's work
 // is the failure this file exists to catch.
 vi.mock("../../packages/api/src/ai/openrouter", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter")
-  >();
+  const actual = await importOriginal<typeof import("../../packages/api/src/ai/openrouter")>();
   return { ...actual, generateImage: vi.fn() };
 });
 // Keeps the capability lookup off the network; what each video model accepts is
 // covered by the capabilities contract.
 vi.mock("../../packages/api/src/ai/openrouter-video", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../../packages/api/src/ai/openrouter-video")
-  >();
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/openrouter-video")>();
   return { ...actual, listVideoModels: vi.fn().mockResolvedValue([]) };
 });
-vi.mock(
-  "../../packages/api/src/ai/image-model-capabilities",
-  async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("../../packages/api/src/ai/image-model-capabilities")
-    >();
-    return {
-      ...actual,
-      loadAiImageModelCapabilities: vi.fn(async () => new Map()),
-    };
-  },
-);
+vi.mock("../../packages/api/src/ai/image-model-capabilities", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../packages/api/src/ai/image-model-capabilities")>();
+  return {
+    ...actual,
+    loadAiImageModelCapabilities: vi.fn(async () => new Map()),
+  };
+});
 
 import { generateImage } from "../../packages/api/src/ai/openrouter";
 import { gatewayProviderCostUsd } from "../../packages/api/src/ai/provider-cost";
@@ -58,8 +51,7 @@ function makeApp() {
 async function authHeaders(idempotencyKey = crypto.randomUUID()) {
   const token = await sign(
     {
-      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier":
-        USER_ID,
+      "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": USER_ID,
       exp: Math.floor(Date.now() / 1000) + 300,
     },
     JWT_SECRET,
@@ -108,10 +100,7 @@ async function registerImageModels() {
   });
 }
 
-async function generateWith(
-  body: Record<string, unknown>,
-  idempotencyKey?: string,
-) {
+async function generateWith(body: Record<string, unknown>, idempotencyKey?: string) {
   return await makeApp().request("/api/v3/ai/images", {
     method: "POST",
     headers: await authHeaders(idempotencyKey),
@@ -119,11 +108,7 @@ async function generateWith(
   });
 }
 
-const AI_SOURCE_VIDEO_OPERATIONS = [
-  "video.edit",
-  "video.extend",
-  "video.motion",
-];
+const AI_SOURCE_VIDEO_OPERATIONS = ["video.edit", "video.extend", "video.motion"];
 
 useFixedAiRateCards({ unknownModels: ["cheap/model", "dear/model"] });
 
@@ -169,8 +154,7 @@ describe("choosing a model per request", () => {
       providerCostUsdMicros: 40_000,
       model: "dear/model",
     });
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(6);
+    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(6);
   });
 
   it("runs on the first model in display order when none is named", async () => {
@@ -190,18 +174,20 @@ describe("choosing a model per request", () => {
   it.each([
     [0.00345678, 0.518517],
     [0.0000005, 0.000075],
-  ])("settles the original $%s cost at 150%% without rounding USD first", async (providerCostUsd, expectedUnits) => {
-    vi.mocked(generateImage).mockResolvedValue({
-      b64Json: PNG_BASE64,
-      mediaType: "image/png",
-      providerCostUsd,
-    });
-    const response = await generateWith({ model: "dear/model" });
-    expect(response.status).toBe(200);
-    expect([...state.aiJobs.values()][0].usageUnits).toBe(expectedUnits);
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(expectedUnits);
-  });
+  ])(
+    "settles the original $%s cost at 150%% without rounding USD first",
+    async (providerCostUsd, expectedUnits) => {
+      vi.mocked(generateImage).mockResolvedValue({
+        b64Json: PNG_BASE64,
+        mediaType: "image/png",
+        providerCostUsd,
+      });
+      const response = await generateWith({ model: "dear/model" });
+      expect(response.status).toBe(200);
+      expect([...state.aiJobs.values()][0].usageUnits).toBe(expectedUnits);
+      expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(expectedUnits);
+    },
+  );
 
   it.each([
     ["0.0034567800000000000001", 0.518518],
@@ -223,46 +209,75 @@ describe("choosing a model per request", () => {
     ["2147.4836470000001", 2.147484, null],
     [3000, 3, null],
     ["3000", 3, null],
-  ] as const)("settles a valid $%s charge even when its optional audit field overflows", async (cost, units, auditMicros) => {
-    await upsertAiSetting({ key: "billing.providerUsdPerUsageUnit", value: "1000", updatedBy: "admin" });
-    await upsertAiOperationModel({
-      operation: "image.generate", modelId: "dear/model", usagePercent: 100,
-      priceUnits: 31, displayName: "Dear", sortOrder: 1, enabled: true, updatedBy: "admin",
-    });
-    vi.mocked(generateImage).mockResolvedValue({
-      b64Json: PNG_BASE64, mediaType: "image/png", providerCostUsd: cost,
-    });
+  ] as const)(
+    "settles a valid $%s charge even when its optional audit field overflows",
+    async (cost, units, auditMicros) => {
+      await upsertAiSetting({
+        key: "billing.providerUsdPerUsageUnit",
+        value: "1000",
+        updatedBy: "admin",
+      });
+      await upsertAiOperationModel({
+        operation: "image.generate",
+        modelId: "dear/model",
+        usagePercent: 100,
+        priceUnits: 31,
+        displayName: "Dear",
+        sortOrder: 1,
+        enabled: true,
+        updatedBy: "admin",
+      });
+      vi.mocked(generateImage).mockResolvedValue({
+        b64Json: PNG_BASE64,
+        mediaType: "image/png",
+        providerCostUsd: cost,
+      });
 
-    const first = await generateWith({ model: "dear/model" }, "audit-range-replay");
-    expect(first.status).toBe(200);
-    const body = await first.json();
-    const job = [...state.aiJobs.values()][0];
-    expect(job).toMatchObject({
-      status: "succeeded", usageUnits: units, usageUnitUsdMicros: 1_000_000_000,
-      providerCostUsdMicros: auditMicros, resultFileId: body.fileId,
-    });
-    expect(state.files.size).toBe(1);
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(units);
-    expect(state.creditTransactions.filter((row) => row.kind === "refund")).toHaveLength(0);
-    const replay = await generateWith({ model: "dear/model" }, "audit-range-replay");
-    expect(replay.status).toBe(200);
-    expect(await replay.json()).toEqual(body);
-    expect(vi.mocked(generateImage)).toHaveBeenCalledOnce();
-    expect(state.creditTransactions.filter((row) => row.kind === "usage_settlement")).toHaveLength(1);
-  });
+      const first = await generateWith({ model: "dear/model" }, "audit-range-replay");
+      expect(first.status).toBe(200);
+      const body = await first.json();
+      const job = [...state.aiJobs.values()][0];
+      expect(job).toMatchObject({
+        status: "succeeded",
+        usageUnits: units,
+        usageUnitUsdMicros: 1_000_000_000,
+        providerCostUsdMicros: auditMicros,
+        resultFileId: body.fileId,
+      });
+      expect(state.files.size).toBe(1);
+      expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(units);
+      expect(state.creditTransactions.filter((row) => row.kind === "refund")).toHaveLength(0);
+      const replay = await generateWith({ model: "dear/model" }, "audit-range-replay");
+      expect(replay.status).toBe(200);
+      expect(await replay.json()).toEqual(body);
+      expect(vi.mocked(generateImage)).toHaveBeenCalledOnce();
+      expect(
+        state.creditTransactions.filter((row) => row.kind === "usage_settlement"),
+      ).toHaveLength(1);
+    },
+  );
 
-  it.each([-1, Number.NaN, "100000000"])("still rejects invalid or unrepresentable actual charges: %s", async (cost) => {
-    vi.mocked(generateImage).mockResolvedValue({ b64Json: PNG_BASE64, mediaType: "image/png", providerCostUsd: cost });
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      expect((await generateWith({ model: "dear/model" })).status).toBe(500);
-      expect([...state.aiJobs.values()][0].status).toBe("failed");
-      expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
-      expect(state.creditTransactions.filter((row) => row.kind === "usage_settlement")).toHaveLength(0);
-    } finally {
-      errors.mockRestore();
-    }
-  });
+  it.each([-1, Number.NaN, "100000000"])(
+    "still rejects invalid or unrepresentable actual charges: %s",
+    async (cost) => {
+      vi.mocked(generateImage).mockResolvedValue({
+        b64Json: PNG_BASE64,
+        mediaType: "image/png",
+        providerCostUsd: cost,
+      });
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        expect((await generateWith({ model: "dear/model" })).status).toBe(500);
+        expect([...state.aiJobs.values()][0].status).toBe("failed");
+        expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
+        expect(
+          state.creditTransactions.filter((row) => row.kind === "usage_settlement"),
+        ).toHaveLength(0);
+      } finally {
+        errors.mockRestore();
+      }
+    },
+  );
 
   it("refuses an unknown model without reserving or charging", async () => {
     const response = await generateWith({ model: "never/registered" });
@@ -270,8 +285,7 @@ describe("choosing a model per request", () => {
     expect(response.status).toBe(400);
     expect(vi.mocked(generateImage)).not.toHaveBeenCalled();
     expect(state.aiJobs.size).toBe(0);
-    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed)
-      .toBe(0);
+    expect((await getCreditAccount({ userId: USER_ID })).monthlyUsageUsed).toBe(0);
   });
 
   it("hands back a paid job asked for without naming a model after the default moved", async () => {
@@ -482,9 +496,9 @@ describe("choosing a model per request", () => {
               : operation === "video.edit"
                 ? sourceVideoKeys
                 : AI_SOURCE_VIDEO_OPERATIONS.includes(operation)
-                  // An extension and a motion job name the length they want;
-                  // an edit answers with its source's and names none.
-                  ? [
+                  ? // An extension and a motion job name the length they want;
+                    // an edit answers with its source's and names none.
+                    [
                       ...sourceVideoKeys,
                       "durationsSeconds",
                       ...(operation === "video.motion" ? ["maxCharacterImageBytes"] : []),
@@ -495,11 +509,7 @@ describe("choosing a model per request", () => {
           // An allowance is not a figure a price can be read out of. These say
           // how much a model will take, which a screen needs in order to offer
           // it; what any of it costs is never published here.
-          if (
-            key === "maxReferenceImages" ||
-            key.startsWith("max") ||
-            key.startsWith("min")
-          ) {
+          if (key === "maxReferenceImages" || key.startsWith("max") || key.startsWith("min")) {
             continue;
           }
           expect(typeof field).not.toBe("number");

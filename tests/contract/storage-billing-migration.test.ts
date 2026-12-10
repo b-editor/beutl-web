@@ -15,7 +15,9 @@ describe("subscription plan generalization migration", () => {
   it("re-keys the subscription rows by user and plan and adds the tier", async () => {
     const sql = await readFile(migration, "utf8");
     expect(sql).toContain('ALTER TABLE "Subscription" ADD COLUMN IF NOT EXISTS "tier" STRING');
-    expect(sql).toContain('ALTER TABLE "Subscription" ALTER PRIMARY KEY USING COLUMNS ("userId", "planId")');
+    expect(sql).toContain(
+      'ALTER TABLE "Subscription" ALTER PRIMARY KEY USING COLUMNS ("userId", "planId")',
+    );
     expect(sql).toContain('DROP INDEX IF EXISTS "Subscription_userId_key" CASCADE');
     expect(sql).not.toMatch(/CREATE TABLE/);
     expect(sql).not.toContain("StorageSubscription");
@@ -24,11 +26,19 @@ describe("subscription plan generalization migration", () => {
 
   it("turns the Pro checkout attempt table into the shared one", async () => {
     const sql = await readFile(migration, "utf8");
-    expect(sql).toContain('ALTER TABLE "ProCheckoutAttempt" ADD COLUMN IF NOT EXISTS "planId" STRING NOT NULL DEFAULT \'pro\'');
-    expect(sql).toContain('ALTER TABLE "ProCheckoutAttempt" ADD COLUMN IF NOT EXISTS "tier" STRING');
-    expect(sql).toContain('ALTER TABLE "ProCheckoutAttempt" ALTER PRIMARY KEY USING COLUMNS ("userId", "planId")');
+    expect(sql).toContain(
+      'ALTER TABLE "ProCheckoutAttempt" ADD COLUMN IF NOT EXISTS "planId" STRING NOT NULL DEFAULT \'pro\'',
+    );
+    expect(sql).toContain(
+      'ALTER TABLE "ProCheckoutAttempt" ADD COLUMN IF NOT EXISTS "tier" STRING',
+    );
+    expect(sql).toContain(
+      'ALTER TABLE "ProCheckoutAttempt" ALTER PRIMARY KEY USING COLUMNS ("userId", "planId")',
+    );
     expect(sql).toContain('DROP INDEX IF EXISTS "ProCheckoutAttempt_userId_key" CASCADE');
-    expect(sql).toContain('ALTER TABLE IF EXISTS "ProCheckoutAttempt" RENAME TO "SubscriptionCheckoutAttempt"');
+    expect(sql).toContain(
+      'ALTER TABLE IF EXISTS "ProCheckoutAttempt" RENAME TO "SubscriptionCheckoutAttempt"',
+    );
     // The attempt table stays detached from the user cascade.
     expect(sql).not.toContain("_userId_fkey");
   });
@@ -37,11 +47,15 @@ describe("subscription plan generalization migration", () => {
     const sql = await readFile(migration, "utf8");
     expect(sql).toContain('ALTER TABLE "BillingOffer" ADD COLUMN IF NOT EXISTS "tier" STRING');
     expect(sql).toContain('DROP CONSTRAINT IF EXISTS "BillingOffer_kind_check"');
-    expect(sql).toMatch(/"BillingOffer_kind_check"\s+CHECK \("kind" IN \('pro', 'top_up', 'storage'\)\)/);
+    expect(sql).toMatch(
+      /"BillingOffer_kind_check"\s+CHECK \("kind" IN \('pro', 'top_up', 'storage'\)\)/,
+    );
     expect(sql).toContain('DROP CONSTRAINT IF EXISTS "BillingOffer_terms_check"');
-    expect(sql).toContain('("kind" IN (\'pro\', \'storage\')');
+    expect(sql).toContain("(\"kind\" IN ('pro', 'storage')");
     expect(sql).toMatch(/"kind" = 'top_up'\s+AND "tier" IS NULL/);
-    expect(sql).toContain('CREATE INDEX IF NOT EXISTS "BillingOffer_kind_tier_checkoutEnabled_idx"');
+    expect(sql).toContain(
+      'CREATE INDEX IF NOT EXISTS "BillingOffer_kind_tier_checkoutEnabled_idx"',
+    );
   });
 
   it("unlocks before altering and relocks every touched table last", async () => {
@@ -62,7 +76,9 @@ describe("subscription plan generalization migration", () => {
       expect(lastAlter, table).toBeLessThan(relock);
     }
     const firstIndex = sql.indexOf('ON "BillingOffer"(');
-    expect(firstIndex).toBeGreaterThan(sql.indexOf('ALTER TABLE "BillingOffer" SET (schema_locked = false)'));
+    expect(firstIndex).toBeGreaterThan(
+      sql.indexOf('ALTER TABLE "BillingOffer" SET (schema_locked = false)'),
+    );
     expect(firstIndex).toBeLessThan(relockOf("BillingOffer"));
   });
 
@@ -78,9 +94,13 @@ describe("subscription plan generalization migration", () => {
       "utf8",
     );
     expect(sql).toContain('DROP CONSTRAINT IF EXISTS "StripeCheckoutCleanup_kind_check"');
-    expect(sql).toMatch(/"StripeCheckoutCleanup_kind_check"\s+CHECK \("kind" IN \('package', 'pro', 'storage'\)\)/);
+    expect(sql).toMatch(
+      /"StripeCheckoutCleanup_kind_check"\s+CHECK \("kind" IN \('package', 'pro', 'storage'\)\)/,
+    );
     const unlock = sql.indexOf('ALTER TABLE "StripeCheckoutCleanup" SET (schema_locked = false)');
-    const relock = sql.lastIndexOf('ALTER TABLE "StripeCheckoutCleanup" SET (schema_locked = true)');
+    const relock = sql.lastIndexOf(
+      'ALTER TABLE "StripeCheckoutCleanup" SET (schema_locked = true)',
+    );
     expect(unlock).toBeGreaterThanOrEqual(0);
     expect(sql.indexOf("ADD CONSTRAINT")).toBeGreaterThan(unlock);
     expect(relock).toBeGreaterThan(sql.indexOf("ADD CONSTRAINT"));
@@ -92,7 +112,9 @@ describe("subscription plan generalization migration", () => {
     expect(source).not.toContain("model StorageCheckoutAttempt {");
     expect(source).not.toContain("model ProCheckoutAttempt {");
     const subscription = source.slice(source.indexOf("model Subscription {"));
-    expect(subscription.slice(0, subscription.indexOf("\n}\n"))).toMatch(/@@id\(\[userId, planId\]\)/);
+    expect(subscription.slice(0, subscription.indexOf("\n}\n"))).toMatch(
+      /@@id\(\[userId, planId\]\)/,
+    );
     expect(subscription.slice(0, subscription.indexOf("\n}\n"))).toMatch(/tier\s+String\?/);
     const attempt = source.slice(source.indexOf("model SubscriptionCheckoutAttempt {"));
     const attemptBody = attempt.slice(0, attempt.indexOf("\n}\n"));

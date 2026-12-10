@@ -1,6 +1,10 @@
 import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { isRangeServedVideo, RANGE_SERVED_VIDEOS, serveVideoWithRange } from "../../apps/web/src/lib/worker-video-range";
+import {
+  isRangeServedVideo,
+  RANGE_SERVED_VIDEOS,
+  serveVideoWithRange,
+} from "../../apps/web/src/lib/worker-video-range";
 
 const PATH = "/img/agent-demo.mp4";
 const URL_PATH = `https://beutl.beditor.net${PATH}`;
@@ -35,7 +39,11 @@ function assetsAnswering(status = 200) {
 }
 
 async function serve(headers: Record<string, string>, method = "GET", assets = assetsAnswering()) {
-  const response = await serveVideoWithRange(new Request(URL_PATH, { method, headers }), assets, SIZES);
+  const response = await serveVideoWithRange(
+    new Request(URL_PATH, { method, headers }),
+    assets,
+    SIZES,
+  );
   return { response, text: await response.text() };
 }
 
@@ -100,12 +108,15 @@ describe("serveVideoWithRange", () => {
     expect(response.headers.get("Content-Range")).toBe("bytes */10");
   });
 
-  it.each(["bytes=0-1,4-5", "bytes=5-2", "items=0-1", "bytes=-"])("sends the whole file for %s", async (range) => {
-    const { response, text } = await serve({ Range: range });
+  it.each(["bytes=0-1,4-5", "bytes=5-2", "items=0-1", "bytes=-"])(
+    "sends the whole file for %s",
+    async (range) => {
+      const { response, text } = await serve({ Range: range });
 
-    expect(response.status).toBe(200);
-    expect(text).toBe("0123456789");
-  });
+      expect(response.status).toBe(200);
+      expect(text).toBe("0123456789");
+    },
+  );
 
   it("honors If-Range only for the current ETag", async () => {
     const current = await serve({ Range: "bytes=0-1", "If-Range": ETAG });
@@ -139,19 +150,27 @@ describe("serveVideoWithRange", () => {
 
 describe("the route to serveVideoWithRange", () => {
   // Without run_worker_first, static assets answer before the Worker and the code above never runs.
-  it.each(["/img/agent-demo.mp4", "/img/showcase.mp4"])("sends %s to the Worker ahead of the static assets", (path) => {
-    const config = readFileSync(new URL("../../apps/web/wrangler.jsonc", import.meta.url), "utf8");
-    const listed = /"run_worker_first":\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
+  it.each(["/img/agent-demo.mp4", "/img/showcase.mp4"])(
+    "sends %s to the Worker ahead of the static assets",
+    (path) => {
+      const config = readFileSync(
+        new URL("../../apps/web/wrangler.jsonc", import.meta.url),
+        "utf8",
+      );
+      const listed = /"run_worker_first":\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
 
-    expect(listed).toContain(`"${path}"`);
-    expect(isRangeServedVideo(new Request(`https://beutl.beditor.net${path}`))).toBe(true);
-  });
+      expect(listed).toContain(`"${path}"`);
+      expect(isRangeServedVideo(new Request(`https://beutl.beditor.net${path}`))).toBe(true);
+    },
+  );
 
   it.each([...RANGE_SERVED_VIDEOS])("states the real size of %s", (path, size) => {
     expect(statSync(new URL(`../../apps/web/public${path}`, import.meta.url)).size).toBe(size);
   });
 
   it("leaves the WebM to the static assets", () => {
-    expect(isRangeServedVideo(new Request("https://beutl.beditor.net/img/showcase.webm"))).toBe(false);
+    expect(isRangeServedVideo(new Request("https://beutl.beditor.net/img/showcase.webm"))).toBe(
+      false,
+    );
   });
 });

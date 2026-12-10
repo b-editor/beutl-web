@@ -16,12 +16,10 @@ const AI_COST_RESERVATION_BUFFER_PERCENT = 120;
 export function providerCostUsdToMicros(costUsd: ProviderCostUsd): number | null {
   const cost = parseNonNegativeDecimalFraction(costUsd);
   if (cost === null) return null;
-  const micros = (
-    cost.numerator * BigInt(USD_MICROS_PER_DOLLAR) + cost.denominator - BigInt(1)
-  ) / cost.denominator;
-  return micros <= BigInt(2_147_483_647)
-    ? Number(micros)
-    : null;
+  const micros =
+    (cost.numerator * BigInt(USD_MICROS_PER_DOLLAR) + cost.denominator - BigInt(1)) /
+    cost.denominator;
+  return micros <= BigInt(2_147_483_647) ? Number(micros) : null;
 }
 
 function recordOf(value: object | undefined): Record<string, unknown> {
@@ -29,9 +27,7 @@ function recordOf(value: object | undefined): Record<string, unknown> {
 }
 
 function positiveNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : null;
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
 
 export function billableRequestOf({
@@ -66,13 +62,14 @@ export function billableRequestOf({
     const seconds = positiveNumber(input.durationSeconds);
     if (seconds === null) return null;
     const mode = input.mode;
-    const operation = mode === "edit"
-      ? "video.edit"
-      : mode === "extend"
-        ? "video.extend"
-        : mode === "motion"
-          ? "video.motion"
-          : "video.generate";
+    const operation =
+      mode === "edit"
+        ? "video.edit"
+        : mode === "extend"
+          ? "video.extend"
+          : mode === "motion"
+            ? "video.motion"
+            : "video.generate";
     return { operation, quantity: seconds };
   }
   return null;
@@ -105,9 +102,14 @@ export async function quoteAiUsageReservation({
     provider,
     imageOutputTokenProfile,
     request: {
-      referenceImages: kind === "image"
-        ? Array.isArray(input.references) ? input.references.length : 0
-        : kind === "image_edit" ? 1 : undefined,
+      referenceImages:
+        kind === "image"
+          ? Array.isArray(input.references)
+            ? input.references.length
+            : 0
+          : kind === "image_edit"
+            ? 1
+            : undefined,
       resolution: typeof input.resolution === "string" ? input.resolution : undefined,
       generateAudio: typeof input.generateAudio === "boolean" ? input.generateAudio : undefined,
       aspectRatio: typeof input.aspectRatio === "string" ? input.aspectRatio : undefined,
@@ -147,31 +149,32 @@ export async function quoteAiOperationReservation({
       candidate === operation ? [{ modelId, provider, imageOutputTokenProfile }] : [],
     request: {
       ...request,
-      referenceImages: operation === "image.generate"
-        ? request.referenceImages ?? 0
-        : operation.startsWith("image.edit.") ? 1 : undefined,
+      referenceImages:
+        operation === "image.generate"
+          ? (request.referenceImages ?? 0)
+          : operation.startsWith("image.edit.")
+            ? 1
+            : undefined,
       ...(operation === "image.generate" ? { aspectRatio: request.aspectRatio ?? "1:1" } : {}),
       // Match the generation entry points' defaults. Source-video operations
       // inherit the clip's shape, so an absent resolution must remain unknown.
-      ...(operation === "video.generate" ? {
-        resolution: request.resolution ?? "720p",
-        generateAudio: request.generateAudio ?? true,
-        aspectRatio: request.aspectRatio ?? "16:9",
-      } : {}),
+      ...(operation === "video.generate"
+        ? {
+            resolution: request.resolution ?? "720p",
+            generateAudio: request.generateAudio ?? true,
+            aspectRatio: request.aspectRatio ?? "16:9",
+          }
+        : {}),
     },
   });
   const estimate = entries[0]?.estimate;
   if (!estimate || estimate.status !== "estimated") return null;
-  const estimatedProviderCostUsd = multiplyDecimalAmounts(
-    estimate.usdMax,
-    quantity,
-  );
+  const estimatedProviderCostUsd = multiplyDecimalAmounts(estimate.usdMax, quantity);
   const reservationProviderCostUsd = multiplyDecimalAmounts(
     estimatedProviderCostUsd,
     AI_COST_RESERVATION_BUFFER_PERCENT / 100,
   );
-  return Number.isFinite(reservationProviderCostUsd) &&
-      reservationProviderCostUsd > 0
+  return Number.isFinite(reservationProviderCostUsd) && reservationProviderCostUsd > 0
     ? { estimatedProviderCostUsd, reservationProviderCostUsd }
     : null;
 }

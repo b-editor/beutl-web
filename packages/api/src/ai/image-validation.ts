@@ -52,9 +52,7 @@ const CRC32_TABLE = (() => {
   for (let index = 0; index < table.length; index++) {
     let value = index;
     for (let bit = 0; bit < 8; bit++) {
-      value = (value & 1) === 1
-        ? 0xedb88320 ^ (value >>> 1)
-        : value >>> 1;
+      value = (value & 1) === 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
     }
     table[index] = value >>> 0;
   }
@@ -101,14 +99,9 @@ function pngRowLayouts(
   }
 
   const rows: PngRowLayout[] = [];
-  for (const [pass, [startX, startY, stepX, stepY]] of
-    ADAM7_PASSES.entries()) {
-    const passWidth = width <= startX
-      ? 0
-      : Math.ceil((width - startX) / stepX);
-    const passHeight = height <= startY
-      ? 0
-      : Math.ceil((height - startY) / stepY);
+  for (const [pass, [startX, startY, stepX, stepY]] of ADAM7_PASSES.entries()) {
+    const passWidth = width <= startX ? 0 : Math.ceil((width - startX) / stepX);
+    const passHeight = height <= startY ? 0 : Math.ceil((height - startY) / stepY);
     if (passWidth === 0 || passHeight === 0) continue;
     const byteLength = Math.ceil((passWidth * bitsPerPixel) / 8);
     for (let row = 0; row < passHeight; row++) {
@@ -139,9 +132,7 @@ function unfilterPngRow(
   for (let index = 0; index < filtered.length; index++) {
     const left = index >= bytesPerPixel ? row[index - bytesPerPixel] : 0;
     const above = previous?.[index] ?? 0;
-    const upperLeft = index >= bytesPerPixel
-      ? previous?.[index - bytesPerPixel] ?? 0
-      : 0;
+    const upperLeft = index >= bytesPerPixel ? (previous?.[index - bytesPerPixel] ?? 0) : 0;
     let predictor = 0;
     switch (filter) {
       case 1:
@@ -174,9 +165,7 @@ function assertPaletteIndexes(
     const shift = 8 - bitDepth - (bitOffset % 8);
     const paletteIndex = (row[Math.floor(bitOffset / 8)] >> shift) & mask;
     if (paletteIndex >= paletteEntries) {
-      throw new InvalidGeneratedImageError(
-        "PNG contains a palette index outside PLTE",
-      );
+      throw new InvalidGeneratedImageError("PNG contains a palette index outside PLTE");
     }
   }
 }
@@ -190,20 +179,12 @@ async function decodePngData(
   signal?: AbortSignal,
 ): Promise<void> {
   signal?.throwIfAborted();
-  const expectedBytes = rowLayouts.reduce(
-    (sum, row) => sum + 1 + row.byteLength,
-    0,
-  );
+  const expectedBytes = rowLayouts.reduce((sum, row) => sum + 1 + row.byteLength, 0);
   if (expectedBytes < 1 || expectedBytes > MAX_PNG_DECODED_BYTES) {
-    throw new InvalidGeneratedImageError(
-      "Generated PNG expands beyond the decode limit",
-    );
+    throw new InvalidGeneratedImageError("Generated PNG expands beyond the decode limit");
   }
 
-  const compressedBytes = compressedParts.reduce(
-    (sum, part) => sum + part.byteLength,
-    0,
-  );
+  const compressedBytes = compressedParts.reduce((sum, part) => sum + part.byteLength, 0);
   const compressed = new Uint8Array(compressedBytes);
   let compressedOffset = 0;
   for (const part of compressedParts) {
@@ -218,10 +199,7 @@ async function decodePngData(
       .pipeThrough(new DecompressionStream("deflate"))
       .getReader();
   } catch (cause) {
-    throw new InvalidGeneratedImageError(
-      "Generated PNG could not be decoded",
-      { cause },
-    );
+    throw new InvalidGeneratedImageError("Generated PNG could not be decoded", { cause });
   }
 
   let total = 0;
@@ -233,11 +211,12 @@ async function decodePngData(
   let previousPass = -1;
   const bytesPerPixel = Math.max(1, Math.ceil(bitsPerPixel / 8));
   const abortSignal = signal;
-  const cancelOnAbort = abortSignal === undefined
-    ? undefined
-    : () => {
-        void reader.cancel(abortSignal.reason).catch(() => undefined);
-      };
+  const cancelOnAbort =
+    abortSignal === undefined
+      ? undefined
+      : () => {
+          void reader.cancel(abortSignal.reason).catch(() => undefined);
+        };
   if (abortSignal && cancelOnAbort) {
     abortSignal.addEventListener("abort", cancelOnAbort, { once: true });
   }
@@ -250,9 +229,7 @@ async function decodePngData(
       if (done) break;
       for (const byte of value) {
         if (total >= expectedBytes || rowIndex >= rowLayouts.length) {
-          throw new InvalidGeneratedImageError(
-            "Generated PNG contains excess decoded data",
-          );
+          throw new InvalidGeneratedImageError("Generated PNG contains excess decoded data");
         }
         total++;
         if (filter === null) {
@@ -269,19 +246,9 @@ async function decodePngData(
         const layout = rowLayouts[rowIndex];
         if (filteredOffset === layout.byteLength) {
           if (layout.pass !== previousPass) previousRow = null;
-          const row = unfilterPngRow(
-            filter,
-            filteredRow,
-            previousRow,
-            bytesPerPixel,
-          );
+          const row = unfilterPngRow(filter, filteredRow, previousRow, bytesPerPixel);
           if (paletteEntries !== null) {
-            assertPaletteIndexes(
-              row,
-              layout.pixelCount,
-              bitDepth,
-              paletteEntries,
-            );
+            assertPaletteIndexes(row, layout.pixelCount, bitDepth, paletteEntries);
           }
           previousRow = row;
           previousPass = layout.pass;
@@ -298,10 +265,9 @@ async function decodePngData(
     await reader.cancel(cause).catch(() => undefined);
     signal?.throwIfAborted();
     if (cause instanceof InvalidGeneratedImageError) throw cause;
-    throw new InvalidGeneratedImageError(
-      "Generated PNG contains corrupt compressed data",
-      { cause },
-    );
+    throw new InvalidGeneratedImageError("Generated PNG contains corrupt compressed data", {
+      cause,
+    });
   } finally {
     if (abortSignal && cancelOnAbort) {
       abortSignal.removeEventListener("abort", cancelOnAbort);
@@ -315,22 +281,14 @@ async function decodePngData(
     filter !== null ||
     filteredOffset !== 0
   ) {
-    throw new InvalidGeneratedImageError(
-      "Generated PNG contains incomplete decoded data",
-    );
+    throw new InvalidGeneratedImageError("Generated PNG contains incomplete decoded data");
   }
 }
 
-async function parsePng(
-  bytes: Uint8Array,
-  signal?: AbortSignal,
-): Promise<ImageMetadata> {
+async function parsePng(bytes: Uint8Array, signal?: AbortSignal): Promise<ImageMetadata> {
   signal?.throwIfAborted();
   const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (
-    bytes.length < 45 ||
-    !signature.every((byte, index) => bytes[index] === byte)
-  ) {
+  if (bytes.length < 45 || !signature.every((byte, index) => bytes[index] === byte)) {
     throw new InvalidGeneratedImageError("Generated PNG signature is invalid");
   }
 
@@ -448,11 +406,7 @@ async function parsePng(
         signal?.throwIfAborted();
         return { mimeType: "image/png", width, height };
       }
-      if (
-        type.charCodeAt(0) >= 0x41 &&
-        type.charCodeAt(0) <= 0x5a &&
-        type !== "PLTE"
-      ) {
+      if (type.charCodeAt(0) >= 0x41 && type.charCodeAt(0) <= 0x5a && type !== "PLTE") {
         throw new InvalidGeneratedImageError(
           `Generated PNG has an unknown critical chunk: ${type}`,
         );
@@ -466,8 +420,7 @@ async function parsePng(
 }
 
 export function decodeGeneratedImageBase64(value: string): ArrayBuffer {
-  const maximumEncodedLength =
-    Math.ceil(MAX_AI_GENERATED_IMAGE_BYTES / 3) * 4 + 2;
+  const maximumEncodedLength = Math.ceil(MAX_AI_GENERATED_IMAGE_BYTES / 3) * 4 + 2;
   if (
     value.length === 0 ||
     value.length > maximumEncodedLength ||
@@ -482,10 +435,7 @@ export function decodeGeneratedImageBase64(value: string): ArrayBuffer {
   try {
     binary = atob(value);
   } catch (cause) {
-    throw new InvalidGeneratedImageError(
-      "Generated image base64 is invalid",
-      { cause },
-    );
+    throw new InvalidGeneratedImageError("Generated image base64 is invalid", { cause });
   }
   if (binary.length > MAX_AI_GENERATED_IMAGE_BYTES) {
     throw new InvalidGeneratedImageError("Generated image is too large");
@@ -497,16 +447,11 @@ export function decodeGeneratedImageBase64(value: string): ArrayBuffer {
   return bytes.buffer;
 }
 
-async function inspectPngBytes(
-  value: ArrayBuffer,
-  signal?: AbortSignal,
-): Promise<ImageMetadata> {
+async function inspectPngBytes(value: ArrayBuffer, signal?: AbortSignal): Promise<ImageMetadata> {
   signal?.throwIfAborted();
   const bytes = new Uint8Array(value);
   if (bytes[0] !== 0x89 || !hasAsciiAt(bytes, 1, "PNG")) {
-    throw new InvalidGeneratedImageError(
-      "Image bytes are not PNG",
-    );
+    throw new InvalidGeneratedImageError("Image bytes are not PNG");
   }
   return await parsePng(bytes, signal);
 }

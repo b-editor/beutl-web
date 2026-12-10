@@ -9,10 +9,7 @@
 import type Stripe from "stripe";
 
 export function isCancellationScheduled(
-  subscription: Pick<
-    Stripe.Subscription,
-    "cancel_at_period_end" | "cancel_at" | "canceled_at"
-  >,
+  subscription: Pick<Stripe.Subscription, "cancel_at_period_end" | "cancel_at" | "canceled_at">,
 ): boolean {
   if (subscription.cancel_at_period_end === true) {
     return true;

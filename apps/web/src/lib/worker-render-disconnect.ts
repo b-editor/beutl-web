@@ -59,7 +59,11 @@ export async function keepRenderingAfterDisconnect(
 
   // Held from the start: a visitor can leave before the render's first byte.
   let settle!: () => void;
-  context.waitUntil(new Promise<void>((resolve) => { settle = resolve; }));
+  context.waitUntil(
+    new Promise<void>((resolve) => {
+      settle = resolve;
+    }),
+  );
 
   const disconnect = new AbortController();
   let response: Response;
@@ -86,8 +90,12 @@ export async function keepRenderingAfterDisconnect(
   let client!: ReadableStreamDefaultController<Uint8Array>;
   let forwarding = true;
   const readable = new ReadableStream<Uint8Array>({
-    start(controller) { client = controller; },
-    cancel() { forwarding = false; },
+    start(controller) {
+      client = controller;
+    },
+    cancel() {
+      forwarding = false;
+    },
   });
   const closeClient = () => {
     if (!forwarding) return;

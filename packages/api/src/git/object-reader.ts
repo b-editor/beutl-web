@@ -4,7 +4,14 @@ import { inflateSync } from "node:zlib";
 import type { readGitRepository } from "./git-http";
 import { MAX_GIT_OBJECT_BYTES } from "./git-object-store";
 import { readDelta, readDeltaHeader } from "./pack-delta";
-import { ByteReader, inflateStream, iteratorStream, sliceStream, streamBytes, streamPrefix } from "./streams";
+import {
+  ByteReader,
+  inflateStream,
+  iteratorStream,
+  sliceStream,
+  streamBytes,
+  streamPrefix,
+} from "./streams";
 
 const toHex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 
@@ -12,8 +19,19 @@ type Repository = ReturnType<typeof readGitRepository>;
 export type GitObjectType = "commit" | "tree" | "blob" | "tag";
 export type PackedGitEntry = { type: number; size: number; base?: string; data: Uint8Array };
 type BaseOffset = { packPath: string; index: Index; pack: Uint8Array; ordinal: number };
-type Entry = PackedGitEntry & { headerLength?: number; loose?: true; packId?: string; baseOffset?: BaseOffset };
-type Index = { bytes: Uint8Array; view: DataView; count: number; order: Uint32Array; offsets: Uint32Array };
+type Entry = PackedGitEntry & {
+  headerLength?: number;
+  loose?: true;
+  packId?: string;
+  baseOffset?: BaseOffset;
+};
+type Index = {
+  bytes: Uint8Array;
+  view: DataView;
+  count: number;
+  order: Uint32Array;
+  offsets: Uint32Array;
+};
 export type GitObjectInfo = { type: GitObjectType; size: number };
 const NAMES = 1032;
 const TYPES: Record<number, GitObjectType> = { 1: "commit", 2: "tree", 3: "blob", 4: "tag" };
@@ -36,9 +54,14 @@ function compareOid(bytes: Uint8Array, position: number, oid: Uint8Array): numbe
 }
 
 function inflateEntry(entry: Entry): Uint8Array<ArrayBuffer> {
-  const headerLength = entry.headerLength ?? 0, size = headerLength + entry.size;
-  const inflated = inflateSync(entry.data, { info: true, maxOutputLength: Math.max(1, size) }) as unknown as {
-    buffer: Buffer<ArrayBuffer>; engine: { bytesWritten: number };
+  const headerLength = entry.headerLength ?? 0,
+    size = headerLength + entry.size;
+  const inflated = inflateSync(entry.data, {
+    info: true,
+    maxOutputLength: Math.max(1, size),
+  }) as unknown as {
+    buffer: Buffer<ArrayBuffer>;
+    engine: { bytesWritten: number };
   };
   if (inflated.buffer.byteLength !== size || inflated.engine.bytesWritten !== entry.data.byteLength)
     throw new Error("Git object size mismatch");
@@ -55,18 +78,29 @@ export class GitObjectReader {
   // OFS_DELTA bases are materialized as fresh Entry objects on every visit.
   // Key by the physical entry so a cached chain does not inflate its
   // instructions again just to read the delta header.
-  private readonly deltaSizes = new Map<string | Entry, Promise<{ source: number; target: number }>>();
+  private readonly deltaSizes = new Map<
+    string | Entry,
+    Promise<{ source: number; target: number }>
+  >();
   private names?: Promise<string[]>;
   private prefetchedIndexes = false;
-  constructor(private readonly repository: Repository, { packIndexNames }: { packIndexNames?: string[] } = {}) {
+  constructor(
+    private readonly repository: Repository,
+    { packIndexNames }: { packIndexNames?: string[] } = {},
+  ) {
     if (packIndexNames) this.names = Promise.resolve(packIndexNames);
   }
 
   private file(path: string): Promise<Uint8Array | null> {
     let pending = this.files.get(path);
     if (!pending) {
-      pending = this.repository.fs.promises.readFile(path).then((data) => data as Uint8Array)
-        .catch((error) => { if (error.code === "ENOENT") return null; throw error; });
+      pending = this.repository.fs.promises
+        .readFile(path)
+        .then((data) => data as Uint8Array)
+        .catch((error) => {
+          if (error.code === "ENOENT") return null;
+          throw error;
+        });
       this.files.set(path, pending);
     }
     return pending;
@@ -78,13 +112,21 @@ export class GitObjectReader {
         const bytes = await this.file(path);
         if (!bytes || bytes.byteLength < NAMES + 40) throw new Error("Truncated Git pack index");
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        if (view.getUint32(0) !== 0xff744f63 || view.getUint32(4) !== 2) throw new Error("Unsupported Git pack index");
+        if (view.getUint32(0) !== 0xff744f63 || view.getUint32(4) !== 2)
+          throw new Error("Unsupported Git pack index");
         const count = view.getUint32(NAMES - 4);
-        if (bytes.byteLength !== NAMES + count * 28 + 40) throw new Error("Invalid Git pack index length");
-        if (createHash("sha1").update(bytes.subarray(0, -20)).digest("hex") !== toHex(bytes.subarray(-20))) throw new Error("Invalid Git pack index checksum");
-        const offsets = new Uint32Array(count), order = new Uint32Array(count);
+        if (bytes.byteLength !== NAMES + count * 28 + 40)
+          throw new Error("Invalid Git pack index length");
+        if (
+          createHash("sha1").update(bytes.subarray(0, -20)).digest("hex") !==
+          toHex(bytes.subarray(-20))
+        )
+          throw new Error("Invalid Git pack index checksum");
+        const offsets = new Uint32Array(count),
+          order = new Uint32Array(count);
         for (let i = 0; i < count; i++) {
-          offsets[i] = view.getUint32(NAMES + count * 24 + i * 4); order[i] = i;
+          offsets[i] = view.getUint32(NAMES + count * 24 + i * 4);
+          order[i] = i;
           if (offsets[i] & 0x80000000) throw new Error("Unsupported Git pack offset");
         }
         order.sort((a, b) => offsets[a] - offsets[b]);
@@ -101,14 +143,25 @@ export class GitObjectReader {
         const bytes = await this.file(path);
         if (!bytes || bytes.byteLength < 32) throw new Error("Truncated Git pack");
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        if (view.getUint32(0) !== 0x5041434b || ![2, 3].includes(view.getUint32(4)) || view.getUint32(8) !== index.count)
+        if (
+          view.getUint32(0) !== 0x5041434b ||
+          ![2, 3].includes(view.getUint32(4)) ||
+          view.getUint32(8) !== index.count
+        )
           throw new Error("Git pack does not match its index");
         const expected = toHex(index.bytes.subarray(-40, -20));
-        if (toHex(bytes.subarray(-20)) !== expected || createHash("sha1").update(bytes.subarray(0, -20)).digest("hex") !== expected)
+        if (
+          toHex(bytes.subarray(-20)) !== expected ||
+          createHash("sha1").update(bytes.subarray(0, -20)).digest("hex") !== expected
+        )
           throw new Error("Invalid Git pack checksum");
         for (let i = 0; i < index.count; i++) {
           const offset = index.offsets[index.order[i]];
-          if (offset < 12 || offset >= bytes.byteLength - 20 || (i > 0 && offset === index.offsets[index.order[i - 1]]))
+          if (
+            offset < 12 ||
+            offset >= bytes.byteLength - 20 ||
+            (i > 0 && offset === index.offsets[index.order[i - 1]])
+          )
             throw new Error("Invalid Git pack offset");
         }
         return bytes;
@@ -121,26 +174,44 @@ export class GitObjectReader {
     return toHex(index.bytes.subarray(NAMES + ordinal * 20, NAMES + (ordinal + 1) * 20));
   }
   private offsetPosition(index: Index, offset: number): number {
-    let low = 0, high = index.count;
+    let low = 0,
+      high = index.count;
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
-      if (index.offsets[index.order[middle]] < offset) low = middle + 1; else high = middle;
+      if (index.offsets[index.order[middle]] < offset) low = middle + 1;
+      else high = middle;
     }
     return low;
   }
   private packedEntry(packPath: string, index: Index, pack: Uint8Array, ordinal: number): Entry {
-    const start = index.offsets[ordinal], position = this.offsetPosition(index, start);
-    const end = position + 1 < index.count ? index.offsets[index.order[position + 1]] : pack.byteLength - 20;
-    const bytes = pack.subarray(start, end), cursor = { position: 0 };
-    let value = byte(bytes, cursor), size = value & 15, scale = 16;
+    const start = index.offsets[ordinal],
+      position = this.offsetPosition(index, start);
+    const end =
+      position + 1 < index.count ? index.offsets[index.order[position + 1]] : pack.byteLength - 20;
+    const bytes = pack.subarray(start, end),
+      cursor = { position: 0 };
+    let value = byte(bytes, cursor),
+      size = value & 15,
+      scale = 16;
     const type = (value >> 4) & 7;
-    while (value & 128) { value = byte(bytes, cursor); size = safeSize(size + (value & 127) * scale); scale *= 128; }
+    while (value & 128) {
+      value = byte(bytes, cursor);
+      size = safeSize(size + (value & 127) * scale);
+      scale *= 128;
+    }
     let base: string | undefined, baseOffset: BaseOffset | undefined;
     if (type === 6) {
-      value = byte(bytes, cursor); let distance = value & 127;
-      while (value & 128) { value = byte(bytes, cursor); distance = safeSize((distance + 1) * 128 + (value & 127)); }
+      value = byte(bytes, cursor);
+      let distance = value & 127;
+      while (value & 128) {
+        value = byte(bytes, cursor);
+        distance = safeSize((distance + 1) * 128 + (value & 127));
+      }
       const basePosition = this.offsetPosition(index, start - distance);
-      if (basePosition >= index.count || index.offsets[index.order[basePosition]] !== start - distance)
+      if (
+        basePosition >= index.count ||
+        index.offsets[index.order[basePosition]] !== start - distance
+      )
         throw new Error("Git delta names no base");
       const baseOrdinal = index.order[basePosition];
       base = this.oid(index, baseOrdinal);
@@ -150,27 +221,43 @@ export class GitObjectReader {
       for (let i = 0; i < 20; i++) byte(bytes, cursor);
       base = toHex(bytes.subarray(from, cursor.position));
     } else if (!TYPES[type]) throw new Error("Unsupported Git object type");
-    return { type, size, base, baseOffset, packId: `${packPath}@${start}`, data: bytes.subarray(cursor.position) };
+    return {
+      type,
+      size,
+      base,
+      baseOffset,
+      packId: `${packPath}@${start}`,
+      data: bytes.subarray(cursor.position),
+    };
   }
   private findOrdinalsInIndex(index: Index, oidBytes: Uint8Array): number[] {
     const firstByte = oidBytes[0];
     const end = index.view.getUint32(8 + firstByte * 4);
-    let low = firstByte === 0 ? 0 : index.view.getUint32(8 + (firstByte - 1) * 4), high = end;
+    let low = firstByte === 0 ? 0 : index.view.getUint32(8 + (firstByte - 1) * 4),
+      high = end;
     if (low > high || high > index.count) throw new Error("Invalid Git pack index fanout");
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
-      if (compareOid(index.bytes, NAMES + middle * 20, oidBytes) < 0) low = middle + 1; else high = middle;
+      if (compareOid(index.bytes, NAMES + middle * 20, oidBytes) < 0) low = middle + 1;
+      else high = middle;
     }
     const matches: number[] = [];
-    for (let i = low; i < end && compareOid(index.bytes, NAMES + i * 20, oidBytes) === 0; i++) matches.push(i);
+    for (let i = low; i < end && compareOid(index.bytes, NAMES + i * 20, oidBytes) === 0; i++)
+      matches.push(i);
     return matches;
   }
   /** Prefer the shallowest representation in the pack so OID-based exports stay acyclic. */
-  private chooseDuplicateEntry(packPath: string, index: Index, pack: Uint8Array, ordinals: number[]): Entry {
+  private chooseDuplicateEntry(
+    packPath: string,
+    index: Index,
+    pack: Uint8Array,
+    ordinals: number[],
+  ): Entry {
     const entries = ordinals.map((ordinal) => this.packedEntry(packPath, index, pack, ordinal));
     const full = entries.find((entry) => !entry.base);
     if (full) return full;
-    const depths = new Map<number, number>(), visiting = new Set<number>();
+    const depths = new Map<number, number>(),
+      visiting = new Set<number>();
     const depthOf = (ordinal: number): number => {
       const cached = depths.get(ordinal);
       if (cached !== undefined) return cached;
@@ -188,35 +275,56 @@ export class GitObjectReader {
       depths.set(ordinal, depth);
       return depth;
     };
-    let best = entries[0], bestDepth = depthOf(ordinals[0]);
+    let best = entries[0],
+      bestDepth = depthOf(ordinals[0]);
     for (let i = 1; i < ordinals.length; i++) {
       const candidateDepth = depthOf(ordinals[i]);
-      if (candidateDepth < bestDepth) { best = entries[i]; bestDepth = candidateDepth; }
+      if (candidateDepth < bestDepth) {
+        best = entries[i];
+        bestDepth = candidateDepth;
+      }
     }
     return best;
   }
   private async recompress(oid: string, entry: Entry): Promise<PackedGitEntry> {
     const info = await this.infoEntry(oid, entry);
-    const input = (await this.streamEntry(oid, entry)).pipeThrough(new TransformStream<Uint8Array, BufferSource>({
-      transform(chunk, controller) { controller.enqueue(Uint8Array.from(chunk)); },
-    })).pipeThrough(new CompressionStream("deflate"));
-    const reader = input.getReader(), chunks: Uint8Array[] = [];
+    const input = (await this.streamEntry(oid, entry))
+      .pipeThrough(
+        new TransformStream<Uint8Array, BufferSource>({
+          transform(chunk, controller) {
+            controller.enqueue(Uint8Array.from(chunk));
+          },
+        }),
+      )
+      .pipeThrough(new CompressionStream("deflate"));
+    const reader = input.getReader(),
+      chunks: Uint8Array[] = [];
     let length = 0;
     try {
       for (;;) {
-        const next = await reader.read(); if (next.done) break;
+        const next = await reader.read();
+        if (next.done) break;
         length += next.value.byteLength;
-        if (length > MAX_GIT_OBJECT_BYTES) throw new RangeError("Compressed Git object exceeds the serving limit");
+        if (length > MAX_GIT_OBJECT_BYTES)
+          throw new RangeError("Compressed Git object exceeds the serving limit");
         chunks.push(next.value);
       }
-    } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
-    const data = new Uint8Array(length); let position = 0;
-    for (const chunk of chunks) { data.set(chunk, position); position += chunk.byteLength; }
+    } finally {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    }
+    const data = new Uint8Array(length);
+    let position = 0;
+    for (const chunk of chunks) {
+      data.set(chunk, position);
+      position += chunk.byteLength;
+    }
     return { type: TYPE_CODES[info.type], size: info.size, data };
   }
   async packEntries(name: string): Promise<Map<string, PackedGitEntry>> {
     const path = `${this.repository.repo.gitdir}/objects/pack/${name}`;
-    const index = await this.index(path.replace(/\.pack$/u, ".idx")), pack = await this.pack(path, index);
+    const index = await this.index(path.replace(/\.pack$/u, ".idx")),
+      pack = await this.pack(path, index);
     const entries = new Map<string, Entry>();
     const duplicates = new Map<string, number[]>();
     for (let i = 0; i < index.count; i++) {
@@ -253,7 +361,10 @@ export class GitObjectReader {
     consumeLookup?.();
     if (!/^[0-9a-f]{40}$/u.test(oid)) throw new Error("Invalid Git object ID");
     let pending = this.entries.get(oid);
-    if (!pending) { pending = this.findEntry(oid, consumeLookup); this.entries.set(oid, pending); }
+    if (!pending) {
+      pending = this.findEntry(oid, consumeLookup);
+      this.entries.set(oid, pending);
+    }
     return pending;
   }
   private async baseOf(entry: Entry, consumeLookup?: () => void): Promise<Entry | null> {
@@ -271,19 +382,32 @@ export class GitObjectReader {
       const header = new TextDecoder().decode(await streamPrefix(inflateStream(loose), 64));
       const match = /^(commit|tree|blob|tag) (\d+)\0/u.exec(header);
       if (!match) throw new Error("Invalid loose Git object header");
-      return { type: TYPE_CODES[match[1] as GitObjectType], size: safeSize(Number(match[2])),
-        data: loose, headerLength: match[0].length, loose: true };
+      return {
+        type: TYPE_CODES[match[1] as GitObjectType],
+        size: safeSize(Number(match[2])),
+        data: loose,
+        headerLength: match[0].length,
+        loose: true,
+      };
     }
     const directory = `${repo.gitdir}/objects/pack`;
-    this.names ??= fs.promises.readdir(directory).then((names) => names.filter((name) => name.endsWith(".idx")))
-      .catch((error) => { if (error.code === "ENOENT") return []; throw error; });
-    const names = await this.names, oidBytes = Buffer.from(oid, "hex");
+    this.names ??= fs.promises
+      .readdir(directory)
+      .then((names) => names.filter((name) => name.endsWith(".idx")))
+      .catch((error) => {
+        if (error.code === "ENOENT") return [];
+        throw error;
+      });
+    const names = await this.names,
+      oidBytes = Buffer.from(oid, "hex");
     for (let i = 0; i < names.length; i++) {
       consumeLookup?.();
-      const path = `${directory}/${names[i]}`, index = await this.index(path);
+      const path = `${directory}/${names[i]}`,
+        index = await this.index(path);
       const ordinals = this.findOrdinalsInIndex(index, oidBytes);
       if (ordinals.length) {
-        const packPath = path.replace(/\.idx$/u, ".pack"), pack = await this.pack(packPath, index);
+        const packPath = path.replace(/\.idx$/u, ".pack"),
+          pack = await this.pack(packPath, index);
         return ordinals.length === 1
           ? this.packedEntry(packPath, index, pack, ordinals[0])
           : this.chooseDuplicateEntry(packPath, index, pack, ordinals);
@@ -298,7 +422,11 @@ export class GitObjectReader {
     }
     return null;
   }
-  private async entrySize(entry: Entry, checkSize?: (size: number) => void, inspect?: () => Uint8Array | void): Promise<number> {
+  private async entrySize(
+    entry: Entry,
+    checkSize?: (size: number) => void,
+    inspect?: () => Uint8Array | void,
+  ): Promise<number> {
     checkSize?.(entry.size);
     const data = inspect?.();
     if (!entry.base) return entry.size;
@@ -306,18 +434,27 @@ export class GitObjectReader {
     let pending = this.deltaSizes.get(key);
     if (!pending) {
       pending = (async () => {
-        const header = data ?? (entry.size <= MAX_GIT_OBJECT_BYTES
-          ? inflateEntry(entry) : await streamPrefix(inflateStream(entry.data), 16));
+        const header =
+          data ??
+          (entry.size <= MAX_GIT_OBJECT_BYTES
+            ? inflateEntry(entry)
+            : await streamPrefix(inflateStream(entry.data), 16));
         return readDeltaHeader(header);
       })();
       this.deltaSizes.set(key, pending);
     }
     const { source, target } = await pending;
-    checkSize?.(source); checkSize?.(target);
+    checkSize?.(source);
+    checkSize?.(target);
     return target;
   }
-  private async infoEntry(oid: string, entry: Entry, consumeLookup?: () => void, checkSize?: (size: number) => void,
-    inspect?: (oid: string, entry: Entry) => Uint8Array | void): Promise<GitObjectInfo> {
+  private async infoEntry(
+    oid: string,
+    entry: Entry,
+    consumeLookup?: () => void,
+    checkSize?: (size: number) => void,
+    inspect?: (oid: string, entry: Entry) => Uint8Array | void,
+  ): Promise<GitObjectInfo> {
     const size = await this.entrySize(entry, checkSize, inspect && (() => inspect(oid, entry)));
     let current = entry;
     const seen = new Set([current.packId ?? oid]);
@@ -337,24 +474,36 @@ export class GitObjectReader {
     if (!info.type) throw new Error("Unsupported Git object type");
     return info;
   }
-  async info(oid: string, consumeLookup?: () => void, checkSize?: (size: number) => void,
-    inspect?: (oid: string, entry: Entry) => Uint8Array | void): Promise<GitObjectInfo | null> {
+  async info(
+    oid: string,
+    consumeLookup?: () => void,
+    checkSize?: (size: number) => void,
+    inspect?: (oid: string, entry: Entry) => Uint8Array | void,
+  ): Promise<GitObjectInfo | null> {
     const cached = this.infos.get(oid);
     if (cached && !checkSize && !inspect) return cached;
     const entry = await this.entry(oid, consumeLookup);
     if (!entry) return null;
     const info = await this.infoEntry(oid, entry, consumeLookup, checkSize, inspect);
-    this.infos.set(oid, info); return info;
+    this.infos.set(oid, info);
+    return info;
   }
-  async size(oid: string, consumeLookup?: () => void, checkSize?: (size: number) => void): Promise<number | null> {
+  async size(
+    oid: string,
+    consumeLookup?: () => void,
+    checkSize?: (size: number) => void,
+  ): Promise<number | null> {
     return (await this.info(oid, consumeLookup, checkSize))?.size ?? null;
   }
 
   async read(oid: string, maximum = MAX_GIT_OBJECT_BYTES): Promise<Uint8Array<ArrayBuffer>> {
     const target = await this.entry(oid);
     if (!target) throw new Error(`Git object ${oid} is missing`);
-    const instructions = target.base && target.size <= MAX_GIT_OBJECT_BYTES ? inflateEntry(target) : undefined;
-    const size = target.base ? await this.entrySize(target, undefined, () => instructions) : target.size;
+    const instructions =
+      target.base && target.size <= MAX_GIT_OBJECT_BYTES ? inflateEntry(target) : undefined;
+    const size = target.base
+      ? await this.entrySize(target, undefined, () => instructions)
+      : target.size;
     if (size > maximum) throw new RangeError("Git metadata exceeds the read limit");
     const readStream = async () => streamBytes(await this.streamEntry(oid, target), size);
     if (size > MAX_GIT_OBJECT_BYTES) return readStream();
@@ -363,7 +512,8 @@ export class GitObjectReader {
       return new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
     }
 
-    const chain: Entry[] = [], seen = new Set([target.packId ?? oid]);
+    const chain: Entry[] = [],
+      seen = new Set([target.packId ?? oid]);
     let entry = target;
     while (entry.base) {
       if (entry.size > MAX_GIT_OBJECT_BYTES) return readStream();
@@ -379,55 +529,97 @@ export class GitObjectReader {
     if (entry.size > MAX_GIT_OBJECT_BYTES) return readStream();
     let result = inflateEntry(entry);
     for (let delta = chain.pop(); delta; delta = chain.pop()) {
-      const data = delta === target ? instructions! : inflateEntry(delta), header = readDeltaHeader(data);
+      const data = delta === target ? instructions! : inflateEntry(delta),
+        header = readDeltaHeader(data);
       if (header.target > MAX_GIT_OBJECT_BYTES) return readStream();
       result = readDelta(data, header, result)!;
     }
     return result;
   }
-  private async streamEntry(oid: string, entry: Entry, range?: { offset: number; length: number }): Promise<ReadableStream<Uint8Array>> {
+  private async streamEntry(
+    oid: string,
+    entry: Entry,
+    range?: { offset: number; length: number },
+  ): Promise<ReadableStream<Uint8Array>> {
     const info = await this.infoEntry(oid, entry);
-    const start = range?.offset ?? 0, length = range?.length ?? info.size;
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(length) || start < 0 || length < 0 || start + length > info.size)
+    const start = range?.offset ?? 0,
+      length = range?.length ?? info.size;
+    if (
+      !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(length) ||
+      start < 0 ||
+      length < 0 ||
+      start + length > info.size
+    )
       throw new RangeError("Invalid Git object byte range");
-    if (!entry.base) return sliceStream(inflateStream(entry.data), (entry.headerLength ?? 0) + start, length,
-      (entry.headerLength ?? 0) + info.size);
+    if (!entry.base)
+      return sliceStream(
+        inflateStream(entry.data),
+        (entry.headerLength ?? 0) + start,
+        length,
+        (entry.headerLength ?? 0) + info.size,
+      );
     return iteratorStream(this.delta(entry, info.size, start, length));
   }
-  async stream(oid: string, range?: { offset: number; length: number }): Promise<ReadableStream<Uint8Array>> {
+  async stream(
+    oid: string,
+    range?: { offset: number; length: number },
+  ): Promise<ReadableStream<Uint8Array>> {
     const entry = await this.entry(oid);
     if (!entry) throw new Error(`Git object ${oid} is missing`);
     return this.streamEntry(oid, entry, range);
   }
-  private async *delta(entry: Entry, size: number, start: number, length: number): AsyncGenerator<Uint8Array, void> {
+  private async *delta(
+    entry: Entry,
+    size: number,
+    start: number,
+    length: number,
+  ): AsyncGenerator<Uint8Array, void> {
     const instructions = new ByteReader(inflateStream(entry.data));
-    let baseReader: ByteReader | undefined, basePosition = 0, position = 0;
+    let baseReader: ByteReader | undefined,
+      basePosition = 0,
+      position = 0;
     const end = start + length;
     try {
       const base = await this.baseOf(entry);
       const baseInfo = base ? await this.infoEntry(entry.base!, base) : null;
-      if (!base || !baseInfo || await instructions.unsigned() !== baseInfo.size || await instructions.unsigned() !== size)
+      if (
+        !base ||
+        !baseInfo ||
+        (await instructions.unsigned()) !== baseInfo.size ||
+        (await instructions.unsigned()) !== size
+      )
         throw new Error("Git delta size differs from its base or result");
       while (position < end) {
         const opcode = await instructions.byte();
         if (opcode & 128) {
-          let offset = 0, count = 0;
-          for (let i = 0; i < 4; i++) if (opcode & (1 << i)) offset += (await instructions.byte()) * 2 ** (i * 8);
-          for (let i = 0; i < 3; i++) if (opcode & (1 << (i + 4))) count += (await instructions.byte()) * 2 ** (i * 8);
+          let offset = 0,
+            count = 0;
+          for (let i = 0; i < 4; i++)
+            if (opcode & (1 << i)) offset += (await instructions.byte()) * 2 ** (i * 8);
+          for (let i = 0; i < 3; i++)
+            if (opcode & (1 << (i + 4))) count += (await instructions.byte()) * 2 ** (i * 8);
           count ||= 65536;
-          if (offset + count > baseInfo.size || position + count > size) throw new Error("Git delta copy is out of bounds");
-          const from = Math.max(start, position), to = Math.min(end, position + count);
+          if (offset + count > baseInfo.size || position + count > size)
+            throw new Error("Git delta copy is out of bounds");
+          const from = Math.max(start, position),
+            to = Math.min(end, position + count);
           if (to > from) {
             const needed = offset + from - position;
             if (!baseReader || needed < basePosition) {
-              await baseReader?.cancel(); baseReader = new ByteReader(await this.streamEntry(entry.base!, base)); basePosition = 0;
+              await baseReader?.cancel();
+              baseReader = new ByteReader(await this.streamEntry(entry.base!, base));
+              basePosition = 0;
             }
-            await baseReader.skip(needed - basePosition); basePosition = needed;
+            await baseReader.skip(needed - basePosition);
+            basePosition = needed;
             let remaining = to - from;
             while (remaining > 0) {
               const bytes = await baseReader.take(remaining);
               if (!bytes) throw new Error("Truncated Git delta base");
-              basePosition += bytes.byteLength; remaining -= bytes.byteLength; yield bytes;
+              basePosition += bytes.byteLength;
+              remaining -= bytes.byteLength;
+              yield bytes;
             }
           }
           position += count;
@@ -437,14 +629,20 @@ export class GitObjectReader {
           while (remaining > 0) {
             const bytes = await instructions.take(remaining);
             if (!bytes) throw new Error("Truncated Git delta insert");
-            const from = Math.max(start, position), to = Math.min(end, position + bytes.byteLength);
+            const from = Math.max(start, position),
+              to = Math.min(end, position + bytes.byteLength);
             if (to > from) yield bytes.subarray(from - position, to - position);
-            remaining -= bytes.byteLength; position += bytes.byteLength;
+            remaining -= bytes.byteLength;
+            position += bytes.byteLength;
           }
         }
       }
-      if (end === size && await instructions.take(1)) throw new Error("Git delta has excess instructions");
-    } finally { await instructions.cancel(); await baseReader?.cancel(); }
+      if (end === size && (await instructions.take(1)))
+        throw new Error("Git delta has excess instructions");
+    } finally {
+      await instructions.cancel();
+      await baseReader?.cancel();
+    }
   }
   /** The raw compressed entry for pack rewrites; loose or cyclic OID-exported objects are recompressed. */
   async packed(oid: string): Promise<PackedGitEntry> {
