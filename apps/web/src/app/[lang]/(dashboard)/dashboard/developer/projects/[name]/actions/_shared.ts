@@ -2,13 +2,19 @@ import "server-only";
 
 import { getUserIdFromPackageId } from "@beutl/db";
 import type { updateRelease as updateReleaseRecord } from "@beutl/db";
-import { isValidNuGetVersionRange } from "@beutl/core";
+import {
+  isValidReleaseTargetVersion,
+  PACKAGE_DESCRIPTION_MAX_LENGTH,
+  PACKAGE_DISPLAY_NAME_MAX_LENGTH,
+  PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH,
+  RELEASE_DESCRIPTION_MAX_LENGTH,
+  RELEASE_TITLE_MAX_LENGTH,
+} from "@beutl/core";
 import { createDedicatedStorageFile } from "@/lib/storage";
 import type { StorageUploadFile } from "@/lib/storage";
 import type { PrismaTransaction } from "@beutl/db";
 import { isAvailableLanguage } from "@beutl/i18n";
 import type { Translator } from "@beutl/i18n";
-import SemVer from "semver";
 import { z } from "zod";
 
 export type State = {
@@ -28,15 +34,27 @@ type ReleaseRecord = Awaited<ReturnType<typeof updateReleaseRecord>>;
 const packageTranslationSchema = (t: Translator) =>
   z.object({
     lang: z.string().refine(isAvailableLanguage, t("developer:validation.languageUnsupported")),
-    displayName: z.string().max(50, t("developer:validation.displayNameMax")).nullish(),
-    shortDescription: z.string().max(200, t("developer:validation.shortDescriptionMax")).nullish(),
-    description: z.string().max(1000, t("developer:validation.descriptionMax")).nullish(),
+    displayName: z
+      .string()
+      .max(PACKAGE_DISPLAY_NAME_MAX_LENGTH, t("developer:validation.displayNameMax"))
+      .nullish(),
+    shortDescription: z
+      .string()
+      .max(PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH, t("developer:validation.shortDescriptionMax"))
+      .nullish(),
+    description: z
+      .string()
+      .max(PACKAGE_DESCRIPTION_MAX_LENGTH, t("developer:validation.descriptionMax"))
+      .nullish(),
   });
 
 const releaseTranslationSchema = (t: Translator) =>
   z.object({
     lang: z.string().refine(isAvailableLanguage, t("developer:validation.languageUnsupported")),
-    description: z.string().max(1000, t("developer:validation.descriptionMax")).nullish(),
+    description: z
+      .string()
+      .max(RELEASE_DESCRIPTION_MAX_LENGTH, t("developer:validation.descriptionMax"))
+      .nullish(),
   });
 
 // FormData の translations フィールドは JSON 文字列。未指定・空文字は「翻訳に
@@ -74,24 +92,27 @@ const translationsJson = <T extends z.ZodType>(t: Translator, item: T) =>
 
 const displayNameAndShortDescriptionSchema = (t: Translator) =>
   z.object({
-    displayName: z.string().max(50, t("developer:validation.displayNameMax")),
-    shortDescription: z.string().max(200, t("developer:validation.shortDescriptionMax")),
+    displayName: z
+      .string()
+      .max(PACKAGE_DISPLAY_NAME_MAX_LENGTH, t("developer:validation.displayNameMax")),
+    shortDescription: z
+      .string()
+      .max(PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH, t("developer:validation.shortDescriptionMax")),
     id: z.uuid(t("developer:validation.idInvalid")),
     translations: translationsJson(t, packageTranslationSchema(t)),
   });
 
 const releaseSchema = (t: Translator) =>
   z.object({
-    title: z.string().max(50, t("developer:validation.titleMax")),
-    description: z.string().max(1000, t("developer:validation.descriptionMax")),
+    title: z.string().max(RELEASE_TITLE_MAX_LENGTH, t("developer:validation.titleMax")),
+    description: z
+      .string()
+      .max(RELEASE_DESCRIPTION_MAX_LENGTH, t("developer:validation.descriptionMax")),
     id: z.uuid(t("developer:validation.idInvalid")),
     translations: translationsJson(t, releaseTranslationSchema(t)),
     targetVersion: z
       .string()
-      .refine(
-        (v) => v === "" || SemVer.valid(v) || isValidNuGetVersionRange(v),
-        t("developer:validation.versionInvalid"),
-      ),
+      .refine(isValidReleaseTargetVersion, t("developer:validation.versionInvalid")),
     published: z
       .string()
       .refine((v) => v === "on" || v === "off", t("developer:validation.publishedInvalid")),
@@ -101,7 +122,9 @@ const releaseSchema = (t: Translator) =>
 const descriptionUpdateSchema = (t: Translator) =>
   z.object({
     packageId: z.uuid(t("developer:validation.idInvalid")),
-    description: z.string().max(1000, t("developer:validation.descriptionMax")),
+    description: z
+      .string()
+      .max(PACKAGE_DESCRIPTION_MAX_LENGTH, t("developer:validation.descriptionMax")),
     translations: z.array(packageTranslationSchema(t)).optional(),
   });
 
