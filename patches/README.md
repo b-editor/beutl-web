@@ -1,19 +1,9 @@
 # Dependency patches
 
-## @ai-sdk/gateway 4.0.132
-
-The image and video adapters serialize seeds using a truthiness check, which
-silently omits the valid seed `0`. The patch changes both checks to test for
-null/undefined in the shipped JavaScript and its TypeScript source.
-
-`tests/contract/ai-gateway-sdk-wire.test.ts` exercises the installed SDK and
-checks zero, nonzero and absent seeds on the outgoing HTTP requests. Remove
-this patch when upgrading to an SDK version that passes these tests without it.
-
 ## isomorphic-git
 
 The published `NEEDS_CODE_POINT_ORDER` regular expression carries U+FFFF as a
-raw character rather than an escape (still so in 1.44.13). esbuild escapes
+raw character rather than an escape (still so in 1.45.6). esbuild escapes
 non-ASCII characters in strings but writes regular expression literals as they
 are, so that one character survives minification into the Web Worker bundle. A
 single character above U+00FF makes V8 hold the whole source as UTF-16,
@@ -23,7 +13,9 @@ points.
 
 The patch is keyed by the package name without a version, so pnpm applies it
 to whichever version is installed and Dependabot updates keep it. The patch
-made for 1.44.9 applied unchanged to 1.44.13, where two of its lines had moved.
+made for 1.44.9 applied unchanged to 1.44.13, where two of its lines had moved,
+but not to 1.45.6, where three of its hunks had moved by up to 28 lines, so it
+was regenerated against 1.45.6.
 When the patch does not apply, the install stops with `ERR_PNPM_PATCH_FAILED`
 ("Could not apply patch"), so CI fails on an update that changes the patched
 lines; regenerate the patch against the new version then.
