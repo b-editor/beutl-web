@@ -496,7 +496,14 @@ export function RepositoryManager({
                       ? { ...repository, storage: repository.storage ?? row.storage }
                       : row,
                   )
-                : [repository, ...rows.filter((row) => row.id !== repository.id)],
+                : [
+                    // A new repository holds nothing yet; its creation does not report storage.
+                    {
+                      ...repository,
+                      storage: repository.storage ?? { historyBytes: 0, mediaBytes: 0 },
+                    },
+                    ...rows.filter((row) => row.id !== repository.id),
+                  ],
             );
             setNotice(t(`dashboard:repositories.${editing.repository ? "renamed" : "created"}`));
             setError(undefined);

@@ -83,11 +83,29 @@ export async function findGitRepository(
   // Only an owned repository's object is asked, so no other ID gets one bound.
   const [bytes, pending] = await Promise.all([
     sumGitRepositoryStorage(ownerId, [id]),
-    options.env ? pendingDeletion(options.env, id) : undefined,
+    options.env ? withinPendingDeletionBudget(pendingDeletion(options.env, id)) : undefined,
   ]);
   const storage = storageOf(bytes.get(id));
   if (pending) storage.pendingDeletion = pending;
   return { ...summary(row, origin), storage };
+}
+
+// The repository object serves one request at a time, so a slow push can hold this
+// read; the page shows without the note rather than waiting for it.
+const PENDING_DELETION_BUDGET_MS = 2_000;
+
+async function withinPendingDeletionBudget(
+  read: Promise<GitRepositoryStorage["pendingDeletion"]>,
+): Promise<GitRepositoryStorage["pendingDeletion"]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), PENDING_DELETION_BUDGET_MS);
+  });
+  try {
+    return await Promise.race([read, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function pendingDeletion(
