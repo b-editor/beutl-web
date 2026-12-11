@@ -1514,6 +1514,20 @@ export function createInMemoryPrisma() {
             .reduce((sum, row) => sum + row.historyReservedBytes, BigInt(0)),
         },
       }),
+      findMany: async ({
+        where,
+      }: {
+        where: { ownerId: string; deletedAt: null; id?: { in: string[] } };
+        select: { id: true; historyBytes: true };
+      }) =>
+        [...state.gitRepositories]
+          .filter(
+            ([id, row]) =>
+              row.ownerId === where.ownerId &&
+              row.deletedAt === null &&
+              (!where.id || where.id.in.includes(id)),
+          )
+          .map(([id, row]) => ({ id, historyBytes: row.historyBytes })),
     },
     gitLfsStorage: {
       aggregate: async ({ where }: { where: { ownerId: string; verified: boolean } }) => ({
@@ -1523,6 +1537,26 @@ export function createInMemoryPrisma() {
             .reduce((sum, row) => sum + row.size, BigInt(0)),
         },
       }),
+      // Rows are keyed `repoId:oid`; only the grouping @beutl/db uses is modelled.
+      groupBy: async ({
+        by,
+        where,
+      }: {
+        by: ["repoId"];
+        where: { ownerId: string; verified: boolean; repoId?: { in: string[] } };
+        _sum: { size: true };
+      }) => {
+        if (by.length !== 1 || by[0] !== "repoId")
+          throw new Error("in-memory gitLfsStorage.groupBy models only by repoId");
+        const sums = new Map<string, bigint>();
+        for (const [key, row] of state.gitLfsStorage) {
+          const repoId = key.slice(0, key.indexOf(":"));
+          if (row.ownerId !== where.ownerId || row.verified !== where.verified) continue;
+          if (where.repoId && !where.repoId.in.includes(repoId)) continue;
+          sums.set(repoId, (sums.get(repoId) ?? BigInt(0)) + row.size);
+        }
+        return [...sums].map(([repoId, size]) => ({ repoId, _sum: { size } }));
+      },
     },
     $queryRaw: async (query: TemplateStringsArray, ...values: unknown[]) => {
       const sql = query.join("?");
