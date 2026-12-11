@@ -65,18 +65,22 @@ export default new Hono<{ Bindings: RemoteRelayEnvironment }>()
       return c.json({ message: "A WebSocket upgrade is required" }, 426);
     const peer = await readRemotePeer(new URL(c.req.url).searchParams);
     if (!peer) return c.json({ message: "Invalid device" }, 400);
-    await publishRemoteDevice(userId, {
-      fingerprint: peer.fingerprint,
-      publicKey: peer.key,
-      role: peer.role,
-      name: peer.name,
-      platform: peer.platform,
-      version: peer.version,
-    });
     const target = new URL(`${REMOTE_RELAY_ORIGIN}/connect`);
     target.searchParams.set("peer", JSON.stringify(peer));
-    return namespace
+    const response = await namespace
       .get(namespace.idFromName(userId))
       .fetch(new Request(target, { headers: { Upgrade: "websocket" } }));
+    // Only a device the relay took in is published: one it turned away, for example past the
+    // online limit, must not push another device out of the account's list.
+    if (response.status === 101)
+      await publishRemoteDevice(userId, {
+        fingerprint: peer.fingerprint,
+        publicKey: peer.key,
+        role: peer.role,
+        name: peer.name,
+        platform: peer.platform,
+        version: peer.version,
+      });
+    return response;
   })
   .route("/devices", devices);

@@ -42,10 +42,23 @@ async function newKey() {
   return { key: base64Url(point), fingerprint };
 }
 
+// Node's Response refuses 101, so the relay's upgrade is a 200 that reports 101.
+function upgraded() {
+  const response = new Response(null, { status: 200 });
+  Object.defineProperty(response, "status", { value: 101 });
+  return response;
+}
+let relayStatus = 101;
+beforeEach(() => {
+  relayStatus = 101;
+});
 const env = {
   BEUTL_REMOTE_RELAYS: {
     idFromName: () => ({ toString: () => "relay" }),
-    get: () => ({ fetch: async () => new Response(null, { status: 204 }) }),
+    get: () => ({
+      fetch: async () =>
+        relayStatus === 101 ? upgraded() : new Response(null, { status: relayStatus }),
+    }),
   },
 };
 
@@ -64,7 +77,7 @@ async function connect(key: string, labels: Record<string, string> = {}) {
     { headers: { Upgrade: "websocket" } },
     env,
   );
-  expect(response.status).toBe(204);
+  expect(response.status).toBe(101);
 }
 
 type Listed = {
@@ -180,6 +193,13 @@ it("publishes nothing for a relay request it refuses", async () => {
   await remote.request(`https://beutl.test/relay?${query}`, {}, env);
   await remote.request(
     `https://beutl.test/relay?role=host&key=${desktop.key}`,
+    { headers: { Upgrade: "websocket" } },
+    env,
+  );
+  // Past the 16 online devices the relay answers 429; that device must not push another out.
+  relayStatus = 429;
+  await remote.request(
+    `https://beutl.test/relay?${query}`,
     { headers: { Upgrade: "websocket" } },
     env,
   );
