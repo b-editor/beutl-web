@@ -145,12 +145,14 @@
   "durable_objects": {
     "bindings": [
       { "name": "BEUTL_GIT_REPOSITORIES", "class_name": "GitRepositoryDurableObject" },
-      { "name": "BEUTL_PREVIEW_SESSIONS", "class_name": "PreviewSessionDurableObject" }
+      { "name": "BEUTL_PREVIEW_SESSIONS", "class_name": "PreviewSessionDurableObject" },
+      { "name": "BEUTL_REMOTE_RELAYS", "class_name": "RemoteRelayDurableObject" }
     ]
   },
   "migrations": [
     { "tag": "hosted-git-v1", "new_sqlite_classes": ["GitRepositoryDurableObject"] },
-    { "tag": "mobile-preview-v1", "new_sqlite_classes": ["PreviewSessionDurableObject"] }
+    { "tag": "mobile-preview-v1", "new_sqlite_classes": ["PreviewSessionDurableObject"] },
+    { "tag": "remote-relay-v1", "new_sqlite_classes": ["RemoteRelayDurableObject"] }
   ],
   "assets": {
     "directory": ".open-next/assets",

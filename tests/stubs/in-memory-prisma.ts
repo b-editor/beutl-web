@@ -453,7 +453,34 @@ export type InMemoryPrismaState = {
   storageFolders: Map<string, StorageFolderRecord>;
   // Keyed by `${userId}\0${name}`.
   settingsSyncDocuments: Map<string, SettingsSyncDocumentRecord>;
+  // Keyed by `${userId}\0${fingerprint}`.
+  remoteDevices: Map<string, RemoteDeviceRecord>;
 };
+
+type RemoteDeviceRecord = {
+  userId: string;
+  fingerprint: string;
+  publicKey: string;
+  role: string;
+  name: string;
+  platform: string;
+  version: string;
+  createdAt: Date;
+  lastSeenAt: Date;
+};
+
+type RemoteDeviceWhere = { userId?: string; fingerprint?: string | { in: string[] } };
+
+function matchesRemoteDeviceWhere(row: RemoteDeviceRecord, where: RemoteDeviceWhere | undefined) {
+  const fingerprint = where?.fingerprint;
+  return (
+    (where?.userId === undefined || row.userId === where.userId) &&
+    (fingerprint === undefined ||
+      (typeof fingerprint === "string"
+        ? row.fingerprint === fingerprint
+        : fingerprint.in.includes(row.fingerprint)))
+  );
+}
 
 type SettingsSyncDocumentRecord = {
   userId: string;
@@ -953,6 +980,7 @@ export function createInMemoryPrisma() {
     storageUploads: new Map(),
     storageFolders: new Map(),
     settingsSyncDocuments: new Map(),
+    remoteDevices: new Map(),
   };
   const subscriptionsOf = (userId: string) =>
     [...state.subscriptions.values()].filter((row) => row.userId === userId);
@@ -1454,6 +1482,7 @@ export function createInMemoryPrisma() {
     storageUploads: new Map([...state.storageUploads].map(([k, v]) => [k, { ...v }])),
     storageFolders: new Map([...state.storageFolders].map(([k, v]) => [k, { ...v }])),
     settingsSyncDocuments: new Map([...state.settingsSyncDocuments].map(([k, v]) => [k, { ...v }])),
+    remoteDevices: new Map([...state.remoteDevices].map(([k, v]) => [k, { ...v }])),
   });
 
   const restore = (s: ReturnType<typeof snapshot>) => {
@@ -4521,6 +4550,75 @@ export function createInMemoryPrisma() {
         for (const [key, row] of state.settingsSyncDocuments) {
           if (!matchesSettingsSyncDocumentWhere(row, where)) continue;
           state.settingsSyncDocuments.delete(key);
+          count++;
+        }
+        return { count };
+      },
+    },
+    remoteDevice: {
+      findMany: async ({
+        where,
+        select,
+      }: { where?: RemoteDeviceWhere; select?: Record<string, boolean> } = {}) =>
+        [...state.remoteDevices.values()]
+          .filter((row) => matchesRemoteDeviceWhere(row, where))
+          .map((row) => projectSelectedFields(row, { select })),
+      findUnique: async ({
+        where,
+        select,
+      }: {
+        where: { userId_fingerprint: { userId: string; fingerprint: string } };
+        select?: Record<string, boolean>;
+      }) => {
+        const { userId, fingerprint } = where.userId_fingerprint;
+        const row = state.remoteDevices.get(`${userId}\0${fingerprint}`);
+        return row ? projectSelectedFields(row, { select }) : null;
+      },
+      create: async ({
+        data,
+        select,
+      }: {
+        data: Omit<RemoteDeviceRecord, "createdAt" | "lastSeenAt"> &
+          Partial<Pick<RemoteDeviceRecord, "createdAt" | "lastSeenAt">>;
+        select?: Record<string, boolean>;
+      }) => {
+        const key = `${data.userId}\0${data.fingerprint}`;
+        if (state.remoteDevices.has(key)) {
+          throw Object.assign(
+            new Error("Unique constraint failed on the fields: (`userId`,`fingerprint`)"),
+            { code: "P2002" },
+          );
+        }
+        const record: RemoteDeviceRecord = {
+          ...data,
+          createdAt: data.createdAt ?? now(),
+          lastSeenAt: data.lastSeenAt ?? now(),
+        };
+        state.remoteDevices.set(key, record);
+        return projectSelectedFields(record, { select });
+      },
+      update: async ({
+        where,
+        data,
+        select,
+      }: {
+        where: { userId_fingerprint: { userId: string; fingerprint: string } };
+        data: Partial<Omit<RemoteDeviceRecord, "userId" | "fingerprint">>;
+        select?: Record<string, boolean>;
+      }) => {
+        const { userId, fingerprint } = where.userId_fingerprint;
+        const key = `${userId}\0${fingerprint}`;
+        const row = state.remoteDevices.get(key);
+        if (!row) throw Object.assign(new Error("Record to update not found."), { code: "P2025" });
+        const record = { ...row, ...data };
+        state.remoteDevices.set(key, record);
+        return projectSelectedFields(record, { select });
+      },
+      deleteMany: async ({ where }: { where?: RemoteDeviceWhere } = {}) => {
+        let count = 0;
+        for (const [key, row] of state.remoteDevices) {
+          if (!matchesRemoteDeviceWhere(row, where)) continue;
+          state.remoteDevices.delete(key);
           count++;
         }
         return { count };

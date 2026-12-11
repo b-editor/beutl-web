@@ -5,6 +5,8 @@
 export { PreviewSessionDurableObject } from "./preview/session";
 export { handlePreviewRequest } from "./preview/environment";
 import type { PreviewEnvironment } from "./preview/environment";
+export { RemoteRelayDurableObject } from "./remote/relay";
+import type { RemoteRelayEnvironment } from "./v3/remote";
 export { GitRepositoryDurableObject } from "./git/repo-durable-object";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -37,7 +39,7 @@ import {
   reconcileGitRepositoryDeletions,
 } from "./git/maintenance";
 
-export interface Env extends GitEnvironment, PreviewEnvironment {
+export interface Env extends GitEnvironment, PreviewEnvironment, RemoteRelayEnvironment {
   BEUTL_DATABASE_HYPERDRIVE: {
     connectionString: string;
   };

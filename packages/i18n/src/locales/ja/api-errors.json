@@ -62,5 +62,6 @@
   "settingsSyncConflict": "この設定は別の環境で変更されています。最新の内容を読み込んでから、もう一度お試しください。",
   "settingsSyncDocumentNotFound": "同期された設定が見つかりません。",
   "settingsSyncDocumentTooLarge": "設定が大きすぎるため同期できません。",
-  "settingsSyncDocumentLimitReached": "同期できる設定の数が上限に達しています。"
+  "settingsSyncDocumentLimitReached": "同期できる設定の数が上限に達しています。",
+  "remoteDeviceNotFound": "端末が見つかりません。"
 }

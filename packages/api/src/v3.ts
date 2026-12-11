@@ -9,6 +9,7 @@ import users from "./v3/users";
 import user from "./v3/user";
 import app_ from "./v3/app";
 import preview from "./v3/preview";
+import remote from "./v3/remote";
 import repos from "./v3/repos";
 import git from "./v3/git";
 import settingsSync from "./v3/settings-sync";
@@ -41,6 +42,7 @@ export const v3 = new Hono()
   .route("/ai/translations", aiTranslations)
   .route("/ai/videos", aiVideos)
   .route("/preview", preview)
+  .route("/remote", remote)
   .route("/app", app_)
   .route("/repos", repos)
   .route("/git", git)

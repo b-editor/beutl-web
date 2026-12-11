@@ -62,5 +62,6 @@
   "settingsSyncConflict": "These settings were changed from another environment. Load the latest version and try again.",
   "settingsSyncDocumentNotFound": "The synced settings were not found.",
   "settingsSyncDocumentTooLarge": "These settings are too large to sync.",
-  "settingsSyncDocumentLimitReached": "You have reached the maximum number of synced settings documents."
+  "settingsSyncDocumentLimitReached": "You have reached the maximum number of synced settings documents.",
+  "remoteDeviceNotFound": "The device was not found."
 }
