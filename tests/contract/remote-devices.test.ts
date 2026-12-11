@@ -205,3 +205,22 @@ it("publishes nothing for a relay request it refuses", async () => {
   );
   expect(await list()).toEqual([]);
 });
+
+it("keeps the new socket when publishing the device fails", async () => {
+  const desktop = await newKey();
+  setDbProvider(async () => {
+    throw new Error("database is down");
+  });
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const query = `role=host&key=${desktop.key}&name=Mac&platform=macOS&version=2.0.0`;
+  const response = await remote.request(
+    `https://beutl.test/relay?${query}`,
+    { headers: { Upgrade: "websocket" } },
+    env,
+  );
+  expect(response.status).toBe(101);
+  expect(logged).toHaveBeenCalledWith("Publishing a remote control device failed", {
+    error: expect.any(Error),
+  });
+  logged.mockRestore();
+});

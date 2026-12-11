@@ -71,16 +71,22 @@ export default new Hono<{ Bindings: RemoteRelayEnvironment }>()
       .get(namespace.idFromName(userId))
       .fetch(new Request(target, { headers: { Upgrade: "websocket" } }));
     // Only a device the relay took in is published: one it turned away, for example past the
-    // online limit, must not push another device out of the account's list.
-    if (response.status === 101)
-      await publishRemoteDevice(userId, {
-        fingerprint: peer.fingerprint,
-        publicKey: peer.key,
-        role: peer.role,
-        name: peer.name,
-        platform: peer.platform,
-        version: peer.version,
-      });
+    // online limit, must not push another device out of the account's list. The relay has
+    // already replaced the device's earlier socket, so a failed write must not cost it the new one.
+    if (response.status === 101) {
+      try {
+        await publishRemoteDevice(userId, {
+          fingerprint: peer.fingerprint,
+          publicKey: peer.key,
+          role: peer.role,
+          name: peer.name,
+          platform: peer.platform,
+          version: peer.version,
+        });
+      } catch (error) {
+        console.error("Publishing a remote control device failed", { error });
+      }
+    }
     return response;
   })
   .route("/devices", devices);
