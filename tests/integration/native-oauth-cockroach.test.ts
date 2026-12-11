@@ -94,17 +94,20 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       if (table && authTables.has(table) && (!target || authTables.has(target)))
         await sql.query(statement);
     }
-    const migration = await readFile(
-      new URL(
-        "../../packages/db/prisma/migrations/20261024000000_native_oauth_provider/migration.sql",
-        import.meta.url,
+    const migrations = await Promise.all(
+      ["20261024000000_native_oauth_provider", "20261212000000_native_oauth_mobile_redirect"].map(
+        (name) =>
+          readFile(
+            new URL(`../../packages/db/prisma/migrations/${name}/migration.sql`, import.meta.url),
+            "utf8",
+          ),
       ),
-      "utf8",
     );
     for (const table of ["User", "Session", "Verification"])
       await sql.query(`ALTER TABLE "${table}" SET (schema_locked = true)`);
-    for (const statement of migration.split(";").filter((part) => part.trim()))
-      await sql.query(statement);
+    for (const migration of migrations)
+      for (const statement of migration.split(";").filter((part) => part.trim()))
+        await sql.query(statement);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.href }) });
     setDbProvider(async () => db);
     server = createServer(async (request, response) => {
@@ -280,6 +283,30 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     await expect(
       verifyNativeOAuthRequest(resourceRequest(registration.tokens, registration.key)),
     ).resolves.toBeNull();
+  });
+  it("signs in the mobile app on its private-use redirect URI and no other path", async () => {
+    const redirect = "net.beditor.beutl-mobile:/oauth2/callback";
+    const request = await authorize(deviceKey(), { redirect_uri: redirect, device_name: "iPhone" });
+    const callback = new URL((await consent(request)).url);
+    expect(`${callback.protocol}${callback.pathname}`).toBe(redirect);
+    expect(callback.searchParams.get("state")).toBe(request.params.get("state"));
+    const response = await exchange(request, callback.searchParams.get("code")!);
+    expect(response.status, await response.clone().text()).toBe(200);
+    const tokens = (await response.json()) as { access_token: string; token_type: string };
+    expect(tokens.token_type).toBe("DPoP");
+    await expect(verifyNativeOAuthRequest(resourceRequest(tokens, request.key))).resolves.toBe(
+      "owner",
+    );
+
+    const params = new URLSearchParams(request.params);
+    params.set("redirect_uri", "net.beditor.beutl-mobile:/other");
+    params.set("state", randomUUID());
+    const rejected = await auth.handler(
+      new Request(`${origin}/api/auth/oauth2/authorize?${params}`, { headers: { cookie } }),
+    );
+    const location = rejected.headers.get("location") ?? "";
+    expect(location).not.toContain("/account/native-auth/handler");
+    expect(location.startsWith("net.beditor.beutl-mobile:")).toBe(false);
   });
   it("rejects a wrong PKCE verifier and a token exchange using another device key", async () => {
     for (const mode of ["pkce", "key"]) {
