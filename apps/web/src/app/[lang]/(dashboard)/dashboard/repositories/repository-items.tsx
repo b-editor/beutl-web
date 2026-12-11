@@ -15,7 +15,7 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import type { GitRepositorySummary } from "@beutl/core";
+import { formatBytes, type GitRepositorySummary } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { Button } from "@beutl/ui/ui/button";
 import {
@@ -168,6 +168,17 @@ export function RepositoryDate({ repository, lang }: Pick<ItemProps, "repository
   );
 }
 
+/** History and media together, as the account's storage meter counts them. */
+export function RepositorySize({ repository }: Pick<ItemProps, "repository">) {
+  if (!repository.storage) return null;
+  const { historyBytes, mediaBytes } = repository.storage;
+  return (
+    <span className="text-xs tabular-nums text-muted-foreground">
+      {formatBytes(historyBytes + mediaBytes)}
+    </span>
+  );
+}
+
 export function RepositoryGridCard(props: ItemProps) {
   const { repository, handlers, disabled, lang } = props;
   const { t } = useTranslation(lang);
@@ -202,6 +213,7 @@ export function RepositoryGridCard(props: ItemProps) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-2.5">
           <RepositoryVisibility lang={lang} />
           <RepositoryDate repository={repository} lang={lang} />
+          <RepositorySize repository={repository} />
         </div>
       </div>
     </RepositoryContextMenu>

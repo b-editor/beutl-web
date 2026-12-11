@@ -55,6 +55,7 @@ import {
   RepositoryContextMenu,
   RepositoryDate,
   RepositoryGridCard,
+  RepositorySize,
   RepositoryVisibility,
   repositoryPageHref,
   type RepositoryHandlers,
@@ -421,6 +422,9 @@ export function RepositoryManager({
                     >
                       {sortHeader("createdAt")}
                     </TableHead>
+                    <TableHead className="hidden h-10 w-28 whitespace-nowrap md:table-cell">
+                      {t("dashboard:repositories.size")}
+                    </TableHead>
                     <TableHead className="h-10 w-12 pl-0">
                       <span className="sr-only">{t("dashboard:repositories.actions")}</span>
                     </TableHead>
@@ -448,6 +452,7 @@ export function RepositoryManager({
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:hidden">
                                 <RepositoryVisibility lang={lang} />
                                 <RepositoryDate repository={repository} lang={lang} />
+                                <RepositorySize repository={repository} />
                               </div>
                             </div>
                           </div>
@@ -457,6 +462,9 @@ export function RepositoryManager({
                         </TableCell>
                         <TableCell className="hidden w-44 whitespace-nowrap py-2 md:table-cell">
                           <RepositoryDate repository={repository} lang={lang} />
+                        </TableCell>
+                        <TableCell className="hidden w-28 whitespace-nowrap py-2 md:table-cell">
+                          <RepositorySize repository={repository} />
                         </TableCell>
                         <TableCell className="w-12 py-2 pl-0">
                           <RepositoryActions {...itemProps(repository)} />
