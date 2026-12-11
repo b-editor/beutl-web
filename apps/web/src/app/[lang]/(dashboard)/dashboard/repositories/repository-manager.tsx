@@ -422,7 +422,7 @@ export function RepositoryManager({
                     >
                       {sortHeader("createdAt")}
                     </TableHead>
-                    <TableHead className="hidden h-10 w-28 whitespace-nowrap md:table-cell">
+                    <TableHead className="hidden h-10 w-28 whitespace-nowrap sm:table-cell">
                       {t("dashboard:repositories.size")}
                     </TableHead>
                     <TableHead className="h-10 w-12 pl-0">
@@ -463,7 +463,7 @@ export function RepositoryManager({
                         <TableCell className="hidden w-44 whitespace-nowrap py-2 md:table-cell">
                           <RepositoryDate repository={repository} lang={lang} />
                         </TableCell>
-                        <TableCell className="hidden w-28 whitespace-nowrap py-2 md:table-cell">
+                        <TableCell className="hidden w-28 whitespace-nowrap py-2 sm:table-cell">
                           <RepositorySize repository={repository} />
                         </TableCell>
                         <TableCell className="w-12 py-2 pl-0">
@@ -490,7 +490,12 @@ export function RepositoryManager({
             const repository = result.data;
             setRepositories((rows) =>
               editing.repository
-                ? rows.map((row) => (row.id === repository.id ? repository : row))
+                ? rows.map((row) =>
+                    // A rename does not report storage; the row keeps what the list read.
+                    row.id === repository.id
+                      ? { ...repository, storage: repository.storage ?? row.storage }
+                      : row,
+                  )
                 : [repository, ...rows.filter((row) => row.id !== repository.id)],
             );
             setNotice(t(`dashboard:repositories.${editing.repository ? "renamed" : "created"}`));
