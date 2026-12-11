@@ -53,6 +53,7 @@ model User {
   GitRepository                GitRepository[]
   NugetToken                   NugetToken[]
   settingsSyncDocuments        SettingsSyncDocument[]
+  remoteDevices                RemoteDevice[]
 }
 
 // Hosted project history is opt-in and separate from the existing user file
@@ -1476,4 +1477,26 @@ model SettingsSyncDocument {
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, name])
+}
+
+// Devices that take part in remote control (desktops and phones), published so
+// that the account's other devices learn their public keys while they are
+// offline. The server only distributes keys: each device decides itself whom
+// to trust. A device publishes itself whenever it opens the relay socket.
+model RemoteDevice {
+  userId      String
+  // Unpadded base64url SHA-256 of the public key.
+  fingerprint String
+  // Uncompressed P-256 point in unpadded base64url.
+  publicKey   String
+  // "host" (desktop) or "client" (phone).
+  role        String
+  name        String
+  platform    String
+  version     String
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, fingerprint])
 }

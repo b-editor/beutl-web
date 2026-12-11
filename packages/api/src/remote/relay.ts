@@ -127,6 +127,7 @@ export class RemoteRelayDurableObject {
     try {
       envelope = JSON.parse(message);
     } catch {
+      // Text that is not JSON is the sender's mistake; the close code tells it so.
       this.reject(socket, 1003, "Invalid relay message");
       return;
     }

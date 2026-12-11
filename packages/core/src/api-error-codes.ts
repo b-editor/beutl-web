@@ -76,6 +76,9 @@ export const errorCodes = [
   "settingsSyncDocumentTooLarge",
   "settingsSyncDocumentLimitReached",
 
+  // Remote control
+  "remoteDeviceNotFound",
+
   // AI
   "aiPlanRequired",
   "aiUsageLimitExceeded",

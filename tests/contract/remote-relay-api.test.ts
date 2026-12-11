@@ -1,9 +1,15 @@
 import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { setDbProvider } from "@beutl/db";
 import remote, { readRemotePeer } from "../../packages/api/src/v3/remote";
+import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const auth = vi.hoisted(() => vi.fn());
 vi.mock("../../packages/api/src/api/auth", () => ({ getUserId: auth }));
-beforeEach(() => auth.mockReset());
+beforeEach(() => {
+  auth.mockReset();
+  const memory = createInMemoryPrisma();
+  setDbProvider(async () => memory.prisma as never);
+});
 
 async function devicePoint() {
   const pair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
