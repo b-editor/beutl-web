@@ -25,11 +25,15 @@ type Entry = PackedGitEntry;
 export async function collectUnreachableHistory(
   bucket: GitObjectBucket,
   repoId: string,
+  /** Receives the LFS OIDs the same walk found, so a caller need not walk again. */
+  onReferencedLfs?: (oids: Set<string>) => void,
 ): Promise<{ objects: number; bytes: number; remainingBytes: number } | null> {
   const opened = readGitRepository(bucket, repoId);
   const { store, prefix, repo } = opened;
   const reader = new GitObjectReader(opened);
-  const reachable = (await reachableHistory(opened, reader)).objects;
+  const history = await reachableHistory(opened, reader);
+  onReferencedLfs?.(history.lfs);
+  const reachable = history.objects;
   const objectsPrefix = `${prefix}${repo.gitdir}/objects/`;
   const listing = (await store.list(objectsPrefix)).objects;
   const packs: { name: string; time: number; entries: Map<string, Entry> }[] = [];

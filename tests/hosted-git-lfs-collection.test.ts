@@ -433,3 +433,99 @@ describe("unreferenced LFS collection", () => {
     expect(await r.stored(oid)).toBe(true);
   });
 });
+
+describe("media waiting for deletion", () => {
+  /** What the dashboard reads through the repository object's admin route. */
+  const pending = async (durable: GitRepositoryDurableObject) => {
+    const response = await durable.fetch(
+      new Request("https://git.internal/internal/git/storage", {
+        headers: { "x-beutl-repo-id": repoId, "x-beutl-git-scope": "admin" },
+      }),
+    );
+    expect(response.status).toBe(200);
+    return (await response.json()).lfsPending;
+  };
+
+  it("follows a force push that drops media and clears once collection deletes it", async () => {
+    const root = mkdtempSync(join(tmpdir(), "beutl-lfs-pending-")),
+      r = repository();
+    const git = await nativeGit(r.durable, root);
+    const [dropped, alsoDropped, kept] = ["1", "2", "3"].map((c) => c.repeat(64));
+    try {
+      await git.commit({ "old.bin": pointer(dropped) }, "old");
+      await git.commit({ "old.bin": pointer(alsoDropped), "kept.bin": pointer(kept) }, "newer");
+      await git.git("push", "-q", "origin", "main");
+      await r.store(dropped, 2 * DAY);
+      await r.store(alsoDropped, 1 * DAY);
+      await r.store(kept, 3 * DAY);
+      await r.durable.alarm();
+      // Everything is referenced, and no object is past its grace period.
+      expect(await pending(r.durable)).toBeNull();
+      expect(r.accounting.releaseLfs).not.toHaveBeenCalled();
+
+      // Combining the history into one commit that keeps only the current media.
+      await git.git("switch", "-q", "--orphan", "combined");
+      await git.commit({ "kept.bin": pointer(kept) }, "combined");
+      await git.git("push", "-q", "-f", "origin", "combined:main");
+      // The collection's daily run is not due; the summary still follows the push.
+      expect(await r.storage.get<number>("lfsCollectionAt")).toBeGreaterThan(Date.now());
+      await r.durable.alarm();
+      const dueAt = (await r.storage.get<LfsRecord>(`lfs:${dropped}`))!.touchedAt!;
+      const summary = await pending(r.durable);
+      expect(summary).toEqual({ bytes: 20, count: 2, nextDeletionAt: expect.any(Number) });
+      expect(summary.nextDeletionAt - dueAt).toBe(7 * DAY + 60 * 60_000);
+      expect(r.accounting.releaseLfs).not.toHaveBeenCalled();
+
+      // Without another push, a later alarm keeps the summary and reads no history.
+      r.bucket.reads = [];
+      await r.durable.alarm();
+      expect(r.bucket.reads.filter((key) => key.startsWith("git/"))).toEqual([]);
+      expect(await pending(r.durable)).toEqual(summary);
+
+      // Six days later the first object leaves its grace period and is collected.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(Date.now() + 6 * DAY);
+        await r.collect();
+        expect(await r.storage.get(`lfs:${dropped}`)).toBeUndefined();
+        expect(await pending(r.durable)).toEqual({
+          bytes: 10,
+          count: 1,
+          nextDeletionAt:
+            (await r.storage.get<LfsRecord>(`lfs:${alsoDropped}`))!.touchedAt! +
+            7 * DAY +
+            60 * 60_000,
+        });
+        vi.setSystemTime(Date.now() + 1 * DAY);
+        await r.collect();
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(await r.storage.get(`lfs:${alsoDropped}`)).toBeUndefined();
+      expect(await pending(r.durable)).toBeNull();
+      expect(await r.stored(kept)).toBe(true);
+      expect(r.accounting.releaseLfs).toHaveBeenCalledTimes(2);
+    } finally {
+      await git.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("counts nothing for a push to a repository without verified media", async () => {
+    const root = mkdtempSync(join(tmpdir(), "beutl-lfs-pending-")),
+      r = repository();
+    const git = await nativeGit(r.durable, root);
+    try {
+      await git.commit({ "project.txt": "text" }, "text only");
+      await git.git("push", "-q", "origin", "main");
+      await r.durable.alarm();
+      expect(await pending(r.durable)).toBeNull();
+      expect(await r.storage.get<number>("lfsPendingCheckedAt")).toBeGreaterThanOrEqual(
+        (await r.storage.get<number>("lastPushFinishedAt"))!,
+      );
+    } finally {
+      await git.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+});

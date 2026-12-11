@@ -77,6 +77,8 @@ const LFS_COLLECTION_GRACE_MS = 7 * 24 * 60 * 60 * 1000 + LFS_TOUCH_PRECISION_MS
 const LFS_COLLECTION_BATCH = 100;
 type Environment = GitS3Environment & GitDatabaseEnvironment;
 type Record = LfsRecord & { gcComplete?: boolean };
+/** Verified media no branch or tag reached at the last walk, still inside its grace period or not yet collected. */
+type LfsPending = { bytes: number; count: number; nextDeletionAt: number };
 const EMPTY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 type Routes = { Variables: { repoId: string; initializedObjects?: ListResult["objects"] } };
 // Only the Worker reaches this object. It verified the token and ownership, and
@@ -309,6 +311,9 @@ export class GitRepositoryDurableObject {
           await scheduleGitMaintenance(storage, Date.now() + 60_000);
           return c.body(null, 204);
         })
+        .get("/internal/git/storage", scope("admin"), async () =>
+          json({ lfsPending: (await storage.get<LfsPending>("lfsPending")) ?? null }),
+        )
         .delete("/internal/git/cleanup", scope("admin"), async (c) => {
           this.repoCache = undefined;
           if (await storage.get<boolean>("cleanupComplete")) return c.body(null, 204);
@@ -1108,9 +1113,58 @@ export class GitRepositoryDurableObject {
     }
     if (collectedCount)
       console.info("Git LFS objects collected", { repoId, count: collectedCount });
+    await this.recordPendingLfs(referenced);
     if (unreferenced.length > LFS_COLLECTION_BATCH || skippedBusy) return true;
     await storage.put("lfsCollectionCheckedAt", now);
     return false;
+  }
+
+  /**
+   * Saves what the dashboard shows as media waiting to be deleted: the verified
+   * objects `referenced` leaves out, and when the first of them leaves its grace
+   * period. Collection removes them at its first run after that.
+   */
+  private async recordPendingLfs(referenced: Set<string>): Promise<void> {
+    const storage = this.state.storage;
+    const now = Date.now();
+    let bytes = 0,
+      count = 0,
+      nextDeletionAt = Infinity;
+    for (const [key, record] of await storage.list<Record>({ prefix: "lfs:" })) {
+      if (!record.verified || referenced.has(key.slice(4))) continue;
+      bytes += record.size;
+      count++;
+      nextDeletionAt = Math.min(
+        nextDeletionAt,
+        (record.touchedAt ?? now) + LFS_COLLECTION_GRACE_MS,
+      );
+    }
+    if (count) await storage.put<LfsPending>("lfsPending", { bytes, count, nextDeletionAt });
+    else await storage.delete("lfsPending");
+    await storage.put("lfsPendingCheckedAt", now);
+  }
+
+  /**
+   * Refreshes the pending media after a push changed the references, without
+   * waiting for collection's daily run. The history collection that follows a
+   * push usually walked the refs already and passes its result in `referenced`.
+   */
+  private async refreshPendingLfs(repoId: string, referenced?: Set<string>): Promise<void> {
+    const storage = this.state.storage;
+    const pushed = (await storage.get<number>("lastPushFinishedAt")) ?? 0;
+    if (pushed <= ((await storage.get<number>("lfsPendingCheckedAt")) ?? 0)) return;
+    try {
+      const records = await storage.list<Record>({ prefix: "lfs:" });
+      const anyVerified = [...records.values()].some((record) => record.verified);
+      await this.recordPendingLfs(
+        !anyVerified
+          ? new Set()
+          : (referenced ?? (await referencedLfsOids(this.objectBucket(), repoId))),
+      );
+    } catch (error) {
+      // The previous summary stays until a later alarm walks the history.
+      console.error("Git LFS pending summary failed", { repoId, error });
+    }
   }
 
   /**
@@ -1118,7 +1172,10 @@ export class GitRepositoryDurableObject {
    * commits. Reachability changes only with a push. A failed attempt leaves
    * every reachable object readable, and the next one waits an hour.
    */
-  private async collectHistory(repoId: string): Promise<void> {
+  private async collectHistory(
+    repoId: string,
+    onReferencedLfs?: (oids: Set<string>) => void,
+  ): Promise<void> {
     const storage = this.state.storage;
     const pushed = (await storage.get<number>("lastPushFinishedAt")) ?? 0;
     if (pushed <= ((await storage.get<number>("historyCollectedAt")) ?? 0)) return;
@@ -1129,7 +1186,11 @@ export class GitRepositoryDurableObject {
       return;
     }
     try {
-      const collected = await collectUnreachableHistory(this.objectBucket(), repoId);
+      const collected = await collectUnreachableHistory(
+        this.objectBucket(),
+        repoId,
+        onReferencedLfs,
+      );
       if (collected) {
         console.info("Git history collected", { repoId, ...collected });
         // Deleted keys keep old B2 versions until the version sweep removes them.
@@ -1213,7 +1274,8 @@ export class GitRepositoryDurableObject {
           await storage.put("nextFullSweep", Date.now() + UPLOAD_LIFETIME_MS);
         }
       }
-      await this.collectHistory(repoId);
+      let referencedLfs: Set<string> | undefined;
+      await this.collectHistory(repoId, (oids) => (referencedLfs = oids));
       try {
         if (await storage.get<boolean>("gitGcPending")) {
           await this.objectBucket().pruneGitVersions?.(`${gitRepositoryPrefix(repoId)}/`);
@@ -1243,6 +1305,7 @@ export class GitRepositoryDurableObject {
         await storage.put("lfsCollectionAt", next);
         await scheduleGitMaintenance(storage, next);
       }
+      await this.refreshPendingLfs(repoId, referencedLfs);
       await scheduleGitMaintenance(
         storage,
         Date.now() + (records.size === 50 || failed ? 60_000 : UPLOAD_LIFETIME_MS),
