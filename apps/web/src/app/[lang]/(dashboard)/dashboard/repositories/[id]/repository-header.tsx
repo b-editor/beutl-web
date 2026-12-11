@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, GitBranch, GitCommitHorizontal, Tag } from "lucide-react";
 import type { GitRefList, GitRepositorySummary } from "@beutl/core";
-import { cn } from "@beutl/core";
+import { cn, formatBytes } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { Button } from "@beutl/ui/ui/button";
 import {
@@ -47,7 +47,7 @@ export function RepositoryHeader({
   tab,
 }: {
   lang: string;
-  repository: Pick<GitRepositorySummary, "id" | "name" | "thumbnailUpdatedAt">;
+  repository: Pick<GitRepositorySummary, "id" | "name" | "thumbnailUpdatedAt" | "storage">;
   refs: GitRefList;
   /** A branch, a tag or a commit ID; null for a repository nothing was pushed to. */
   current: string | null;
@@ -63,6 +63,8 @@ export function RepositoryHeader({
   const switchTo = (ref: string) => navigate(repositoryHref(lang, repository.id, tab, { ref }));
   const tabLink = (target: "files" | "commits") =>
     repositoryHref(lang, repository.id, target, { ref: current ?? undefined });
+  const storage = repository.storage;
+  const pending = storage?.pendingDeletion;
 
   return (
     <div className="flex flex-col gap-4">
@@ -92,88 +94,112 @@ export function RepositoryHeader({
           containerClassName="sm:items-end sm:text-right"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b pb-3">
-        {current !== null && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="max-w-full gap-2 sm:max-w-64"
-                  aria-label={t("dashboard:repositories.browser.switchRef")}
-                />
-              }
-            >
-              <CurrentIcon className="size-4 shrink-0" aria-hidden />
-              <span className="truncate">
-                {shown?.kind === "commit" ? shortOid(shown.name) : shown?.name}
-              </span>
-              <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-y-auto">
-              <DropdownMenuLabel>{t("dashboard:repositories.browser.branches")}</DropdownMenuLabel>
-              {refs.branches.map((ref) => (
-                <DropdownMenuItem key={ref.name} onSelect={() => switchTo(ref.name)}>
-                  <Check
-                    className={cn(
-                      "mr-2 size-4",
-                      !(shown?.kind === "branch" && shown.name === ref.name) && "invisible",
-                    )}
-                    aria-hidden
+      <div className="flex flex-col gap-2 border-b pb-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {current !== null && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="max-w-full gap-2 sm:max-w-64"
+                    aria-label={t("dashboard:repositories.browser.switchRef")}
                   />
-                  <span className="truncate">{ref.name}</span>
-                </DropdownMenuItem>
-              ))}
-              {refs.tags.length > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel>{t("dashboard:repositories.browser.tags")}</DropdownMenuLabel>
-                  {refs.tags.map((ref) => (
-                    <DropdownMenuItem
-                      key={ref.name}
-                      onSelect={() => switchTo(`refs/tags/${ref.name}`)}
-                    >
-                      <Check
-                        className={cn(
-                          "mr-2 size-4",
-                          !(shown?.kind === "tag" && shown.name === ref.name) && "invisible",
-                        )}
-                        aria-hidden
-                      />
-                      <span className="truncate">{ref.name}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                }
+              >
+                <CurrentIcon className="size-4 shrink-0" aria-hidden />
+                <span className="truncate">
+                  {shown?.kind === "commit" ? shortOid(shown.name) : shown?.name}
+                </span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-y-auto">
+                <DropdownMenuLabel>
+                  {t("dashboard:repositories.browser.branches")}
+                </DropdownMenuLabel>
+                {refs.branches.map((ref) => (
+                  <DropdownMenuItem key={ref.name} onSelect={() => switchTo(ref.name)}>
+                    <Check
+                      className={cn(
+                        "mr-2 size-4",
+                        !(shown?.kind === "branch" && shown.name === ref.name) && "invisible",
+                      )}
+                      aria-hidden
+                    />
+                    <span className="truncate">{ref.name}</span>
+                  </DropdownMenuItem>
+                ))}
+                {refs.tags.length > 0 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel>
+                      {t("dashboard:repositories.browser.tags")}
+                    </DropdownMenuLabel>
+                    {refs.tags.map((ref) => (
+                      <DropdownMenuItem
+                        key={ref.name}
+                        onSelect={() => switchTo(`refs/tags/${ref.name}`)}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 size-4",
+                            !(shown?.kind === "tag" && shown.name === ref.name) && "invisible",
+                          )}
+                          aria-hidden
+                        />
+                        <span className="truncate">{ref.name}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          {commit && shown?.kind !== "commit" && (
+            <span className="font-mono text-xs text-muted-foreground" title={commit}>
+              {shortOid(commit)}
+            </span>
+          )}
+          {storage && (
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {t("dashboard:repositories.storageUsage", {
+                media: formatBytes(storage.mediaBytes),
+                history: formatBytes(storage.historyBytes),
+              })}
+            </span>
+          )}
+          <nav
+            className="flex gap-1 rounded-lg bg-muted/55 p-1 sm:ml-auto"
+            aria-label={t("dashboard:repositories.browser.views")}
+          >
+            {(["files", "commits"] as const).map((target) => (
+              <PendingLink
+                key={target}
+                href={tabLink(target)}
+                aria-current={tab === target ? "page" : undefined}
+                className={cn(
+                  "rounded-md px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  tab === target
+                    ? "bg-background font-medium text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t(`dashboard:repositories.browser.${target}`)}
+              </PendingLink>
+            ))}
+          </nav>
+        </div>
+        {pending && (
+          <p className="text-xs text-muted-foreground">
+            {t("dashboard:repositories.pendingDeletion", {
+              size: formatBytes(pending.bytes),
+              date: new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeZone: "UTC" }).format(
+                new Date(pending.deleteAfter),
+              ),
+            })}
+          </p>
         )}
-        {commit && shown?.kind !== "commit" && (
-          <span className="font-mono text-xs text-muted-foreground" title={commit}>
-            {shortOid(commit)}
-          </span>
-        )}
-        <nav
-          className="flex gap-1 rounded-lg bg-muted/55 p-1 sm:ml-auto"
-          aria-label={t("dashboard:repositories.browser.views")}
-        >
-          {(["files", "commits"] as const).map((target) => (
-            <PendingLink
-              key={target}
-              href={tabLink(target)}
-              aria-current={tab === target ? "page" : undefined}
-              className={cn(
-                "rounded-md px-3 py-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                tab === target
-                  ? "bg-background font-medium text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t(`dashboard:repositories.browser.${target}`)}
-            </PendingLink>
-          ))}
-        </nav>
       </div>
     </div>
   );

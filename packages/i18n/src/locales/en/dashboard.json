@@ -361,6 +361,9 @@
     "createSubmit": "Create",
     "createdDate": "Created",
     "visibility": "Visibility",
+    "size": "Size",
+    "storageUsage": "Media {{media}} · History {{history}}",
+    "pendingDeletion": "{{size}} of media no longer used will be deleted automatically after {{date}}.",
     "browser": {
       "switchRef": "Switch branch or tag",
       "branches": "Branches",

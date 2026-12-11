@@ -1,5 +1,14 @@
-import { GIT_REPOSITORY_LIMIT, type GitRepositorySummary } from "@beutl/core";
-import { createGitRepositoryForOwner, getDb } from "@beutl/db";
+import {
+  GIT_REPOSITORY_LIMIT,
+  type GitRepositoryStorage,
+  type GitRepositorySummary,
+} from "@beutl/core";
+import {
+  createGitRepositoryForOwner,
+  getDb,
+  sumGitRepositoryStorage,
+  type GitRepositoryBytes,
+} from "@beutl/db";
 import { gitRepositoryObject, type GitEnvironment } from "./environment";
 
 // Repository management shared by the public v3 API and the Web dashboard.
@@ -29,29 +38,105 @@ function summary(row: RepositoryRow, origin: string): GitRepositorySummary {
   return gitRepositorySummary(row, origin);
 }
 
+const MAX_SAFE_BYTES = BigInt(Number.MAX_SAFE_INTEGER);
+// Byte counts stay far below 2^53; the clamp only keeps the JSON a plain number.
+const byteCount = (value: bigint) => Number(value > MAX_SAFE_BYTES ? MAX_SAFE_BYTES : value);
+
+function storageOf(bytes: GitRepositoryBytes | undefined): GitRepositoryStorage {
+  return {
+    historyBytes: byteCount(bytes?.historyBytes ?? BigInt(0)),
+    mediaBytes: byteCount(bytes?.mediaBytes ?? BigInt(0)),
+  };
+}
+
 export async function listGitRepositories(
   ownerId: string,
   origin: string,
 ): Promise<GitRepositorySummary[]> {
-  const rows = await (
-    await getDb()
-  ).gitRepository.findMany({
-    where: { ownerId, deletedAt: null },
-    orderBy: { createdAt: "desc" },
-    take: GIT_REPOSITORY_LIMIT,
-  });
-  return rows.map((row) => summary(row, origin));
+  const db = await getDb();
+  const [rows, storage] = await Promise.all([
+    db.gitRepository.findMany({
+      where: { ownerId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: GIT_REPOSITORY_LIMIT,
+    }),
+    sumGitRepositoryStorage(ownerId),
+  ]);
+  return rows.map((row) => ({ ...summary(row, origin), storage: storageOf(storage.get(row.id)) }));
 }
 
+/**
+ * One repository of the owner. With `storage`, it also carries the bytes the
+ * repository holds; with `env` as well, the media waiting to be deleted, which
+ * only the repository object knows. Failing to read that only omits it.
+ */
 export async function findGitRepository(
   ownerId: string,
   id: string,
   origin: string,
+  options: { storage?: boolean; env?: GitEnvironment } = {},
 ): Promise<GitRepositorySummary | null> {
   const row = await (
     await getDb()
   ).gitRepository.findFirst({ where: { id, ownerId, deletedAt: null } });
-  return row && summary(row, origin);
+  if (!row || !options.storage) return row && summary(row, origin);
+  // Only an owned repository's object is asked, so no other ID gets one bound.
+  const [bytes, pending] = await Promise.all([
+    sumGitRepositoryStorage(ownerId, [id]),
+    options.env ? withinPendingDeletionBudget(pendingDeletion(options.env, id)) : undefined,
+  ]);
+  const storage = storageOf(bytes.get(id));
+  if (pending) storage.pendingDeletion = pending;
+  return { ...summary(row, origin), storage };
+}
+
+// The repository object serves one request at a time, so a slow push can hold this
+// read; the page shows without the note rather than waiting for it.
+const PENDING_DELETION_BUDGET_MS = 2_000;
+
+async function withinPendingDeletionBudget(
+  read: Promise<GitRepositoryStorage["pendingDeletion"]>,
+): Promise<GitRepositoryStorage["pendingDeletion"]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), PENDING_DELETION_BUDGET_MS);
+  });
+  try {
+    return await Promise.race([read, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function pendingDeletion(
+  env: GitEnvironment,
+  id: string,
+): Promise<GitRepositoryStorage["pendingDeletion"]> {
+  try {
+    const response = await gitRepositoryObject(env, id).storage();
+    if (!response.ok) throw new Error(`Repository object answered ${response.status}`);
+    const { lfsPending } = (await response.json()) as {
+      lfsPending?: { bytes?: unknown; count?: unknown; nextDeletionAt?: unknown } | null;
+    };
+    if (!lfsPending) return undefined;
+    const { bytes, count, nextDeletionAt } = lfsPending;
+    if (
+      !Number.isSafeInteger(bytes) ||
+      !Number.isSafeInteger(count) ||
+      !Number.isSafeInteger(nextDeletionAt) ||
+      (count as number) <= 0
+    )
+      throw new Error("Repository object returned a malformed storage summary");
+    return {
+      bytes: bytes as number,
+      count: count as number,
+      deleteAfter: new Date(nextDeletionAt as number).toISOString(),
+    };
+  } catch (error) {
+    // The amounts the account meter counts are already known; this is only a note on them.
+    console.error("Git repository storage summary unavailable", { repoId: id, error });
+    return undefined;
+  }
 }
 
 export async function ownsActiveGitRepository(ownerId: string, id: string): Promise<boolean> {

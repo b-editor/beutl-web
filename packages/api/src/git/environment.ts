@@ -68,6 +68,8 @@ export function gitRepositoryObject(env: GitEnvironment, repoId: string) {
     /** 204 when storage is gone; 202 while the final multipart abort waits for its grace period. */
     cleanup: () => admin("DELETE", "cleanup"),
     settleHistory: () => admin("POST", "history"),
+    /** `{ lfsPending }`: verified media no ref reaches, waiting for collection; null when none. */
+    storage: () => admin("GET", "storage"),
     cleanupLfs: (oid: string) => admin("POST", `lfs-cleanup/${oid}`),
     /** Git smart HTTP and LFS batch keep their public URL, body stream and abort signal. */
     forward: (request: Request, access: GitAccess) =>

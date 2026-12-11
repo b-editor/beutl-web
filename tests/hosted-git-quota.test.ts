@@ -10,6 +10,7 @@ import {
   commitDedicatedStorageReservation,
   sumFileSizeByUserId,
   sumStorageUploadSizeByUserId,
+  sumGitRepositoryStorage,
 } from "@beutl/db";
 import { getStorageEntitlement } from "@beutl/api";
 import { STORAGE_FREE_QUOTA_BYTES } from "@beutl/core";
@@ -102,6 +103,37 @@ describe("shared File and hosted Git storage admission", () => {
       },
     );
   });
+  it("splits the committed Git bytes by active repository: history and verified media", async () => {
+    const memory = createInMemoryPrisma(),
+      userId = "owner";
+    const repo = (ownerId: string, historyBytes: bigint, deletedAt: Date | null = null) =>
+      ({ ownerId, deletedAt, historyBytes, historyReservedBytes: 3n }) as never;
+    memory.state.gitRepositories.set("a", repo(userId, 5n));
+    memory.state.gitRepositories.set("b", repo(userId, 2n));
+    memory.state.gitRepositories.set("deleted", repo(userId, 1n, new Date()));
+    memory.state.gitRepositories.set("theirs", repo("someone-else", 17n));
+    const lfs = (ownerId: string, verified: boolean, size: bigint) => ({ ownerId, verified, size });
+    memory.state.gitLfsStorage.set("a:1", lfs(userId, true, 11n));
+    memory.state.gitLfsStorage.set("a:2", lfs(userId, true, 4n));
+    memory.state.gitLfsStorage.set("a:pending", lfs(userId, false, 13n));
+    memory.state.gitLfsStorage.set("b:pending", lfs(userId, false, 19n));
+    memory.state.gitLfsStorage.set("theirs:1", lfs("someone-else", true, 23n));
+    await runWithDbProvider(
+      async () => memory.prisma as never,
+      async () => {
+        expect(await sumGitRepositoryStorage(userId)).toEqual(
+          new Map([
+            ["a", { historyBytes: 5n, mediaBytes: 15n }],
+            ["b", { historyBytes: 2n, mediaBytes: 0n }],
+          ]),
+        );
+        expect(await sumGitRepositoryStorage(userId, ["b", "theirs"])).toEqual(
+          new Map([["b", { historyBytes: 2n, mediaBytes: 0n }]]),
+        );
+      },
+    );
+  });
+
   it("serializes File and LFS admission through the same account row and prevents double reservation", async () => {
     // This fake serializes transactions; actual CockroachDB contention is a deployment validation limit.
     const memory = createInMemoryPrisma(),

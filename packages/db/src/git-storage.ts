@@ -22,6 +22,41 @@ export async function sumGitCommittedBytes(
   return (lfs._sum.size ?? BigInt(0)) + (history._sum.historyBytes ?? BigInt(0));
 }
 
+export type GitRepositoryBytes = { historyBytes: bigint; mediaBytes: bigint };
+
+/**
+ * Each active repository's share of sumGitCommittedBytes: its current Git
+ * objects and its verified LFS objects. Two queries cover all of an owner's
+ * repositories; `repoIds` narrows them to the given ones.
+ */
+export async function sumGitRepositoryStorage(
+  ownerId: string,
+  repoIds?: readonly string[],
+  tx?: PrismaTransaction,
+): Promise<Map<string, GitRepositoryBytes>> {
+  const db = tx ?? (await getDb());
+  const only = repoIds && { in: [...repoIds] };
+  const [repositories, media] = await Promise.all([
+    db.gitRepository.findMany({
+      where: { ownerId, deletedAt: null, ...(only && { id: only }) },
+      select: { id: true, historyBytes: true },
+    }),
+    db.gitLfsStorage.groupBy({
+      by: ["repoId"],
+      where: { ownerId, verified: true, ...(only && { repoId: only }) },
+      _sum: { size: true },
+    }),
+  ]);
+  const result = new Map<string, GitRepositoryBytes>();
+  for (const { id, historyBytes } of repositories)
+    result.set(id, { historyBytes: BigInt(historyBytes), mediaBytes: BigInt(0) });
+  for (const { repoId, _sum } of media) {
+    const entry = result.get(repoId);
+    if (entry) entry.mediaBytes = BigInt(_sum.size ?? 0);
+  }
+  return result;
+}
+
 export async function sumGitReservedBytes(userId: string, tx?: PrismaTransaction): Promise<bigint> {
   const db = tx ?? (await getDb());
   const [lfs, history] = await Promise.all([

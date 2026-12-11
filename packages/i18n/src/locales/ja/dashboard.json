@@ -361,6 +361,9 @@
     "createSubmit": "作成",
     "createdDate": "作成日",
     "visibility": "公開設定",
+    "size": "サイズ",
+    "storageUsage": "メディア {{media}}・履歴 {{history}}",
+    "pendingDeletion": "使われなくなったメディア {{size}} は {{date}} 以降に自動的に削除されます。",
     "browser": {
       "switchRef": "ブランチまたはタグを切り替え",
       "branches": "ブランチ",
