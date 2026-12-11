@@ -27,6 +27,22 @@ export type GitRepositorySummary = {
   createdAt: string;
   updatedAt: string;
   thumbnailUpdatedAt: string | null;
+  /** Set by the list and single-repository reads; responses to changes omit it. */
+  storage?: GitRepositoryStorage;
+};
+
+/** Bytes a repository holds on the account, as the storage meter counts them. */
+export type GitRepositoryStorage = {
+  /** Current Git objects. */
+  historyBytes: number;
+  /** Verified Git LFS objects, including those waiting to be deleted. */
+  mediaBytes: number;
+  /**
+   * Media no branch or tag references any more, deleted automatically at the
+   * first daily collection after `deleteAfter`. Only the single-repository read
+   * returns it, and only while there is any.
+   */
+  pendingDeletion?: { bytes: number; count: number; deleteAfter: string };
 };
 
 export const GIT_ACCESS_TOKEN_LIMIT = 50;

@@ -27,7 +27,10 @@ export async function loadRepository(id: string): Promise<LoadedRepository> {
     if (error instanceof GitRepositoryError) return { status: "unavailable" };
     throw error;
   }
-  const repository = await findGitRepository(session.user.id, id, hosted.origin);
+  const repository = await findGitRepository(session.user.id, id, hosted.origin, {
+    storage: true,
+    env: hosted.env,
+  });
   if (!repository) notFound();
   return {
     status: "ready",

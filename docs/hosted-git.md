@@ -252,6 +252,18 @@ also count during admission. Each admission writes the same account row inside
 the retryable transaction so concurrent File and Git requests cannot both admit
 the same remaining capacity. AI output accounting keeps its existing behavior.
 
+The same committed bytes are also shown per repository. `GET /api/v3/repos` and
+`GET /api/v3/repos/{id}` return `storage: { historyBytes, mediaBytes }`, where
+`historyBytes` is the repository's current Git objects and `mediaBytes` the sum
+of its verified LFS objects; two queries cover all of an owner's repositories.
+Responses to a create, rename or thumbnail change omit `storage`. The
+single-repository read also returns `storage.pendingDeletion: { bytes, count,
+deleteAfter }` while verified media that no branch or tag references waits for
+collection (see below). It comes from the repository object, so the list omits
+it to avoid one object request per repository, and a failure to read it only
+omits it. The dashboard shows the total on each repository and both amounts and
+any pending deletion on the repository page.
+
 Alarms clean expired uploads, abort orphan multipart uploads and prune old B2
 versions while preserving every verified record's exact version. Daily sweeps
 also catch later versions. Cron recovers stranded reservations and deleted
@@ -272,6 +284,19 @@ cannot be read, nothing is collected and the walk is retried an hour later.
 Collection unpublishes the record, deletes every B2 version and releases the
 account reservation, at most 100 objects per run. The walk is skipped while no
 push has happened and no new object has become a candidate since the last one.
+
+Every walk also records which verified objects it found unreferenced, whether
+or not their grace period has ended: their bytes, their count and the earliest
+end of a grace period (`lfsPending`, deleted when there are none). That is the
+repository's `pendingDeletion`; its `deleteAfter` is that earliest end, and the
+object is deleted at the first daily run after it. So that the summary follows a
+push, such as one that combined history in Beutl Desktop, the alarm after a push
+refreshes it even when collection does not run. It reuses the refs walk of the
+history collection described below and walks on its own only when that did not
+run or failed; a repository without verified media skips the walk. Between walks
+the summary can be stale: an upload batch that offers a pending object again
+restarts its grace period without a walk, so `deleteAfter` can be too early
+until the next push or collection.
 
 After a push, the next alarm also removes Git objects that no branch or tag
 reaches, such as the commits of a deleted branch or of history a force push

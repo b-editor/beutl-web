@@ -29,6 +29,7 @@ const row = {
   deletedAt: null,
   createdAt,
   updatedAt: createdAt,
+  historyBytes: 5n,
 };
 const repository = {
   id,
@@ -75,6 +76,9 @@ beforeEach(() => {
   db = {
     $transaction: async (work: (tx: unknown) => unknown) => work(db),
     user: { update: vi.fn(async () => ({ id: "owner" })) },
+    gitLfsStorage: {
+      groupBy: vi.fn(async () => [{ repoId: id, _sum: { size: 7n } }]),
+    },
     gitRepository: {
       findMany: vi.fn(async () => [row]),
       findFirst: vi.fn(async ({ where }) =>
@@ -104,8 +108,11 @@ describe("Web repository management", () => {
     vi.stubGlobal("fetch", fetch);
     expect(await withDb(actions.retrieveRepositories)).toEqual({
       success: true,
-      data: [repository],
+      data: [{ ...repository, storage: { historyBytes: 5, mediaBytes: 7 } }],
     });
+    expect(db.gitLfsStorage.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ownerId: "owner", verified: true } }),
+    );
     expect(db.gitRepository.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { ownerId: "owner", deletedAt: null } }),
     );

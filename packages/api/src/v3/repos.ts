@@ -122,7 +122,10 @@ const repos = new Hono<Routes>()
     return c.json(result.repository, 201);
   })
   .get(REPOSITORY, async (c) => {
-    const repository = await findGitRepository(c.get("ownerId"), c.req.param("id"), origin(c));
+    const repository = await findGitRepository(c.get("ownerId"), c.req.param("id"), origin(c), {
+      storage: true,
+      env: c.env,
+    });
     return repository ? c.json(repository) : c.text("Not found", 404);
   })
   .patch(REPOSITORY, async (c) => {

@@ -47,14 +47,15 @@ const row = {
   deletedAt: null,
   createdAt,
   updatedAt: createdAt,
+  historyBytes: 3n,
 };
-const objectFetch = vi.fn(async (request: Request) =>
+const echoObjectRequest = async (request: Request) =>
   Response.json({
     path: new URL(request.url).pathname,
     scope: request.headers.get("x-beutl-git-scope"),
     owner: request.headers.get("x-beutl-git-owner-id"),
-  }),
-);
+  });
+const objectFetch = vi.fn(echoObjectRequest);
 const env = {
   BEUTL_DATABASE_HYPERDRIVE: { connectionString: "postgres://routes-test" },
   JWT_SECRET: "hosted-git-routes-test-secret",
@@ -99,11 +100,15 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   vi.clearAllMocks();
+  objectFetch.mockImplementation(echoObjectRequest);
   mocks.context.mockImplementation(() => ({ env, ctx: context() }));
   mocks.db = {
     $disconnect: vi.fn(async () => undefined),
     $transaction: async (work: (db: unknown) => unknown) => work(mocks.db),
     user: { update: vi.fn(async () => ({ id: "owner" })) },
+    gitLfsStorage: {
+      groupBy: vi.fn(async () => [{ repoId, _sum: { size: 9n } }]),
+    },
     gitRepository: {
       findMany: vi.fn(async () => [row]),
       findUnique: vi.fn(async () => null),
@@ -207,6 +212,40 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
     expect(await snapshot(worker)).toEqual(await snapshot(route));
     expect(worker.status).toBeLessThan(500);
     expect(mocks.next).not.toHaveBeenCalled();
+  });
+
+  it("returns each repository's storage, and media waiting for deletion only for one repository", async () => {
+    const deleteAfter = Date.parse("2026-12-18T01:00:00Z");
+    objectFetch.mockImplementation(async (request: Request) =>
+      new URL(request.url).pathname === "/internal/git/storage"
+        ? Response.json({ lfsPending: { bytes: 4, count: 2, nextDeletionAt: deleteAfter } })
+        : Response.json({}),
+    );
+    const authorization = await apiToken();
+    const list = await both("GET", "/api/v3/repos", { authorization });
+    for (const response of [list.worker, list.route])
+      expect((await response.json()).repositories).toEqual([
+        expect.objectContaining({ id: repoId, storage: { historyBytes: 3, mediaBytes: 9 } }),
+      ]);
+    expect(objectFetch).not.toHaveBeenCalled();
+
+    const one = await both("GET", `/api/v3/repos/${repoId}`, { authorization });
+    for (const response of [one.worker, one.route])
+      expect((await response.json()).storage).toEqual({
+        historyBytes: 3,
+        mediaBytes: 9,
+        pendingDeletion: { bytes: 4, count: 2, deleteAfter: "2026-12-18T01:00:00.000Z" },
+      });
+    const [request] = objectFetch.mock.calls[0];
+    expect(request.headers.get("x-beutl-git-scope")).toBe("admin");
+
+    // The repository object only adds a note; its failure leaves the amounts.
+    objectFetch.mockImplementation(async () => new Response("unavailable", { status: 503 }));
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failed = await both("GET", `/api/v3/repos/${repoId}`, { authorization });
+    error.mockRestore();
+    expect(failed.worker.status).toBe(200);
+    expect((await failed.worker.json()).storage).toEqual({ historyBytes: 3, mediaBytes: 9 });
   });
 
   it("creates equivalent access tokens through both paths and shows the secret once", async () => {
