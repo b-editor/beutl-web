@@ -148,6 +148,11 @@ describe("serveVideoWithRange", () => {
   });
 });
 
+function matchesRunWorkerFirstPattern(pattern: string, path: string): boolean {
+  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/gu, "\\$&").replace(/\*/gu, ".*");
+  return new RegExp(`^${escaped}$`, "u").test(path);
+}
+
 describe("the route to serveVideoWithRange", () => {
   // Without run_worker_first, static assets answer before the Worker and the code above never runs.
   it.each(["/img/agent-demo.mp4", "/img/showcase.mp4"])(
@@ -158,9 +163,14 @@ describe("the route to serveVideoWithRange", () => {
         "utf8",
       );
       const listed = /"run_worker_first":\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
+      const patterns = [...listed.matchAll(/"([^"]+)"/gu)].map((match) => match[1]);
+      const positive = patterns.filter((pattern) => !pattern.startsWith("!"));
+      const negative = patterns
+        .filter((pattern) => pattern.startsWith("!"))
+        .map((pattern) => pattern.slice(1));
 
-      expect(listed.includes(`"${path}"`) || listed.includes('"/*"')).toBe(true);
-      expect(listed).not.toContain(`"!${path}"`);
+      expect(positive.some((pattern) => matchesRunWorkerFirstPattern(pattern, path))).toBe(true);
+      expect(negative.some((pattern) => matchesRunWorkerFirstPattern(pattern, path))).toBe(false);
       expect(isRangeServedVideo(new Request(`https://beutl.beditor.net${path}`))).toBe(true);
     },
   );

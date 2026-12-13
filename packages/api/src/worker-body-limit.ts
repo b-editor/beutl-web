@@ -3,6 +3,12 @@ import { fileTooLargeApiResponse } from "./error";
 
 const BODYLESS_METHODS = new Set(["GET", "HEAD"]);
 
+function isStorageUploadPartPut(pathname: string, method: string): boolean {
+  return (
+    method === "PUT" && /^\/api\/internal\/storage\/uploads\/[^/]+\/parts\/[^/]+$/u.test(pathname)
+  );
+}
+
 type WorkerContext = unknown;
 type WorkerEnvironment = unknown;
 type DownstreamFetch = (
@@ -23,32 +29,39 @@ export async function fetchWithBodyLimit(
     return await downstream(request, env, context);
   }
 
+  const pathname = new URL(request.url).pathname;
   const limit = Math.min(
     maximum,
-    requestBodyLimit(
-      new URL(request.url).pathname,
-      request.method,
-      request.headers.get("content-type"),
-    ),
+    requestBodyLimit(pathname, request.method, request.headers.get("content-type")),
   );
   const declared = request.headers.get("content-length");
+  let declaredLength: number | null = null;
   if (declared !== null) {
     const length = Number(declared);
     if (!Number.isSafeInteger(length) || length < 0 || length > limit) {
       return await fileTooLargeApiResponse();
     }
+    declaredLength = length;
   }
 
   let bodyLimitExceeded = false;
   const headers = new Headers(request.headers);
-  // Do not trust a declared length after wrapping the stream. OpenNext buffers
-  // the bounded stream and restores Content-Length from the actual byte count;
-  // the storage part route therefore still receives the exact length it needs.
-  headers.delete("content-length");
+  // Preserve a validated Content-Length for streamed storage part uploads so
+  // the route handler can pass the exact length to R2 without buffering, while
+  // capping the stream at that declared length so extra bytes still return 413.
+  const preserveStoragePartLength =
+    declaredLength !== null && isStorageUploadPartPut(pathname, request.method);
+  const streamLimit = preserveStoragePartLength ? declaredLength! : limit;
+  if (preserveStoragePartLength) {
+    headers.set("content-length", String(declaredLength));
+  } else {
+    // Do not trust a declared length after wrapping the stream.
+    headers.delete("content-length");
+  }
   const bounded = new Request(request.url, {
     method: request.method,
     headers,
-    body: boundedBody(request.body, limit, () => {
+    body: boundedBody(request.body, streamLimit, () => {
       bodyLimitExceeded = true;
     }),
     signal: request.signal,

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 const requireApp = createRequire(resolve("package.json"));
 const { unstable_dev, experimental_readRawConfig } = requireApp("wrangler");
@@ -86,8 +86,9 @@ try {
     assert.ok(!html.includes('id="__next_error__"'), `${path}: Next.js rendered an error`);
     console.log(`Worker rendered ${path}${headers ? " with a Cookie header" : ""} successfully.`);
   }
-  // An unminified bundle keeps its comments and cannot pass this check.
-  if (rawConfig.minify) await assertOneByteBundle(rawConfig.main);
+  // Only the Web Worker is minified with ASCII output; the Admin Worker keeps
+  // default Vite output so comments and non-ASCII literals remain.
+  if (rawConfig.name === "beutl-web") await assertOneByteBundle();
 } finally {
   await worker?.stop();
   await rm(persistTo, { recursive: true, force: true });
@@ -99,7 +100,21 @@ try {
  * Minifying drops the comments and escapes string literals, but esbuild leaves
  * regular expression literals as written, so a dependency can still bring one.
  */
-async function assertOneByteBundle(main) {
+async function collectJsFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const full = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await collectJsFiles(full)));
+    } else if (entry.isFile() && /\.[cm]?js$/u.test(entry.name)) {
+      files.push(full);
+    }
+  }
+  return files;
+}
+
+async function assertOneByteBundle() {
   const outdir = await mkdtemp(join(tmpdir(), "beutl-worker-bundle-"));
   try {
     const wrangler = join(
@@ -115,23 +130,35 @@ async function assertOneByteBundle(main) {
         stdio: ["ignore", "ignore", "inherit"],
       },
     );
-    const source = await readFile(join(outdir, basename(main)), "utf8");
-    const size = `${(source.length / 1e6).toFixed(1)} MB`;
-    const wide = [...source.matchAll(/[^\x00-\xff]/gu)];
+    const jsFiles = await collectJsFiles(outdir);
+    assert.ok(jsFiles.length > 0, "Expected at least one emitted JavaScript module");
+    let totalLength = 0;
+    const findings = [];
+    for (const file of jsFiles) {
+      const source = await readFile(file, "utf8");
+      totalLength += source.length;
+      const wide = [...source.matchAll(/[^\x00-\xff]/gu)];
+      if (wide.length > 0) {
+        const rel = relative(outdir, file);
+        for (const { 0: character, index } of wide.slice(0, 5)) {
+          findings.push(
+            `  ${rel}: U+${character.codePointAt(0).toString(16).toUpperCase()} in ...${source.slice(Math.max(0, index - 60), index + 20)}...`,
+          );
+        }
+      }
+    }
+    const size = `${(totalLength / 1e6).toFixed(1)} MB`;
     assert.equal(
-      wide.length,
+      findings.length,
       0,
       [
-        `The ${size} Worker bundle has ${wide.length} characters above U+00FF, so V8 holds it as UTF-16:`,
-        ...wide
-          .slice(0, 5)
-          .map(
-            ({ 0: character, index }) =>
-              `  U+${character.codePointAt(0).toString(16).toUpperCase()} in ...${source.slice(Math.max(0, index - 80), index + 20)}...`,
-          ),
+        `The ${size} Worker bundle (${jsFiles.length} modules) has characters above U+00FF, so V8 holds them as UTF-16:`,
+        ...findings.slice(0, 10),
       ].join("\n"),
     );
-    console.log(`Worker bundle is ${size}, every character within U+00FF.`);
+    console.log(
+      `Worker bundle is ${size} across ${jsFiles.length} modules, every character within U+00FF.`,
+    );
   } finally {
     await rm(outdir, { recursive: true, force: true });
   }

@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "start": "wrangler dev --config dist/server/wrangler.json",
+    "start": "wrangler dev --config dist/server/wrangler.json --persist-to .wrangler/state",
     "typecheck": "vinext typegen && tsc --noEmit",
     "check:runtime": "node ../../scripts/check-next-worker.mjs",
     "dev": "vite dev --port 3001",
-    "preview": "vite build && wrangler dev --config dist/server/wrangler.json",
+    "preview": "vite build && wrangler dev --config dist/server/wrangler.json --persist-to .wrangler/state",
     "deploy": "vinext-cloudflare deploy --config dist/server/wrangler.json",
     "upload": "vinext-cloudflare deploy --no-promote --config dist/server/wrangler.json",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv worker-configuration.d.ts"

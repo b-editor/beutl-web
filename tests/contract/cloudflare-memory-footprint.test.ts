@@ -72,9 +72,11 @@ describe("Cloudflare Worker memory footprint", () => {
   });
 
   // V8 holds the Worker's source on the heap as UTF-16 when any character is
-  // above U+00FF. `check:runtime` checks the whole bundle after a build.
-  it("minifies the Web Worker so its comments do not reach the heap", () => {
-    expect(source("apps/web/wrangler.jsonc")).toMatch(/^\s*"minify": true,$/mu);
+  // above U+00FF. `check:runtime` checks all emitted server modules after a build.
+  it("minifies the Web Worker as ASCII so its comments and strings stay one-byte", () => {
+    const viteConfig = source("apps/web/vite.config.ts");
+    expect(viteConfig).toMatch(/^\s*minify:\s*true,$/mu);
+    expect(viteConfig).toMatch(/^\s*charset:\s*"ascii"/mu);
   });
 
   it("keeps isomorphic-git within U+00FF once minified", async () => {
