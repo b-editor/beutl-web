@@ -75,7 +75,10 @@ export async function fetchWithBodyLimit(
     ).FixedLengthStream;
     if (typeof FixedLengthStreamCtor === "function") {
       const fixed = new FixedLengthStreamCtor(declaredLength!);
-      void stream.pipeTo(fixed.writable).catch(() => {});
+      void stream.pipeTo(fixed.writable).catch(() => {
+        // Downstream reads fixed.readable and observes the abort; suppress only
+        // the duplicate unhandled rejection from pipeTo().
+      });
       body = fixed.readable;
     }
   }
