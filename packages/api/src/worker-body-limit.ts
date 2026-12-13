@@ -3,6 +3,10 @@ import { fileTooLargeApiResponse } from "./error";
 
 const BODYLESS_METHODS = new Set(["GET", "HEAD"]);
 
+type FixedLengthStreamConstructor = new (
+  expectedLength: number,
+) => TransformStream<Uint8Array, Uint8Array>;
+
 function isStorageUploadPartPut(pathname: string, method: string): boolean {
   return (
     method === "PUT" && /^\/api\/internal\/storage\/uploads\/[^/]+\/parts\/[^/]+$/u.test(pathname)
@@ -58,12 +62,27 @@ export async function fetchWithBodyLimit(
     // Do not trust a declared length after wrapping the stream.
     headers.delete("content-length");
   }
+  const stream = boundedBody(request.body, streamLimit, () => {
+    bodyLimitExceeded = true;
+  });
+  let body: ReadableStream<Uint8Array> = stream;
+  if (preserveStoragePartLength) {
+    // R2's uploadPart() requires a stream with a known length in workerd;
+    // wrapping the bounded stream in FixedLengthStream preserves streaming
+    // without buffering while satisfying workerd's known-length requirement.
+    const FixedLengthStreamCtor = (
+      globalThis as { FixedLengthStream?: FixedLengthStreamConstructor }
+    ).FixedLengthStream;
+    if (typeof FixedLengthStreamCtor === "function") {
+      const fixed = new FixedLengthStreamCtor(declaredLength!);
+      void stream.pipeTo(fixed.writable).catch(() => {});
+      body = fixed.readable;
+    }
+  }
   const bounded = new Request(request.url, {
     method: request.method,
     headers,
-    body: boundedBody(request.body, streamLimit, () => {
-      bodyLimitExceeded = true;
-    }),
+    body,
     signal: request.signal,
     duplex: "half",
   } as RequestInit & { duplex: "half" });
