@@ -17,7 +17,7 @@ let deleteStorageFile: typeof import("../../apps/web/src/lib/storage").deleteSto
 
 beforeAll(async () => {
   const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(requireFromWeb.resolve("@opennextjs/cloudflare"), () => ({
+  vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: getContext,
   }));
   ({ createStorageFile, createDedicatedStorageFile, deleteStorageFile } =

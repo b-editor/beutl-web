@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   context: vi.fn(),
   loadAiImageModelCapabilities: vi.fn(async () => new Map()),
 }));
-vi.mock("../../apps/web/.open-next/worker.js", () => ({
+vi.mock("vinext/server/fetch-handler", () => ({
   default: { fetch: mocks.next },
   DOQueueHandler: class {},
   DOShardedTagCache: class {},
@@ -639,7 +639,7 @@ describe("the job lookup and retry in the Web Worker and the Next.js v3 route", 
 
   beforeAll(async () => {
     const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-    vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+    vi.doMock("@beutl/next/cloudflare-context", () => ({
       getCloudflareContext: mocks.context,
     }));
     next = (await import("../../apps/web/src/app/api/v3/[[...route]]/route")) as unknown as Record<

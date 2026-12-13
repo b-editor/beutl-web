@@ -63,7 +63,7 @@ const withDb = <T>(run: () => Promise<T>) => runWithDbProvider(async () => db, r
 
 beforeAll(async () => {
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+  vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: mocks.context,
   }));
   actions =

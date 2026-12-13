@@ -40,12 +40,12 @@ let createDedicatedStorageFile: typeof import("@/lib/storage").createDedicatedSt
 
 beforeAll(async () => {
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(fromWeb.resolve("next/server"), () => ({
+  vi.doMock("next/server", () => ({
     after: (callback: () => unknown) => {
       state.afterCallbacks.push(callback);
     },
   }));
-  vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+  vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: state.getContext,
   }));
   vi.doMock(fromWeb.resolve("@prisma/adapter-pg"), () => ({ PrismaPg: class {} }));

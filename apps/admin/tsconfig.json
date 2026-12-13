@@ -6,11 +6,6 @@
     "allowJs": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
     "paths": {
       "@/*": ["./src/*"],
       "@beutl/api": ["../../packages/api/src/index.ts"],
@@ -21,6 +16,7 @@
       "@beutl/i18n/language": ["../../packages/i18n/src/language.ts"],
       "@beutl/next/audit-log": ["../../packages/next/src/audit-log.ts"],
       "@beutl/next/auth-hooks": ["../../packages/next/src/auth-hooks.ts"],
+      "@beutl/next/cloudflare-context": ["../../packages/next/src/cloudflare-context.ts"],
       "@beutl/next/language": ["../../packages/next/src/language.ts"],
       "@beutl/next/local-redirect": ["../../packages/next/src/local-redirect.ts"],
       "@beutl/next/middleware": ["../../packages/next/src/middleware.ts"],
@@ -35,8 +31,7 @@
     ".next/types/**/*.ts",
     "../../packages/*/src/**/*.ts",
     "../../packages/ui/src/**/*.ts",
-    "../../packages/ui/src/**/*.tsx",
-    ".next/dev/types/**/*.ts"
+    "../../packages/ui/src/**/*.tsx"
   ],
   "exclude": ["node_modules"]
 }

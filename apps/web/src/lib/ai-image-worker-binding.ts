@@ -1,4 +1,4 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 
 /** The private service is absent only in local Next development. */
 export function getImageWorkerBinding(): { fetch(request: Request): Promise<Response> } | null {

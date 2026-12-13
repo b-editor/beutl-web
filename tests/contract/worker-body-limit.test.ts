@@ -16,7 +16,7 @@ const next = vi.hoisted(() =>
     return new Response("ok");
   }),
 );
-vi.mock("../../apps/admin/.open-next/worker.js", () => ({
+vi.mock("vinext/server/fetch-handler", () => ({
   default: { fetch: next },
   DOQueueHandler: class {},
   DOShardedTagCache: class {},
@@ -281,31 +281,63 @@ describe("OpenNext outer body limit", () => {
     },
   );
 
-  it("passes a valid storage part and lets OpenNext restore its actual length", async () => {
+  it("preserves a validated Content-Length and wraps in FixedLengthStream for storage part uploads", async () => {
     const actualLength = 1024;
+    const lengths: number[] = [];
+    class FakeFixedLengthStream extends TransformStream<Uint8Array, Uint8Array> {
+      constructor(expectedLength: number) {
+        super();
+        lengths.push(expectedLength);
+      }
+    }
+    vi.stubGlobal("FixedLengthStream", FakeFixedLengthStream);
+    try {
+      const response = await fetchWithBodyLimit(
+        new Request("https://beutl.beditor.net/api/internal/storage/uploads/upload-1/parts/1", {
+          method: "PUT",
+          headers: {
+            "content-type": "application/octet-stream",
+            "content-length": String(actualLength),
+          },
+          body: chunked(actualLength),
+          duplex: "half",
+        } as RequestInit & { duplex: "half" }),
+        {},
+        {},
+        async (request) => {
+          expect(Number(request.headers.get("content-length"))).toBe(actualLength);
+          const body = await request.arrayBuffer();
+          expect(body.byteLength).toBe(actualLength);
+          expect(body.byteLength).toBeLessThanOrEqual(STORAGE_UPLOAD_PART_BYTES);
+          return new Response("ok");
+        },
+      );
+      expect(response.status).toBe(200);
+      expect(lengths).toEqual([actualLength]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("rejects a storage part whose stream exceeds its declared Content-Length", async () => {
     const response = await fetchWithBodyLimit(
       new Request("https://beutl.beditor.net/api/internal/storage/uploads/upload-1/parts/1", {
         method: "PUT",
         headers: {
           "content-type": "application/octet-stream",
-          "content-length": String(actualLength),
+          "content-length": "16",
         },
-        body: chunked(actualLength),
+        body: chunked(32),
         duplex: "half",
       } as RequestInit & { duplex: "half" }),
       {},
       {},
       async (request) => {
-        expect(request.headers.get("content-length")).toBeNull();
-        const body = await request.arrayBuffer();
-        const openNextHeaders = new Headers(request.headers);
-        openNextHeaders.set("content-length", String(body.byteLength));
-        expect(Number(openNextHeaders.get("content-length"))).toBe(actualLength);
-        expect(body.byteLength).toBeLessThanOrEqual(STORAGE_UPLOAD_PART_BYTES);
-        return new Response("ok");
+        await request.arrayBuffer();
+        return new Response("unexpected");
       },
     );
-    expect(response.status).toBe(200);
+    await expectFileTooLarge(response);
   });
 
   it("does not drain an unconsumed body just to change an early response", async () => {

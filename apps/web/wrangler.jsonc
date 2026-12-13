@@ -1,11 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // OpenNext の worker をそのまま指さず、本文の大きさを見る入口で包む。
-  // 生成されるハンドラは利用者の middleware より先に本文をまるごと持つので、
-  // 抱える前に断れるのはここだけ。中身は worker.js を参照。
+  // vinext の worker をそのまま指さず、本文の大きさを見る入口で包む。
+  // 中身は worker.js を参照。
   "main": "worker.js",
   "name": "beutl-web",
-  "compatibility_date": "2025-04-04",
+  "compatibility_date": "2026-12-01",
   "compatibility_flags": [
     // Enable Node.js API
     // see https://developers.cloudflare.com/workers/configuration/compatibility-flags/#nodejs-compatibility-flag
@@ -17,14 +16,7 @@
     // submissions release their Worker resources when the client disconnects.
     "enable_request_signal"
   ],
-  // workerd copies the bundle onto the V8 heap, under the 128 MB limit. Left
-  // unminified, it kept comments with Japanese text and dashes, and a single
-  // character above U+00FF makes V8 hold the whole source as UTF-16: 34.5 MB
-  // of source took 66 MB of heap, and dynamic imports began to fail with
-  // "exceeded memory limits". Minifying drops the comments and escapes string
-  // literals. Regular expression literals stay as written, so `check:runtime`
-  // fails the build when one brings such a character back.
-  "minify": true,
+  // Vite minifies the Worker bundle during `vite build`.
   // The database sits in AWS ap-southeast-1 behind Hyperdrive, so each query a
   // request waits on costs a round trip to Singapore from wherever the request
   // landed, and quiet locations start most requests from a cold isolate. Smart
@@ -155,15 +147,14 @@
     { "tag": "remote-relay-v1", "new_sqlite_classes": ["RemoteRelayDurableObject"] }
   ],
   "assets": {
-    "directory": ".open-next/assets",
+    "directory": "dist/client",
     "binding": "ASSETS",
     // Static assets ignore Range, and Safari will not play an MP4 without it.
-    // See src/lib/worker-video-range.ts.
-    "run_worker_first": ["/img/agent-demo.mp4", "/img/showcase.mp4"],
-    // With `run_worker_first`, the OpenNext build refuses any other value:
-    // Next.js serves a public file only at its exact path. The assets hold no
-    // HTML files, so nothing was served at another path before either.
-    "html_handling": "none"
+    // Also route public/ files through the Worker so proxy.ts security headers
+    // apply, while letting /_next/static/* skip the Worker directly.
+    "run_worker_first": ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+    "html_handling": "none",
+    "not_found_handling": "none"
   },
   "images": {
     // Images Free is confirmed for this deployment. The Worker still requires
@@ -174,11 +165,6 @@
     {
       "binding": "AI_IMAGE_WORKER",
       "service": "beutl-ai-images"
-    },
-    {
-      "binding": "WORKER_SELF_REFERENCE",
-      // The service should match the "name" of your worker
-      "service": "beutl-web"
     }
   ],
   "observability": {
@@ -193,11 +179,6 @@
     }
   },
   "r2_buckets": [
-    // Create a R2 binding with the binding name "NEXT_INC_CACHE_R2_BUCKET"
-    {
-      "binding": "NEXT_INC_CACHE_R2_BUCKET",
-      "bucket_name": "beutl-web-inc-cache"
-    },
     // BEUTL_STORAGE_PROVIDER=s3 (vars) + BEUTL_S3_* (vars/secrets) sends new
     // objects to S3 compatible storage; keep this binding so objects already in
     // R2 stay readable. See docs/deployment.md#object-storage.
@@ -219,5 +200,6 @@
     "BEUTL_IMAGE_FREE_TRANSFORMS_ENABLED": "true",
     "OPENROUTER_REQUEST_TIMEOUT_MS": "120000",
     "VERCEL_AI_GATEWAY_REQUEST_TIMEOUT_MS": "120000"
-  }
+  },
+  "kv_namespaces": [{ "binding": "VINEXT_KV_CACHE" }]
 }

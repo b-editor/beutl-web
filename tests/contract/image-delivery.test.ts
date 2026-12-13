@@ -30,7 +30,7 @@ vi.mock("@beutl/api/api/auth", () => ({ tryGetUserIdFromRequest: mocks.tryGetUse
 vi.mock("@/lib/better-auth", () => ({ auth: { api: { getSession: mocks.getSession } } }));
 // This dependency belongs to apps/web; mocking a bare import from the root
 // tests would register a different module ID from the route's resolved import.
-vi.mock("../../apps/web/node_modules/@opennextjs/cloudflare/dist/api/index.js", () => ({
+vi.mock("@beutl/next/cloudflare-context", () => ({
   getCloudflareContext: mocks.getCloudflareContext,
 }));
 

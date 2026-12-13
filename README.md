@@ -168,11 +168,11 @@ controls would cover it.
 type-checks them, runs the Vitest suite (including module boundary checks), and runs the
 CockroachDB integration suite against a disposable database on pull requests and pushes
 to `main`.
-Pull requests also build both Web and Admin with OpenNext and render pages
+Pull requests also build both Web and Admin with vinext and render pages
 through the generated Workers in local workerd, without production credentials.
 Run `vp run --filter @beutl/web check:runtime` or
-`vp run --filter @beutl/admin check:runtime` after the corresponding OpenNext build
-(`vp exec --filter @beutl/web opennextjs-cloudflare build`).
+`vp run --filter @beutl/admin check:runtime` after the corresponding build
+(`vp run --filter @beutl/web build`).
 The same runtime checks run before deployment on `main`.
 After tests and type checks pass on `main`, it builds and deploys
 `beutl-ai-images`, `beutl-nuget-server`, `beutl-web` (including desktop APIs), and
@@ -224,7 +224,7 @@ for updating the extension and re-locking moved references.
 
 The public Web app and desktop APIs deploy together as `beutl-web`.
 `packages/api` is shared application code, not a separate API Worker. The Web
-entrypoint dispatches `/api/v{1,2,3}/*` before OpenNext so uploads remain streamed.
+entrypoint dispatches `/api/v{1,2,3}/*` before vinext so uploads remain streamed.
 
 | Worker               | Routes                                        | Command                      |
 | -------------------- | --------------------------------------------- | ---------------------------- |

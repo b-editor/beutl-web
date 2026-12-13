@@ -212,34 +212,21 @@ describe("page renders after a client disconnect", () => {
     expect(ctx.pending).toHaveLength(0);
   });
 
-  it("settles an aborted API fetch when OpenNext finishes without writing headers", async () => {
-    const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-    const fromAdapter = createRequire(fromWeb.resolve("@opennextjs/cloudflare"));
-    const { default: adapter } = await import(
-      fromAdapter.resolve("@opennextjs/aws/overrides/wrappers/cloudflare-node.js")
-    );
+  it("settles an aborted API fetch when downstream finishes without writing headers", async () => {
     const started = Promise.withResolvers<void>();
-    const resume = Promise.withResolvers<void>();
-    // Exercise the installed adapter: its response promise is resolved only
-    // by writeHeaders, which a disconnected Next route never reaches.
-    const fetch = await adapter.wrapper(
-      async () => {
-        started.resolve();
-        await resume.promise;
-      },
-      { convertFrom: async () => ({}) },
-    );
     const visitor = new AbortController();
     const ctx = context();
     const result = keepRenderingAfterDisconnect(
       new Request(`${ORIGIN}/api/contents/image`, { signal: visitor.signal }),
       ctx,
-      (request) => fetch(request, {}, ctx, request.signal),
+      () => {
+        started.resolve();
+        // Downstream never resolves its response promise after disconnect.
+        return new Promise<Response>(() => {});
+      },
     );
     await started.promise;
     visitor.abort();
-    resume.resolve();
-    await Promise.all(ctx.pending);
     const response = await Promise.race([
       result,
       new Promise<null>((resolve) => setTimeout(() => resolve(null), 100)),

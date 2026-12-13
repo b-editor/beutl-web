@@ -1,4 +1,4 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { contentEntityTag } from "./content-cache";
 import { MAX_CACHED_IMAGE_BYTES } from "./image-content-cache";
 import { CONTENT_IMAGE_VARIANTS, type ContentImageVariant } from "./content-image";

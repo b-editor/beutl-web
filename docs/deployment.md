@@ -180,7 +180,7 @@ falling back to an old credential. Plain string secrets remain supported during
 migration and for local tests.
 
 `vp run dev` and `vp run dev:admin` retain their `.env` workflow. For `wrangler dev`
-or OpenNext `preview`, create **local** entries for every enabled binding, using
+or local `preview`, create **local** entries for every enabled binding, using
 the same store ID and `secret_name` but omitting `--remote`:
 
 ```sh
@@ -434,7 +434,7 @@ The checked-in `apps/web/wrangler.jsonc` therefore sets
 `BEUTL_IMAGE_FREE_TRANSFORMS_ENABLED=true`, enabling transformations on the
 next deployment. The application still disables transformations whenever the
 variable is absent or not exactly `true`. When enabled, only GET and HEAD requests to
-the content route receive the Images binding. OpenNext's generic `/_next/image`
+the content route receive the Images binding. The generic `/_next/image`
 optimizer always receives no binding, so arbitrary Next.js width and quality
 combinations cannot consume the shared quota. Original image delivery and the
 byte cache remain available.

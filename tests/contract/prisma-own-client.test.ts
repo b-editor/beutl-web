@@ -46,13 +46,13 @@ let contentRoute: typeof import("../../apps/web/src/app/api/contents/[fileId]/ro
 beforeAll(async () => {
   // prisma.ts resolves these from apps/web, so mock them at that path.
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(fromWeb.resolve("next/server"), async (importOriginal) => ({
+  vi.doMock("next/server", async (importOriginal) => ({
     ...(await importOriginal<typeof import("next/server")>()),
     after: (callback: () => unknown) => {
       state.afterCallbacks.push(callback);
     },
   }));
-  vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+  vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: async () => ({
       env: { BEUTL_DATABASE_HYPERDRIVE: { connectionString: "postgres://own-client-test" } },
     }),

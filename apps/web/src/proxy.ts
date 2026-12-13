@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { s3PublicOriginFromEnv } from "@beutl/api/storage/bucket-from-env";
 import { localeMiddleware } from "@beutl/next/middleware";
 import { applySecurityHeaders } from "@beutl/next/security-headers";

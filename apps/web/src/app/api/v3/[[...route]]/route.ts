@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext, type CloudflareContext } from "@beutl/next/cloudflare-context";
 import { v3 } from "@beutl/api/app";
 
 const app = new Hono().basePath("/api/v3").route("/", v3);
@@ -9,7 +9,7 @@ const app = new Hono().basePath("/api/v3").route("/", v3);
 // and video callbacks can finish with waitUntil(). Outside a Worker context
 // (unit tests) Hono runs without them.
 function fetchV3(request: Request): Response | Promise<Response> {
-  let context: ReturnType<typeof getCloudflareContext> | null = null;
+  let context: CloudflareContext | null = null;
   try {
     context = getCloudflareContext();
   } catch {

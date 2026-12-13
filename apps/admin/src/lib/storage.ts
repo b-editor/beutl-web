@@ -18,7 +18,7 @@ import {
   releaseFileStorageMoveLease,
   renewFileStorageMoveLease,
 } from "@beutl/db";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 
 // 管理画面は Web と同じストレージ設定 (BEUTL_R2_BUCKET / BEUTL_S3_*) を持つ。
 // getCloudflareContext はリクエストコンテキストでのみ使えるため、呼び出し時に引く。

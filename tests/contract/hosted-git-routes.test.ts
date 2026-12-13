@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   db: {} as any,
   context: vi.fn(),
 }));
-vi.mock("../../apps/web/.open-next/worker.js", () => ({
+vi.mock("vinext/server/fetch-handler", () => ({
   default: { fetch: mocks.next },
   DOQueueHandler: class {},
   DOShardedTagCache: class {},
@@ -84,7 +84,7 @@ let tokenRows: GitAccessTokenRow[] = [];
 
 beforeAll(async () => {
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+  vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: mocks.context,
   }));
   next = (await import("../../apps/web/src/app/api/v3/[[...route]]/route")) as unknown as Record<

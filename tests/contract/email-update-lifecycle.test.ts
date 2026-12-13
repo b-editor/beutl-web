@@ -57,15 +57,14 @@ vi.mock("@/lib/confirmation-token-flow", () => ({
 let updateEmail: (token: string, identifier: string) => Promise<void>;
 
 beforeAll(async () => {
-  const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(requireFromWeb.resolve("next/navigation"), () => ({
+  vi.doMock("next/navigation", () => ({
     redirect: mocks.redirect,
     RedirectType: { replace: "replace" },
   }));
-  vi.doMock(requireFromWeb.resolve("next/cache"), () => ({
+  vi.doMock("next/cache", () => ({
     revalidatePath: mocks.revalidatePath,
   }));
-  vi.doMock(requireFromWeb.resolve("next/headers"), () => ({
+  vi.doMock("next/headers", () => ({
     headers: vi.fn(async () => new Headers()),
   }));
   ({ updateEmail } =
