@@ -8,7 +8,7 @@ let copyAiResultToStorage: typeof import("../../apps/web/src/lib/storage").copyA
 
 beforeAll(async () => {
   const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(requireFromWeb.resolve("@opennextjs/cloudflare"), () => ({
+  vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: getContext,
   }));
   ({ copyAiResultToStorage } = await import("../../apps/web/src/lib/storage"));

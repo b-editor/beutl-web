@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   next: vi.fn(async () => new Response("Next page")),
   db: {} as any,
 }));
-vi.mock("../../apps/web/.open-next/worker.js", () => ({
+vi.mock("vinext/server/fetch-handler", () => ({
   default: { fetch: mocks.next },
   DOQueueHandler: class {},
   DOShardedTagCache: class {},

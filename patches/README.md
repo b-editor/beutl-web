@@ -48,24 +48,5 @@ the module. Other ui-sdk modules hold such characters too (date input, trigger
 menu, agent). None of them is bundled today, and the same check reports any
 that starts to be.
 
-## next 16.5.1
-
-Next strips `_rsc` from the URL that middleware sees and copies it back onto a
-middleware rewrite only when the value is truthy. The fetch Next makes to
-stream a Server Action's `redirect()` target carries no router headers, so its
-`_rsc` is empty. On the default locale, `localeMiddleware` rewrites that
-request to `/ja/...`, OpenNext hands Next the rewritten URL without `_rsc`, and
-the RSC hash check answers 307 to the same URL until fetch fails with
-`Too many redirects`. The patch restores the value whenever it is present, in
-both the CommonJS and ESM builds of `dist/server/web/adapter.js`. A Node.js
-`proxy.ts` runs through the same adapter (Next's middleware template requires
-it, and OpenNext bundles the patched copy), so renaming the middleware to a
-proxy does not make the patch unnecessary.
-
-`tests/contract/next-middleware-rsc-rewrite.test.ts` runs the installed adapter
-with `localeMiddleware` and checks empty, non-empty and absent `_rsc` values.
-Remove this patch when upgrading to a Next version that passes these tests
-without it (Next 16.5.1 still uses the truthy check).
-
 The `patchedDependencies` entries in `pnpm-workspace.yaml` and the lockfile
 apply the patches during installation; they must remain committed with them.

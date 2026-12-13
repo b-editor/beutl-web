@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { setDbProvider } from "@beutl/db";
 import { after } from "next/server";
 import { cache } from "react";

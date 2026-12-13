@@ -15,8 +15,9 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
-.open-next
+.vinext
 .wrangler
+/dist/
 
 # local env files
 .env*.local

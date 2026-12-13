@@ -34,8 +34,8 @@ describe("native OAuth consent navigation", () => {
     mocks.consent.mockResolvedValue({ url });
 
     await expect(consentToNativeOAuth("signed-query", "user-1", accept)).rejects.toMatchObject({
-      message: "NEXT_REDIRECT",
-      digest: expect.stringContaining(url),
+      message: expect.stringContaining("NEXT_REDIRECT"),
+      digest: expect.stringContaining(encodeURIComponent(url)),
     });
     expect(mocks.consent).toHaveBeenCalledWith(
       expect.objectContaining({

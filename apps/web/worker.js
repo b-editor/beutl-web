@@ -1,8 +1,4 @@
-// OpenNext より外側の入口。
-//
-// 生成されるハンドラは、利用者の middleware を呼ぶより先に本文をまるごと
-// `arrayBuffer()` で持つ。だから Next の中では「抱える前に断る」ことができない
-// ——断れるのはここだけ。
+// vinext より外側の入口。
 //
 // 名乗った長さが上限を超えていれば、本文には触れずに 413。長さを名乗らないものは
 // 数えながら流し、超えたところで切る。どちらも、100MB を 1 リクエストで抱える道を
@@ -23,26 +19,19 @@ import {
 } from "./src/lib/worker-content-image-cache";
 import apiRuntime, { isApiRequest, handlePreviewRequest } from "@beutl/api/runtime";
 import { resolveWorkerSecrets } from "@beutl/api/worker-secrets";
+import { runWithCloudflareContext } from "@beutl/next/cloudflare-context";
 export {
   GitRepositoryDurableObject,
   PreviewSessionDurableObject,
   RemoteRelayDurableObject,
 } from "@beutl/api/runtime";
-//@ts-expect-error: Will be resolved by wrangler build
-import openNext from "./.open-next/worker.js";
-
-//@ts-expect-error: Will be resolved by wrangler build
-export { DOQueueHandler } from "./.open-next/worker.js";
-//@ts-expect-error: Will be resolved by wrangler build
-export { DOShardedTagCache } from "./.open-next/worker.js";
-//@ts-expect-error: Will be resolved by wrangler build
-export { BucketCachePurge } from "./.open-next/worker.js";
+import vinextHandler from "vinext/server/fetch-handler";
 
 export default {
   async fetch(request, env, ctx) {
     if (isRangeServedVideo(request)) return serveVideoWithRange(request, env.ASSETS);
     // Versioned APIs include streaming Git/LFS and storage uploads. Route them
-    // before OpenNext buffers request bodies or applies the Web upload cap.
+    // before vinext buffers request bodies or applies the Web upload cap.
     const preview = await handlePreviewRequest(request, env);
     if (preview) return preview;
     if (isApiRequest(request)) return apiRuntime.fetch(request, env, ctx);
@@ -55,9 +44,12 @@ export default {
     // 理由は worker-render-disconnect.ts を参照。
     const render = (incoming) =>
       keepRenderingAfterDisconnect(incoming, ctx, (forwarded) =>
-        fetchWithBodyLimit(forwarded, imageEnv, ctx, async (bounded, nextEnv, nextCtx) =>
-          openNext.fetch(bounded, await resolveWorkerSecrets(nextEnv), nextCtx),
-        ),
+        fetchWithBodyLimit(forwarded, imageEnv, ctx, async (bounded, nextEnv, nextCtx) => {
+          const resolvedEnv = await resolveWorkerSecrets(nextEnv);
+          return await runWithCloudflareContext({ env: resolvedEnv, ctx: nextCtx }, () =>
+            vinextHandler.fetch(bounded, resolvedEnv, nextCtx),
+          );
+        }),
       );
     // The desktop API's token check fetches this key set from this Worker.
     // See worker-jwks-cache.ts.

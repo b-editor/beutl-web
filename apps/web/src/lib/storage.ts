@@ -1,5 +1,5 @@
 import "server-only";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { runWithDbProvider } from "@beutl/db";
 import { createStorageOperations } from "@beutl/api/storage/files";
 export type {

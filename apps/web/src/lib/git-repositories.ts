@@ -1,5 +1,5 @@
 import "server-only";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { gitAvailability, gitPublicOrigin, type GitEnvironment } from "@beutl/api/git/environment";
 
 export class GitRepositoryError extends Error {

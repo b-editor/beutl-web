@@ -1,4 +1,4 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { contentDeliveryHeaders } from "./content-cache";
 
 // Limit the extra buffering from cloning a stream when the cache writer and

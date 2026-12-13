@@ -72,7 +72,7 @@ const failure = (code: string) => ({ success: false, message: `account:apiKeys.e
 
 beforeAll(async () => {
   const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
-  vi.doMock(fromWeb.resolve("@opennextjs/cloudflare"), () => ({
+  vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: mocks.context,
   }));
   actions =

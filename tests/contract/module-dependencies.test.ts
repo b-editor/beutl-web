@@ -65,7 +65,7 @@ for (const name of ["core", "db", "stripe"]) {
         for (const { specifier, target } of dependencies) {
           const context = `${relative(root, file)} -> ${specifier}`;
           expect(specifier, context).not.toMatch(
-            /^(?:next|react|react-dom|hono|server-only|client-only|@opennextjs\/[^/]+)(?:\/|$)/u,
+            /^(?:next|vinext|@vinext\/[^/]+|react|react-dom|hono|server-only|client-only)(?:\/|$)/u,
           );
           if (name === "stripe") {
             expect(specifier, context).not.toMatch(/^@\/app(?:\/|$)/u);

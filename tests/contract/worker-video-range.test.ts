@@ -159,7 +159,8 @@ describe("the route to serveVideoWithRange", () => {
       );
       const listed = /"run_worker_first":\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
 
-      expect(listed).toContain(`"${path}"`);
+      expect(listed.includes(`"${path}"`) || listed.includes('"/*"')).toBe(true);
+      expect(listed).not.toContain(`"!${path}"`);
       expect(isRangeServedVideo(new Request(`https://beutl.beditor.net${path}`))).toBe(true);
     },
   );

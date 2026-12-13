@@ -16,7 +16,7 @@ const next = vi.hoisted(() =>
     return new Response("ok");
   }),
 );
-vi.mock("../../apps/admin/.open-next/worker.js", () => ({
+vi.mock("vinext/server/fetch-handler", () => ({
   default: { fetch: next },
   DOQueueHandler: class {},
   DOShardedTagCache: class {},

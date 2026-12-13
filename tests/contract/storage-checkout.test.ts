@@ -619,7 +619,7 @@ describe("storage plan checkout actions", () => {
     });
 
     await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
-      digest: "NEXT_REDIRECT;replace;https://billing.stripe.com/portal;307;",
+      digest: `NEXT_REDIRECT;;${encodeURIComponent("https://billing.stripe.com/portal")}`,
     });
     expect(mocks.portalCreate).toHaveBeenCalledExactlyOnceWith({
       customer: "cus_1",
@@ -663,7 +663,7 @@ describe("storage plan checkout actions", () => {
     mocks.subscriptionRetrieve.mockResolvedValue(stripeSubscription("price_100", remote));
 
     await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
-      digest: "NEXT_REDIRECT;replace;/dashboard/account/billing;307;",
+      digest: `NEXT_REDIRECT;;${encodeURIComponent("/dashboard/account/billing")}`,
     });
     expect(mocks.portalCreate).not.toHaveBeenCalled();
   });
@@ -679,7 +679,7 @@ describe("storage plan checkout actions", () => {
     mocks.subscriptionRetrieve.mockRejectedValue({ statusCode: 404, code: "resource_missing" });
 
     await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
-      digest: "NEXT_REDIRECT;replace;/dashboard/account/billing;307;",
+      digest: `NEXT_REDIRECT;;${encodeURIComponent("/dashboard/account/billing")}`,
     });
     expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
@@ -719,7 +719,7 @@ describe("storage plan checkout actions", () => {
       );
 
       await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
-        digest: "NEXT_REDIRECT;replace;https://billing.stripe.com/portal;307;",
+        digest: `NEXT_REDIRECT;;${encodeURIComponent("https://billing.stripe.com/portal")}`,
       });
       expect(mocks.subscriptionRetrieve).toHaveBeenCalledTimes(2);
       expect(mocks.portalCreate).toHaveBeenCalledTimes(2);
@@ -829,7 +829,7 @@ describe("storage plan checkout actions", () => {
             },
       );
       await expect(createStorageCancelPortalLink()).rejects.toMatchObject({
-        digest: "NEXT_REDIRECT;replace;/dashboard/account/billing;307;",
+        digest: `NEXT_REDIRECT;;${encodeURIComponent("/dashboard/account/billing")}`,
       });
       expect(mocks.subscriptionRetrieve).not.toHaveBeenCalled();
       expect(mocks.portalCreate).not.toHaveBeenCalled();

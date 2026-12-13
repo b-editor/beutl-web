@@ -1245,8 +1245,8 @@ describe("AI checkout actions", () => {
     const redirectError = await createProCheckout().catch((error) => error);
 
     expect(redirectError).toMatchObject({
-      message: "NEXT_REDIRECT",
-      digest: expect.stringContaining("/dashboard/account/billing"),
+      message: expect.stringContaining("NEXT_REDIRECT"),
+      digest: expect.stringContaining(encodeURIComponent("/dashboard/account/billing")),
     });
     expect(mocks.checkoutRetrieve).toHaveBeenCalledWith("cs_1", {
       expand: ["line_items.data.price"],
@@ -1326,8 +1326,8 @@ describe("AI checkout actions", () => {
     const redirectError = await createProCheckout().catch((error) => error);
 
     expect(redirectError).toMatchObject({
-      message: "NEXT_REDIRECT",
-      digest: expect.stringContaining("/dashboard/account/billing"),
+      message: expect.stringContaining("NEXT_REDIRECT"),
+      digest: expect.stringContaining(encodeURIComponent("/dashboard/account/billing")),
     });
     expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalledWith({
       disposition: "superseded-pro-checkout",
@@ -1412,8 +1412,8 @@ describe("AI checkout actions", () => {
     const redirectError = await createProCheckout().catch((error) => error);
 
     expect(redirectError).toMatchObject({
-      message: "NEXT_REDIRECT",
-      digest: expect.stringContaining("/dashboard/account/billing"),
+      message: expect.stringContaining("NEXT_REDIRECT"),
+      digest: expect.stringContaining(encodeURIComponent("/dashboard/account/billing")),
     });
     expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalled();
     expect(mocks.subscriptionCancel).toHaveBeenCalledWith(
@@ -1480,8 +1480,8 @@ describe("AI checkout actions", () => {
     const redirectError = await createProCheckout().catch((error) => error);
 
     expect(redirectError).toMatchObject({
-      message: "NEXT_REDIRECT",
-      digest: expect.stringContaining("/dashboard/account/billing"),
+      message: expect.stringContaining("NEXT_REDIRECT"),
+      digest: expect.stringContaining(encodeURIComponent("/dashboard/account/billing")),
     });
     expect(mocks.recordBillingRefundCancellation).not.toHaveBeenCalled();
     expect(mocks.deleteBoundSubscriptionCheckoutAttempt).not.toHaveBeenCalled();
