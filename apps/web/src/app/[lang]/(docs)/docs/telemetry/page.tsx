@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import { EnglishTelemetryPage } from "./english";
+import { seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/telemetry">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
+  const { alternates } = seoAlternatesFor(lang, "/docs/telemetry", ["ja", "en"]) ?? {};
   return lang !== "ja"
     ? {
         title: "Telemetry Policy | Beutl",
         description: "Telemetry collected by the Beutl desktop application.",
+        alternates,
       }
     : {
         title: "テレメトリーポリシー | Beutl",
         description: "Beutlデスクトップアプリのテレメトリーについて説明します。",
+        alternates,
       };
 }
 

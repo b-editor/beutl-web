@@ -113,7 +113,10 @@ describe("package Markdown interactions", () => {
         createElement(ClientPage, { pkg: pkg as never, lang: "en", owned: false, paied: false }),
       ),
     );
-    expect(container.querySelector("h1")?.textContent).toBe("Package description");
+    // ページのh1はパッケージ名。著者Markdownの `#` は本文の見出しとして降格され、
+    // h1はページに1つだけになる。
+    expect(container.querySelector("h1")?.textContent).toBe("Example");
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector("li strong")?.textContent).toBe("Markdown");
     expect(container.textContent).toContain("**Release title**");
 

@@ -49,7 +49,7 @@ export default async function Page(props: PageProps<"/[lang]/store">) {
     <>
       <div className="border-b bg-card">
         <div className="container max-w-6xl mx-auto py-6 flex flex-col">
-          <h2 className="text-3xl font-semibold mx-4">{t("store:searchForPackages")}</h2>
+          <h1 className="text-3xl font-semibold mx-4">{t("store:searchForPackages")}</h1>
           <form method="GET">
             {/* The tabs below are links, so the current filter has to ride along
                 with a new search or submitting the box would reset it to "all". */}
@@ -107,9 +107,9 @@ export default async function Page(props: PageProps<"/[lang]/store">) {
                       <div>
                         <div className="flex w-full">
                           <div className="flex-3">
-                            <h4 className="text-xl font-semibold">
+                            <h3 className="text-xl font-semibold">
                               {item.displayName || item.name}
-                            </h4>
+                            </h3>
                             <span className="text-muted-foreground">{item.userName}</span>
                           </div>
                           {item.iconFileUrl && (

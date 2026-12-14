@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { authOrSignIn } from "@/lib/auth-guard";
 import { createStripe } from "@/lib/stripe/config";
 import {
@@ -48,6 +49,11 @@ async function retrieveOwnedPaymentIntent({
   }
   return null;
 }
+
+// 決済フローは公開コンテンツではない。
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function Page(props: PageProps<"/[lang]/store/[name]/checkout/complete">) {
   const searchParams = await props.searchParams;
