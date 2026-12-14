@@ -7,6 +7,7 @@ import { Separator } from "@beutl/ui/ui/separator";
 import { formatAmount, visiblePackageTags } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
 import { contentImageSources } from "@/lib/content-image";
+import { JsonLd, absoluteUrl, breadcrumbJsonLd } from "@/components/json-ld";
 
 const getPublishedPackages = cache((name: string, lang: string) =>
   retrievePublishedPackages(name, lang),
@@ -35,8 +36,33 @@ export default async function Page(props: PageProps<"/[lang]/publishers/[name]">
   const { items: packages, displayName } = await getPublishedPackages(name, lang);
   const { t } = await getTranslation(lang);
 
+  const publisherPath = `/${lang}/publishers/${encodeURIComponent(name)}`;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ItemList",
+        name: t("store:packagesCreatedByName", { name: displayName }),
+        url: absoluteUrl(publisherPath),
+        numberOfItems: packages.length,
+        itemListElement: packages.map((item, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: item.displayName || item.name,
+          url: absoluteUrl(`/${lang}/store/${encodeURIComponent(item.name)}`),
+        })),
+      },
+      breadcrumbJsonLd([
+        { name: "Beutl", path: `/${lang}` },
+        { name: t("store"), path: `/${lang}/store` },
+        { name: displayName, path: publisherPath },
+      ]),
+    ],
+  };
+
   return (
     <div className="container max-w-6xl mx-auto px-2">
+      <JsonLd data={structuredData} />
       <h2 className="text-3xl font-semibold mx-4 py-6">
         {t("store:packagesCreatedByName", { name: displayName })}
       </h2>

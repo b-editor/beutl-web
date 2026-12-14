@@ -2,7 +2,9 @@ import { ClientPage } from "./components";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { compareNugetVersions } from "@beutl/core";
+import { compareNugetVersions, getPackageType, isZeroDecimalCurrency } from "@beutl/core";
+import { getTranslation } from "@beutl/i18n";
+import { JsonLd, absoluteUrl, breadcrumbJsonLd } from "@/components/json-ld";
 import { auth } from "@/lib/better-auth";
 import { guessCurrency } from "@/lib/currency";
 import { selectPricing } from "@beutl/core";
@@ -61,14 +63,64 @@ export default async function Page(props: Props) {
     ]);
   }
 
+  const { t } = await getTranslation(lang);
+  const packageUrl = `/${lang}/store/${encodeURIComponent(pkg.name)}`;
+  const publisherName = pkg.user.Profile?.userName;
+  const screenshot = pkg.PackageScreenshot?.[0]?.url;
+  const categoryByType = {
+    extension: "Extension",
+    material: "Material",
+    template: "Template",
+    both: "Extension",
+  } as const;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: pkg.displayName || pkg.name,
+        url: absoluteUrl(packageUrl),
+        description: pkg.shortDescription,
+        applicationCategory: categoryByType[getPackageType(pkg.tags)],
+        ...(pkg.Release[0]?.version ? { softwareVersion: pkg.Release[0].version } : {}),
+        ...(screenshot ? { screenshot: absoluteUrl(screenshot) } : {}),
+        ...(publisherName
+          ? {
+              author: {
+                "@type": "Person",
+                name: publisherName,
+                url: absoluteUrl(`/${lang}/publishers/${encodeURIComponent(publisherName)}`),
+              },
+            }
+          : {}),
+        offers: {
+          "@type": "Offer",
+          url: absoluteUrl(packageUrl),
+          price: price
+            ? String(isZeroDecimalCurrency(price.currency) ? price.price : price.price / 100)
+            : "0",
+          priceCurrency: price?.currency ?? "USD",
+        },
+      },
+      breadcrumbJsonLd([
+        { name: "Beutl", path: `/${lang}` },
+        { name: t("store"), path: `/${lang}/store` },
+        { name: pkg.displayName || pkg.name, path: packageUrl },
+      ]),
+    ],
+  };
+
   return (
-    <ClientPage
-      pkg={pkg}
-      owned={owned}
-      message={message === "PleaseOpenDesktopApp" ? message : undefined}
-      lang={lang}
-      price={price}
-      paied={paied}
-    />
+    <>
+      <JsonLd data={structuredData} />
+      <ClientPage
+        pkg={pkg}
+        owned={owned}
+        message={message === "PleaseOpenDesktopApp" ? message : undefined}
+        lang={lang}
+        price={price}
+        paied={paied}
+      />
+    </>
   );
 }
