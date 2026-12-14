@@ -1,4 +1,4 @@
-import { Check, Menu } from "lucide-react";
+import { Check, ChevronDown, Languages, Menu } from "lucide-react";
 import { headers } from "next/headers";
 import Image from "next/image";
 import { Button } from "@beutl/ui/ui/button";
@@ -12,7 +12,8 @@ import {
 } from "@beutl/ui/ui/navigation-menu";
 import Link from "next/link";
 import { cn } from "@beutl/core";
-import { getTranslation } from "@beutl/i18n";
+import { getTranslation, nativeLanguageNames } from "@beutl/i18n";
+import { Popover, PopoverContent, PopoverTrigger } from "@beutl/ui/ui/popover";
 import { navHref, socialLinks, type NavLinkKey } from "@/components/site-links";
 import { languageLinks } from "@/components/language-links";
 
@@ -75,35 +76,47 @@ export async function StandardDrawer({ lang }: { lang: string }) {
           </div>
 
           <div className="flex flex-col gap-4">
-            <nav aria-label={t("language")}>
-              <h3>{t("language")}</h3>
-              <ul className="mt-1 grid grid-cols-2">
-                {languages.map((link) => {
-                  const current = link.code === lang;
-                  return (
-                    <li key={link.code}>
-                      <Link
-                        href={link.href}
-                        hrefLang={link.code}
-                        lang={link.code}
-                        prefetch={false}
-                        aria-current={current ? "true" : undefined}
-                        className={cn(
-                          "flex items-center gap-2 rounded-md py-1.5 pl-2 pr-2 text-sm leading-tight hover:bg-accent hover:text-accent-foreground",
-                          current && "font-semibold",
-                        )}
-                      >
-                        <Check
-                          className={cn("w-4 h-4 shrink-0", current ? "opacity-100" : "opacity-0")}
-                          aria-hidden="true"
-                        />
-                        {link.name}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </nav>
+            <Popover>
+              <PopoverTrigger
+                className={cn(navigationMenuTriggerStyle(), "w-full justify-start gap-2")}
+                aria-label={t("language")}
+              >
+                <Languages className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {nativeLanguageNames[lang] ?? lang}
+                <ChevronDown className="ml-auto h-3 w-3" aria-hidden="true" />
+              </PopoverTrigger>
+              <PopoverContent side="top" align="start" className="w-auto p-2">
+                <ul className="grid grid-cols-2 gap-1" aria-label={t("language")}>
+                  {languages.map((link) => {
+                    const current = link.code === lang;
+                    return (
+                      <li key={link.code}>
+                        <Link
+                          href={link.href}
+                          hrefLang={link.code}
+                          lang={link.code}
+                          prefetch={false}
+                          aria-current={current ? "true" : undefined}
+                          className={cn(
+                            "flex items-center gap-2 whitespace-nowrap rounded-md py-2 pl-2 pr-3 text-sm leading-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden",
+                            current && "font-semibold",
+                          )}
+                        >
+                          <Check
+                            className={cn(
+                              "w-4 h-4 shrink-0",
+                              current ? "opacity-100" : "opacity-0",
+                            )}
+                            aria-hidden="true"
+                          />
+                          {link.name}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </PopoverContent>
+            </Popover>
             <div>
               <h3>{t("socials")}</h3>
               <NavigationMenu className="flex-col items-stretch max-w-full">
