@@ -53,7 +53,18 @@ export function seoAlternatesFor(
   if (isNonPublicPath(path)) return undefined;
 
   const localized = (code: string) => (path === "/" ? `/${code}` : `/${code}${path}`);
-  const canonical = localized(lang);
+  // `lang` が対象言語の部分集合に無い場合 (ja/enしか本文が無い法務ページを
+  // /fr/... で開いたケース) は、そのURL自体を canonical にせず、実際に
+  // 本文を持つ言語版へ寄せる。hreflang の集合に無い canonical を指すと
+  // 検索エンジン側で無効化されるため。
+  const canonicalLang = languages.includes(lang)
+    ? lang
+    : languages.includes("en")
+      ? "en"
+      : languages.includes(defaultLanguage)
+        ? defaultLanguage
+        : languages[0];
+  const canonical = localized(canonicalLang);
   const languageMap: Record<string, string> = Object.fromEntries(
     languages.map((code) => [code, localized(code)]),
   );
@@ -78,6 +89,10 @@ export async function currentSeoPathname(): Promise<string> {
   try {
     return (await headers()).get("x-pathname") ?? "/";
   } catch {
+    // リクエストコンテキスト外 ([lang] を解決できない404フォールバック等) では
+    // headers() がエラーを投げる。その場合も言語パラメータから canonical を
+    // 組み立てられるため、パスは "/" へ落としてよい (メタデータ生成だけの話で、
+    // 画面の描画には影響しない)。
     return "/";
   }
 }
