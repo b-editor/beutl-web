@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CircleUser } from "lucide-react";
+import { ChevronDown, CircleUser } from "lucide-react";
 import {
   NavigationMenuItem,
   NavigationMenuLink,
@@ -10,7 +10,6 @@ import {
   navigationMenuTriggerStyle,
 } from "@beutl/ui/ui/navigation-menu";
 import { useSession } from "@/lib/auth-client";
-import { cn } from "@beutl/core";
 
 /**
  * セッション依存のメニューだけをクライアントで解決する。
@@ -29,11 +28,14 @@ export function NavSessionMenu({
   if (isPending || !session?.user) {
     return (
       <NavigationMenuItem>
+        {/* ローディング中もサインイン後のトリガーと同寸(chevron込み)にして、
+            幅が切り替わってレイアウトがずれないようにする。 */}
         <NavigationMenuLink
-          className={cn(navigationMenuTriggerStyle(), "px-2 w-10")}
+          className={navigationMenuTriggerStyle()}
           render={<Link href={`/${lang}/account`} />}
         >
           <CircleUser className="w-5 h-5" />
+          <ChevronDown className="relative top-[1px] ml-1 h-3 w-3" aria-hidden="true" />
         </NavigationMenuLink>
       </NavigationMenuItem>
     );
