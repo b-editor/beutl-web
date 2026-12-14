@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishPrivacyPage } from "./english";
-import { seoAlternatesFor } from "@/lib/seo";
+import { absoluteCanonical, seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/privacy">;
 
@@ -12,13 +12,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     lang !== "ja"
       ? "How Beutl handles information about its users."
       : "Beutlにおける利用者情報の取扱いを説明します。";
-  const { alternates } = seoAlternatesFor(lang, "/docs/privacy", ["ja", "en"]) ?? {};
+  const seo = seoAlternatesFor(lang, "/docs/privacy", ["ja", "en"]);
+  const alternates = seo?.alternates;
   return {
     title,
     description,
     alternates,
-    // 子の openGraph は親を置き換えるため、画像もここで解決する。
     openGraph: {
+      // 子の openGraph は親を置き換えるため、URLと画像もここで解決する。
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title,
       description,
       images: [

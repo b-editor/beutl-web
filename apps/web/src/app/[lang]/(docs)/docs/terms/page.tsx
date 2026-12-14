@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishTermsPage } from "./english";
-import { seoAlternatesFor } from "@/lib/seo";
+import { absoluteCanonical, seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/terms">;
 
@@ -12,13 +12,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     lang !== "ja"
       ? "Terms that apply to Beutl online services."
       : "Beutlのオンラインサービスに適用される利用規約です。";
-  const { alternates } = seoAlternatesFor(lang, "/docs/terms", ["ja", "en"]) ?? {};
+  const seo = seoAlternatesFor(lang, "/docs/terms", ["ja", "en"]);
+  const alternates = seo?.alternates;
   return {
     title,
     description,
     alternates,
-    // 子の openGraph は親を置き換えるため、画像もここで解決する。
     openGraph: {
+      // 子の openGraph は親を置き換えるため、URLと画像もここで解決する。
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title,
       description,
       images: [

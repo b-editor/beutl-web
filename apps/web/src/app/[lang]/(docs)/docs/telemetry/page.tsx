@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { EnglishTelemetryPage } from "./english";
-import { seoAlternatesFor } from "@/lib/seo";
+import { absoluteCanonical, seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/telemetry">;
 
@@ -11,13 +11,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     lang !== "ja"
       ? "Telemetry collected by the Beutl desktop application."
       : "Beutlデスクトップアプリのテレメトリーについて説明します。";
-  const { alternates } = seoAlternatesFor(lang, "/docs/telemetry", ["ja", "en"]) ?? {};
+  const seo = seoAlternatesFor(lang, "/docs/telemetry", ["ja", "en"]);
+  const alternates = seo?.alternates;
   return {
     title,
     description,
     alternates,
-    // 子の openGraph は親を置き換えるため、画像もここで解決する。
     openGraph: {
+      // 子の openGraph は親を置き換えるため、URLと画像もここで解決する。
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title,
       description,
       images: [
