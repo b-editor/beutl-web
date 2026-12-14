@@ -63,6 +63,7 @@ export function FeedbackForm({
             type="text"
             id="name"
             name="name"
+            autoComplete="name"
             defaultValue={defaultName}
             placeholder={t("feedback:namePlaceholder")}
             maxLength={100}
@@ -82,6 +83,7 @@ export function FeedbackForm({
             type="email"
             id="email"
             name="email"
+            autoComplete="email"
             defaultValue={defaultEmail}
             placeholder={t("feedback:emailPlaceholder")}
           />
