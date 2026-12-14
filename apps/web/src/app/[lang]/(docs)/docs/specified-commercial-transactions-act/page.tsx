@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishCommercialTransactionsPage } from "./english";
+import { seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/specified-commercial-transactions-act">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
+  const { alternates } =
+    seoAlternatesFor(lang, "/docs/specified-commercial-transactions-act", ["ja", "en"]) ?? {};
   return lang !== "ja"
     ? {
         title: "Disclosure under the Act on Specified Commercial Transactions | Beutl",
         description: "Disclosure under the Act on Specified Commercial Transactions for Beutl.",
+        alternates,
       }
     : {
         title: "特定商取引法に基づく表記 | Beutl",
         description: "Beutlの特定商取引法に基づく表記です。",
+        alternates,
       };
 }
 

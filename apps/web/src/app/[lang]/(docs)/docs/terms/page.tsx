@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishTermsPage } from "./english";
+import { seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/terms">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
+  const { alternates } = seoAlternatesFor(lang, "/docs/terms", ["ja", "en"]) ?? {};
   return lang !== "ja"
     ? {
         title: "Terms of Service | Beutl",
         description: "Terms that apply to Beutl online services.",
+        alternates,
       }
     : {
         title: "利用規約 | Beutl",
         description: "Beutlのオンラインサービスに適用される利用規約です。",
+        alternates,
       };
 }
 

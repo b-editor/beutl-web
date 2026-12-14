@@ -7,6 +7,7 @@ import { Separator } from "@beutl/ui/ui/separator";
 import { formatAmount, visiblePackageTags } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
 import { contentImageSources } from "@/lib/content-image";
+import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
 
 const getPublishedPackages = cache((name: string, lang: string) =>
   retrievePublishedPackages(name, lang),
@@ -26,10 +27,13 @@ export async function generateMetadata(
     count: packages.length,
     ...raw,
   });
+  const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     title,
     description,
+    alternates: seo?.alternates,
     openGraph: {
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title,
       description,
     },
@@ -46,9 +50,9 @@ export default async function Page(props: PageProps<"/[lang]/publishers/[name]">
 
   return (
     <div className="container max-w-6xl mx-auto px-2">
-      <h2 className="text-3xl font-semibold mx-4 py-6">
+      <h1 className="text-3xl font-semibold mx-4 py-6">
         {t("store:packagesCreatedByName", { name: displayName })}
-      </h2>
+      </h1>
       <div className="flex flex-wrap">
         {packages.map((item) => {
           const tags = visiblePackageTags(item.tags);
@@ -64,7 +68,7 @@ export default async function Page(props: PageProps<"/[lang]/publishers/[name]">
                   <div>
                     <div className="flex w-full">
                       <div className="flex-3">
-                        <h4 className="text-xl font-semibold">{item.displayName || item.name}</h4>
+                        <h2 className="text-xl font-semibold">{item.displayName || item.name}</h2>
                         <span className="text-muted-foreground">{item.userName}</span>
                       </div>
                       {item.iconFileUrl && (
