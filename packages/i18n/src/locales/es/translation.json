@@ -33,5 +33,6 @@
   "somethingWentWrongDescription": "Se produjo un error inesperado. Inténtalo de nuevo.",
   "tryAgain": "Reintentar",
   "pageOutdated": "Esta página está desactualizada. Vuelve a cargarla e inténtalo de nuevo.",
-  "openMenu": "Abrir menú"
+  "openMenu": "Abrir menú",
+  "language": "Idioma"
 }

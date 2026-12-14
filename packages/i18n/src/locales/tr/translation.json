@@ -33,5 +33,6 @@
   "somethingWentWrongDescription": "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.",
   "tryAgain": "Tekrar dene",
   "pageOutdated": "Bu sayfa güncel değil. Sayfayı yeniden yükleyip tekrar deneyin.",
-  "openMenu": "Menüyü aç"
+  "openMenu": "Menüyü aç",
+  "language": "Dil"
 }

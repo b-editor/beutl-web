@@ -15,6 +15,7 @@ import { auth } from "@/lib/better-auth";
 import { getTranslation } from "@beutl/i18n";
 import { headers } from "next/headers";
 import { navHref, type NavLinkKey } from "@/components/site-links";
+import { LanguageMenu } from "@/components/language-menu";
 
 export default async function NavBar({ lang }: { lang: string }) {
   const { t } = await getTranslation(lang);
@@ -46,6 +47,7 @@ export default async function NavBar({ lang }: { lang: string }) {
                 </NavigationMenuLink>
               </NavigationMenuItem>
             ))}
+            <LanguageMenu lang={lang} />
             {session?.user ? (
               <NavigationMenuItem>
                 <NavigationMenuTrigger>

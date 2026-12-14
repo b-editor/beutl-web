@@ -1,16 +1,12 @@
 import { availableLanguages, getTranslation, nativeLanguageNames } from "@beutl/i18n";
-import { getLanguageFromPathname } from "@beutl/i18n/language";
-import { headers } from "next/headers";
+import { Languages } from "lucide-react";
+import { cn } from "@beutl/core";
+import { LanguageLink } from "@/components/language-links";
 import Image from "next/image";
 import Link from "next/link";
 import { navHref, socialLinks, type NavLinkKey } from "@/components/site-links";
 
 export default async function Footer({ lang }: { lang: string }) {
-  // Middleware is skipped on paths such as /_next. Language links need only
-  // its pathname header, with a local homepage fallback when it is absent.
-  const pathname = (await headers()).get("x-pathname") || "/";
-  const current = getLanguageFromPathname(pathname);
-  const langUrl = current ? pathname.slice(current.length + 1) : pathname;
   const { t } = await getTranslation(lang);
 
   return (
@@ -38,17 +34,33 @@ export default async function Footer({ lang }: { lang: string }) {
             </Link>
           ))}
         </div>
-        <div className="mt-4 flex justify-between">
-          <div className="flex gap-3 flex-wrap">
-            {availableLanguages.map((code, index) => (
-              <span key={code} className="flex gap-3">
-                {index > 0 ? <span>|</span> : null}
-                <Link href={`/${code}${langUrl}`} lang={code}>
-                  {nativeLanguageNames[code]}
-                </Link>
-              </span>
-            ))}
-          </div>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+          <nav aria-label={t("language")} className="flex items-start gap-2 text-sm">
+            <Languages
+              className="mt-0.5 w-4 h-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <ul className="flex flex-wrap gap-x-3 gap-y-1">
+              {availableLanguages.map((code) => (
+                <li key={code}>
+                  <LanguageLink
+                    code={code}
+                    hrefLang={code}
+                    lang={code}
+                    // Every page shows these; prefetching all thirteen on each view is wasted work.
+                    prefetch={false}
+                    aria-current={code === lang ? "true" : undefined}
+                    className={cn(
+                      "text-muted-foreground hover:text-foreground",
+                      code === lang && "font-semibold text-foreground",
+                    )}
+                  >
+                    {nativeLanguageNames[code]}
+                  </LanguageLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p className="text-end">© 2020-{new Date().getFullYear()} b-editor</p>
         </div>
       </div>
