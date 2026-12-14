@@ -1,5 +1,5 @@
 const VIDEO = "/img/agent-demo.mp4";
-const POSTER = "/img/agent-demo-poster.png";
+const POSTER = "/img/agent-demo-poster.webp";
 const WIDTH = 1920;
 const HEIGHT = 1080;
 

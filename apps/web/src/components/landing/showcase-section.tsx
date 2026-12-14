@@ -6,15 +6,14 @@ import ShowcaseMedia, { type ShowcaseSource } from "./showcase-media";
   its space from the numbers below, so a mismatch would make the picture jump
   the moment the video takes over.
 */
-const POSTER = "/img/showcase-poster.png";
+const POSTER = "/img/showcase-poster.webp";
 const WIDTH = 1920;
 const HEIGHT = 1080;
 
 /*
   The poster is the video's own first frame, so the picture does not change when
-  playback starts. It is a plain PNG because the poster attribute is a raw URL
-  that never reaches next/image, and a screenshot of UI text survives lossless
-  compression better than it survives a lossy one.
+  playback starts. The served file is the WebP derivative (cwebp -q 82) of the
+  PNG committed from the demo recording, which stays the lossless source.
 */
 const SOURCES: ReadonlyArray<ShowcaseSource> = [
   { src: "/img/showcase.webm", type: "video/webm" },

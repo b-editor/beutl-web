@@ -24,6 +24,27 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // 法務ドキュメントは内容が静的でセッションにも依存しないため、
+      // エッジで1時間キャッシュする。ストア・LPは通貨推測やセッション表示が
+      // 混ざるため対象外。
+      {
+        source: "/:lang/docs/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/docs/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
     ];
   },
   images: {
