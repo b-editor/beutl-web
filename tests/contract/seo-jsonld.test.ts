@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { breadcrumbJsonLd, JsonLd } from "@/components/json-ld";
+
+// siteOrigin は環境変数を都度読むため、開発者のローカル設定に左右されないよう
+// テスト内では未設定にして本番オリジンへ寄せる。
+vi.stubEnv("METADATA_BASE_URL", "");
+vi.stubEnv("PUBLIC_ORIGIN", "");
 
 describe("JsonLd", () => {
   it("escapes script-terminating sequences in package-authored text", () => {
