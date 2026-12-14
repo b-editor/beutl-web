@@ -176,6 +176,11 @@ through the generated Workers in local workerd, without production credentials.
 Run `vp run --filter @beutl/web check:runtime` or
 `vp run --filter @beutl/admin check:runtime` after the corresponding build
 (`vp run --filter @beutl/web build`).
+Pull requests also run Lighthouse (mobile, median of three runs) against the
+locally built Web Worker and upload the reports as an artifact. Results below
+the thresholds in [Web performance](docs/performance.md) warn but do not fail
+the job. Run `vp run --filter @beutl/web lighthouse` after building the Web
+Worker to measure locally.
 The same runtime checks run before deployment on `main`.
 After tests and type checks pass on `main`, it builds and deploys
 `beutl-ai-images`, `beutl-nuget-server`, `beutl-web` (including desktop APIs), and
@@ -252,6 +257,7 @@ in [ADR 0002](docs/adr/0002-api-worker-split.md).
 ## Documentation
 
 - [Deployment configuration](docs/deployment.md)
+- [Web performance: Lighthouse measurements and CI](docs/performance.md)
 - [ADR 0001: v1 account is the authentication backbone](docs/adr/0001-v1-account-is-the-auth-backbone.md)
 - [ADR 0002: public Web/API deployment](docs/adr/0002-api-worker-split.md)
 - [Stripe AI billing migration safety](docs/stripe-ai-billing-migration.md)
