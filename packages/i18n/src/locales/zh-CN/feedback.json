@@ -1,0 +1,24 @@
+{
+  "traceId": "跟踪 ID",
+  "title": "反馈",
+  "description": "我们重视您的反馈。欢迎分享您的想法、报告错误或提出功能建议。",
+  "name": "姓名",
+  "namePlaceholder": "您的姓名",
+  "email": "电子邮件",
+  "emailPlaceholder": "your@email.com",
+  "category": "类别",
+  "categoryPlaceholder": "选择类别",
+  "categories": {
+    "BUG_REPORT": "错误报告",
+    "FEATURE_REQUEST": "功能请求",
+    "QUESTION": "问题",
+    "OTHER": "其他"
+  },
+  "message": "内容",
+  "messagePlaceholder": "请详细描述您的反馈……",
+  "messageDescription": "最多 2000 个字符",
+  "submit": "提交反馈",
+  "successMessage": "感谢您的反馈！我们会尽快查看。",
+  "errorMessage": "提交反馈失败，请重试。",
+  "rateLimited": "提交次数过多。请稍等片刻后再试。"
+}

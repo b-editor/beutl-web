@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { s3PublicOriginFromEnv } from "@beutl/api/storage/bucket-from-env";
+import { getLanguageFromPathname } from "@beutl/i18n/language";
 import { localeMiddleware } from "@beutl/next/middleware";
 import { applySecurityHeaders } from "@beutl/next/security-headers";
 import { refuseOversizedAiUpload } from "@/lib/ai-upload-guard";
@@ -23,7 +24,9 @@ export function proxy(request: NextRequest) {
   const oversized = refuseOversizedAiUpload(request);
   // 413 の応答にも同じヘッダーを付けるため、localeMiddleware の戻り値だけで
   // なく置き換わりの応答にも通す。
-  const preview = /^\/(?:en\/|ja\/)?preview\//u.test(request.nextUrl.pathname);
+  const pathname = request.nextUrl.pathname;
+  const lang = getLanguageFromPathname(pathname);
+  const preview = (lang ? pathname.slice(lang.length + 1) : pathname).startsWith("/preview/");
   const response = applySecurityHeaders(oversized ?? localeMiddleware(request), {
     NODE_ENV: process.env.NODE_ENV,
     STORAGE_ORIGIN: storageOrigin(),

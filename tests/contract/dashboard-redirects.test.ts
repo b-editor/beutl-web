@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 // @ts-expect-error next.config から読まれる純データの .mjs で、型定義は持たない。
 import { dashboardRedirects } from "../../apps/web/next.redirects.mjs";
+import { availableLanguages } from "@beutl/i18n/settings";
+
+const LANGS = availableLanguages.join("|");
 
 type Redirect = {
   source: string;
@@ -19,17 +22,17 @@ describe("旧 URL から /dashboard へのリダイレクト", () => {
   // 旧 URL を指しているブックマークやメールのリンクが壊れないか、この表で確かめる。
   const EXPECTED: ReadonlyArray<readonly [string, string]> = [
     ["/storage/:path*", "/dashboard/storage/:path*"],
-    ["/:lang(ja|en)/storage/:path*", "/:lang/dashboard/storage/:path*"],
+    [`/:lang(${LANGS})/storage/:path*`, "/:lang/dashboard/storage/:path*"],
     ["/library/:path*", "/dashboard/library/:path*"],
-    ["/:lang(ja|en)/library/:path*", "/:lang/dashboard/library/:path*"],
+    [`/:lang(${LANGS})/library/:path*`, "/:lang/dashboard/library/:path*"],
     ["/developer/:path*", "/dashboard/developer/:path*"],
-    ["/:lang(ja|en)/developer/:path*", "/:lang/dashboard/developer/:path*"],
+    [`/:lang(${LANGS})/developer/:path*`, "/:lang/dashboard/developer/:path*"],
     // AI プランの画面が請求ページへ統合されたあとも、発行済みの Checkout
     // success_url / ポータル return_url が戻ってこられるようにする。
     ["/dashboard/account/ai-plan", "/dashboard/account/billing"],
-    ["/:lang(ja|en)/dashboard/account/ai-plan", "/:lang/dashboard/account/billing"],
+    [`/:lang(${LANGS})/dashboard/account/ai-plan`, "/:lang/dashboard/account/billing"],
     ["/account/manage/:path*", "/dashboard/account/:path*"],
-    ["/:lang(ja|en)/account/manage/:path*", "/:lang/dashboard/account/:path*"],
+    [`/:lang(${LANGS})/account/manage/:path*`, "/:lang/dashboard/account/:path*"],
   ];
 
   it("対応表がそのまま登録されている", () => {

@@ -1,6 +1,39 @@
 export const defaultLanguage = "ja";
-export const availableLanguages = [defaultLanguage, "en"];
+// Beutl のデスクトップ UI と同じ言語。ja と en 以外は管理画面 (admin) の訳を持たず、
+// 訳のないキーは英語で表示する。
+export const availableLanguages = [
+  defaultLanguage,
+  "en",
+  "zh-CN",
+  "ko",
+  "es",
+  "de",
+  "fr",
+  "it",
+  "pl",
+  "pt-BR",
+  "ru",
+  "tr",
+  "vi",
+];
 export type AvailableLanguage = (typeof availableLanguages)[number];
+
+// 言語の切り替えに出す、それぞれの言語での名前。
+export const nativeLanguageNames: Record<string, string> = {
+  ja: "日本語",
+  en: "English",
+  "zh-CN": "简体中文",
+  ko: "한국어",
+  es: "Español",
+  de: "Deutsch",
+  fr: "Français",
+  it: "Italiano",
+  pl: "Polski",
+  "pt-BR": "Português (Brasil)",
+  ru: "Русский",
+  tr: "Türkçe",
+  vi: "Tiếng Việt",
+};
 
 // /[lang] は任意の文字列に一致するため、パス先頭のセグメントが言語である保証は
 // ルート側で確かめるしかない。未対応の値をそのまま描画すると、i18next は既定
@@ -29,7 +62,9 @@ export function getOptions(lng = defaultLanguage) {
   return {
     lng,
     defaultNS: "translation",
-    fallbackLng: defaultLanguage,
+    // ja と en はすべてのキーを持つ。ほかの言語で訳のないキーは、既定言語の日本語では
+    // なく英語で出す。
+    fallbackLng: { ja: [], en: [defaultLanguage], default: ["en", defaultLanguage] },
     fallbackNS: namespaces[0],
     ns: namespaces,
     supportedLngs: availableLanguages,

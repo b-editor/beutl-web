@@ -8,7 +8,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
   return {
     title:
-      lang === "en"
+      lang !== "ja"
         ? "Disclosure under the Act on Specified Commercial Transactions | Beutl"
         : "特定商取引法に基づく表記 | Beutl",
   };
@@ -44,7 +44,7 @@ const rows = [
 
 export default async function Page(props: Props) {
   const { lang } = await props.params;
-  if (lang === "en") {
+  if (lang !== "ja") {
     return <EnglishCommercialTransactionsPage lang={lang} />;
   }
 

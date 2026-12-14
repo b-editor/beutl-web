@@ -1,0 +1,24 @@
+{
+  "traceId": "ID de trace",
+  "title": "Commentaires",
+  "description": "Vos commentaires nous sont précieux. Partagez vos impressions, signalez des bugs ou proposez des fonctionnalités.",
+  "name": "Nom",
+  "namePlaceholder": "Votre nom",
+  "email": "E-mail",
+  "emailPlaceholder": "votre@email.com",
+  "category": "Catégorie",
+  "categoryPlaceholder": "Sélectionnez une catégorie",
+  "categories": {
+    "BUG_REPORT": "Rapport de bug",
+    "FEATURE_REQUEST": "Demande de fonctionnalité",
+    "QUESTION": "Question",
+    "OTHER": "Autre"
+  },
+  "message": "Message",
+  "messagePlaceholder": "Veuillez décrire vos commentaires en détail...",
+  "messageDescription": "2000 caractères au maximum",
+  "submit": "Envoyer les commentaires",
+  "successMessage": "Merci pour vos commentaires ! Nous les examinerons dès que possible.",
+  "errorMessage": "Échec de l'envoi des commentaires. Veuillez réessayer.",
+  "rateLimited": "Trop d'envois. Veuillez patienter avant de réessayer."
+}

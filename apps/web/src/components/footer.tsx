@@ -1,4 +1,5 @@
-import { getTranslation } from "@beutl/i18n";
+import { availableLanguages, getTranslation, nativeLanguageNames } from "@beutl/i18n";
+import { getLanguageFromPathname } from "@beutl/i18n/language";
 import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +9,8 @@ export default async function Footer({ lang }: { lang: string }) {
   // Middleware is skipped on paths such as /_next. Language links need only
   // its pathname header, with a local homepage fallback when it is absent.
   const pathname = (await headers()).get("x-pathname") || "/";
-  const langUrl = pathname.replace(/^\/(?:ja|en)(?=\/|$)/u, "");
+  const current = getLanguageFromPathname(pathname);
+  const langUrl = current ? pathname.slice(current.length + 1) : pathname;
   const { t } = await getTranslation(lang);
 
   return (
@@ -38,9 +40,14 @@ export default async function Footer({ lang }: { lang: string }) {
         </div>
         <div className="mt-4 flex justify-between">
           <div className="flex gap-3 flex-wrap">
-            <Link href={`/ja${langUrl}`}>日本語</Link>
-            <span>|</span>
-            <Link href={`/en${langUrl}`}>English</Link>
+            {availableLanguages.map((code, index) => (
+              <span key={code} className="flex gap-3">
+                {index > 0 ? <span>|</span> : null}
+                <Link href={`/${code}${langUrl}`} lang={code}>
+                  {nativeLanguageNames[code]}
+                </Link>
+              </span>
+            ))}
           </div>
           <p className="text-end">© 2020-{new Date().getFullYear()} b-editor</p>
         </div>

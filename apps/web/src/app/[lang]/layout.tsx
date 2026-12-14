@@ -32,7 +32,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       description: t("main:description"),
       images: [
         {
-          url: `/img/ogp-${lang}.png`,
+          // OGP 画像は日本語版と英語版だけを用意している。
+          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
           width: 2400,
           height: 1260,
         },

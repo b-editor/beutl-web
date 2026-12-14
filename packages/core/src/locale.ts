@@ -1,7 +1,14 @@
-// アプリの言語コード (ja / en) を Intl に渡す BCP47 タグへ写す。
-// `lang === "ja" ? "ja-JP" : "en-US"` が各ページにコピーされていたのを1か所に集める。
+// アプリの言語コードを Intl に渡す BCP47 タグへ写す。ja と en は地域付きにし、ほかの
+// 言語 (fr, pt-BR など) はそのまま渡す。タグとして不正な値は en-US にする。
 export function toLocaleTag(lang: string): string {
-  return lang === "ja" ? "ja-JP" : "en-US";
+  if (lang === "ja") return "ja-JP";
+  if (lang === "en") return "en-US";
+  try {
+    return Intl.getCanonicalLocales(lang)[0] ?? "en-US";
+  } catch {
+    // RangeError: not a BCP47 tag. Format in English rather than fail the page.
+    return "en-US";
+  }
 }
 
 // Cloudflare Workers は UTC で動くので、timeZone を省くとサーバー描画とクライアントの

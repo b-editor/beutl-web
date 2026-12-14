@@ -7,6 +7,10 @@
 // 旧 URL を success_url に持つ Stripe セッションは本番には無い。それでも残すのは、
 // このブランチの途中のコミットをデプロイしてから進めた場合に、決済直後の戻り先が
 // 404 になるのを避けるため。
+// path-to-regexp のグループに渡す言語の選択肢。packages/i18n/src/settings.ts の
+// availableLanguages と同じ並び (locale-routing の契約テストが一致を確かめる)。
+export const LANGUAGE_PATTERN = "ja|en|zh-CN|ko|es|de|fr|it|pl|pt-BR|ru|tr|vi";
+
 const MOVED = [
   ["/storage/:path*", "/dashboard/storage/:path*"],
   ["/library/:path*", "/dashboard/library/:path*"],
@@ -28,7 +32,7 @@ export function dashboardRedirects() {
   return MOVED.flatMap(([source, destination]) => [
     { source, destination, permanent: false },
     {
-      source: `/:lang(ja|en)${source}`,
+      source: `/:lang(${LANGUAGE_PATTERN})${source}`,
       destination: `/:lang${destination}`,
       permanent: false,
     },

@@ -457,8 +457,8 @@ describe("GET /{name}", () => {
   it("returns the owner's view of a project", async () => {
     state.packageTranslations.push({
       packageId: "pkg-user",
-      lang: "fr",
-      displayName: "Pas une langue du site",
+      lang: "nl",
+      displayName: "Geen taal van de site",
       shortDescription: null,
       description: null,
     });
@@ -809,9 +809,9 @@ describe("PATCH /{name}", () => {
       "translations[0].description must be at most 1000 characters",
     ],
     [
-      { translations: [{ lang: "ja" }, { lang: "fr", displayName: "Nom" }] },
+      { translations: [{ lang: "ja" }, { lang: "nl", displayName: "Naam" }] },
       "translations[1].lang",
-      "translations[1].lang must be one of: ja, en",
+      "translations[1].lang must be one of: ja, en, zh-CN, ko, es, de, fr, it, pl, pt-BR, ru, tr, vi",
     ],
     [
       { translations: [{ displayName: "Name" }] },

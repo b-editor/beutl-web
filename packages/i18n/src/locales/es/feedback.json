@@ -1,0 +1,24 @@
+{
+  "traceId": "ID de seguimiento",
+  "title": "Comentarios",
+  "description": "Valoramos tu opinión. Comparte tus ideas, informa de errores o sugiere funciones.",
+  "name": "Nombre",
+  "namePlaceholder": "Tu nombre",
+  "email": "Correo electrónico",
+  "emailPlaceholder": "tu@correo.com",
+  "category": "Categoría",
+  "categoryPlaceholder": "Selecciona una categoría",
+  "categories": {
+    "BUG_REPORT": "Informe de error",
+    "FEATURE_REQUEST": "Solicitud de función",
+    "QUESTION": "Pregunta",
+    "OTHER": "Otro"
+  },
+  "message": "Mensaje",
+  "messagePlaceholder": "Describe tus comentarios con detalle...",
+  "messageDescription": "Máximo 2000 caracteres",
+  "submit": "Enviar comentarios",
+  "successMessage": "¡Gracias por tus comentarios! Los revisaremos lo antes posible.",
+  "errorMessage": "No se pudieron enviar los comentarios. Inténtalo de nuevo.",
+  "rateLimited": "Demasiados envíos. Espera un poco antes de volver a intentarlo."
+}
