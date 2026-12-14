@@ -2,6 +2,8 @@
   "library": "라이브러리",
   "free": "무료",
   "packagesCreatedByName": "{{name}}님이 만든 패키지",
+  "publisherPackagesDescription": "{{name}}이(가) 만든 공개 패키지({{count}}개) 목록입니다.",
+  "storeDescription": "확장 기능, 소재, 템플릿 등 Beutl 패키지를 찾아 가져올 수 있습니다.",
   "paymentCompleted": "결제 완료",
   "orderThankYou": "주문해 주셔서 감사합니다. 결제가 완료되었습니다. 데스크톱 앱을 열어 설치해 주세요.",
   "processing": "처리 중",

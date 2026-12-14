@@ -30,6 +30,7 @@ export function localeMiddleware(request: NextRequest) {
       "/favicon.ico",
       "/robots.txt",
       // メタデータルートも言語接頭辞なしで解決されるためrewrite対象外にする。
+      "/sitemap.xml",
       "/manifest.webmanifest",
       "/apple-icon.png",
       "/_next",

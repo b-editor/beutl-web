@@ -2,6 +2,8 @@
   "library": "Kitaplık",
   "free": "Ücretsiz",
   "packagesCreatedByName": "{{name}} tarafından oluşturulan paketler",
+  "publisherPackagesDescription": "{{name}} tarafından oluşturulan herkese açık paketler ({{count}}).",
+  "storeDescription": "Beutl paketlerine göz atın ve edinin: uzantılar, materyaller, şablonlar ve daha fazlası.",
   "paymentCompleted": "Ödeme tamamlandı",
   "orderThankYou": "Siparişiniz için teşekkürler. Ödeme başarıyla tamamlandı. Kurmak için lütfen masaüstü uygulamasını açın.",
   "processing": "İşleniyor",

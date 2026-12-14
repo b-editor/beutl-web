@@ -14,17 +14,13 @@ import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { signInWithEmailAction } from "./actions";
 import SubmitButton from "@beutl/ui/submit-button";
-import { useState, useActionState } from "react";
+import { useActionState } from "react";
 import { ErrorDisplay } from "@beutl/ui/error-display";
-import { useToast } from "@beutl/ui/use-toast";
-import { authClient } from "@/lib/auth-client";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import { useRouter } from "next/navigation";
-import type { Route } from "next";
 import { GitHubLogo, GoogleLogo } from "@beutl/ui/logo";
 import { AuthLogo } from "@/components/auth/auth-logo";
 import { useOAuthSignIn } from "@/components/auth/oauth";
-import { resolveSafeRedirectPath } from "@beutl/core";
+import { usePasskeySignIn } from "@/components/auth/passkey";
 
 export default function Form({
   returnUrl,
@@ -38,33 +34,7 @@ export default function Form({
   const [state, dispatch] = useActionState(signInWithEmailAction, {});
   const { t } = useTranslation(lang);
   const { oauthLoading, handleOAuthSignIn } = useOAuthSignIn({ returnUrl, lang });
-  const [passkeyVerifying, setPasskeyVerifying] = useState(false);
-  const router = useRouter();
-  const { toast } = useToast();
-
-  const handlePasskeySignIn = async () => {
-    setPasskeyVerifying(true);
-    try {
-      const result = await authClient.signIn.passkey();
-      if (result?.error) {
-        throw new Error(result.error.message);
-      }
-      // returnUrl comes from the query and is checked at runtime.
-      router.push(
-        (resolveSafeRedirectPath(returnUrl, window.location.origin) ??
-          `/${lang}/dashboard`) as Route,
-      );
-    } catch (error) {
-      console.error("Passkey sign-in failed", error);
-      toast({
-        title: t("error"),
-        description: t("auth:errors.passkey"),
-        variant: "destructive",
-      });
-    } finally {
-      setPasskeyVerifying(false);
-    }
-  };
+  const { passkeyVerifying, handlePasskeySignIn } = usePasskeySignIn({ returnUrl, lang });
 
   return (
     <form action={dispatch}>
@@ -80,7 +50,13 @@ export default function Form({
               <div className="grid w-full items-center gap-4">
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="email">{t("auth:email")}</Label>
-                  <Input name="email" id="email" placeholder="me@example.com" />
+                  <Input
+                    type="email"
+                    name="email"
+                    id="email"
+                    autoComplete="username webauthn"
+                    placeholder="me@example.com"
+                  />
                   {state.errors?.email && <ErrorDisplay errors={state.errors.email} />}
                 </div>
                 {state?.message && (

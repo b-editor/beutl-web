@@ -17,16 +17,25 @@ export async function generateMetadata(
   props: PageProps<"/[lang]/publishers/[name]">,
 ): Promise<Metadata> {
   const { lang, name } = await props.params;
-  const { displayName } = await getPublishedPackages(name, lang);
+  const { displayName, items: packages } = await getPublishedPackages(name, lang);
   const { t } = await getTranslation(lang);
-  const title = t("store:packagesCreatedByName", { name: displayName });
+  // メタデータはReactが属性をエスケープするため、i18next側の二重エスケープを切る。
+  const raw = { interpolation: { escapeValue: false } } as const;
+  const title = t("store:packagesCreatedByName", { name: displayName, ...raw });
+  const description = t("store:publisherPackagesDescription", {
+    name: displayName,
+    count: packages.length,
+    ...raw,
+  });
   const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     title,
+    description,
     alternates: seo?.alternates,
     openGraph: {
       ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title,
+      description,
     },
   };
 }

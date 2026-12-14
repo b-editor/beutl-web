@@ -27,7 +27,7 @@ export function Form({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col space-y-1.5 max-w-xs">
           <Label htmlFor="email">{t("account:email.email")}</Label>
-          <Input type="email" id="email" defaultValue={email} readOnly />
+          <Input type="email" id="email" autoComplete="email" defaultValue={email} readOnly />
         </div>
         <p>{t("account:data.deleteAccount")}</p>
 

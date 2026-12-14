@@ -2,6 +2,8 @@
   "library": "Biblioteka",
   "free": "Bezpłatny",
   "packagesCreatedByName": "Pakiety autorstwa {{name}}",
+  "publisherPackagesDescription": "Publiczne pakiety ({{count}}) utworzone przez {{name}}.",
+  "storeDescription": "Przeglądaj i pobieraj pakiety Beutl: rozszerzenia, materiały, szablony i więcej.",
   "paymentCompleted": "Płatność zakończona",
   "orderThankYou": "Dziękujemy za zamówienie. Płatność została zakończona pomyślnie. Otwórz aplikację na komputerze, aby zainstalować.",
   "processing": "Przetwarzanie",

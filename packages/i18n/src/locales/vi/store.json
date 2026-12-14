@@ -2,6 +2,8 @@
   "library": "Thư viện",
   "free": "Miễn phí",
   "packagesCreatedByName": "Các gói do {{name}} tạo",
+  "publisherPackagesDescription": "Các gói công khai ({{count}}) do {{name}} tạo.",
+  "storeDescription": "Duyệt và tải các gói cho Beutl: tiện ích mở rộng, tài nguyên, mẫu và nhiều hơn nữa.",
   "paymentCompleted": "Đã thanh toán xong",
   "orderThankYou": "Cảm ơn bạn đã đặt hàng. Khoản thanh toán đã hoàn tất thành công. Vui lòng mở ứng dụng desktop để cài đặt.",
   "processing": "Đang xử lý",
