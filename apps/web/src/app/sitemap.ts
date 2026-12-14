@@ -91,7 +91,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           published: true,
           audience: "DEVELOPMENT",
           Release: {
-            some: { published: true, nugetListed: true, nugetMetadataInvalid: false, fileId: { not: null } },
+            some: {
+              published: true,
+              nugetListed: true,
+              nugetMetadataInvalid: false,
+              fileId: { not: null },
+            },
           },
         },
         select: { name: true, updatedAt: true },
