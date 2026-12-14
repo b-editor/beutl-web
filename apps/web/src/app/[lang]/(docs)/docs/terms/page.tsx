@@ -6,7 +6,7 @@ type Props = PageProps<"/[lang]/docs/terms">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  return lang === "en"
+  return lang !== "ja"
     ? {
         title: "Terms of Service | Beutl",
         description: "Terms that apply to Beutl online services.",
@@ -25,7 +25,7 @@ const linkClass = "underline underline-offset-4 hover:text-primary";
 
 export default async function Page(props: Props) {
   const { lang } = await props.params;
-  if (lang === "en") return <EnglishTermsPage lang={lang} />;
+  if (lang !== "ja") return <EnglishTermsPage lang={lang} />;
 
   return <JapaneseTermsPage lang={lang} />;
 }

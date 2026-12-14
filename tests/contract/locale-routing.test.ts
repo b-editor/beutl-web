@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { availableLanguages, isAvailableLanguage } from "@beutl/i18n/settings";
-import { getLanguageFromPathname } from "@beutl/i18n/language";
+import { getLanguageFromPathname, negotiateLanguage } from "@beutl/i18n/language";
+// @ts-expect-error next.config から読まれる純データの .mjs で、型定義は持たない。
+import { LANGUAGE_PATTERN } from "../../apps/web/next.redirects.mjs";
 
 // middleware はこれらの接頭辞にロケールを付けずに通す。実体を持たないパス
 // (管理画面には favicon.ico も robots.txt も無い) はそのまま /[lang] に一致する
@@ -33,5 +35,25 @@ describe("what may appear in the /[lang] segment", () => {
       expect(() => new Intl.DateTimeFormat(segment)).toThrow(RangeError);
       expect(isAvailableLanguage(segment)).toBe(false);
     }
+  });
+});
+
+describe("languages beyond ja and en", () => {
+  it("lists the same languages in the redirect pattern", () => {
+    expect(LANGUAGE_PATTERN.split("|")).toEqual(availableLanguages);
+  });
+
+  it("finds the language prefix of a path", () => {
+    expect(getLanguageFromPathname("/pt-BR/store")).toBe("pt-BR");
+    expect(getLanguageFromPathname("/zh-CN")).toBe("zh-CN");
+    expect(getLanguageFromPathname("/de-AT/store")).toBeUndefined();
+  });
+
+  it("negotiates a browser's regional or neutral tag onto the supported one", () => {
+    expect(negotiateLanguage("de-DE,de;q=0.9")).toBe("de");
+    expect(negotiateLanguage("ko-KR")).toBe("ko");
+    expect(negotiateLanguage("zh")).toBe("zh-CN");
+    expect(negotiateLanguage("pt")).toBe("pt-BR");
+    expect(negotiateLanguage("vi-VN,en;q=0.5")).toBe("vi");
   });
 });

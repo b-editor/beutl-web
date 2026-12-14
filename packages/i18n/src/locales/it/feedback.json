@@ -1,0 +1,24 @@
+{
+  "traceId": "ID di traccia",
+  "title": "Feedback",
+  "description": "Il tuo feedback è importante per noi. Condividi le tue opinioni, segnala bug o suggerisci nuove funzioni.",
+  "name": "Nome",
+  "namePlaceholder": "Il tuo nome",
+  "email": "Email",
+  "emailPlaceholder": "tuo@email.com",
+  "category": "Categoria",
+  "categoryPlaceholder": "Seleziona una categoria",
+  "categories": {
+    "BUG_REPORT": "Segnalazione di bug",
+    "FEATURE_REQUEST": "Richiesta di funzione",
+    "QUESTION": "Domanda",
+    "OTHER": "Altro"
+  },
+  "message": "Messaggio",
+  "messagePlaceholder": "Descrivi il tuo feedback in dettaglio...",
+  "messageDescription": "Massimo 2000 caratteri",
+  "submit": "Invia feedback",
+  "successMessage": "Grazie per il tuo feedback! Lo esamineremo il prima possibile.",
+  "errorMessage": "Impossibile inviare il feedback. Riprova.",
+  "rateLimited": "Troppi invii. Attendi prima di riprovare."
+}

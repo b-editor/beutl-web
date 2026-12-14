@@ -1,0 +1,24 @@
+{
+  "traceId": "ID de rastreamento",
+  "title": "Feedback",
+  "description": "O seu feedback é importante para nós. Compartilhe suas opiniões, relate bugs ou sugira recursos.",
+  "name": "Nome",
+  "namePlaceholder": "Seu nome",
+  "email": "E-mail",
+  "emailPlaceholder": "seu@email.com",
+  "category": "Categoria",
+  "categoryPlaceholder": "Selecione uma categoria",
+  "categories": {
+    "BUG_REPORT": "Relato de bug",
+    "FEATURE_REQUEST": "Sugestão de recurso",
+    "QUESTION": "Dúvida",
+    "OTHER": "Outro"
+  },
+  "message": "Mensagem",
+  "messagePlaceholder": "Descreva o seu feedback em detalhes...",
+  "messageDescription": "Máximo de 2000 caracteres",
+  "submit": "Enviar feedback",
+  "successMessage": "Obrigado pelo seu feedback! Vamos analisá-lo o mais rápido possível.",
+  "errorMessage": "Não foi possível enviar o feedback. Tente novamente.",
+  "rateLimited": "Envios demais. Aguarde antes de tentar novamente."
+}

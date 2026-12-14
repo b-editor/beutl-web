@@ -1,0 +1,24 @@
+{
+  "traceId": "Trace ID",
+  "title": "Phản hồi",
+  "description": "Chúng tôi trân trọng ý kiến của bạn. Hãy chia sẻ suy nghĩ, báo lỗi hoặc đề xuất tính năng.",
+  "name": "Tên",
+  "namePlaceholder": "Tên của bạn",
+  "email": "Email",
+  "emailPlaceholder": "email@cuaban.com",
+  "category": "Danh mục",
+  "categoryPlaceholder": "Chọn một danh mục",
+  "categories": {
+    "BUG_REPORT": "Báo lỗi",
+    "FEATURE_REQUEST": "Đề xuất tính năng",
+    "QUESTION": "Câu hỏi",
+    "OTHER": "Khác"
+  },
+  "message": "Nội dung",
+  "messagePlaceholder": "Vui lòng mô tả chi tiết phản hồi của bạn...",
+  "messageDescription": "Tối đa 2000 ký tự",
+  "submit": "Gửi phản hồi",
+  "successMessage": "Cảm ơn bạn đã phản hồi! Chúng tôi sẽ xem xét sớm nhất có thể.",
+  "errorMessage": "Không thể gửi phản hồi. Vui lòng thử lại.",
+  "rateLimited": "Bạn đã gửi quá nhiều lần. Vui lòng đợi một lúc rồi thử lại."
+}

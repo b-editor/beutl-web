@@ -4,7 +4,23 @@ import "../globals.css";
 import { Toaster } from "@beutl/ui/ui/toaster";
 import ProgressBarProvider from "@beutl/ui/progress-bar-provider";
 import { notFound } from "next/navigation";
-import { getTranslation, defaultLanguage, isAvailableLanguage } from "@beutl/i18n";
+import { clientResources, getTranslation, defaultLanguage, isAvailableLanguage } from "@beutl/i18n";
+import { I18nResources } from "@beutl/ui/i18n-client";
+
+// 管理画面の文言 (admin) はこのアプリでは読まない。
+const CLIENT_NAMESPACES = [
+  "account",
+  "api-errors",
+  "auth",
+  "dashboard",
+  "developer",
+  "feedback",
+  "main",
+  "preview",
+  "storage",
+  "store",
+  "translation",
+];
 
 const notoSansJP = Noto_Sans_JP({
   subsets: ["latin"],
@@ -32,7 +48,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       description: t("main:description"),
       images: [
         {
-          url: `/img/ogp-${lang}.png`,
+          // OGP 画像は日本語版と英語版だけを用意している。
+          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
           width: 2400,
           height: 1260,
         },
@@ -58,10 +75,12 @@ export default async function LangLayout(props: Props) {
   return (
     <html lang={lang} className="dark" data-scroll-behavior="smooth">
       <body className={`${notoSansJP.variable} antialiased`}>
-        <ProgressBarProvider>
-          {children}
-          <Toaster />
-        </ProgressBarProvider>
+        <I18nResources resources={clientResources(lang, CLIENT_NAMESPACES)}>
+          <ProgressBarProvider>
+            {children}
+            <Toaster />
+          </ProgressBarProvider>
+        </I18nResources>
       </body>
     </html>
   );

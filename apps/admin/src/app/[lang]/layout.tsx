@@ -3,7 +3,8 @@ import "../globals.css";
 import { Toaster } from "@beutl/ui/ui/toaster";
 import ProgressBarProvider from "@beutl/ui/progress-bar-provider";
 import { notFound } from "next/navigation";
-import { getTranslation, defaultLanguage, isAvailableLanguage } from "@beutl/i18n";
+import { clientResources, getTranslation, defaultLanguage, isAvailableLanguage } from "@beutl/i18n";
+import { I18nResources } from "@beutl/ui/i18n-client";
 
 type Props = LayoutProps<"/[lang]">;
 
@@ -38,10 +39,12 @@ export default async function LangLayout(props: Props) {
   return (
     <html lang={lang} className="dark" data-scroll-behavior="smooth">
       <body className="antialiased">
-        <ProgressBarProvider>
-          <div className="min-h-screen bg-background text-foreground">{children}</div>
-          <Toaster />
-        </ProgressBarProvider>
+        <I18nResources resources={clientResources(lang)}>
+          <ProgressBarProvider>
+            <div className="min-h-screen bg-background text-foreground">{children}</div>
+            <Toaster />
+          </ProgressBarProvider>
+        </I18nResources>
       </body>
     </html>
   );

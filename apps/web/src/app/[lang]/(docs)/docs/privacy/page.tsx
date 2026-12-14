@@ -6,7 +6,7 @@ type Props = PageProps<"/[lang]/docs/privacy">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  return lang === "en"
+  return lang !== "ja"
     ? {
         title: "Privacy Policy | Beutl",
         description: "How Beutl handles information about its users.",
@@ -25,7 +25,7 @@ const linkClass = "underline underline-offset-4 hover:text-primary";
 
 export default async function Page(props: Props) {
   const { lang } = await props.params;
-  if (lang === "en") return <EnglishPrivacyPage lang={lang} />;
+  if (lang !== "ja") return <EnglishPrivacyPage lang={lang} />;
 
   return <JapanesePrivacyPage lang={lang} />;
 }

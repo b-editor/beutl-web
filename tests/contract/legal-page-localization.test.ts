@@ -38,7 +38,8 @@ describe("legal page localization", () => {
       const english = readFileSync(new URL(`${route}/english.tsx`, docsRoot), "utf8");
 
       expect(page).toContain(`import { ${component} } from "./english"`);
-      expect(page).toContain('if (lang === "en")');
+      // Languages without a translation of the legal text read the English one.
+      expect(page).toContain('if (lang !== "ja")');
       expect(page).toContain(`<${component}`);
       expect(page).toContain(`"${englishTitle} | Beutl"`);
       expect(page).toContain(japaneseTitle);

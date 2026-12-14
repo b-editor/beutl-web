@@ -1,0 +1,24 @@
+{
+  "traceId": "Trace-ID",
+  "title": "Feedback",
+  "description": "Ihr Feedback ist uns wichtig. Teilen Sie uns Ihre Meinung mit, melden Sie Fehler oder schlagen Sie Funktionen vor.",
+  "name": "Name",
+  "namePlaceholder": "Ihr Name",
+  "email": "E-Mail",
+  "emailPlaceholder": "ihre@email.de",
+  "category": "Kategorie",
+  "categoryPlaceholder": "Kategorie auswählen",
+  "categories": {
+    "BUG_REPORT": "Fehlermeldung",
+    "FEATURE_REQUEST": "Funktionswunsch",
+    "QUESTION": "Frage",
+    "OTHER": "Sonstiges"
+  },
+  "message": "Nachricht",
+  "messagePlaceholder": "Bitte beschreiben Sie Ihr Feedback ausführlich…",
+  "messageDescription": "Höchstens 2000 Zeichen",
+  "submit": "Feedback senden",
+  "successMessage": "Vielen Dank für Ihr Feedback! Wir prüfen es so bald wie möglich.",
+  "errorMessage": "Das Feedback konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+  "rateLimited": "Zu viele Einsendungen. Bitte warten Sie, bevor Sie es erneut versuchen."
+}

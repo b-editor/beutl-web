@@ -5,7 +5,7 @@ type Props = PageProps<"/[lang]/docs/telemetry">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  return lang === "en"
+  return lang !== "ja"
     ? {
         title: "Telemetry Policy | Beutl",
         description: "Telemetry collected by the Beutl desktop application.",
@@ -22,7 +22,7 @@ const linkClass = "underline underline-offset-4 hover:text-primary";
 
 export default async function Page(props: Props) {
   const { lang } = await props.params;
-  if (lang === "en") return <EnglishTelemetryPage />;
+  if (lang !== "ja") return <EnglishTelemetryPage />;
 
   return (
     <article className="max-w-5xl mx-auto py-10 lg:py-6 px-4 lg:px-6 bg-card lg:rounded-lg border text-card-foreground lg:my-4">

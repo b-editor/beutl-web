@@ -1,0 +1,24 @@
+{
+  "traceId": "İz kimliği",
+  "title": "Geri bildirim",
+  "description": "Geri bildiriminize değer veriyoruz. Lütfen düşüncelerinizi paylaşın, hataları bildirin veya özellik önerin.",
+  "name": "Ad",
+  "namePlaceholder": "Adınız",
+  "email": "E-posta",
+  "emailPlaceholder": "sizin@eposta.com",
+  "category": "Kategori",
+  "categoryPlaceholder": "Bir kategori seçin",
+  "categories": {
+    "BUG_REPORT": "Hata bildirimi",
+    "FEATURE_REQUEST": "Özellik isteği",
+    "QUESTION": "Soru",
+    "OTHER": "Diğer"
+  },
+  "message": "İleti",
+  "messagePlaceholder": "Lütfen geri bildiriminizi ayrıntılı olarak açıklayın...",
+  "messageDescription": "En fazla 2000 karakter",
+  "submit": "Geri bildirimi gönder",
+  "successMessage": "Geri bildiriminiz için teşekkürler! En kısa sürede inceleyeceğiz.",
+  "errorMessage": "Geri bildirim gönderilemedi. Lütfen tekrar deneyin.",
+  "rateLimited": "Çok fazla gönderim yapıldı. Lütfen yeniden denemeden önce bekleyin."
+}

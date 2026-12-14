@@ -1,0 +1,24 @@
+{
+  "traceId": "Identyfikator śladu",
+  "title": "Opinie",
+  "description": "Cenimy Twoją opinię. Podziel się swoimi uwagami, zgłoś błędy lub zaproponuj funkcje.",
+  "name": "Nazwa",
+  "namePlaceholder": "Twoje imię",
+  "email": "E-mail",
+  "emailPlaceholder": "twoj@email.com",
+  "category": "Kategoria",
+  "categoryPlaceholder": "Wybierz kategorię",
+  "categories": {
+    "BUG_REPORT": "Zgłoszenie błędu",
+    "FEATURE_REQUEST": "Propozycja funkcji",
+    "QUESTION": "Pytanie",
+    "OTHER": "Inne"
+  },
+  "message": "Wiadomość",
+  "messagePlaceholder": "Opisz szczegółowo swoją opinię...",
+  "messageDescription": "Maksymalnie 2000 znaków",
+  "submit": "Wyślij opinię",
+  "successMessage": "Dziękujemy za opinię! Zapoznamy się z nią tak szybko, jak to możliwe.",
+  "errorMessage": "Nie udało się wysłać opinii. Spróbuj ponownie.",
+  "rateLimited": "Zbyt wiele zgłoszeń. Poczekaj przed ponowną próbą."
+}

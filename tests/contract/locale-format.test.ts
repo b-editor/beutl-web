@@ -2,10 +2,16 @@ import { describe, expect, it } from "vite-plus/test";
 import { formatCount, formatDate, formatDateTime, toLocaleTag } from "@beutl/core";
 
 describe("locale formatting", () => {
-  it("maps ja to ja-JP and every other language to en-US", () => {
+  it("adds a region to ja and en and passes other languages through", () => {
     expect(toLocaleTag("ja")).toBe("ja-JP");
     expect(toLocaleTag("en")).toBe("en-US");
-    expect(toLocaleTag("fr")).toBe("en-US");
+    expect(toLocaleTag("fr")).toBe("fr");
+    expect(toLocaleTag("pt-BR")).toBe("pt-BR");
+    expect(toLocaleTag("ja_JP")).toBe("en-US");
+  });
+
+  it("formats dates in the page's language", () => {
+    expect(formatDate("2026-08-10T23:30:00.000Z", "de")).toBe("10. Aug. 2026");
   });
 
   // Workers run in UTC while a developer machine may not. Pinning the default
