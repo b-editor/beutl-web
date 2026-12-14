@@ -10,6 +10,7 @@ import { packageOwned, packagePaied, retrievePackage, retrievePrices } from "@/l
 import { headers } from "next/headers";
 import { firstSearchParam } from "@/lib/search-params";
 import { absoluteUrl } from "@/lib/site-origin";
+import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
 
@@ -36,10 +37,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
           alt: "Beutl",
         },
       ];
+  const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     title,
     description: pkg.shortDescription,
+    alternates: seo?.alternates,
     openGraph: {
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       type: "website",
       title,
       description: pkg.shortDescription,

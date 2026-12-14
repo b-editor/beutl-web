@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { authOrSignIn } from "@/lib/auth-guard";
 import { createOrRetrieveOwnedCustomerId } from "@/lib/stripe/customer";
 import {
@@ -68,6 +69,11 @@ async function loadExactDiscoveredPackageSession(
 function publicOrigin(): string {
   return process.env.PUBLIC_ORIGIN || "https://beutl.beditor.net";
 }
+
+// 決済フローは公開コンテンツではない。
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function Page(props: PageProps<"/[lang]/store/[name]/checkout">) {
   const { name, lang } = await props.params;

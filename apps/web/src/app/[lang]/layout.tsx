@@ -32,6 +32,7 @@ function ogLocale(lang: string): string {
   const [base = "en", region] = lang.split("-");
   return `${base}_${(region ?? base).toUpperCase()}`;
 }
+import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
 
 // 管理画面の文言 (admin) はこのアプリでは読まない。
 const CLIENT_NAMESPACES = [
@@ -70,13 +71,19 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     height: 1260,
     alt: "Beutl",
   };
+  // Canonical/hreflang は子の generateMetadata が alternates を持たない限り
+  // ここから継承される。パスは rewrite 前の x-pathname から取り、クエリは
+  // 落ちるため検索結果URLが正規URLへ寄せられる。
+  const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     // 本番では localhost に解決されてしまうため、常に公開オリジンへ寄せる。
     metadataBase: new URL(getSiteOrigin()),
     title: "Beutl",
     description,
     applicationName: "Beutl",
+    alternates: seo?.alternates,
     openGraph: {
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       type: "website",
       siteName: "Beutl",
       locale: ogLocale(lang),
