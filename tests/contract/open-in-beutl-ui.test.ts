@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { resources } from "@beutl/i18n";
+import { addClientResources } from "@beutl/ui/i18n-client";
 import { act, createElement } from "../../apps/web/node_modules/react";
 import { createRoot, type Root } from "../../apps/web/node_modules/react-dom/client";
 import { OpenInBeutlButton } from "../../apps/web/src/components/open-in-beutl-button";
@@ -33,6 +35,10 @@ const repository = {
 describe("Open in Beutl", () => {
   let container: HTMLDivElement;
   let root: Root;
+
+  // The page layout hands client components their translations; these tests
+  // render the components without it.
+  beforeAll(() => addClientResources(resources));
 
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
