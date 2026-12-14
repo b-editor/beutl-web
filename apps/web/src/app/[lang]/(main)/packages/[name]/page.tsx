@@ -23,6 +23,7 @@ import { Button } from "@beutl/ui/ui/button";
 import { Badge } from "@beutl/ui/ui/badge";
 import { Markdown } from "@beutl/ui/ui/markdown";
 import { firstSearchParam } from "@/lib/search-params";
+import { JsonLd, absoluteUrl, breadcrumbJsonLd } from "@/components/json-ld";
 
 const safeUrl = (value: string) => (/^https?:\/\//iu.test(value) ? value : null);
 
@@ -110,8 +111,36 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
     ["Package Manager", `Install-Package ${pkg.name} -Version ${installVersion}`],
     ["PackageReference", `<PackageReference Include="${pkg.name}" Version="${installVersion}" />`],
   ];
+  const packagePath = `/${lang}/packages/${encodeURIComponent(pkg.name)}`;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: m.title || pkg.name,
+        url: absoluteUrl(packagePath),
+        description: m.description,
+        applicationCategory: "DeveloperApplication",
+        softwareVersion: release.version,
+        ...(m.authors ? { author: { "@type": "Person", name: m.authors } } : {}),
+        offers: {
+          "@type": "Offer",
+          url: absoluteUrl(packagePath),
+          price: "0",
+          priceCurrency: "USD",
+        },
+      },
+      breadcrumbJsonLd([
+        { name: "Beutl", path: `/${lang}` },
+        { name: t("developer:nuget.title"), path: `/${lang}/store?type=development` },
+        { name: pkg.name, path: packagePath },
+      ]),
+    ],
+  };
+
   return (
     <main className="max-w-6xl mx-auto px-4 py-10 md:px-8 space-y-8">
+      <JsonLd data={structuredData} />
       <Link
         href={`/${lang}/store?type=development`}
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
