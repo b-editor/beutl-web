@@ -29,7 +29,7 @@ export default async function NavBar({ lang }: { lang: string }) {
         <Link className="decoration-0 flex items-center gap-2 my-auto" href={`/${lang}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img width={28} height={28} src="/img/logo_mark.png" alt="Logo" />
-          <h1 className="text-[19px] font-bold tracking-[-0.02em] leading-none">Beutl</h1>
+          <span className="text-[19px] font-bold tracking-[-0.02em] leading-none">Beutl</span>
         </Link>
       </div>
       <div>
