@@ -24,6 +24,33 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // 法務ドキュメントは内容が静的でセッションにも依存しないため、
+      // エッジで1時間キャッシュする。ストア・LPは通貨推測やセッション表示が
+      // 混ざるため対象外。
+      {
+        source: "/:lang/docs/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        // 接頭辞なしURLは Accept-Language で rewrite/redirect が切り替わるため、
+        // 共有キャッシュが言語を取り違えないよう Vary を付ける。
+        source: "/docs/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          },
+          {
+            key: "Vary",
+            value: "Accept-Language",
+          },
+        ],
+      },
     ];
   },
   images: {

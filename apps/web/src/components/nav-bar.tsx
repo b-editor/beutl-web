@@ -2,24 +2,19 @@ import Link from "next/link";
 import { StandardDrawer } from "./nav-drawer";
 import {
   NavigationMenu,
-  NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@beutl/ui/ui/navigation-menu";
-import { CircleUser } from "lucide-react";
 import { cn } from "@beutl/core";
-import { auth } from "@/lib/better-auth";
 import { getTranslation } from "@beutl/i18n";
-import { headers } from "next/headers";
+import { NavSessionMenu } from "@/components/nav-session-menu";
 import { navHref, type NavLinkKey } from "@/components/site-links";
 import { LanguageMenu } from "@/components/language-menu";
 
 export default async function NavBar({ lang }: { lang: string }) {
   const { t } = await getTranslation(lang);
-  const session = await auth.api.getSession({ headers: await headers() });
 
   return (
     <header className="py-2 px-2 md:px-[52px] gap-2 flex sticky top-0 w-full items-center justify-between border-b bg-background z-20">
@@ -48,56 +43,14 @@ export default async function NavBar({ lang }: { lang: string }) {
               </NavigationMenuItem>
             ))}
             <LanguageMenu lang={lang} />
-            {session?.user ? (
-              <NavigationMenuItem>
-                <NavigationMenuTrigger>
-                  <CircleUser className="w-5 h-5" />
-                </NavigationMenuTrigger>
-                <NavigationMenuContent align="end">
-                  {/* 個々の画面への導線はダッシュボードのサイドバーが持つので、
-                      ここは入口とサインアウトだけに絞る。 */}
-                  <ul className="flex flex-col gap-1 p-2 w-auto">
-                    {(
-                      [
-                        {
-                          key: "dashboard",
-                          href: navHref("dashboard", lang),
-                          label: t("dashboard"),
-                        },
-                        {
-                          key: "account",
-                          href: `/${lang}/dashboard/account/profile`,
-                          label: t("account"),
-                        },
-                        {
-                          key: "signOut",
-                          href: `/${lang}/account/sign-out`,
-                          label: t("signOut"),
-                        },
-                      ] as const
-                    ).map((item) => (
-                      <li key={item.key}>
-                        <NavigationMenuLink
-                          className="block whitespace-nowrap select-none space-y-1 rounded-md p-3 leading-none no-underline outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                          render={<Link href={item.href} />}
-                        >
-                          {item.label}
-                        </NavigationMenuLink>
-                      </li>
-                    ))}
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-            ) : (
-              <NavigationMenuItem>
-                <NavigationMenuLink
-                  className={cn(navigationMenuTriggerStyle(), "px-2 w-10")}
-                  render={<Link href={`/${lang}/account`} />}
-                >
-                  <CircleUser className="w-5 h-5" />
-                </NavigationMenuLink>
-              </NavigationMenuItem>
-            )}
+            <NavSessionMenu
+              lang={lang}
+              labels={{
+                dashboard: t("dashboard"),
+                account: t("account"),
+                signOut: t("signOut"),
+              }}
+            />
           </NavigationMenuList>
         </NavigationMenu>
       </div>
