@@ -9,6 +9,7 @@ import { selectPricing } from "@beutl/core";
 import { packageOwned, packagePaied, retrievePackage, retrievePrices } from "@/lib/store-utils";
 import { headers } from "next/headers";
 import { firstSearchParam } from "@/lib/search-params";
+import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
 
@@ -21,10 +22,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     return {};
   }
   const title = pkg.displayName || name;
+  const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     title,
     description: pkg.shortDescription,
+    alternates: seo?.alternates,
     openGraph: {
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title,
       description: pkg.shortDescription,
     },
