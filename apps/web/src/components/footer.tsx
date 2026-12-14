@@ -1,17 +1,12 @@
-import { getTranslation } from "@beutl/i18n";
+import { availableLanguages, getTranslation, nativeLanguageNames } from "@beutl/i18n";
 import { Languages } from "lucide-react";
 import { cn } from "@beutl/core";
-import { languageLinks } from "@/components/language-links";
-import { headers } from "next/headers";
+import { LanguageLink } from "@/components/language-links";
 import Image from "next/image";
 import Link from "next/link";
 import { navHref, socialLinks, type NavLinkKey } from "@/components/site-links";
 
 export default async function Footer({ lang }: { lang: string }) {
-  // Middleware is skipped on paths such as /_next. Language links need only
-  // its pathname header, with a local homepage fallback when it is absent.
-  const pathname = (await headers()).get("x-pathname") || "/";
-  const links = languageLinks(pathname);
   const { t } = await getTranslation(lang);
 
   return (
@@ -46,22 +41,22 @@ export default async function Footer({ lang }: { lang: string }) {
               aria-hidden="true"
             />
             <ul className="flex flex-wrap gap-x-3 gap-y-1">
-              {links.map((link) => (
-                <li key={link.code}>
-                  <Link
-                    href={link.href}
-                    hrefLang={link.code}
-                    lang={link.code}
+              {availableLanguages.map((code) => (
+                <li key={code}>
+                  <LanguageLink
+                    code={code}
+                    hrefLang={code}
+                    lang={code}
                     // Every page shows these; prefetching all thirteen on each view is wasted work.
                     prefetch={false}
-                    aria-current={link.code === lang ? "true" : undefined}
+                    aria-current={code === lang ? "true" : undefined}
                     className={cn(
                       "text-muted-foreground hover:text-foreground",
-                      link.code === lang && "font-semibold text-foreground",
+                      code === lang && "font-semibold text-foreground",
                     )}
                   >
-                    {link.name}
-                  </Link>
+                    {nativeLanguageNames[code]}
+                  </LanguageLink>
                 </li>
               ))}
             </ul>

@@ -1,5 +1,4 @@
 import { Check, ChevronDown, Languages, Menu } from "lucide-react";
-import { headers } from "next/headers";
 import Image from "next/image";
 import { Button } from "@beutl/ui/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@beutl/ui/ui/sheet";
@@ -12,14 +11,14 @@ import {
 } from "@beutl/ui/ui/navigation-menu";
 import Link from "next/link";
 import { cn } from "@beutl/core";
-import { getTranslation, nativeLanguageNames } from "@beutl/i18n";
+import { availableLanguages, getTranslation, nativeLanguageNames } from "@beutl/i18n";
 import { Popover, PopoverContent, PopoverTrigger } from "@beutl/ui/ui/popover";
 import { navHref, socialLinks, type NavLinkKey } from "@/components/site-links";
-import { languageLinks } from "@/components/language-links";
+import { LanguageLink } from "@/components/language-links";
 
 export async function StandardDrawer({ lang }: { lang: string }) {
   const { t } = await getTranslation(lang);
-  const languages = languageLinks((await headers()).get("x-pathname"));
+  const languageName = nativeLanguageNames[lang] ?? lang;
   return (
     <Sheet>
       <SheetTrigger
@@ -79,22 +78,26 @@ export async function StandardDrawer({ lang }: { lang: string }) {
             <Popover>
               <PopoverTrigger
                 className={cn(navigationMenuTriggerStyle(), "w-full justify-start gap-2")}
-                aria-label={t("language")}
+                aria-label={`${t("language")}: ${languageName}`}
               >
                 <Languages className="w-4 h-4 shrink-0" aria-hidden="true" />
-                {nativeLanguageNames[lang] ?? lang}
+                {languageName}
                 <ChevronDown className="ml-auto h-3 w-3" aria-hidden="true" />
               </PopoverTrigger>
-              <PopoverContent side="top" align="start" className="w-auto p-2">
+              <PopoverContent
+                side="top"
+                align="start"
+                className="w-auto max-h-(--available-height) overflow-y-auto p-2"
+              >
                 <ul className="grid grid-cols-2 gap-1" aria-label={t("language")}>
-                  {languages.map((link) => {
-                    const current = link.code === lang;
+                  {availableLanguages.map((code) => {
+                    const current = code === lang;
                     return (
-                      <li key={link.code}>
-                        <Link
-                          href={link.href}
-                          hrefLang={link.code}
-                          lang={link.code}
+                      <li key={code}>
+                        <LanguageLink
+                          code={code}
+                          hrefLang={code}
+                          lang={code}
                           prefetch={false}
                           aria-current={current ? "true" : undefined}
                           className={cn(
@@ -109,8 +112,8 @@ export async function StandardDrawer({ lang }: { lang: string }) {
                             )}
                             aria-hidden="true"
                           />
-                          {link.name}
-                        </Link>
+                          {nativeLanguageNames[code]}
+                        </LanguageLink>
                       </li>
                     );
                   })}
