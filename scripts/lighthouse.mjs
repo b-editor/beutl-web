@@ -119,24 +119,25 @@ try {
   const failures = [];
   for (const page of PAGES) {
     const url = `http://127.0.0.1:${port}${page.path}`;
+    const slug = page.path.replace(/\//gu, "_") || "_";
     const results = [];
     for (let run = 1; run <= runs; run += 1) {
       console.log(`Lighthouse ${page.path} (run ${run}/${runs})...`);
-      results.push(await audit(url, page.path, run));
-    }
-    const summary = summarize(page, results);
-    summaries.push(summary);
-    const slug = page.path.replace(/\//gu, "_") || "_";
-    // Save every run's report: summary medians are computed per metric,
-    // so no single run matches all of them, and a lone "median" report
-    // could disagree with the values behind a warning.
-    for (const [index, result] of results.entries()) {
+      const result = await audit(url, page.path, run);
+      results.push(result);
+      // Save each run's report as soon as it succeeds: summary medians
+      // are computed per metric, so no single run matches all of them
+      // and a lone "median" report could disagree with the values
+      // behind a warning; writing now also keeps successful runs if a
+      // later run exhausts its retries.
       const [jsonReport, htmlReport] = Array.isArray(result.report)
         ? result.report
         : [result.report, undefined];
-      await writeFile(join(outDir, `${slug}-run${index + 1}.json`), jsonReport ?? "");
-      if (htmlReport) await writeFile(join(outDir, `${slug}-run${index + 1}.html`), htmlReport);
+      await writeFile(join(outDir, `${slug}-run${run}.json`), jsonReport ?? "");
+      if (htmlReport) await writeFile(join(outDir, `${slug}-run${run}.html`), htmlReport);
     }
+    const summary = summarize(page, results);
+    summaries.push(summary);
     await writeFile(
       join(outDir, "summary.json"),
       `${JSON.stringify(
@@ -268,12 +269,22 @@ function summarize(page, results) {
     fcpMs: results.map((r) => metric(r, "first-contentful-paint")),
     bytes: results.map((r) => metric(r, "total-byte-weight")),
   };
+  // Unrounded medians for threshold comparisons; the rounded values
+  // in scores/median are for display and summary.json only, so a
+  // median just over a limit (e.g. CLS 0.1004 vs 0.1) still warns.
+  const rawMedian = {
+    performance: median(metrics.performance) * 100,
+    lcpMs: median(metrics.lcpMs),
+    cls: median(metrics.cls),
+    tbtMs: median(metrics.tbtMs),
+  };
   return {
     path: page.path,
     thresholds: page.thresholds,
     runs: results.length,
+    rawMedian,
     scores: {
-      performance: Math.round(median(metrics.performance) * 100),
+      performance: Math.round(rawMedian.performance),
       accessibility: Math.round(median(metrics.accessibility) * 100),
       bestPractices: Math.round(median(metrics.bestPractices) * 100),
       seo: Math.round(median(metrics.seo) * 100),
@@ -296,23 +307,23 @@ function summarize(page, results) {
 }
 
 function checkThresholds(summary) {
-  const { thresholds } = summary;
+  const { thresholds, rawMedian } = summary;
   const checks = [
     {
-      label: `performance ${summary.scores.performance} < ${thresholds.performance}`,
-      failed: summary.scores.performance < thresholds.performance,
+      label: `performance ${rawMedian.performance.toFixed(1)} < ${thresholds.performance}`,
+      failed: rawMedian.performance < thresholds.performance,
     },
     {
-      label: `LCP ${summary.median.lcpMs}ms > ${thresholds.lcpMs}ms`,
-      failed: summary.median.lcpMs > thresholds.lcpMs,
+      label: `LCP ${rawMedian.lcpMs.toFixed(1)}ms > ${thresholds.lcpMs}ms`,
+      failed: rawMedian.lcpMs > thresholds.lcpMs,
     },
     {
-      label: `CLS ${summary.median.cls} > ${thresholds.cls}`,
-      failed: summary.median.cls > thresholds.cls,
+      label: `CLS ${rawMedian.cls.toFixed(4)} > ${thresholds.cls}`,
+      failed: rawMedian.cls > thresholds.cls,
     },
     {
-      label: `TBT ${summary.median.tbtMs}ms > ${thresholds.tbtMs}ms`,
-      failed: summary.median.tbtMs > thresholds.tbtMs,
+      label: `TBT ${rawMedian.tbtMs.toFixed(1)}ms > ${thresholds.tbtMs}ms`,
+      failed: rawMedian.tbtMs > thresholds.tbtMs,
     },
   ];
   return checks.filter(({ failed }) => failed).map(({ label }) => `${summary.path}: ${label}`);
