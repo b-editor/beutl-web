@@ -58,11 +58,10 @@ export function usePasskeySignIn({ returnUrl, lang }: { returnUrl?: string; lang
         ) {
           return;
         }
-        if (
-          cancelled ||
-          manualStartedRef.current ||
-          !(await PublicKeyCredential.isConditionalMediationAvailable())
-        ) {
+        const conditionalMediationAvailable =
+          await PublicKeyCredential.isConditionalMediationAvailable();
+        // await の間にアンマウントされた・手動サインインが始まった場合は開始しない。
+        if (cancelled || manualStartedRef.current || !conditionalMediationAvailable) {
           return;
         }
         const result = await authClient.signIn.passkey({ autoFill: true });
