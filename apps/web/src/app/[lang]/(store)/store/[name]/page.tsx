@@ -9,6 +9,7 @@ import { selectPricing } from "@beutl/core";
 import { packageOwned, packagePaied, retrievePackage, retrievePrices } from "@/lib/store-utils";
 import { headers } from "next/headers";
 import { firstSearchParam } from "@/lib/search-params";
+import { absoluteUrl } from "@/lib/site-origin";
 import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
@@ -22,6 +23,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     return {};
   }
   const title = pkg.displayName || name;
+  // 子の openGraph は親を置き換えるため、画像もここで解決する。
+  // スクリーンショット優先、次点でアイコン、最後に言語別デフォルト。
+  const screenshot = pkg.PackageScreenshot?.[0]?.url;
+  const image = screenshot ?? pkg.iconFileUrl;
+  const images = image
+    ? [{ url: absoluteUrl(image), alt: title }]
+    : [
+        {
+          url: absoluteUrl(`/img/ogp-${lang === "ja" ? "ja" : "en"}.png`),
+          width: 2400,
+          height: 1260,
+          alt: "Beutl",
+        },
+      ];
   const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     title,
@@ -29,8 +44,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     alternates: seo?.alternates,
     openGraph: {
       ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
+      type: "website",
       title,
       description: pkg.shortDescription,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: pkg.shortDescription,
+      images,
     },
   };
 }
