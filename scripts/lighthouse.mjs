@@ -58,7 +58,6 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_BEUTL_DATABASE_HYPERDR
 const persistTo = await mkdtemp(join(tmpdir(), "beutl-lighthouse-"));
 const outDir = resolve(process.env.LIGHTHOUSE_OUTPUT_DIR ?? ".lighthouse");
 let worker;
-let chrome;
 try {
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
@@ -116,9 +115,6 @@ try {
     await response.text();
   }
 
-  chrome = await chromeLauncher.launch({
-    chromeFlags: ["--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
-  });
   const summaries = [];
   const failures = [];
   for (const page of PAGES) {
@@ -126,7 +122,7 @@ try {
     const results = [];
     for (let run = 1; run <= runs; run += 1) {
       console.log(`Lighthouse ${page.path} (run ${run}/${runs})...`);
-      results.push(await audit(url, page.path, run, chrome.port));
+      results.push(await audit(url, page.path, run));
     }
     const summary = summarize(page, results);
     summaries.push(summary);
@@ -165,44 +161,54 @@ try {
     process.exitCode = 1;
   }
 } finally {
-  await chrome?.kill();
   await worker?.stop();
   await rm(persistTo, { recursive: true, force: true });
 }
 
-// A single Lighthouse run occasionally returns a result without
-// category scores when its navigation times out (lhr.runtimeError).
-// Retry once so one flake does not abort the whole measurement.
-async function audit(url, path, run, chromePort) {
+// A single Lighthouse run occasionally fails to record its trace
+// (NO_NAVSTART) or times out when several audits share one Chrome
+// instance, as happened on CI. Launch a fresh Chrome per attempt,
+// like separate CLI invocations, and retry a few times so one flake
+// does not abort the whole measurement; a persistent failure (for
+// example Chrome missing entirely) still fails the job.
+async function audit(url, path, run) {
   let lastError;
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    const result = await lighthouse(
-      url,
-      {
-        port: chromePort,
-        output: ["json", "html"],
-        logLevel: "error",
-        onlyCategories: CATEGORIES,
-        formFactor: "mobile",
-      },
-      {
-        extends: "lighthouse:default",
-        settings: { onlyCategories: CATEGORIES, formFactor: "mobile" },
-      },
-    );
-    const runtimeError = result?.lhr?.runtimeError;
-    const complete = CATEGORIES.every(
-      (id) => typeof result?.lhr?.categories?.[id]?.score === "number",
-    );
-    if (complete && !runtimeError) return result;
-    lastError = runtimeError
-      ? `${runtimeError.code}: ${runtimeError.message}`
-      : "result is missing category scores";
-    console.warn(
-      `${path} run ${run}, attempt ${attempt}: Lighthouse failed (${lastError}); retrying.`,
-    );
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    let chrome;
+    try {
+      chrome = await chromeLauncher.launch({
+        chromeFlags: ["--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"],
+      });
+      const result = await lighthouse(
+        url,
+        {
+          port: chrome.port,
+          output: ["json", "html"],
+          logLevel: "error",
+          onlyCategories: CATEGORIES,
+          formFactor: "mobile",
+        },
+        {
+          extends: "lighthouse:default",
+          settings: { onlyCategories: CATEGORIES, formFactor: "mobile" },
+        },
+      );
+      const runtimeError = result?.lhr?.runtimeError;
+      const complete = CATEGORIES.every(
+        (id) => typeof result?.lhr?.categories?.[id]?.score === "number",
+      );
+      if (complete && !runtimeError) return result;
+      lastError = runtimeError
+        ? `${runtimeError.code}: ${runtimeError.message}`
+        : "result is missing category scores";
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    } finally {
+      await chrome?.kill();
+    }
+    console.warn(`${path} run ${run}, attempt ${attempt}: Lighthouse failed (${lastError}).`);
   }
-  throw new Error(`${path} run ${run}: Lighthouse failed after retry: ${lastError}`);
+  throw new Error(`${path} run ${run}: Lighthouse failed after 3 attempts: ${lastError}`);
 }
 
 function readRuns() {
