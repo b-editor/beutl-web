@@ -1,3 +1,4 @@
+import { defaultOgImages } from "@/lib/default-og-image";
 import { getTranslation } from "@beutl/i18n";
 import type { Metadata } from "next";
 import { Badge } from "@beutl/ui/ui/badge";
@@ -36,18 +37,6 @@ export async function generateMetadata(props: PageProps<"/[lang]/store">): Promi
     description,
     openGraph: { title, description, images: defaultOgImages(lang) },
   };
-}
-
-// 子の openGraph は親を置き換えるため、画像もここで解決する。
-function defaultOgImages(lang: string) {
-  return [
-    {
-      url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
-      width: 2400,
-      height: 1260,
-      alt: "Beutl",
-    },
-  ];
 }
 
 export default async function Page(props: PageProps<"/[lang]/store">) {

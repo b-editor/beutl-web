@@ -1,3 +1,4 @@
+import { defaultOgImages } from "@/lib/default-og-image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -38,18 +39,6 @@ export async function generateMetadata(props: PageProps<"/[lang]">): Promise<Met
     description,
     openGraph: { title, description, images: defaultOgImages(lang) },
   };
-}
-
-// 子の openGraph は親を置き換えるため、画像もここで解決する。
-function defaultOgImages(lang: string) {
-  return [
-    {
-      url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
-      width: 2400,
-      height: 1260,
-      alt: "Beutl",
-    },
-  ];
 }
 
 const LANDING_PACKAGE_COUNT = 2;

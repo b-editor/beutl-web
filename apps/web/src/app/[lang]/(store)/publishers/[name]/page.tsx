@@ -18,10 +18,13 @@ export async function generateMetadata(
   const { lang, name } = await props.params;
   const { displayName, items: packages } = await getPublishedPackages(name, lang);
   const { t } = await getTranslation(lang);
-  const title = t("store:packagesCreatedByName", { name: displayName });
+  // メタデータはReactが属性をエスケープするため、i18next側の二重エスケープを切る。
+  const raw = { interpolation: { escapeValue: false } } as const;
+  const title = t("store:packagesCreatedByName", { name: displayName, ...raw });
   const description = t("store:publisherPackagesDescription", {
     name: displayName,
     count: packages.length,
+    ...raw,
   });
   return {
     title,

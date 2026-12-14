@@ -1,3 +1,4 @@
+import { defaultOgImages } from "@/lib/default-og-image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -67,6 +68,8 @@ export async function generateMetadata(
     normalizeNugetId(name);
     if (version) normalizeNugetVersion(version);
   } catch {
+    // 不正なID/バージョンは Page 側でも同じ検証をして404にする。メタデータ生成で
+    // エラーを投げると404ページ自体の出力まで壊れるため、ここでは空を返してよい。
     return {};
   }
   const detail = await getNugetDetail(name, version);
@@ -79,14 +82,7 @@ export async function generateMetadata(
     openGraph: {
       title,
       description,
-      images: [
-        {
-          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
-          width: 2400,
-          height: 1260,
-          alt: "Beutl",
-        },
-      ],
+      images: defaultOgImages(lang),
     },
   };
 }
