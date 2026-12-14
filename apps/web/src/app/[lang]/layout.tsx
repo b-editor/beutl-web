@@ -85,12 +85,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       description,
       images: [ogImage],
     },
-    twitter: {
-      card: "summary_large_image",
-      title: "Beutl",
-      description,
-      images: [ogImage],
-    },
+    // twitter はここでは定義しない。定義すると子の openGraph だけを持つ
+    // ページ (publisher等) でも固定の "Beutl" が twitter:title に残ってしまう。
+    // 未定義なら Next/vinext が openGraph から title/description/image を
+    // 自動補完する (PR前から本番で summary_large_image が出ていた方式)。
   };
 }
 
