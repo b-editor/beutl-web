@@ -16,6 +16,8 @@ import ShowcaseSection from "@/components/landing/showcase-section";
 import { detectPlatform } from "@/lib/app-download";
 import { retrieveLatestAppReleaseForLanding } from "@/lib/app-release";
 import { retrieveLatestPackagesForLanding } from "@/lib/store-utils";
+import { JsonLd, absoluteUrl, siteOrigin } from "@/components/json-ld";
+import { socialLinks } from "@/components/site-links";
 import {
   AudioMock,
   ExportMock,
@@ -104,8 +106,49 @@ export default async function Home(props: PageProps<"/[lang]">) {
     },
   };
 
+  const origin = siteOrigin();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${origin}/#organization`,
+        name: "Beutl",
+        url: `${origin}/${lang}`,
+        logo: absoluteUrl("/img/logo_mark.png"),
+        sameAs: socialLinks.map((link) => link.href),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${origin}/#website`,
+        url: `${origin}/${lang}`,
+        name: "Beutl",
+        inLanguage: lang,
+        publisher: { "@id": `${origin}/#organization` },
+      },
+      {
+        "@type": "SoftwareApplication",
+        name: "Beutl",
+        url: `${origin}/${lang}`,
+        applicationCategory: "MultimediaApplication",
+        operatingSystem: "Windows, macOS, Linux",
+        description: t("main:description"),
+        ...(release?.version ? { softwareVersion: release.version } : {}),
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+        downloadUrl: `${RELEASES_HREF}/latest`,
+        screenshot: absoluteUrl("/img/showcase-poster.png"),
+        author: { "@id": `${origin}/#organization` },
+      },
+    ],
+  };
+
   return (
     <main className="bg-lp-bg text-lp-text">
+      <JsonLd data={structuredData} />
       <HeroSection
         cta={downloadCta}
         githubHref={GITHUB_HREF}
