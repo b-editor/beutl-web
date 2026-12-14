@@ -7,6 +7,7 @@ import { Separator } from "@beutl/ui/ui/separator";
 import { formatAmount, visiblePackageTags } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
 import { contentImageSources } from "@/lib/content-image";
+import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
 
 const getPublishedPackages = cache((name: string, lang: string) =>
   retrievePublishedPackages(name, lang),
@@ -19,9 +20,12 @@ export async function generateMetadata(
   const { displayName } = await getPublishedPackages(name, lang);
   const { t } = await getTranslation(lang);
   const title = t("store:packagesCreatedByName", { name: displayName });
+  const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     title,
+    alternates: seo?.alternates,
     openGraph: {
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title,
     },
   };

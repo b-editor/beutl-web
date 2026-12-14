@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishCommercialTransactionsPage } from "./english";
+import { seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/specified-commercial-transactions-act">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
+  const { alternates } =
+    seoAlternatesFor(lang, "/docs/specified-commercial-transactions-act", ["ja", "en"]) ?? {};
   return {
+    alternates,
     title:
       lang !== "ja"
         ? "Disclosure under the Act on Specified Commercial Transactions | Beutl"

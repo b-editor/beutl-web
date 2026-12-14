@@ -6,6 +6,7 @@ import ProgressBarProvider from "@beutl/ui/progress-bar-provider";
 import { notFound } from "next/navigation";
 import { clientResources, getTranslation, defaultLanguage, isAvailableLanguage } from "@beutl/i18n";
 import { I18nResources } from "@beutl/ui/i18n-client";
+import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
 
 // 管理画面の文言 (admin) はこのアプリでは読まない。
 const CLIENT_NAMESPACES = [
@@ -36,6 +37,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   // デフォルト言語にフォールバックする。
   const lang = params.lang ?? defaultLanguage;
   const { t } = await getTranslation(lang);
+  // Canonical/hreflang は子の generateMetadata が alternates を持たない限り
+  // ここから継承される。パスは rewrite 前の x-pathname から取り、クエリは
+  // 落ちるため検索結果URLが正規URLへ寄せられる。
+  const seo = seoAlternatesFor(lang, await currentSeoPathname());
   return {
     metadataBase: process.env.METADATA_BASE_URL
       ? new URL(process.env.METADATA_BASE_URL)
@@ -43,7 +48,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: "Beutl",
     description: t("main:description"),
     applicationName: "Beutl",
+    alternates: seo?.alternates,
     openGraph: {
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
       title: "Beutl",
       description: t("main:description"),
       images: [
