@@ -2,9 +2,13 @@ User-agent: *
 Allow: /
 # ロケール接頭辞付きURLと、rewriteされる接頭辞なしURLの両方を対象にする。
 Disallow: /dashboard/
+Disallow: /account$
 Disallow: /account/
+Disallow: /dashboard$
 Disallow: /preview/
+Disallow: /*/dashboard$
 Disallow: /*/dashboard/
+Disallow: /*/account$
 Disallow: /*/account/
 Disallow: /*/preview/
 Disallow: /*/store/*/checkout
