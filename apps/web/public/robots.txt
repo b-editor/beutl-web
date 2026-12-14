@@ -1,2 +1,16 @@
 User-agent: *
 Allow: /
+# ロケール接頭辞付きURLと、rewriteされる接頭辞なしURLの両方を対象にする。
+Disallow: /dashboard/
+Disallow: /account/
+Disallow: /preview/
+Disallow: /*/dashboard/
+Disallow: /*/account/
+Disallow: /*/preview/
+Disallow: /*/store/*/checkout
+# /api/contents/ はパッケージのアイコン・スクリーンショット配信なので許可したままにする。
+Disallow: /api/v1/
+Disallow: /api/v2/
+Disallow: /api/v3/
+
+Sitemap: https://beutl.beditor.net/sitemap.xml
