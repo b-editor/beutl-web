@@ -25,7 +25,9 @@ export function localeMiddleware(request: NextRequest) {
   const search = request.nextUrl.search;
 
   if (
-    ["/img", "/favicon.ico", "/robots.txt", "/_next", "/api"].some((i) => pathname.startsWith(i))
+    ["/img", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/_next", "/api"].some((i) =>
+      pathname.startsWith(i),
+    )
   ) {
     return NextResponse.next({
       request: {
