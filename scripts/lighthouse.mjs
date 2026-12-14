@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 
 // Run from an app package directory (e.g. apps/web, which defines the
 // `lighthouse` script) after its Worker build. Audits the built Worker
-// served locally by workerd, mobile emulation, and writes the median
+// served locally by workerd, mobile emulation, and writes every
 // run's Lighthouse JSON/HTML reports plus summary.json to .lighthouse/.
 //
 // Thresholds are regression alarms relative to the measured baseline in
@@ -127,11 +127,16 @@ try {
     const summary = summarize(page, results);
     summaries.push(summary);
     const slug = page.path.replace(/\//gu, "_") || "_";
-    const [jsonReport, htmlReport] = Array.isArray(summary.medianResult.report)
-      ? summary.medianResult.report
-      : [summary.medianResult.report, undefined];
-    await writeFile(join(outDir, `${slug}.json`), jsonReport ?? "");
-    if (htmlReport) await writeFile(join(outDir, `${slug}.html`), htmlReport);
+    // Save every run's report: summary medians are computed per metric,
+    // so no single run matches all of them, and a lone "median" report
+    // could disagree with the values behind a warning.
+    for (const [index, result] of results.entries()) {
+      const [jsonReport, htmlReport] = Array.isArray(result.report)
+        ? result.report
+        : [result.report, undefined];
+      await writeFile(join(outDir, `${slug}-run${index + 1}.json`), jsonReport ?? "");
+      if (htmlReport) await writeFile(join(outDir, `${slug}-run${index + 1}.html`), htmlReport);
+    }
     await writeFile(
       join(outDir, "summary.json"),
       `${JSON.stringify(
@@ -263,19 +268,12 @@ function summarize(page, results) {
     fcpMs: results.map((r) => metric(r, "first-contentful-paint")),
     bytes: results.map((r) => metric(r, "total-byte-weight")),
   };
-  const medianPerformance = median(metrics.performance);
-  const medianResult = results.reduce((best, result) =>
-    Math.abs(score(result, "performance") - medianPerformance) <
-    Math.abs(score(best, "performance") - medianPerformance)
-      ? result
-      : best,
-  );
   return {
     path: page.path,
     thresholds: page.thresholds,
     runs: results.length,
     scores: {
-      performance: Math.round(medianPerformance * 100),
+      performance: Math.round(median(metrics.performance) * 100),
       accessibility: Math.round(median(metrics.accessibility) * 100),
       bestPractices: Math.round(median(metrics.bestPractices) * 100),
       seo: Math.round(median(metrics.seo) * 100),
@@ -294,7 +292,6 @@ function summarize(page, results) {
       cls: Math.round(metric(result, "cumulative-layout-shift") * 1000) / 1000,
       tbtMs: Math.round(metric(result, "total-blocking-time")),
     })),
-    medianResult,
   };
 }
 

@@ -21,8 +21,10 @@ Worker (`dist/server/wrangler.json`) locally in workerd, the same way
 emulation, simulated throttling). Chrome is found via `CHROME_PATH`
 or the usual system locations; on GitHub's `ubuntu-24.04` runners it
 is preinstalled. Each page is audited three times and the median is
-reported (`LIGHTHOUSE_RUNS=1..5` overrides). Reports for the median
-run and a `summary.json` are written to `apps/web/.lighthouse/`
+reported (`LIGHTHOUSE_RUNS=1..5` overrides). Every run's JSON/HTML
+report plus a `summary.json` (per-metric medians and per-run values)
+are written to `apps/web/.lighthouse/`, so any warning can be traced
+to the exact runs behind it.
 (git-ignored).
 
 Only pages that render without a database or production
