@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishPrivacyPage } from "./english";
+import { seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/privacy">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
+  // 法務ドキュメントの本文は日本語と英語だけなので、hreflangもその2言語に絞る。
+  const { alternates } = seoAlternatesFor(lang, "/docs/privacy", ["ja", "en"]) ?? {};
   return lang !== "ja"
     ? {
         title: "Privacy Policy | Beutl",
         description: "How Beutl handles information about its users.",
+        alternates,
       }
     : {
         title: "プライバシーポリシー | Beutl",
         description: "Beutlにおける利用者情報の取扱いを説明します。",
+        alternates,
       };
 }
 
