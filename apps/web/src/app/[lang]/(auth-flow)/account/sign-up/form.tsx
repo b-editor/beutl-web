@@ -42,8 +42,10 @@ export default function Form({
                 <div className="flex flex-col space-y-1.5">
                   <Label htmlFor="email">{t("auth:email")}</Label>
                   <Input
+                    type="email"
                     name="email"
                     id="email"
+                    autoComplete="email"
                     placeholder="me@example.com"
                     defaultValue={email}
                   />

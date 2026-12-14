@@ -31,11 +31,17 @@ export function Form({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col space-y-1.5 max-w-xs">
           <Label htmlFor="currentEmail">{t("account:email.currentEmail")}</Label>
-          <Input type="email" id="currentEmail" defaultValue={email} readOnly />
+          <Input
+            type="email"
+            id="currentEmail"
+            autoComplete="email"
+            defaultValue={email}
+            readOnly
+          />
         </div>
         <div className="flex flex-col space-y-1.5 max-w-xs">
           <Label htmlFor="newEmail">{t("account:email.newEmail")}</Label>
-          <Input type="email" id="newEmail" name="newEmail" />
+          <Input type="email" id="newEmail" name="newEmail" autoComplete="email" />
         </div>
 
         {state.message && (

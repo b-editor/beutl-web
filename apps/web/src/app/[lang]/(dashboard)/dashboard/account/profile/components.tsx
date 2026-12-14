@@ -49,6 +49,7 @@ function ChangeUserName({
           type="text"
           id="userName"
           name="userName"
+          autoComplete="username"
           defaultValue={profile?.userName}
           readOnly={locked}
         />
@@ -150,6 +151,7 @@ export function Form({ profile, socials, lang, ...props }: FormProps & { lang: s
             type="text"
             id="displayName"
             name="displayName"
+            autoComplete="name"
             defaultValue={profile?.displayName}
             maxLength={50}
           />
