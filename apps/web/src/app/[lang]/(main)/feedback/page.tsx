@@ -1,8 +1,33 @@
 import { getTranslation } from "@beutl/i18n";
+import type { Metadata } from "next";
 import { auth } from "@/lib/better-auth";
 import { headers } from "next/headers";
 import { FeedbackForm } from "./components";
 import { firstSearchParam } from "@/lib/search-params";
+
+export async function generateMetadata(props: PageProps<"/[lang]/feedback">): Promise<Metadata> {
+  const { lang } = await props.params;
+  const { t } = await getTranslation(lang);
+  const title = `${t("feedback:title")} | Beutl`;
+  const description = t("feedback:description");
+  return {
+    title,
+    description,
+    openGraph: { title, description, images: defaultOgImages(lang) },
+  };
+}
+
+// 子の openGraph は親を置き換えるため、画像もここで解決する。
+function defaultOgImages(lang: string) {
+  return [
+    {
+      url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
+      width: 2400,
+      height: 1260,
+      alt: "Beutl",
+    },
+  ];
+}
 
 export default async function Page(props: PageProps<"/[lang]/feedback">) {
   const { lang } = await props.params;

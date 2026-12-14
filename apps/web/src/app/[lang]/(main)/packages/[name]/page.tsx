@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, ExternalLink, PackageOpen } from "lucide-react";
 import {
@@ -23,18 +25,21 @@ import { firstSearchParam } from "@/lib/search-params";
 
 const safeUrl = (value: string) => (/^https?:\/\//iu.test(value) ? value : null);
 
-export default async function Page({ params, searchParams }: PageProps<"/[lang]/packages/[name]">) {
-  const { lang, name } = await params;
-  const version = firstSearchParam((await searchParams).version);
-  try {
-    normalizeNugetId(name);
-    if (version) normalizeNugetVersion(version);
-  } catch (error) {
-    if (error instanceof InvalidNugetIdentityError) notFound();
-    throw error;
-  }
+function truncateForDescription(text: string, max = 160): string {
+  const trimmed = text.trim();
+  const chars = [...trimmed];
+  return chars.length <= max
+    ? trimmed
+    : `${chars
+        .slice(0, max - 1)
+        .join("")
+        .trimEnd()}…`;
+}
+
+// generateMetadata と Page で共有する。バージョン未指定なら公開中の最新版。
+const getNugetDetail = cache(async (name: string, version?: string) => {
   const pkg = await findNugetPackageVersions(name, "DEVELOPMENT");
-  if (!pkg?.Release.length) notFound();
+  if (!pkg?.Release.length) return null;
   const releases = sortNugetReleases(pkg.Release);
   const listed = releases.filter((r) => r.nugetListed);
   const candidates = version ? [findNugetVersion(pkg, version)] : listed;
@@ -50,8 +55,55 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
     if (candidate) selected = await readVersion(candidate);
     if (selected) break;
   }
-  if (!selected) notFound();
-  const { release, metadata: m, readme } = selected;
+  return selected ? { ...selected, pkg, listed } : null;
+});
+
+export async function generateMetadata(
+  props: PageProps<"/[lang]/packages/[name]">,
+): Promise<Metadata> {
+  const { lang, name } = await props.params;
+  const version = firstSearchParam((await props.searchParams).version);
+  try {
+    normalizeNugetId(name);
+    if (version) normalizeNugetVersion(version);
+  } catch {
+    return {};
+  }
+  const detail = await getNugetDetail(name, version);
+  if (!detail) return {};
+  const title = detail.metadata.title || detail.pkg.name;
+  const description = truncateForDescription(detail.metadata.description);
+  return {
+    title: `${title} | Beutl`,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [
+        {
+          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
+          width: 2400,
+          height: 1260,
+          alt: "Beutl",
+        },
+      ],
+    },
+  };
+}
+
+export default async function Page({ params, searchParams }: PageProps<"/[lang]/packages/[name]">) {
+  const { lang, name } = await params;
+  const version = firstSearchParam((await searchParams).version);
+  try {
+    normalizeNugetId(name);
+    if (version) normalizeNugetVersion(version);
+  } catch (error) {
+    if (error instanceof InvalidNugetIdentityError) notFound();
+    throw error;
+  }
+  const detail = await getNugetDetail(name, version);
+  if (!detail) notFound();
+  const { release, metadata: m, readme, pkg, listed } = detail;
   const { t } = await getTranslation(lang);
   const origin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
   const serviceIndex = `${origin}/v3/index.json`;
