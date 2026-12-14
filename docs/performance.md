@@ -127,3 +127,13 @@ with the CI job:
    (root document 610 ms in one run, 2,210 ms for `/ja` in another);
    a single run each, so treat as variance to watch rather than a
    confirmed regression.
+6. **Sign-in SEO in CI is expected to be low.** The baseline table
+   above was measured against this branch's base, whose
+   `robots.txt` allows everything (SEO 92 = only finding 3). CI
+   audits the pull-request merge commit, which includes later
+   `main` changes that disallow `/*/account/` in `robots.txt` and
+   `noindex` the auth flow (#413, #414), so the `is-crawlable` audit
+   fails for `/en/account/sign-in` by design (SEO 58 in CI). That is
+   not a regression and not a local/CI discrepancy in this job; the
+   sign-in page should never be indexed, so do not gate on its SEO
+   score.
