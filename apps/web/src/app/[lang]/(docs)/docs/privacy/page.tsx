@@ -6,15 +6,28 @@ type Props = PageProps<"/[lang]/docs/privacy">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  return lang !== "ja"
-    ? {
-        title: "Privacy Policy | Beutl",
-        description: "How Beutl handles information about its users.",
-      }
-    : {
-        title: "プライバシーポリシー | Beutl",
-        description: "Beutlにおける利用者情報の取扱いを説明します。",
-      };
+  const title = lang !== "ja" ? "Privacy Policy | Beutl" : "プライバシーポリシー | Beutl";
+  const description =
+    lang !== "ja"
+      ? "How Beutl handles information about its users."
+      : "Beutlにおける利用者情報の取扱いを説明します。";
+  return {
+    title,
+    description,
+    // 子の openGraph は親を置き換えるため、画像もここで解決する。
+    openGraph: {
+      title,
+      description,
+      images: [
+        {
+          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
+          width: 2400,
+          height: 1260,
+          alt: "Beutl",
+        },
+      ],
+    },
+  };
 }
 
 const sectionClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";

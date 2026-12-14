@@ -6,11 +6,30 @@ type Props = PageProps<"/[lang]/docs/specified-commercial-transactions-act">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
+  const title =
+    lang !== "ja"
+      ? "Disclosure under the Act on Specified Commercial Transactions | Beutl"
+      : "特定商取引法に基づく表記 | Beutl";
+  const description =
+    lang !== "ja"
+      ? "Disclosure under the Act on Specified Commercial Transactions for Beutl."
+      : "Beutlの特定商取引法に基づく表記です。";
   return {
-    title:
-      lang !== "ja"
-        ? "Disclosure under the Act on Specified Commercial Transactions | Beutl"
-        : "特定商取引法に基づく表記 | Beutl",
+    title,
+    description,
+    // 子の openGraph は親を置き換えるため、画像もここで解決する。
+    openGraph: {
+      title,
+      description,
+      images: [
+        {
+          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
+          width: 2400,
+          height: 1260,
+          alt: "Beutl",
+        },
+      ],
+    },
   };
 }
 

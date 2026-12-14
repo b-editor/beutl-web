@@ -5,15 +5,28 @@ type Props = PageProps<"/[lang]/docs/telemetry">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  return lang !== "ja"
-    ? {
-        title: "Telemetry Policy | Beutl",
-        description: "Telemetry collected by the Beutl desktop application.",
-      }
-    : {
-        title: "テレメトリーポリシー | Beutl",
-        description: "Beutlデスクトップアプリのテレメトリーについて説明します。",
-      };
+  const title = lang !== "ja" ? "Telemetry Policy | Beutl" : "テレメトリーポリシー | Beutl";
+  const description =
+    lang !== "ja"
+      ? "Telemetry collected by the Beutl desktop application."
+      : "Beutlデスクトップアプリのテレメトリーについて説明します。";
+  return {
+    title,
+    description,
+    // 子の openGraph は親を置き換えるため、画像もここで解決する。
+    openGraph: {
+      title,
+      description,
+      images: [
+        {
+          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
+          width: 2400,
+          height: 1260,
+          alt: "Beutl",
+        },
+      ],
+    },
+  };
 }
 
 const headingClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
