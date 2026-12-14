@@ -33,5 +33,6 @@
   "somethingWentWrongDescription": "예기치 않은 오류가 발생했습니다. 다시 시도해 주세요.",
   "tryAgain": "다시 시도",
   "pageOutdated": "이 페이지는 최신 상태가 아닙니다. 페이지를 새로 고친 후 다시 시도해 주세요.",
-  "openMenu": "메뉴 열기"
+  "openMenu": "메뉴 열기",
+  "language": "언어"
 }

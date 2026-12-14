@@ -33,5 +33,6 @@
   "somethingWentWrongDescription": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuchen Sie es erneut.",
   "tryAgain": "Erneut versuchen",
   "pageOutdated": "Diese Seite ist veraltet. Laden Sie die Seite neu und versuchen Sie es erneut.",
-  "openMenu": "Menü öffnen"
+  "openMenu": "Menü öffnen",
+  "language": "Sprache"
 }
