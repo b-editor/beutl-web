@@ -179,7 +179,7 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
             {!pkg.iconFileUrl && <div className="w-16 h-16 rounded-md bg-secondary" />}
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-bold text-2xl">{pkg.displayName || pkg.name}</h2>
+                <h1 className="font-bold text-2xl">{pkg.displayName || pkg.name}</h1>
                 <Badge variant="secondary">
                   {t(PACKAGE_TYPE_LABEL_KEYS[getPackageType(pkg.tags)])}
                 </Badge>
@@ -263,7 +263,7 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
 
       {pkg.PackageScreenshot && pkg.PackageScreenshot.length > 0 && (
         <>
-          <h3 className="font-bold text-xl mt-6 border-b pb-2">{t("store:screenshots")}</h3>
+          <h2 className="font-bold text-xl mt-6 border-b pb-2">{t("store:screenshots")}</h2>
           <Carousel className="mt-4" opts={{ active: maxLg }}>
             <CarouselContent className="max-lg:overflow-x-scroll max-lg:hidden-scrollbar">
               {pkg.PackageScreenshot.map((item, index) => (
@@ -287,24 +287,26 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
 
       <div className="flex max-lg:flex-col mt-6">
         <div className="min-w-0 lg:basis-2/3 lg:pr-6">
-          <h3 className="font-bold text-xl mt-6 border-b pb-2">{t("store:description")}</h3>
-          <Markdown className="mt-4">{pkg.description}</Markdown>
+          <h2 className="font-bold text-xl mt-6 border-b pb-2">{t("store:description")}</h2>
+          <Markdown className="mt-4" headingOffset={2}>
+            {pkg.description}
+          </Markdown>
           {selectedRelease && (
             <>
-              <h3 className="font-bold text-xl mt-6 border-b pb-2">
+              <h2 className="font-bold text-xl mt-6 border-b pb-2">
                 {selectedVersion === defaultVersion
                   ? t("store:latestRelease")
                   : t("store:selectedRelease")}
-              </h3>
+              </h2>
               <p className="mt-4 mb-3 font-semibold break-words">{selectedRelease.title}</p>
-              <Markdown>{selectedRelease.description}</Markdown>
+              <Markdown headingOffset={2}>{selectedRelease.description}</Markdown>
             </>
           )}
         </div>
         <div className="lg:basis-1/3">
-          <h4 className="font-bold text-lg mt-6 border-b pb-2">{t("store:details")}</h4>
+          <h2 className="font-bold text-lg mt-6 border-b pb-2">{t("store:details")}</h2>
           <div className="flex gap-2 flex-col my-4">
-            <h4>{t("store:tags")}</h4>
+            <h3>{t("store:tags")}</h3>
             <div className="flex gap-1 flex-wrap">
               {visiblePackageTags(pkg.tags).map((tag) => (
                 <Badge key={tag}>{tag}</Badge>
@@ -313,7 +315,7 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
           </div>
           <Separator />
           <div className="flex gap-2 my-4 justify-between">
-            <h4>{t("store:author")}</h4>
+            <h3>{t("store:author")}</h3>
             <Button
               variant="link"
               className="p-0 h-auto"
@@ -324,16 +326,16 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
           </div>
           <Separator />
           <div className="flex gap-2 my-4 justify-between">
-            <h4>
+            <h3>
               {selectedVersion === defaultVersion
                 ? t("store:latestVersion")
                 : t("store:selectedVersion")}
-            </h4>
+            </h3>
             <p>{selectedVersion}</p>
           </div>
           <Separator />
           <div className="flex gap-2 my-4 justify-between">
-            <h4>{t("store:targetVersion")}</h4>
+            <h3>{t("store:targetVersion")}</h3>
             <p>{selectedRelease?.targetVersion}</p>
           </div>
         </div>

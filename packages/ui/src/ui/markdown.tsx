@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { cn } from "@beutl/core";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
@@ -26,7 +27,36 @@ const components: Components = {
   ),
 };
 
-export function Markdown({ children, className }: { children: string; className?: string }) {
+function demotedHeading(level: number, offset: number) {
+  return function DemotedHeading({
+    node: _node,
+    ...props
+  }: JSX.IntrinsicElements["h1"] & { node?: unknown }) {
+    const Tag = `h${Math.min(6, level + offset)}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+    return <Tag {...props} />;
+  };
+}
+
+/**
+ * `headingOffset` で著者Markdownの見出しを丸ごと降格させる。埋め込み先の
+ * ページ見出し (h1/h2) の下に本文を置くときに、著者の `#` がページの h1 と
+ * 競合しないようにするためのもの。h6で頭打ちになる。
+ */
+export function Markdown({
+  children,
+  className,
+  headingOffset = 0,
+}: {
+  children: string;
+  className?: string;
+  headingOffset?: number;
+}) {
+  const headingComponents: Components =
+    headingOffset > 0
+      ? Object.fromEntries(
+          [1, 2, 3, 4, 5, 6].map((level) => [`h${level}`, demotedHeading(level, headingOffset)]),
+        )
+      : {};
   return (
     <div
       className={cn(
@@ -48,7 +78,11 @@ export function Markdown({ children, className }: { children: string; className?
         className,
       )}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={components} skipHtml>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkBreaks]}
+        components={{ ...components, ...headingComponents }}
+        skipHtml
+      >
         {children}
       </ReactMarkdown>
     </div>

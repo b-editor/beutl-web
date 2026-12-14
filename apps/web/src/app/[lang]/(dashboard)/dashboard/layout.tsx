@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import { authOrSignIn } from "@/lib/auth-guard";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { getTranslation } from "@beutl/i18n";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@beutl/ui/ui/sidebar";
 import { cookies } from "next/headers";
+
+// ダッシュボード配下は全ページ認証必須で公開コンテンツではないため、
+// 検索エンジンに載せない (未認証時はサインインへリダイレクトされる)。
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 // ダッシュボードはサイト共通の NavBar を出さず、サイドバーだけをシェルにする。
 export default async function Layout(props: LayoutProps<"/[lang]/dashboard">) {
