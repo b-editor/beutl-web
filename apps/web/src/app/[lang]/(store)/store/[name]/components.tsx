@@ -288,7 +288,9 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
       <div className="flex max-lg:flex-col mt-6">
         <div className="min-w-0 lg:basis-2/3 lg:pr-6">
           <h2 className="font-bold text-xl mt-6 border-b pb-2">{t("store:description")}</h2>
-          <Markdown className="mt-4">{pkg.description}</Markdown>
+          <Markdown className="mt-4" headingOffset={2}>
+            {pkg.description}
+          </Markdown>
           {selectedRelease && (
             <>
               <h2 className="font-bold text-xl mt-6 border-b pb-2">
@@ -297,7 +299,7 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
                   : t("store:selectedRelease")}
               </h2>
               <p className="mt-4 mb-3 font-semibold break-words">{selectedRelease.title}</p>
-              <Markdown>{selectedRelease.description}</Markdown>
+              <Markdown headingOffset={2}>{selectedRelease.description}</Markdown>
             </>
           )}
         </div>
