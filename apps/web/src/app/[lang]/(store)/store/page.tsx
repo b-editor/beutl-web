@@ -1,4 +1,6 @@
+import { defaultOgImages } from "@/lib/default-og-image";
 import { getTranslation } from "@beutl/i18n";
+import type { Metadata } from "next";
 import { Badge } from "@beutl/ui/ui/badge";
 import { Card, CardContent } from "@beutl/ui/ui/card";
 import { Input } from "@beutl/ui/ui/input";
@@ -24,6 +26,18 @@ const TYPE_FILTER_LABEL_KEYS: Record<PackageTypeFilter | "development", string> 
   template: "store:typeTemplates",
   development: "developer:nuget.title",
 };
+
+export async function generateMetadata(props: PageProps<"/[lang]/store">): Promise<Metadata> {
+  const { lang } = await props.params;
+  const { t } = await getTranslation(lang);
+  const title = `${t("store:searchForPackages")} | Beutl`;
+  const description = t("store:storeDescription");
+  return {
+    title,
+    description,
+    openGraph: { title, description, images: defaultOgImages(lang) },
+  };
+}
 
 export default async function Page(props: PageProps<"/[lang]/store">) {
   const params = await props.params;

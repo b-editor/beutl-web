@@ -1,4 +1,6 @@
+import { defaultOgImages } from "@/lib/default-og-image";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslation } from "@beutl/i18n";
 import { cn } from "@beutl/core";
@@ -26,6 +28,18 @@ import {
   TimelineMock,
 } from "@/components/landing/feature-mocks";
 import { Chip, FeatureSection, LP_BUTTON_GHOST } from "@/components/landing/lp-parts";
+
+export async function generateMetadata(props: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await props.params;
+  const { t } = await getTranslation(lang);
+  const title = t("main:homeTitle");
+  const description = t("main:description");
+  return {
+    title,
+    description,
+    openGraph: { title, description, images: defaultOgImages(lang) },
+  };
+}
 
 const LANDING_PACKAGE_COUNT = 2;
 const RELEASES_HREF = "https://github.com/b-editor/beutl/releases";

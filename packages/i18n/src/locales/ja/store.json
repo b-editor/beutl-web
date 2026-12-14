@@ -2,6 +2,8 @@
   "library": "ライブラリ",
   "free": "無料",
   "packagesCreatedByName": "{{name}}が作成したパッケージ",
+  "publisherPackagesDescription": "{{name}}が作成した公開パッケージ（{{count}}件）の一覧です。",
+  "storeDescription": "拡張機能、素材、テンプレートなどのBeutl用パッケージを探して入手できます。",
   "paymentCompleted": "決済完了",
   "orderThankYou": "ご注文ありがとうございます。決済が正常に完了しました。インストールするにはデスクトップアプリを開いてください。",
   "processing": "処理中",
