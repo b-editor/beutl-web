@@ -1,24 +1,38 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishTermsPage } from "./english";
-import { seoAlternatesFor } from "@/lib/seo";
+import { absoluteCanonical, seoAlternatesFor } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/terms">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  const { alternates } = seoAlternatesFor(lang, "/docs/terms", ["ja", "en"]) ?? {};
-  return lang !== "ja"
-    ? {
-        title: "Terms of Service | Beutl",
-        description: "Terms that apply to Beutl online services.",
-        alternates,
-      }
-    : {
-        title: "利用規約 | Beutl",
-        description: "Beutlのオンラインサービスに適用される利用規約です。",
-        alternates,
-      };
+  const title = lang !== "ja" ? "Terms of Service | Beutl" : "利用規約 | Beutl";
+  const description =
+    lang !== "ja"
+      ? "Terms that apply to Beutl online services."
+      : "Beutlのオンラインサービスに適用される利用規約です。";
+  const seo = seoAlternatesFor(lang, "/docs/terms", ["ja", "en"]);
+  const alternates = seo?.alternates;
+  return {
+    title,
+    description,
+    alternates,
+    openGraph: {
+      // 子の openGraph は親を置き換えるため、URLと画像もここで解決する。
+      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
+      title,
+      description,
+      images: [
+        {
+          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
+          width: 2400,
+          height: 1260,
+          alt: "Beutl",
+        },
+      ],
+    },
+  };
 }
 
 const sectionClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";
