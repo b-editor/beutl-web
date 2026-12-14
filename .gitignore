@@ -12,6 +12,8 @@ node_modules/
 /coverage/
 # Vitest attachments and reports.
 .vitest/
+# Lighthouse reports from scripts/lighthouse.mjs.
+.lighthouse/
 
 # next.js
 .next/

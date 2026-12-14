@@ -140,6 +140,42 @@ jobs:
         timeout-minutes: 5
         run: vp run --filter @beutl/${{ matrix.app }} check:runtime
 
+  lighthouse:
+    name: Lighthouse (Web)
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_BEUTL_DATABASE_HYPERDRIVE: postgresql://root@127.0.0.1:26257/beutl_ci?sslmode=disable
+      BETTER_AUTH_URL: https://validation.example.com
+      METADATA_BASE_URL: https://validation.example.com
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version-file: .nvmrc
+          cache: true
+          run-install: false
+      - name: Install dependencies
+        run: vp install --frozen-lockfile
+      - name: Build Worker
+        run: vp run --filter @beutl/web build
+      # Warn-only for now: below-threshold results are reported as
+      # annotations, in the step summary, and in the uploaded reports
+      # without failing the job. See docs/performance.md.
+      - name: Run Lighthouse
+        timeout-minutes: 20
+        run: vp run --filter @beutl/web lighthouse
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: lighthouse-web-${{ github.sha }}
+          path: apps/web/.lighthouse
+          if-no-files-found: warn
+
   deploy:
     name: Deploy Cloudflare Workers
     needs: [actions-lock, test, database]
