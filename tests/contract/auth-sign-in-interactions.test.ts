@@ -130,6 +130,26 @@ describe("sign-in redirect interactions", () => {
     expect(mocks.toast).not.toHaveBeenCalled();
   });
 
+  it("does not start the conditional UI preload if manual sign-in starts while checking availability", async () => {
+    let resolveAvailable: (available: boolean) => void = () => {};
+    const availability = new Promise<boolean>((resolve) => {
+      resolveAvailable = resolve;
+    });
+    vi.stubGlobal("PublicKeyCredential", {
+      isConditionalMediationAvailable: vi.fn().mockReturnValue(availability),
+    });
+    await act(() => root.render(createElement(SignInForm, { lang: "en", legalLinks: null })));
+
+    const passkeyButton = container.querySelectorAll<HTMLButtonElement>('button[type="button"]')[2];
+    await act(() => passkeyButton.click());
+    resolveAvailable(true);
+    await flushAsyncEffects();
+
+    expect(mocks.passkey).toHaveBeenCalledTimes(1);
+    expect(mocks.passkey).not.toHaveBeenCalledWith({ autoFill: true });
+    expect(mocks.push).toHaveBeenCalledWith("/en/dashboard");
+  });
+
   it("sign-up email field uses email autocomplete without the webauthn token", async () => {
     await act(() => root.render(createElement(SignUpForm, { lang: "en", legalLinks: null })));
 
