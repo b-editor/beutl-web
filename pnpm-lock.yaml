@@ -67,8 +67,8 @@ importers:
         specifier: 21.0.4
         version: 21.0.4
       hono:
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: ^5.0.2
+        version: 5.0.2
       miniflare:
         specifier: 5.20261207.1
         version: 5.20261207.1(@types/node@24.19.4)
@@ -203,8 +203,8 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       hono:
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: ^5.0.2
+        version: 5.0.2
     devDependencies:
       '@types/node':
         specifier: ^24.19.4
@@ -234,8 +234,8 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       hono:
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: ^5.0.2
+        version: 5.0.2
     devDependencies:
       '@types/node':
         specifier: ^24.19.4
@@ -278,7 +278,7 @@ importers:
         version: link:../../packages/ui
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@5.0.0)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.2)(zod@4.6.7)
       '@prisma/adapter-pg':
         specifier: ^7.10.1
         version: 7.10.1
@@ -304,8 +304,8 @@ importers:
         specifier: ^8.6.0
         version: 8.6.0(react@19.3.1)
       hono:
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: ^5.0.2
+        version: 5.0.2
       jose:
         specifier: ^6.3.1
         version: 6.3.1
@@ -408,7 +408,7 @@ importers:
         version: link:../i18n
       '@hono/zod-validator':
         specifier: ^0.9.1
-        version: 0.9.1(hono@5.0.0)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.2)(zod@4.6.7)
       '@openrouter/sdk':
         specifier: ^1.5.201
         version: 1.5.201
@@ -434,8 +434,8 @@ importers:
         specifier: 5.12.1
         version: 5.12.1
       hono:
-        specifier: ^5.0.0
-        version: 5.0.0
+        specifier: ^5.0.2
+        version: 5.0.2
       isomorphic-git:
         specifier: 1.45.6
         version: 1.45.6(patch_hash=ef42a294430b69890376cb93b6e19793ee9c8090319b2d9737ebec36b9abfd28)
@@ -3681,8 +3681,8 @@ packages:
     resolution: {integrity: sha512-Ox1pJVrDCyGHMG9CFg1tmrRUMRPRsAWYc/PinY0XzJU4K7y7vjNoLKIQ7BR5UJMCxNN8EM1MNDmHWA/B3aZUuw==}
     engines: {node: '>=6'}
 
-  hono@5.0.0:
-    resolution: {integrity: sha512-+EP4+PFiq78pifh+iQKBQFkavoP37i+ZAPaV1cVdU+fpBRe25Sp1M2pwZb01Ixt5d3GL5Hndtv9V9pGHgw7hxw==}
+  hono@5.0.2:
+    resolution: {integrity: sha512-vaAqPgcBs82Oe037YZbFX8gzufCZ6iUQWuRRbAdOI1Gw2CWXaJ0Ytdi0BAFyiKfMn6t7HimkOWtpldE9ne547w==}
     engines: {node: '>=22.12.0'}
 
   html-parse-stringify@4.0.1:
@@ -5582,9 +5582,9 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/zod-validator@0.9.1(hono@5.0.0)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.2)(zod@4.6.7)':
     dependencies:
-      hono: 5.0.0
+      hono: 5.0.2
       zod: 4.6.7
 
   '@img/colour@1.1.0': {}
@@ -7821,7 +7821,7 @@ snapshots:
 
   hex-rgb@4.3.0: {}
 
-  hono@5.0.0: {}
+  hono@5.0.2: {}
 
   html-parse-stringify@4.0.1: {}
 
