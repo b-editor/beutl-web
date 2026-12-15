@@ -37,7 +37,7 @@
     "fflate": "^0.8.4",
     "happy-dom": "21.0.4",
     "hono": "^5.0.2",
-    "miniflare": "5.20261207.1",
+    "miniflare": "5.20261208.1",
     "typescript": "^7.0.2",
     "vite-plus": "1.10.0",
     "ws": "8.23.1"
