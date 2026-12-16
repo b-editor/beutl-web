@@ -15,6 +15,7 @@ vi.mock("@beutl/db", () => ({
   retrieveAccountsWithIdToken: async () => [],
   getPasskeysByUserId: async () => [],
   listNativeDevices: async () => [],
+  listRemoteDevices: async () => [],
   listSettingsSyncDocuments: mocks.list,
   getSettingsSyncDocument: mocks.get,
 }));

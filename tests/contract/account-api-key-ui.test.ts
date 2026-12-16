@@ -10,6 +10,7 @@ vi.mock("@beutl/db", () => ({
   retrieveAccountsWithIdToken: async () => [],
   getPasskeysByUserId: async () => [],
   listNativeDevices: async () => [],
+  listRemoteDevices: async () => [],
   listSettingsSyncDocuments: async () => [],
 }));
 vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/components", () => ({

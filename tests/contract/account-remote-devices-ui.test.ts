@@ -1,0 +1,193 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { act } from "../../apps/web/node_modules/react";
+import { createRoot, type Root } from "../../apps/web/node_modules/react-dom/client";
+
+const mocks = vi.hoisted(() => ({ list: vi.fn(), remove: vi.fn() }));
+vi.mock("@/lib/auth-guard", () => ({
+  authOrSignIn: async () => ({ user: { id: "owner" } }),
+  getAuthoritativeSession: async () => ({ user: { id: "owner" } }),
+}));
+vi.mock("@beutl/db", () => ({
+  retrieveAccountsWithIdToken: async () => [],
+  getPasskeysByUserId: async () => [],
+  listNativeDevices: async () => [],
+  listRemoteDevices: mocks.list,
+  deleteRemoteDevice: mocks.remove,
+  listSettingsSyncDocuments: async () => [],
+}));
+vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/components", () => ({
+  Form: () => null,
+  List: () => null,
+  PasskeysList: () => null,
+}));
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions",
+  () => ({
+    retrieveApiKeys: async () => ({
+      success: true,
+      data: { keys: [], repositories: [], gitAvailable: true },
+    }),
+    createApiKey: vi.fn(),
+    revokeApiKey: vi.fn(),
+  }),
+);
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/settings-sync-actions",
+  () => ({ removeEnvironment: vi.fn(), deleteAllSyncedData: vi.fn() }),
+);
+import { removeRemoteDevice } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/remote-device-actions";
+import Page from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/page";
+
+const DESKTOP = {
+  fingerprint: "a".repeat(43),
+  role: "host" as const,
+  name: "Studio Mac",
+  platform: "macOS 26.1",
+  version: "2.0.0",
+  lastSeenAt: new Date("2026-12-11T00:00:00.000Z"),
+};
+const PHONE = {
+  fingerprint: "b".repeat(43),
+  role: "client" as const,
+  name: "iPhone",
+  platform: "iOS 26.2",
+  version: "2.0.1",
+  lastSeenAt: new Date("2026-12-10T00:00:00.000Z"),
+};
+
+const expected = {
+  en: {
+    title: "Remote control",
+    empty: "No devices have connected for remote control.",
+    desktop: ["Studio Mac", "Beutl Desktop · macOS 26.1 2.0.0", "Last seen Dec 11, 2026"],
+    phone: ["iPhone", "Beutl Mobile · iOS 26.2 2.0.1", "Last seen Dec 10, 2026"],
+    remove: "Remove",
+    confirm: "Remove “iPhone”?",
+    failed: "Could not remove the device. Try again.",
+  },
+  ja: {
+    title: "リモートコントロール",
+    empty: "リモートコントロールに接続した端末はありません。",
+    desktop: ["Studio Mac", "Beutl Desktop · macOS 26.1 2.0.0", "最終接続 2026/12/11"],
+    phone: ["iPhone", "Beutl Mobile · iOS 26.2 2.0.1", "最終接続 2026/12/10"],
+    remove: "削除",
+    confirm: "「iPhone」を削除しますか？",
+    failed: "端末を削除できませんでした。もう一度お試しください。",
+  },
+} as const;
+
+describe("remote control devices on the account security page", () => {
+  let root: Root, container: HTMLDivElement;
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    mocks.list.mockResolvedValue([DESKTOP, PHONE]);
+    mocks.remove.mockResolvedValue(true);
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+  afterEach(async () => {
+    await act(() => root.unmount());
+    container.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  async function render(lang: string) {
+    const page = await Page({
+      params: Promise.resolve({ lang }),
+      searchParams: Promise.resolve({}),
+    });
+    await act(() => root.render(page));
+    return container.querySelector<HTMLElement>(
+      'section[aria-labelledby="remote-devices-heading"]',
+    )!;
+  }
+  const lines = (element: Element) =>
+    [...element.querySelectorAll("p")].map((line) => line.textContent);
+  const rows = (section: HTMLElement) => [...section.querySelectorAll("div.flex.flex-wrap")];
+  const rowOf = (section: HTMLElement, name: string) =>
+    rows(section).find((row) => row.textContent?.includes(name))!;
+  const click = (button: HTMLButtonElement) => act(async () => button.click());
+
+  for (const lang of ["en", "ja"] as const) {
+    it(`lists desktops and phones, and says what removal does (${lang})`, async () => {
+      const section = await render(lang);
+      expect(section.querySelector("h3")?.textContent).toBe(expected[lang].title);
+      expect(lines(section)).toEqual(
+        expect.arrayContaining([expected[lang].desktop, expected[lang].phone].flat()),
+      );
+      expect(section.textContent).toContain(
+        lang === "ja"
+          ? "Beutl Web から忘れられるだけで"
+          : "Removing a device here only forgets it in Beutl Web",
+      );
+    });
+
+    it(`shows no devices as an empty list (${lang})`, async () => {
+      mocks.list.mockResolvedValue([]);
+      const section = await render(lang);
+      expect(section.textContent).toContain(expected[lang].empty);
+      expect(rows(section)).toEqual([]);
+    });
+  }
+
+  it("removes one after the confirmation, and keeps it when the removal fails", async () => {
+    const section = await render("en");
+    const phone = rowOf(section, "iPhone");
+    await click(phone.querySelector("button")!);
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain(expected.en.confirm);
+    expect(dialog.textContent).toContain(
+      "This only forgets the device in Beutl Web. It appears again the next time it connects.",
+    );
+    const buttons = [...dialog.querySelectorAll("button")];
+    expect(buttons[0].textContent).toBe("Cancel");
+    expect(buttons[1].textContent).toBe(expected.en.remove);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.remove.mockRejectedValue(new Error("database unavailable"));
+    await click(buttons[1]);
+    expect(mocks.remove).toHaveBeenCalledWith("owner", PHONE.fingerprint);
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe(expected.en.failed);
+    expect(rowOf(section, "iPhone")).toBeTruthy();
+
+    mocks.remove.mockResolvedValue(true);
+    await click(rowOf(section, "iPhone").querySelector("button")!);
+    await click(
+      document.querySelector<HTMLElement>('[role="alertdialog"]')!.querySelectorAll("button")[1],
+    );
+    expect(rows(section).map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Studio Mac"),
+    ]);
+  });
+
+  it("treats a device another tab already forgot as removed", async () => {
+    mocks.remove.mockResolvedValue(false);
+    const section = await render("en");
+    await click(rowOf(section, "iPhone").querySelector("button")!);
+    await click(
+      document.querySelector<HTMLElement>('[role="alertdialog"]')!.querySelectorAll("button")[1],
+    );
+    expect(mocks.remove).toHaveBeenCalledWith("owner", PHONE.fingerprint);
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+    expect(rows(section).map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Studio Mac"),
+    ]);
+  });
+
+  it("shows punctuation in a device name as text in the confirmation", async () => {
+    mocks.list.mockResolvedValue([{ ...DESKTOP, name: "Studio & Phone" }]);
+    const section = await render("en");
+    await click(rowOf(section, "Studio & Phone").querySelector("button")!);
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain("Remove “Studio & Phone”?");
+    expect(dialog.textContent).not.toContain("&amp;");
+  });
+
+  it("refuses a fingerprint that is not a SHA-256 digest", async () => {
+    expect(await removeRemoteDevice("not-a-fingerprint")).toEqual({ success: false });
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+});

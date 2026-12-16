@@ -202,6 +202,16 @@
     "confirm": "Ngắt kết nối thiết bị này?",
     "failed": "Không thể ngắt kết nối. Hãy thử lại."
   },
+  "remoteDevices": {
+    "title": "Điều khiển từ xa",
+    "description": "Máy tính để bàn và điện thoại kết nối với Beutl để điều khiển từ xa. Xóa một thiết bị ở đây chỉ quên nó trong Beutl Web; nó sẽ xuất hiện lại khi kết nối. Để ngăn điện thoại điều khiển máy tính, hãy xóa nó trong cài đặt tài khoản trên máy tính.",
+    "empty": "Chưa có thiết bị nào kết nối để điều khiển từ xa.",
+    "lastSeen": "Lần cuối kết nối {{date}}",
+    "remove": "Xóa",
+    "removeConfirm": "Xóa “{{name}}”?",
+    "removeNote": "Thao tác này chỉ quên thiết bị trong Beutl Web. Thiết bị sẽ xuất hiện lại ở lần kết nối tiếp theo.",
+    "removeFailed": "Không thể xóa thiết bị. Hãy thử lại."
+  },
   "settingsSync": {
     "title": "Đồng bộ cài đặt",
     "empty": "Chưa có gì được đồng bộ.",

@@ -202,6 +202,16 @@
     "confirm": "Bu cihazın bağlantısı kesilsin mi?",
     "failed": "Bağlantı kesilemedi. Tekrar deneyin."
   },
+  "remoteDevices": {
+    "title": "Uzaktan kontrol",
+    "description": "Uzaktan kontrol için Beutl'a bağlanan masaüstü ve telefonlar. Bir cihazı burada kaldırmak yalnızca Beutl Web'de unutur; bağlandığında yeniden görünür. Bir telefonun masaüstünü kontrol etmesini önlemek için masaüstünün hesap ayarlarından kaldırın.",
+    "empty": "Uzaktan kontrol için bağlanan cihaz yok.",
+    "lastSeen": "Son görülme {{date}}",
+    "remove": "Kaldır",
+    "removeConfirm": "“{{name}}” kaldırılsın mı?",
+    "removeNote": "Bu yalnızca cihazı Beutl Web'de unutur. Bir sonraki bağlantıda yeniden görünür.",
+    "removeFailed": "Cihaz kaldırılamadı. Tekrar deneyin."
+  },
   "settingsSync": {
     "title": "Ayar eşitleme",
     "empty": "Hiçbir şey eşitlenmiyor.",
