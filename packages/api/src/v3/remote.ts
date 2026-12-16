@@ -61,6 +61,7 @@ const devices = new Hono<{ Variables: { userId: string } }>()
     try {
       body = await c.req.json();
     } catch {
+      // A missing or malformed JSON body is the caller's mistake; answer 400.
       return c.json(await apiErrorResponse("invalidRequestBody"), 400);
     }
     const rawName =
