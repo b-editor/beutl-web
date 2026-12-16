@@ -463,6 +463,7 @@ type RemoteDeviceRecord = {
   publicKey: string;
   role: string;
   name: string;
+  customName: string | null;
   platform: string;
   version: string;
   createdAt: Date;
@@ -4612,8 +4613,8 @@ export function createInMemoryPrisma() {
         data,
         select,
       }: {
-        data: Omit<RemoteDeviceRecord, "createdAt" | "lastSeenAt"> &
-          Partial<Pick<RemoteDeviceRecord, "createdAt" | "lastSeenAt">>;
+        data: Omit<RemoteDeviceRecord, "createdAt" | "lastSeenAt" | "customName"> &
+          Partial<Pick<RemoteDeviceRecord, "createdAt" | "lastSeenAt" | "customName">>;
         select?: Record<string, boolean>;
       }) => {
         const key = `${data.userId}\0${data.fingerprint}`;
@@ -4625,6 +4626,7 @@ export function createInMemoryPrisma() {
         }
         const record: RemoteDeviceRecord = {
           ...data,
+          customName: data.customName ?? null,
           createdAt: data.createdAt ?? now(),
           lastSeenAt: data.lastSeenAt ?? now(),
         };

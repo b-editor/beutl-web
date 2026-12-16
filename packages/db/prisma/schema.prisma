@@ -1492,6 +1492,8 @@ model RemoteDevice {
   // "host" (desktop) or "client" (phone).
   role        String
   name        String
+  // A name the account chose on Beutl Web; while set, connects keep updating name but lists show this.
+  customName  String?
   platform    String
   version     String
   createdAt   DateTime @default(now())

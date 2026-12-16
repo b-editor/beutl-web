@@ -139,6 +139,78 @@ it("keeps one entry per key and updates its labels when it connects again", asyn
   ]);
 });
 
+it("renames a device and keeps the chosen name after the device connects again", async () => {
+  const desktop = await newKey();
+  await connect(desktop.key);
+  const rename = (fingerprint: string, body: string) =>
+    remote.request(`https://beutl.test/devices/${fingerprint}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+
+  const response = await rename(
+    desktop.fingerprint,
+    JSON.stringify({ name: "  Studio Mac Studio  " }),
+  );
+  expect(response.status).toBe(200);
+  expect(((await response.json()) as { device: Listed }).device).toMatchObject({
+    fingerprint: desktop.fingerprint,
+    name: "Studio Mac Studio",
+  });
+  expect(await list()).toEqual([
+    expect.objectContaining({ fingerprint: desktop.fingerprint, name: "Studio Mac Studio" }),
+  ]);
+
+  // The desktop keeps publishing its own machine name and version on later connects.
+  await connect(desktop.key, { name: "Studio Mac Pro", version: "2.1.0" });
+  expect(await list()).toEqual([
+    expect.objectContaining({
+      fingerprint: desktop.fingerprint,
+      name: "Studio Mac Studio",
+      version: "2.1.0",
+    }),
+  ]);
+});
+
+it("rejects a rename with an invalid name or unknown device", async () => {
+  const desktop = await newKey();
+  await connect(desktop.key);
+  const rename = (fingerprint: string, body: string) =>
+    remote.request(`https://beutl.test/devices/${fingerprint}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+
+  for (const body of [
+    JSON.stringify({ name: "   " }),
+    JSON.stringify({ name: "x".repeat(101) }),
+    JSON.stringify({ name: "Bad\u0007Name" }),
+    JSON.stringify({ name: 42 }),
+    JSON.stringify({}),
+    "not json",
+  ]) {
+    const response = await rename(desktop.fingerprint, body);
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error_code: string }).error_code).toBe(
+      "invalidRequestBody",
+    );
+  }
+
+  const missing = await rename("c".repeat(43), JSON.stringify({ name: "Missing" }));
+  expect(missing.status).toBe(404);
+  expect(((await missing.json()) as { error_code: string }).error_code).toBe(
+    "remoteDeviceNotFound",
+  );
+  expect(await list()).toEqual([
+    expect.objectContaining({ fingerprint: desktop.fingerprint, name: "Studio Mac" }),
+  ]);
+
+  auth.mockResolvedValue("account-2");
+  expect((await rename(desktop.fingerprint, JSON.stringify({ name: "Other" }))).status).toBe(404);
+});
+
 it("forgets the device seen longest ago once the account is at its limit", async () => {
   const keys = await Promise.all(Array.from({ length: REMOTE_DEVICE_LIMIT + 1 }, () => newKey()));
   for (const { key } of keys.slice(0, REMOTE_DEVICE_LIMIT)) await connect(key);
@@ -178,6 +250,15 @@ it("requires a signed-in account", async () => {
   expect((await remote.request("https://beutl.test/devices/x", { method: "DELETE" })).status).toBe(
     401,
   );
+  expect(
+    (
+      await remote.request("https://beutl.test/devices/x", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Other" }),
+      })
+    ).status,
+  ).toBe(401);
 });
 
 it("publishes nothing for a relay request it refuses", async () => {

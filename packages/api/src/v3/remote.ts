@@ -1,5 +1,13 @@
 import { Hono } from "hono";
-import { deleteRemoteDevice, listRemoteDevices, publishRemoteDevice } from "@beutl/db";
+import {
+  deleteRemoteDevice,
+  listRemoteDevices,
+  normalizeRemoteDeviceName,
+  publishRemoteDevice,
+  remoteDeviceDisplayName,
+  renameRemoteDevice,
+  type RemoteDeviceRecord,
+} from "@beutl/db";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
 import { REMOTE_RELAY_ORIGIN } from "../remote/relay";
@@ -17,6 +25,19 @@ export interface RemoteRelayEnvironment {
   };
 }
 
+function publicDevice(device: RemoteDeviceRecord) {
+  return {
+    role: device.role,
+    key: device.publicKey,
+    fingerprint: device.fingerprint,
+    name: remoteDeviceDisplayName(device),
+    platform: device.platform,
+    version: device.version,
+    createdAt: device.createdAt.toISOString(),
+    lastSeenAt: device.lastSeenAt.toISOString(),
+  };
+}
+
 // The account's published devices, online or not, so that a phone can list desktops it cannot
 // reach right now and both sides learn each other's keys ahead of a connection. Beutl Web only
 // distributes the keys: the desktop still asks its user before it trusts a phone.
@@ -31,21 +52,37 @@ const devices = new Hono<{ Variables: { userId: string } }>()
   })
   .get("/", async (c) => {
     const list = await listRemoteDevices(c.get("userId"));
-    return c.json({
-      devices: list.map((device) => ({
-        role: device.role,
-        key: device.publicKey,
-        fingerprint: device.fingerprint,
-        name: device.name,
-        platform: device.platform,
-        version: device.version,
-        createdAt: device.createdAt.toISOString(),
-        lastSeenAt: device.lastSeenAt.toISOString(),
-      })),
-    });
+    return c.json({ devices: list.map(publicDevice) });
   })
-  // Forgets a device, for example a desktop that is gone. A device that opens the relay socket
-  // again publishes itself again.
+  // Renames a device for this account. The device's own name stays in the record, so later connects
+  // still refresh its platform and version without replacing the chosen name.
+  .patch("/:fingerprint", async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json(await apiErrorResponse("invalidRequestBody"), 400);
+    }
+    const rawName =
+      typeof body === "object" && body !== null && "name" in body
+        ? (body as { name?: unknown }).name
+        : undefined;
+    const name = normalizeRemoteDeviceName(rawName);
+    if (!name) {
+      return c.json(
+        await apiErrorResponse("invalidRequestBody", {
+          message: "The device name must be 1 to 100 characters without control characters.",
+          field: "name",
+        }),
+        400,
+      );
+    }
+    const device = await renameRemoteDevice(c.get("userId"), c.req.param("fingerprint"), name);
+    if (!device) return c.json(await apiErrorResponse("remoteDeviceNotFound"), 404);
+    return c.json({ device: publicDevice(device) });
+  })
+  // Forgets a device, for example a desktop that is gone. This is not a revocation: a device that
+  // opens the relay socket again publishes itself again, and its trust is decided on the desktop.
   .delete("/:fingerprint", async (c) => {
     if (!(await deleteRemoteDevice(c.get("userId"), c.req.param("fingerprint"))))
       return c.json(await apiErrorResponse("remoteDeviceNotFound"), 404);
