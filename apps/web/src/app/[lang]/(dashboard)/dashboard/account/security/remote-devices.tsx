@@ -97,7 +97,11 @@ export function RemoteDevices({
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle className="wrap-anywhere">
-                    {t("account:remoteDevices.removeConfirm", { name: device.name })}
+                    {t("account:remoteDevices.removeConfirm", {
+                      name: device.name,
+                      // The name is rendered as text by React, so i18next must not escape it.
+                      interpolation: { escapeValue: false },
+                    })}
                   </AlertDialogTitle>
                   <AlertDialogDescription>
                     {t("account:remoteDevices.removeNote")}

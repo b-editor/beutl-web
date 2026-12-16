@@ -161,6 +161,15 @@ describe("remote control devices on the account security page", () => {
     ]);
   });
 
+  it("shows punctuation in a device name as text in the confirmation", async () => {
+    mocks.list.mockResolvedValue([{ ...DESKTOP, name: "Studio & Phone" }]);
+    const section = await render("en");
+    await click(rowOf(section, "Studio & Phone").querySelector("button")!);
+    const dialog = document.querySelector<HTMLElement>('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain("Remove “Studio & Phone”?");
+    expect(dialog.textContent).not.toContain("&amp;");
+  });
+
   it("refuses a fingerprint that is not a SHA-256 digest", async () => {
     expect(await removeRemoteDevice("not-a-fingerprint")).toEqual({ success: false });
     expect(mocks.remove).not.toHaveBeenCalled();
