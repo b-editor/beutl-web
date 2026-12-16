@@ -202,6 +202,16 @@
     "confirm": "이 기기의 연결을 해제할까요?",
     "failed": "연결을 해제하지 못했습니다. 다시 시도해 주세요."
   },
+  "remoteDevices": {
+    "title": "원격 제어",
+    "description": "원격 제어를 위해 Beutl에 연결하는 데스크톱과 휴대폰입니다. 여기서 삭제하면 Beutl Web에서 잊을 뿐이며, 다시 연결하면 표시됩니다. 휴대폰이 데스크톱을 제어하지 못하게 하려면 데스크톱의 계정 설정에서 삭제하세요.",
+    "empty": "원격 제어에 연결된 기기가 없습니다.",
+    "lastSeen": "마지막 연결 {{date}}",
+    "remove": "삭제",
+    "removeConfirm": "“{{name}}”을(를) 삭제할까요?",
+    "removeNote": "Beutl Web에서 잊을 뿐이며, 다음에 연결하면 다시 표시됩니다.",
+    "removeFailed": "기기를 삭제하지 못했습니다. 다시 시도하세요."
+  },
   "settingsSync": {
     "title": "설정 동기화",
     "empty": "동기화된 항목이 없습니다.",

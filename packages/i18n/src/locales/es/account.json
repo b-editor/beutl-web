@@ -202,6 +202,16 @@
     "confirm": "¿Desconectar este dispositivo?",
     "failed": "No se pudo desconectar. Inténtalo de nuevo."
   },
+  "remoteDevices": {
+    "title": "Control remoto",
+    "description": "Escritorios y teléfonos que se conectan a Beutl para el control remoto. Eliminar un dispositivo aquí solo lo olvida en Beutl Web; volverá a aparecer cuando se conecte. Para impedir que un teléfono controle un escritorio, elimínalo en la configuración de la cuenta del escritorio.",
+    "empty": "Ningún dispositivo se ha conectado para el control remoto.",
+    "lastSeen": "Visto por última vez {{date}}",
+    "remove": "Eliminar",
+    "removeConfirm": "¿Eliminar «{{name}}»?",
+    "removeNote": "Esto solo olvida el dispositivo en Beutl Web. Volverá a aparecer la próxima vez que se conecte.",
+    "removeFailed": "No se pudo eliminar el dispositivo. Inténtalo de nuevo."
+  },
   "settingsSync": {
     "title": "Sincronización de la configuración",
     "empty": "No se está sincronizando nada.",

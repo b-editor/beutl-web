@@ -202,6 +202,16 @@
     "confirm": "Rozłączyć to urządzenie?",
     "failed": "Nie udało się rozłączyć. Spróbuj ponownie."
   },
+  "remoteDevices": {
+    "title": "Zdalne sterowanie",
+    "description": "Komputery i telefony, które łączą się z Beutlem w celu zdalnego sterowania. Usunięcie urządzenia tutaj tylko zapomina je w Beutl Web; pojawi się ponownie, gdy się połączy. Aby uniemożliwić telefonowi sterowanie komputerem, usuń go w ustawieniach konta na komputerze.",
+    "empty": "Żadne urządzenie nie połączyło się w celu zdalnego sterowania.",
+    "lastSeen": "Ostatnio widziano {{date}}",
+    "remove": "Usuń",
+    "removeConfirm": "Usunąć „{{name}}”?",
+    "removeNote": "Spowoduje to tylko zapomnienie urządzenia w Beutl Web. Pojawi się ponownie przy następnym połączeniu.",
+    "removeFailed": "Nie udało się usunąć urządzenia. Spróbuj ponownie."
+  },
   "settingsSync": {
     "title": "Synchronizacja ustawień",
     "empty": "Nic nie jest synchronizowane.",

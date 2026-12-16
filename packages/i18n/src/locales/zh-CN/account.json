@@ -202,6 +202,16 @@
     "confirm": "要断开此设备的连接吗？",
     "failed": "无法断开连接，请重试。"
   },
+  "remoteDevices": {
+    "title": "远程控制",
+    "description": "通过远程控制连接 Beutl 的桌面和手机。在此删除只会在 Beutl Web 中忘记该设备；它再次连接时会重新出现。若要阻止手机控制桌面，请在桌面的账户设置中删除它。",
+    "empty": "没有连接远程控制的设备。",
+    "lastSeen": "上次连接 {{date}}",
+    "remove": "删除",
+    "removeConfirm": "删除“{{name}}”？",
+    "removeNote": "这只会在 Beutl Web 中忘记该设备。它下次连接时会重新出现。",
+    "removeFailed": "无法删除设备，请重试。"
+  },
   "settingsSync": {
     "title": "设置同步",
     "empty": "没有同步任何内容。",

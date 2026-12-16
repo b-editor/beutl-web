@@ -1,5 +1,6 @@
-import { listNativeDevices } from "@beutl/db";
+import { listNativeDevices, listRemoteDevices } from "@beutl/db";
 import { ConnectedDevices } from "./devices";
+import { RemoteDevices } from "./remote-devices";
 import { SettingsSync } from "./settings-sync";
 import { loadSettingsSyncOverview } from "./settings-sync-overview";
 import { getAuthenticatorName } from "@better-auth/passkey";
@@ -83,6 +84,14 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
   const { t } = await getTranslation(lang);
   const apiKeys = await retrieveApiKeys();
   const devices = await listNativeDevices(session.user.id);
+  const remoteDevices = (await listRemoteDevices(session.user.id)).map((device) => ({
+    fingerprint: device.fingerprint,
+    role: device.role === "client" ? ("client" as const) : ("host" as const),
+    name: device.name,
+    platform: device.platform,
+    version: device.version,
+    lastSeenAt: device.lastSeenAt.toISOString(),
+  }));
   const settingsSync = await loadSettingsSyncOverview(session.user.id);
   const nugetOrigin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
   const repository = firstSearchParam((await props.searchParams).repository);
@@ -105,6 +114,7 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
         <PasskeysList lang={lang} authenticators={passkeysList} />
       </div>
       <ConnectedDevices lang={lang} initialDevices={devices} />
+      <RemoteDevices lang={lang} initialDevices={remoteDevices} />
       <SettingsSync lang={lang} initialOverview={settingsSync} />
       <ApiKeys
         lang={lang}

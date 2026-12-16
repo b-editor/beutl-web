@@ -202,6 +202,16 @@
     "confirm": "Desconectar este dispositivo?",
     "failed": "Não foi possível desconectar. Tente novamente."
   },
+  "remoteDevices": {
+    "title": "Controle remoto",
+    "description": "Desktops e telefones que se conectam ao Beutl para controle remoto. Remover um dispositivo aqui apenas o esquece no Beutl Web; ele reaparece quando se conectar. Para impedir que um telefone controle um desktop, remova-o nas configurações de conta do desktop.",
+    "empty": "Nenhum dispositivo se conectou para controle remoto.",
+    "lastSeen": "Visto por último {{date}}",
+    "remove": "Remover",
+    "removeConfirm": "Remover “{{name}}”?",
+    "removeNote": "Isso apenas esquece o dispositivo no Beutl Web. Ele reaparece na próxima conexão.",
+    "removeFailed": "Não foi possível remover o dispositivo. Tente novamente."
+  },
   "settingsSync": {
     "title": "Sincronização de configurações",
     "empty": "Nada está sendo sincronizado.",

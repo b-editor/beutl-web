@@ -202,6 +202,16 @@
     "confirm": "Dieses Gerät trennen?",
     "failed": "Die Verbindung konnte nicht getrennt werden. Versuchen Sie es erneut."
   },
+  "remoteDevices": {
+    "title": "Fernsteuerung",
+    "description": "Desktops und Telefone, die sich für die Fernsteuerung mit Beutl verbinden. Wenn du ein Gerät hier entfernst, wird es nur in Beutl Web vergessen; es erscheint wieder, sobald es sich verbindet. Um zu verhindern, dass ein Telefon einen Desktop steuert, entferne es in den Kontoeinstellungen des Desktops.",
+    "empty": "Keine Geräte für die Fernsteuerung verbunden.",
+    "lastSeen": "Zuletzt gesehen {{date}}",
+    "remove": "Entfernen",
+    "removeConfirm": "„{{name}}“ entfernen?",
+    "removeNote": "Dadurch wird das Gerät nur in Beutl Web vergessen. Es erscheint beim nächsten Verbinden wieder.",
+    "removeFailed": "Das Gerät konnte nicht entfernt werden. Versuche es erneut."
+  },
   "settingsSync": {
     "title": "Einstellungssynchronisierung",
     "empty": "Es wird nichts synchronisiert.",
