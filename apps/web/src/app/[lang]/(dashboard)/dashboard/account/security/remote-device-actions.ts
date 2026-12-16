@@ -9,7 +9,9 @@ export async function removeRemoteDevice(fingerprint: string) {
   const session = await getAuthoritativeSession();
   if (!session || !/^[A-Za-z0-9_-]{43}$/u.test(fingerprint)) return { success: false };
   try {
-    return { success: await deleteRemoteDevice(session.user.id, fingerprint) };
+    // Forgetting is idempotent: a device another tab already removed is still gone.
+    await deleteRemoteDevice(session.user.id, fingerprint);
+    return { success: true };
   } catch (error) {
     console.error("Remote device removal failed", error);
     return { success: false };

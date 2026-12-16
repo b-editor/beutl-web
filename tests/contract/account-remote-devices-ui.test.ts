@@ -91,6 +91,7 @@ describe("remote control devices on the account security page", () => {
   afterEach(async () => {
     await act(() => root.unmount());
     container.remove();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -145,7 +146,8 @@ describe("remote control devices on the account security page", () => {
     const buttons = [...dialog.querySelectorAll("button")];
     expect(buttons[0].textContent).toBe("Cancel");
     expect(buttons[1].textContent).toBe(expected.en.remove);
-    mocks.remove.mockResolvedValue(false);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.remove.mockRejectedValue(new Error("database unavailable"));
     await click(buttons[1]);
     expect(mocks.remove).toHaveBeenCalledWith("owner", PHONE.fingerprint);
     expect(document.querySelector('[role="alert"]')?.textContent).toBe(expected.en.failed);
@@ -156,6 +158,20 @@ describe("remote control devices on the account security page", () => {
     await click(
       document.querySelector<HTMLElement>('[role="alertdialog"]')!.querySelectorAll("button")[1],
     );
+    expect(rows(section).map((row) => row.textContent)).toEqual([
+      expect.stringContaining("Studio Mac"),
+    ]);
+  });
+
+  it("treats a device another tab already forgot as removed", async () => {
+    mocks.remove.mockResolvedValue(false);
+    const section = await render("en");
+    await click(rowOf(section, "iPhone").querySelector("button")!);
+    await click(
+      document.querySelector<HTMLElement>('[role="alertdialog"]')!.querySelectorAll("button")[1],
+    );
+    expect(mocks.remove).toHaveBeenCalledWith("owner", PHONE.fingerprint);
+    expect(document.querySelector('[role="alert"]')).toBeNull();
     expect(rows(section).map((row) => row.textContent)).toEqual([
       expect.stringContaining("Studio Mac"),
     ]);
