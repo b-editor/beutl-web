@@ -1,4 +1,4 @@
-import { NATIVE_CLIENT_ID, nativeOAuthConfirmation } from "@beutl/core";
+import { NATIVE_CLIENT_IDS, isNativeClientId, nativeOAuthConfirmation } from "@beutl/core";
 import { getDb } from "./provider";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
@@ -6,27 +6,42 @@ export async function listNativeDevices(userId: string) {
   const db = await getDb();
   const [devices, grants] = await Promise.all([
     db.nativeDevice.findMany({
-      where: { userId, clientId: NATIVE_CLIENT_ID },
+      where: { userId, clientId: { in: [...NATIVE_CLIENT_IDS] } },
       orderBy: { createdAt: "desc" },
     }),
     db.oauthRefreshToken.findMany({
-      where: { userId, clientId: NATIVE_CLIENT_ID, revoked: null, expiresAt: { gt: new Date() } },
+      where: {
+        userId,
+        clientId: { in: [...NATIVE_CLIENT_IDS] },
+        revoked: null,
+        expiresAt: { gt: new Date() },
+      },
       select: { confirmation: true },
     }),
   ]);
   const keys = new Set(grants.map(({ confirmation }) => confirmation));
   return devices
     .filter((device) => keys.has(nativeOAuthConfirmation(device.keyThumbprint)))
-    .map(({ id, name, createdAt }) => ({ id, name, createdAt: createdAt.toISOString() }));
+    .map(({ id, name, clientId, createdAt }) => ({
+      id,
+      name,
+      clientId,
+      createdAt: createdAt.toISOString(),
+    }));
 }
 
 export async function revokeNativeDevice(userId: string, id: string) {
   return startRetryableTransaction(async (tx) => {
     const device = await tx.nativeDevice.findFirst({
-      where: { id, userId, clientId: NATIVE_CLIENT_ID },
+      where: { id, userId, clientId: { in: [...NATIVE_CLIENT_IDS] } },
     });
     if (!device) return false;
-    await deleteNativeGrants(tx, userId, nativeOAuthConfirmation(device.keyThumbprint));
+    await deleteNativeGrants(
+      tx,
+      userId,
+      device.clientId,
+      nativeOAuthConfirmation(device.keyThumbprint),
+    );
     await tx.nativeDevice.delete({ where: { id } });
     return true;
   });
@@ -34,8 +49,13 @@ export async function revokeNativeDevice(userId: string, id: string) {
 
 // Deletes one device's grants, including rotated tokens: Better Auth treats
 // revoked-token reuse as a reason to invalidate every grant for the client/user.
-async function deleteNativeGrants(tx: PrismaTransaction, userId: string, confirmation: string) {
-  const where = { userId, clientId: NATIVE_CLIENT_ID, confirmation };
+async function deleteNativeGrants(
+  tx: PrismaTransaction,
+  userId: string,
+  clientId: string,
+  confirmation: string,
+) {
+  const where = { userId, clientId, confirmation };
   await tx.oauthAccessToken.deleteMany({ where });
   await tx.oauthRefreshToken.deleteMany({ where });
 }
@@ -47,7 +67,7 @@ async function deleteNativeGrants(tx: PrismaTransaction, userId: string, confirm
 export async function endReplayedNativeGrant(storedToken: string) {
   const db = await getDb();
   const token = await db.oauthRefreshToken.findUnique({ where: { token: storedToken } });
-  if (!token?.revoked || token.clientId !== NATIVE_CLIENT_ID || !token.confirmation) return null;
+  if (!token?.revoked || !isNativeClientId(token.clientId) || !token.confirmation) return null;
   // The provider's own test for a rotated token it still answers with the saved response.
   if (
     token.rotatedAt &&
@@ -56,7 +76,9 @@ export async function endReplayedNativeGrant(storedToken: string) {
   )
     return null;
   const { userId, confirmation } = token;
-  await startRetryableTransaction((tx) => deleteNativeGrants(tx, userId, confirmation));
+  await startRetryableTransaction((tx) =>
+    deleteNativeGrants(tx, userId, token.clientId, confirmation),
+  );
   return userId;
 }
 

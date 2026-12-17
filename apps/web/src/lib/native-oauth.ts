@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { endReplayedNativeGrant, getDb } from "@beutl/db";
 import {
-  NATIVE_CLIENT_ID,
+  isNativeClientId,
   NATIVE_SCOPES,
   NATIVE_SCOPE,
   nativeOAuthIssuer,
@@ -51,22 +51,19 @@ export function nativeOAuthPlugins(prisma: PrismaClient) {
         const query = verificationValue.query;
         const name = (query as typeof query & { device_name?: unknown }).device_name;
         const keyThumbprint = query.dpop_jkt;
-        if (
-          query.client_id !== NATIVE_CLIENT_ID ||
-          !validNativeDeviceName(name) ||
-          !keyThumbprint
-        ) {
+        const clientId = query.client_id;
+        if (!isNativeClientId(clientId) || !validNativeDeviceName(name) || !keyThumbprint) {
           throw new APIError("BAD_REQUEST", { error: "invalid_request" });
         }
         await prisma.nativeDevice.upsert({
           where: {
             userId_clientId_keyThumbprint: {
               userId: user.id,
-              clientId: NATIVE_CLIENT_ID,
+              clientId,
               keyThumbprint,
             },
           },
-          create: { userId: user.id, clientId: NATIVE_CLIENT_ID, keyThumbprint, name: name.trim() },
+          create: { userId: user.id, clientId, keyThumbprint, name: name.trim() },
           update: { name: name.trim() },
         });
         return {};
@@ -100,7 +97,7 @@ async function endReplayedDeviceGrant(body: unknown) {
   const { grant_type, client_id, refresh_token } = (body ?? {}) as Record<string, unknown>;
   if (
     grant_type !== "refresh_token" ||
-    client_id !== NATIVE_CLIENT_ID ||
+    !isNativeClientId(client_id) ||
     typeof refresh_token !== "string"
   )
     return;
@@ -123,7 +120,7 @@ export const nativeOAuthBefore = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/oauth2/authorize") {
     // Match the provider's parameter source, including form POSTs and duplicate parameters.
     const params = ctx.method === "POST" ? ctx.body : ctx.query;
-    if (params?.client_id === NATIVE_CLIENT_ID) {
+    if (isNativeClientId(params?.client_id)) {
       const scopes = typeof params.scope === "string" ? params.scope.split(" ") : [];
       const prompts = typeof params.prompt === "string" ? params.prompt.split(" ") : [];
       if (
@@ -157,11 +154,12 @@ export async function readNativeOAuthQuery(query: string, secret: string) {
   if (!(await verifyOAuthQueryParams(query, secret))) return null;
   const params = new URLSearchParams(query);
   const name = params.get("device_name");
+  const clientId = params.get("client_id");
   if (
-    params.get("client_id") !== NATIVE_CLIENT_ID ||
+    !isNativeClientId(clientId) ||
     !validNativeDeviceName(name) ||
     !params.get("scope")?.split(" ").includes(NATIVE_SCOPE)
   )
     return null;
-  return { name, params };
+  return { name, params, clientId };
 }
