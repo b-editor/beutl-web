@@ -46,6 +46,7 @@ export function nativeOAuthConfirmationJkt(confirmation: unknown): string | null
       return typeof jkt === "string" && jkt.length > 0 ? jkt : null;
     }
   } catch {
+    // A malformed stored confirmation does not identify any device key.
     return null;
   }
   return null;
