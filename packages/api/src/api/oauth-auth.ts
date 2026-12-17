@@ -6,8 +6,8 @@ import {
 } from "better-auth/oauth2";
 import { getDb } from "@beutl/db";
 import {
-  NATIVE_CLIENT_ID,
   NATIVE_SCOPE,
+  isNativeClientId,
   nativeOAuthConfirmation,
   nativeOAuthIssuer,
   nativeOAuthResource,
@@ -38,12 +38,12 @@ export async function verifyNativeOAuthRequest(request: Request): Promise<string
       },
     });
     const keyThumbprint = getConfirmationJkt(payload.cnf);
-    if (!payload.sub || payload.client_id !== NATIVE_CLIENT_ID || !keyThumbprint) return null;
+    if (!payload.sub || !isNativeClientId(payload.client_id) || !keyThumbprint) return null;
     // JWT signatures alone cannot reflect a device disconnection. Consult the provider-owned grant.
     const activeGrant = await db.oauthRefreshToken.findFirst({
       where: {
         userId: payload.sub,
-        clientId: NATIVE_CLIENT_ID,
+        clientId: payload.client_id,
         revoked: null,
         expiresAt: { gt: new Date() },
         confirmation: nativeOAuthConfirmation(keyThumbprint),
@@ -56,7 +56,7 @@ export async function verifyNativeOAuthRequest(request: Request): Promise<string
       where: {
         userId_clientId_keyThumbprint: {
           userId: payload.sub,
-          clientId: NATIVE_CLIENT_ID,
+          clientId: payload.client_id,
           keyThumbprint,
         },
       },

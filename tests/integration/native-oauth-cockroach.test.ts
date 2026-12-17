@@ -95,12 +95,15 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
         await sql.query(statement);
     }
     const migrations = await Promise.all(
-      ["20261024000000_native_oauth_provider", "20261212000000_native_oauth_mobile_redirect"].map(
-        (name) =>
-          readFile(
-            new URL(`../../packages/db/prisma/migrations/${name}/migration.sql`, import.meta.url),
-            "utf8",
-          ),
+      [
+        "20261024000000_native_oauth_provider",
+        "20261212000000_native_oauth_mobile_redirect",
+        "20261218000000_native_oauth_mobile_client",
+      ].map((name) =>
+        readFile(
+          new URL(`../../packages/db/prisma/migrations/${name}/migration.sql`, import.meta.url),
+          "utf8",
+        ),
       ),
     );
     for (const table of ["User", "Session", "Verification"])
@@ -307,6 +310,94 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     const location = rejected.headers.get("location") ?? "";
     expect(location).not.toContain("/account/native-auth/handler");
     expect(location.startsWith("net.beditor.beutl-mobile:")).toBe(false);
+  });
+  it("signs in with the mobile client and keeps its devices separate from desktop ones", async () => {
+    const redirect = "net.beditor.beutl-mobile:/oauth2/callback";
+    const request = await authorize(deviceKey(), {
+      client_id: "beutl-mobile",
+      redirect_uri: redirect,
+      device_name: "iPhone 17",
+    });
+    const callback = new URL((await consent(request)).url);
+    expect(`${callback.protocol}${callback.pathname}`).toBe(redirect);
+    const response = await exchange(request, callback.searchParams.get("code")!, {
+      client_id: "beutl-mobile",
+    });
+    expect(response.status, await response.clone().text()).toBe(200);
+    const tokens = (await response.json()) as { access_token: string; token_type: string };
+    expect(tokens.token_type).toBe("DPoP");
+    await expect(verifyNativeOAuthRequest(resourceRequest(tokens, request.key))).resolves.toBe(
+      "owner",
+    );
+    expect(await listNativeDevices("owner")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "iPhone 17", clientId: "beutl-mobile" }),
+      ]),
+    );
+
+    const device = await db.nativeDevice.findUniqueOrThrow({
+      where: {
+        userId_clientId_keyThumbprint: {
+          userId: "owner",
+          clientId: "beutl-mobile",
+          keyThumbprint: request.key.thumbprint,
+        },
+      },
+    });
+    expect(await revokeNativeDevice("owner", device.id)).toBe(true);
+    await expect(
+      verifyNativeOAuthRequest(resourceRequest(tokens, request.key)),
+    ).resolves.toBeNull();
+  });
+  it("lists only the client whose grant is still active for a key shared by both clients", async () => {
+    const sharedKey = deviceKey();
+    const desktop = await authorize(sharedKey, { device_name: "Old desktop app" });
+    const desktopCode = new URL((await consent(desktop)).url).searchParams.get("code")!;
+    expect((await exchange(desktop, desktopCode)).status).toBe(200);
+
+    const redirect = "net.beditor.beutl-mobile:/oauth2/callback";
+    const mobile = await authorize(sharedKey, {
+      client_id: "beutl-mobile",
+      redirect_uri: redirect,
+      device_name: "Updated phone",
+    });
+    const mobileCode = new URL((await consent(mobile)).url).searchParams.get("code")!;
+    expect((await exchange(mobile, mobileCode, { client_id: "beutl-mobile" })).status).toBe(200);
+
+    const desktopRow = await db.nativeDevice.findUniqueOrThrow({
+      where: {
+        userId_clientId_keyThumbprint: {
+          userId: "owner",
+          clientId: "beutl-desktop",
+          keyThumbprint: sharedKey.thumbprint,
+        },
+      },
+    });
+    const mobileRow = await db.nativeDevice.findUniqueOrThrow({
+      where: {
+        userId_clientId_keyThumbprint: {
+          userId: "owner",
+          clientId: "beutl-mobile",
+          keyThumbprint: sharedKey.thumbprint,
+        },
+      },
+    });
+    // Expire the old desktop grant while leaving its registration row behind.
+    await db.oauthRefreshToken.deleteMany({
+      where: {
+        userId: "owner",
+        clientId: "beutl-desktop",
+        confirmation: JSON.stringify({ jkt: sharedKey.thumbprint }),
+      },
+    });
+
+    const listed = await listNativeDevices("owner");
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: mobileRow.id, clientId: "beutl-mobile" }),
+      ]),
+    );
+    expect(listed.map((device) => device.id)).not.toContain(desktopRow.id);
   });
   it("rejects a wrong PKCE verifier and a token exchange using another device key", async () => {
     for (const mode of ["pkce", "key"]) {
@@ -521,6 +612,43 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       expect(JSON.stringify(logged)).not.toContain(device.tokens.refresh_token);
     },
   );
+  it("does not end a device's grants when a replayed refresh token has no valid DPoP proof", async () => {
+    const device = await registered();
+    const first = await refreshWith(device.tokens, device.key);
+    expect(first.status, await first.clone().text()).toBe(200);
+    const tokens = await first.json();
+    await db.oauthRefreshToken.updateMany({
+      where: {
+        confirmation: JSON.stringify({ jkt: device.key.thumbprint }),
+        rotatedAt: { not: null },
+      },
+      data: { rotationReplayExpiresAt: null },
+    });
+    const url = `${origin}/api/auth/oauth2/token`;
+    const replay = (headers: Record<string, string>) =>
+      auth.handler(
+        new Request(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers },
+          body: new URLSearchParams({
+            client_id: "beutl-desktop",
+            grant_type: "refresh_token",
+            refresh_token: device.tokens.refresh_token,
+          }),
+        }),
+      );
+
+    for (const headers of [{}, { DPoP: proof(deviceKey(), url, "POST") }]) {
+      const response = await replay(headers);
+      expect(response.status).not.toBe(200);
+      await expect(verifyNativeOAuthRequest(resourceRequest(tokens, device.key))).resolves.toBe(
+        "owner",
+      );
+      expect(await listNativeDevices("owner")).toEqual(
+        expect.arrayContaining([expect.objectContaining({ name: "Test laptop" })]),
+      );
+    }
+  });
   it("rejects a modified consent query and returns a denial without a code", async () => {
     const request = await authorize();
     await expect(

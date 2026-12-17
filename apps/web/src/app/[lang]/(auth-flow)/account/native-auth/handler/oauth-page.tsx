@@ -1,8 +1,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@beutl/db";
-import { NATIVE_CLIENT_NAME } from "@beutl/core";
+import { NATIVE_CLIENT_NAME, NATIVE_MOBILE_CLIENT_ID, nativeClientName } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
+import { Monitor, Smartphone } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@beutl/ui/ui/avatar";
 import {
   Card,
@@ -32,6 +33,7 @@ export async function OAuthConsentPage({ oauthQuery, lang }: { oauthQuery: strin
     redirect(
       `/${lang}/account/sign-in?returnUrl=${encodeURIComponent(`/api/auth/oauth2/authorize?${oauthQuery}`)}`,
     );
+  const ClientIcon = request?.clientId === NATIVE_MOBILE_CLIENT_ID ? Smartphone : Monitor;
   const hasPasskeys = session
     ? (await (await getDb()).passkey.count({ where: { userId: session.user.id } })) > 0
     : false;
@@ -68,7 +70,10 @@ export async function OAuthConsentPage({ oauthQuery, lang }: { oauthQuery: strin
                     <dt className="text-muted-foreground">
                       {t("auth:deviceAuthorization.application")}
                     </dt>
-                    <dd>{NATIVE_CLIENT_NAME}</dd>
+                    <dd className="flex items-center gap-2">
+                      <ClientIcon className="size-4 shrink-0" aria-hidden />
+                      {nativeClientName(request.clientId) ?? NATIVE_CLIENT_NAME}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">
