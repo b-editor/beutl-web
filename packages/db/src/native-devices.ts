@@ -16,12 +16,19 @@ export async function listNativeDevices(userId: string) {
         revoked: null,
         expiresAt: { gt: new Date() },
       },
-      select: { confirmation: true },
+      select: { clientId: true, confirmation: true },
     }),
   ]);
-  const keys = new Set(grants.map(({ confirmation }) => confirmation));
+  // Match the client too: a phone that updates from the desktop client to its own client keeps its key, leaving
+  // two registrations with the same thumbprint; only the registration whose own client still has a grant is live.
+  const grantKey = (clientId: string, confirmation: string) => `${clientId}\n${confirmation}`;
+  const keys = new Set(
+    grants.map(({ clientId, confirmation }) => grantKey(clientId, confirmation)),
+  );
   return devices
-    .filter((device) => keys.has(nativeOAuthConfirmation(device.keyThumbprint)))
+    .filter((device) =>
+      keys.has(grantKey(device.clientId, nativeOAuthConfirmation(device.keyThumbprint))),
+    )
     .map(({ id, name, clientId, createdAt }) => ({
       id,
       name,

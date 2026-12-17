@@ -349,6 +349,56 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       verifyNativeOAuthRequest(resourceRequest(tokens, request.key)),
     ).resolves.toBeNull();
   });
+  it("lists only the client whose grant is still active for a key shared by both clients", async () => {
+    const sharedKey = deviceKey();
+    const desktop = await authorize(sharedKey, { device_name: "Old desktop app" });
+    const desktopCode = new URL((await consent(desktop)).url).searchParams.get("code")!;
+    expect((await exchange(desktop, desktopCode)).status).toBe(200);
+
+    const redirect = "net.beditor.beutl-mobile:/oauth2/callback";
+    const mobile = await authorize(sharedKey, {
+      client_id: "beutl-mobile",
+      redirect_uri: redirect,
+      device_name: "Updated phone",
+    });
+    const mobileCode = new URL((await consent(mobile)).url).searchParams.get("code")!;
+    expect((await exchange(mobile, mobileCode, { client_id: "beutl-mobile" })).status).toBe(200);
+
+    const desktopRow = await db.nativeDevice.findUniqueOrThrow({
+      where: {
+        userId_clientId_keyThumbprint: {
+          userId: "owner",
+          clientId: "beutl-desktop",
+          keyThumbprint: sharedKey.thumbprint,
+        },
+      },
+    });
+    const mobileRow = await db.nativeDevice.findUniqueOrThrow({
+      where: {
+        userId_clientId_keyThumbprint: {
+          userId: "owner",
+          clientId: "beutl-mobile",
+          keyThumbprint: sharedKey.thumbprint,
+        },
+      },
+    });
+    // Expire the old desktop grant while leaving its registration row behind.
+    await db.oauthRefreshToken.deleteMany({
+      where: {
+        userId: "owner",
+        clientId: "beutl-desktop",
+        confirmation: JSON.stringify({ jkt: sharedKey.thumbprint }),
+      },
+    });
+
+    const listed = await listNativeDevices("owner");
+    expect(listed).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: mobileRow.id, clientId: "beutl-mobile" }),
+      ]),
+    );
+    expect(listed.map((device) => device.id)).not.toContain(desktopRow.id);
+  });
   it("rejects a wrong PKCE verifier and a token exchange using another device key", async () => {
     for (const mode of ["pkce", "key"]) {
       const request = await authorize();
