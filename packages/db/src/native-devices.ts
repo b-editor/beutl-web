@@ -1,4 +1,9 @@
-import { NATIVE_CLIENT_IDS, isNativeClientId, nativeOAuthConfirmation } from "@beutl/core";
+import {
+  NATIVE_CLIENT_IDS,
+  isNativeClientId,
+  nativeOAuthConfirmation,
+  nativeOAuthConfirmationJkt,
+} from "@beutl/core";
 import { getDb } from "./provider";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
@@ -69,11 +74,10 @@ async function deleteNativeGrants(
   await tx.oauthRefreshToken.deleteMany({ where });
 }
 
-// A desktop refresh token that was rotated and comes back after the provider's reuse
-// interval ends the grants of the device that held it, and of no other device. Returns
-// that device's user, or null for any token the provider should judge itself.
+// Finds a rotated refresh token that came back after the provider's reuse interval. The
+// caller verifies a DPoP proof for its device key before ending that device's grants.
 // `storedToken` is the token as the provider stores it.
-export async function endReplayedNativeGrant(storedToken: string) {
+export async function findReplayedNativeGrant(storedToken: string) {
   const db = await getDb();
   const token = await db.oauthRefreshToken.findUnique({ where: { token: storedToken } });
   if (!token?.revoked || !isNativeClientId(token.clientId) || !token.confirmation) return null;
@@ -84,10 +88,20 @@ export async function endReplayedNativeGrant(storedToken: string) {
     token.rotationReplayExpiresAt >= new Date()
   )
     return null;
-  const { userId, confirmation } = token;
-  await startRetryableTransaction((tx) =>
-    deleteNativeGrants(tx, userId, token.clientId, confirmation),
-  );
+  return {
+    userId: token.userId,
+    clientId: token.clientId,
+    confirmation: token.confirmation,
+  };
+}
+
+// Ends the grants of the device whose rotated refresh token came back after the reuse
+// interval, and of no other device. The caller must first verify the proof's key thumbprint.
+export async function endReplayedNativeGrant(storedToken: string, verifiedJkt: string) {
+  const grant = await findReplayedNativeGrant(storedToken);
+  if (!grant || nativeOAuthConfirmationJkt(grant.confirmation) !== verifiedJkt) return null;
+  const { userId, clientId, confirmation } = grant;
+  await startRetryableTransaction((tx) => deleteNativeGrants(tx, userId, clientId, confirmation));
   return userId;
 }
 

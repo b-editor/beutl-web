@@ -612,6 +612,43 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       expect(JSON.stringify(logged)).not.toContain(device.tokens.refresh_token);
     },
   );
+  it("does not end a device's grants when a replayed refresh token has no valid DPoP proof", async () => {
+    const device = await registered();
+    const first = await refreshWith(device.tokens, device.key);
+    expect(first.status, await first.clone().text()).toBe(200);
+    const tokens = await first.json();
+    await db.oauthRefreshToken.updateMany({
+      where: {
+        confirmation: JSON.stringify({ jkt: device.key.thumbprint }),
+        rotatedAt: { not: null },
+      },
+      data: { rotationReplayExpiresAt: null },
+    });
+    const url = `${origin}/api/auth/oauth2/token`;
+    const replay = (headers: Record<string, string>) =>
+      auth.handler(
+        new Request(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", ...headers },
+          body: new URLSearchParams({
+            client_id: "beutl-desktop",
+            grant_type: "refresh_token",
+            refresh_token: device.tokens.refresh_token,
+          }),
+        }),
+      );
+
+    for (const headers of [{}, { DPoP: proof(deviceKey(), url, "POST") }]) {
+      const response = await replay(headers);
+      expect(response.status).not.toBe(200);
+      await expect(verifyNativeOAuthRequest(resourceRequest(tokens, device.key))).resolves.toBe(
+        "owner",
+      );
+      expect(await listNativeDevices("owner")).toEqual(
+        expect.arrayContaining([expect.objectContaining({ name: "Test laptop" })]),
+      );
+    }
+  });
   it("rejects a modified consent query and returns a denial without a code", async () => {
     const request = await authorize();
     await expect(

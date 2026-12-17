@@ -37,3 +37,16 @@ export function validNativeDeviceName(name: unknown): name is string {
 // Better Auth's Prisma adapter stores its `json` fields as serialized text.
 export const nativeOAuthConfirmation = (keyThumbprint: string) =>
   JSON.stringify({ jkt: keyThumbprint });
+
+export function nativeOAuthConfirmationJkt(confirmation: unknown): string | null {
+  try {
+    const value = typeof confirmation === "string" ? JSON.parse(confirmation) : confirmation;
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const jkt = (value as { jkt?: unknown }).jkt;
+      return typeof jkt === "string" && jkt.length > 0 ? jkt : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
