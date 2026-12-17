@@ -10,6 +10,7 @@ import {
 } from "@beutl/db";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
+import type { PreviewEnvironment } from "../preview/environment";
 import { REMOTE_RELAY_ORIGIN } from "../remote/relay";
 import { readRemotePeer } from "../remote/peer";
 
@@ -90,7 +91,27 @@ const devices = new Hono<{ Variables: { userId: string } }>()
     return c.body(null, 204);
   });
 
-export default new Hono<{ Bindings: RemoteRelayEnvironment }>()
+export default new Hono<{ Bindings: RemoteRelayEnvironment & PreviewEnvironment }>()
+  // Hands the signed-in account's phone preview a short-lived TURN configuration without
+  // creating a desktop preview session, which would end its Mobile Preview sharing.
+  .post("/ice-servers", async (c) => {
+    const userId = await getUserId(c);
+    if (!userId) return c.json({ message: "Authentication is required" }, 401);
+    const namespace = c.env?.BEUTL_PREVIEW_SESSIONS;
+    if (!namespace) return c.json({ message: "Preview relay is not configured" }, 503);
+    const id = namespace.idFromName(userId);
+    const response = await namespace
+      .get(id)
+      .fetch(new Request("https://preview.internal/turn", { method: "POST" }));
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.set("Vary", "Authorization");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  })
   // One relay per account: a socket reaches only the other devices signed in to the same
   // account. Opening it publishes the device. Do not set headers on the context here; a 101
   // response must pass through unchanged.

@@ -100,3 +100,37 @@ it("opens a relay socket only for an authenticated account and forwards just the
   expect(request.headers.get("Cookie")).toBeNull();
   expect(request.headers.get("Upgrade")).toBe("websocket");
 });
+
+it("issues account-scoped phone preview ICE servers without creating a preview session", async () => {
+  const forward = vi.fn(async () =>
+    Response.json(
+      {
+        iceServers: [
+          { urls: ["turn:relay.test:3478"], username: "temporary", credential: "secret" },
+        ],
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    ),
+  );
+  const id = { toString: () => "account-scoped" };
+  const namespace = { idFromName: vi.fn(() => id), get: () => ({ fetch: forward }) };
+  const env = { BEUTL_PREVIEW_SESSIONS: namespace };
+  const url = "https://beutl.test/ice-servers";
+
+  auth.mockResolvedValue(null);
+  expect((await remote.request(url, { method: "POST" }, env)).status).toBe(401);
+  expect(forward).not.toHaveBeenCalled();
+
+  auth.mockResolvedValue("account-1");
+  expect((await remote.request(url, { method: "POST" }, {})).status).toBe(503);
+  const response = await remote.request(url, { method: "POST" }, env);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect(namespace.idFromName).toHaveBeenCalledWith("account-1");
+  expect(await response.json()).toEqual({
+    iceServers: [{ urls: ["turn:relay.test:3478"], username: "temporary", credential: "secret" }],
+  });
+  const request = forward.mock.calls[0][0] as Request;
+  expect(request.url).toBe("https://preview.internal/turn");
+  expect(request.method).toBe("POST");
+});

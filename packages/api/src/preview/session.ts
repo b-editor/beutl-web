@@ -62,6 +62,7 @@ export class PreviewSessionDurableObject {
   private session?: Session;
   private turnRequest?: Promise<PreviewIceServer[]>;
   private creationLimit?: { window: number; count: number };
+  private turnLimit?: { window: number; count: number };
   constructor(
     private readonly state: State,
     private readonly env: PreviewTurnEnvironment,
@@ -123,6 +124,38 @@ export class PreviewSessionDurableObject {
     return this.state.blockConcurrencyWhile(async () => {
       const url = new URL(request.url),
         now = Date.now();
+      if (
+        url.origin === "https://preview.internal" &&
+        url.pathname === "/turn" &&
+        request.method === "POST"
+      ) {
+        // TURN credentials are issued without starting a preview session, so the desktop's
+        // Mobile Preview sharing is untouched. The per-account limit survives hibernation.
+        this.turnLimit ??= (await this.state.storage.get<NonNullable<typeof this.turnLimit>>(
+          "turnLimit",
+        )) || { window: 0, count: 0 };
+        if (now - this.turnLimit.window >= 60_000) this.turnLimit = { window: now, count: 0 };
+        if (this.turnLimit.count >= 10)
+          return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
+        this.turnLimit.count++;
+        await this.state.storage.put("turnLimit", this.turnLimit);
+        try {
+          const turn = await createPreviewIceServers(this.env);
+          const hasStun = turn.some((server) =>
+            server.urls.some((serverUrl) => /^stuns?:/u.test(serverUrl)),
+          );
+          return Response.json(
+            { iceServers: hasStun ? turn : [...STUN_SERVERS, ...turn] },
+            { headers: { "Cache-Control": "no-store" } },
+          );
+        } catch (error) {
+          console.error("Preview TURN credentials could not be created", { error });
+          return Response.json(
+            { message: "Preview TURN is unavailable" },
+            { status: 503, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+      }
       if (
         url.origin === "https://preview.internal" &&
         url.pathname === "/init" &&
@@ -422,13 +455,19 @@ export class PreviewSessionDurableObject {
     this.session = undefined;
     this.creationLimit ??=
       await this.state.storage.get<NonNullable<typeof this.creationLimit>>("creationLimit");
-    const limitExpires = (this.creationLimit?.window || 0) + 60_000;
+    this.turnLimit ??=
+      await this.state.storage.get<NonNullable<typeof this.turnLimit>>("turnLimit");
+    const limitExpires = Math.max(
+      (this.creationLimit?.window || 0) + 60_000,
+      (this.turnLimit?.window || 0) + 60_000,
+    );
     if (Date.now() < limitExpires) {
       // Preserve the existing start/stop rate limit, then remove its last stored row.
       await this.state.storage.delete("session");
       await this.state.storage.setAlarm(limitExpires);
     } else {
       this.creationLimit = undefined;
+      this.turnLimit = undefined;
       await this.state.storage.deleteAll();
       await this.state.storage.deleteAlarm();
     }
