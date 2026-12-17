@@ -7,7 +7,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function room(env: PreviewTurnEnvironment = {}) {
+async function room(env: PreviewTurnEnvironment = {}, startSession = true) {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-27T00:00:00Z"));
   const data = new Map<string, any>();
@@ -30,33 +30,41 @@ async function room(env: PreviewTurnEnvironment = {}) {
   };
   const initialization: Promise<unknown>[] = [];
   let host: any = undefined;
+  let chain: Promise<unknown> = Promise.resolve();
   const state = {
     storage,
     acceptWebSocket: vi.fn(),
     getWebSockets: (tag?: string) => (tag !== "viewer" && host ? [host] : []),
     blockConcurrencyWhile: <T>(task: () => Promise<T>) => {
-      const result = task();
+      const result = chain.then(() => task());
       initialization.push(result);
+      chain = result.then(
+        () => undefined,
+        () => undefined,
+      );
       return result;
     },
   };
   const object = new PreviewSessionDurableObject(state, env);
   await Promise.all(initialization);
   expect(storage.get.mock.calls).toEqual([["session"]]); // No rate-limit read on every hibernation wake.
-  const response = await object.fetch(
-    new Request("https://preview.internal/init", {
-      method: "POST",
-      body: JSON.stringify({ objectId: "a".repeat(64), origin: "https://preview.test" }),
-    }),
-  );
-  const session = (await response.json()) as { viewerUrl: string; pairingCode: string };
-  host = {
-    readyState: 1,
-    send: vi.fn(),
-    close: vi.fn(),
-    deserializeAttachment: () => ({ role: "publisher", session: data.get("session")?.id }),
-  };
-  return { object, storage, data, host, session, alarm: () => alarm };
+  let session: { viewerUrl: string; pairingCode: string } | undefined;
+  if (startSession) {
+    const response = await object.fetch(
+      new Request("https://preview.internal/init", {
+        method: "POST",
+        body: JSON.stringify({ objectId: "a".repeat(64), origin: "https://preview.test" }),
+      }),
+    );
+    session = (await response.json()) as { viewerUrl: string; pairingCode: string };
+    host = {
+      readyState: 1,
+      send: vi.fn(),
+      close: vi.fn(),
+      deserializeAttachment: () => ({ role: "publisher", session: data.get("session")?.id }),
+    };
+  }
+  return { object, storage, data, host, session: session!, alarm: () => alarm };
 }
 
 it("writes once per pairing attempt and never writes again for attempts already over the limit", async () => {
@@ -111,7 +119,7 @@ it("issues short-lived TURN creds alongside STUN, rate-limited per account witho
     }),
   );
   vi.stubGlobal("fetch", request);
-  const { object, storage, data, host } = await room({
+  const { object, storage, data, host, alarm } = await room({
     PREVIEW_TURN_KEY_ID: "key-id",
     PREVIEW_TURN_API_TOKEN: "permanent-token",
   });
@@ -132,6 +140,7 @@ it("issues short-lived TURN creds alongside STUN, rate-limited per account witho
   expect(request.mock.calls[0][0]).toContain("/keys/key-id/credentials/");
   expect(request.mock.calls[0][1].headers.Authorization).toBe("Bearer permanent-token");
   expect(data.get("turnLimit").count).toBe(1);
+  expect(alarm()).toBe(Date.now() + 60_000);
   // Starting a desktop preview session remains independent of the TURN limiter.
   expect(data.get("session")).toBeDefined();
   expect(host.close).not.toHaveBeenCalled();
@@ -143,6 +152,74 @@ it("issues short-lived TURN creds alongside STUN, rate-limited per account witho
   vi.advanceTimersByTime(60_000);
   expect((await turn()).status).toBe(200);
   expect(storage.put).toHaveBeenCalledTimes(11);
+});
+
+it("does not hold the account's preview session while TURN credentials are fetched", async () => {
+  let release!: (response: Response) => void;
+  const provider = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => provider),
+  );
+  const { object } = await room(
+    { PREVIEW_TURN_KEY_ID: "key-id", PREVIEW_TURN_API_TOKEN: "permanent-token" },
+    false,
+  );
+  const turn = object.fetch(new Request("https://preview.internal/turn", { method: "POST" }));
+  await Promise.resolve();
+  let initStatus = 0;
+  const init = object
+    .fetch(
+      new Request("https://preview.internal/init", {
+        method: "POST",
+        body: JSON.stringify({ objectId: "a".repeat(64), origin: "https://preview.test" }),
+      }),
+    )
+    .then((response) => {
+      initStatus = response.status;
+      return response;
+    });
+  for (let i = 0; i < 20 && initStatus === 0; i++) await Promise.resolve();
+  expect(initStatus).toBe(200);
+  release(
+    Response.json({
+      iceServers: [
+        { urls: ["turn:relay.test:3478"], username: "temporary", credential: "temporary" },
+      ],
+    }),
+  );
+  expect((await turn).status).toBe(200);
+  expect((await init).status).toBe(200);
+});
+
+it("schedules cleanup for a phone-only TURN limiter", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        iceServers: [
+          { urls: ["turn:relay.test:3478"], username: "temporary", credential: "temporary" },
+        ],
+      }),
+    ),
+  );
+  const { object, storage, data, alarm } = await room(
+    { PREVIEW_TURN_KEY_ID: "key-id", PREVIEW_TURN_API_TOKEN: "permanent-token" },
+    false,
+  );
+  const response = await object.fetch(
+    new Request("https://preview.internal/turn", { method: "POST" }),
+  );
+  expect(response.status).toBe(200);
+  expect(data.has("session")).toBe(false);
+  expect(alarm()).toBe(Date.now() + 60_000);
+  vi.advanceTimersByTime(60_000);
+  await object.alarm();
+  expect(storage.deleteAll).toHaveBeenCalledOnce();
+  expect(data.size).toBe(0);
+  expect(alarm()).toBeUndefined();
 });
 
 it("reports a TURN provisioning failure without leaking permanent credentials", async () => {

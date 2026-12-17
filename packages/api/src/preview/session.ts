@@ -116,46 +116,57 @@ export class PreviewSessionDurableObject {
       if (a.role === "viewer" && (!id || a.id === id)) this.end(socket, "Sharing ended");
     }
   }
+  private reserveTurnLimit(): Promise<boolean> {
+    return this.state.blockConcurrencyWhile(async () => {
+      const now = Date.now();
+      this.turnLimit ??= (await this.state.storage.get<NonNullable<typeof this.turnLimit>>(
+        "turnLimit",
+      )) || { window: 0, count: 0 };
+      if (now - this.turnLimit.window >= 60_000) this.turnLimit = { window: now, count: 0 };
+      if (this.turnLimit.count >= 10) return false;
+      this.turnLimit.count++;
+      await this.state.storage.put("turnLimit", this.turnLimit);
+      // A phone-only TURN request has no preview session whose close/expiry alarm would clean
+      // up the limiter. Never move a live session's alarm earlier.
+      if (!this.session) await this.state.storage.setAlarm(this.turnLimit.window + 60_000);
+      return true;
+    });
+  }
   async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (
+      url.origin === "https://preview.internal" &&
+      url.pathname === "/turn" &&
+      request.method === "POST"
+    ) {
+      // TURN credentials are issued without starting a preview session, so the desktop's
+      // Mobile Preview sharing is untouched. Only the short limiter update runs protected;
+      // the provider call must not block this account's preview session or signaling.
+      if (!(await this.reserveTurnLimit()))
+        return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
+      try {
+        const turn = await createPreviewIceServers(this.env);
+        const hasStun = turn.some((server) =>
+          server.urls.some((serverUrl) => /^stuns?:/u.test(serverUrl)),
+        );
+        return Response.json(
+          { iceServers: hasStun ? turn : [...STUN_SERVERS, ...turn] },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      } catch (error) {
+        console.error("Preview TURN credentials could not be created", { error });
+        return Response.json(
+          { message: "Preview TURN is unavailable" },
+          { status: 503, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+    }
     const input =
-      request.method === "POST" && new URL(request.url).pathname.endsWith("/api/pair")
+      request.method === "POST" && url.pathname.endsWith("/api/pair")
         ? await readCode(request)
         : null;
     return this.state.blockConcurrencyWhile(async () => {
-      const url = new URL(request.url),
-        now = Date.now();
-      if (
-        url.origin === "https://preview.internal" &&
-        url.pathname === "/turn" &&
-        request.method === "POST"
-      ) {
-        // TURN credentials are issued without starting a preview session, so the desktop's
-        // Mobile Preview sharing is untouched. The per-account limit survives hibernation.
-        this.turnLimit ??= (await this.state.storage.get<NonNullable<typeof this.turnLimit>>(
-          "turnLimit",
-        )) || { window: 0, count: 0 };
-        if (now - this.turnLimit.window >= 60_000) this.turnLimit = { window: now, count: 0 };
-        if (this.turnLimit.count >= 10)
-          return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
-        this.turnLimit.count++;
-        await this.state.storage.put("turnLimit", this.turnLimit);
-        try {
-          const turn = await createPreviewIceServers(this.env);
-          const hasStun = turn.some((server) =>
-            server.urls.some((serverUrl) => /^stuns?:/u.test(serverUrl)),
-          );
-          return Response.json(
-            { iceServers: hasStun ? turn : [...STUN_SERVERS, ...turn] },
-            { headers: { "Cache-Control": "no-store" } },
-          );
-        } catch (error) {
-          console.error("Preview TURN credentials could not be created", { error });
-          return Response.json(
-            { message: "Preview TURN is unavailable" },
-            { status: 503, headers: { "Cache-Control": "no-store" } },
-          );
-        }
-      }
+      const now = Date.now();
       if (
         url.origin === "https://preview.internal" &&
         url.pathname === "/init" &&
