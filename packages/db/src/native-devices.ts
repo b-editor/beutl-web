@@ -23,7 +23,9 @@ export async function listNativeDevices(userId: string) {
   // two registrations with the same thumbprint; only the registration whose own client still has a grant is live.
   const grantKey = (clientId: string, confirmation: string) => `${clientId}\n${confirmation}`;
   const keys = new Set(
-    grants.map(({ clientId, confirmation }) => grantKey(clientId, confirmation)),
+    grants.flatMap(({ clientId, confirmation }) =>
+      confirmation ? [grantKey(clientId, confirmation)] : [],
+    ),
   );
   return devices
     .filter((device) =>
