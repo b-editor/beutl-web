@@ -51,7 +51,9 @@ const files = new Hono<{ Variables: { userId: string } }>()
         const fixed = new FixedLength(length);
         const abort = new AbortController();
         const pumping = bounded.pipeTo(fixed.writable, { signal: abort.signal });
-        void pumping.catch(() => {});
+        void pumping.catch(() => {
+          // The downstream reader observes the aborted stream; suppress only pipeTo's duplicate rejection.
+        });
         value = fixed.readable;
       } else {
         value = bounded;
