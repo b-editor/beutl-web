@@ -13,6 +13,7 @@ import { apiErrorResponse } from "../api/error";
 import type { PreviewEnvironment } from "../preview/environment";
 import { REMOTE_RELAY_ORIGIN } from "../remote/relay";
 import { readRemotePeer } from "../remote/peer";
+import remoteFiles from "../remote/files";
 
 export { readRemotePeer };
 
@@ -92,6 +93,7 @@ const devices = new Hono<{ Variables: { userId: string } }>()
   });
 
 export default new Hono<{ Bindings: RemoteRelayEnvironment & PreviewEnvironment }>()
+  .route("/files", remoteFiles)
   // Hands the signed-in account's phone preview a short-lived TURN configuration without
   // creating a desktop preview session, which would end its Mobile Preview sharing.
   .post("/ice-servers", async (c) => {
