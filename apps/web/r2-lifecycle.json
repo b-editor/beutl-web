@@ -10,6 +10,19 @@
           "maxAge": 604800
         }
       }
+    },
+    {
+      "id": "expire-remote-transfer",
+      "enabled": true,
+      "conditions": {
+        "prefix": "remote-transfer/"
+      },
+      "deleteObjectsTransition": {
+        "condition": {
+          "type": "Age",
+          "maxAge": 86400
+        }
+      }
     }
   ]
 }

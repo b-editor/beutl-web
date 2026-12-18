@@ -12,7 +12,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { cleanupExpiredAuthVerifications, runWithDbProvider } from "@beutl/db";
 import { runWithR2BucketProvider } from "./ai/r2-provider";
-import { boundedBody, apiRequestBodyLimit } from "@beutl/core";
+import { boundedBody, apiRequestBodyLimit, REMOTE_TRANSFER_FILE_PATH } from "@beutl/core";
 import { api } from "./app";
 import { fileTooLargeApiResponse } from "./api/error";
 import { reconcileAiJobs } from "./ai/reconcile-jobs";
@@ -218,7 +218,8 @@ export function withBoundedBody(request: Request, onLimitExceeded: () => void): 
   // additionally bounds the stream to that length before handing it to storage.
   if (
     !(request.method === "PUT" && STORAGE_PART_PATH.test(pathname)) &&
-    !(request.method === "PATCH" && TUS_UPLOAD_PATH.test(pathname))
+    !(request.method === "PATCH" && TUS_UPLOAD_PATH.test(pathname)) &&
+    !(request.method === "PUT" && REMOTE_TRANSFER_FILE_PATH.test(pathname))
   )
     headers.delete("content-length");
   return new Request(request.url, {

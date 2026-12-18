@@ -16,6 +16,9 @@ import { MAX_SETTINGS_SYNC_DOCUMENT_BYTES } from "./settings-sync";
  * 断られる。
  */
 export const MAX_REQUEST_BODY_BYTES = 100 * 1024 * 1024;
+// Encrypted temporary bytes for a phone↔desktop remote-control file transfer (b-editor/beutl#5562).
+export const MAX_REMOTE_FILE_BYTES = 100 * 1024 * 1024;
+export const REMOTE_TRANSFER_FILE_PATH = /^\/api\/v3\/remote\/files\/[a-f0-9]{32}$/u;
 export const MAX_API_JSON_REQUEST_BYTES = 32 * 1024;
 // An agent feedback report is prose: 8,000 characters can become 32 KiB when
 // the client escapes them as \uXXXX, so this route gets its own cap. The
@@ -99,6 +102,9 @@ export function apiRequestBodyLimit(
   }
   if (normalizedMethod === "PUT" && /^\/api\/v3\/repos\/[0-9a-f-]+\/thumbnail$/u.test(path)) {
     return MAX_GIT_REPOSITORY_THUMBNAIL_BYTES;
+  }
+  if (normalizedMethod === "PUT" && REMOTE_TRANSFER_FILE_PATH.test(path)) {
+    return MAX_REMOTE_FILE_BYTES;
   }
   if (normalizedMethod === "PUT" && path === "/api/v3/packages") return MAX_PACKAGE_PUBLISH_BYTES;
   if (normalizedMethod === "PUT" && /^\/api\/v3\/developer\/packages\/[^/]+\/icon$/u.test(path)) {

@@ -388,6 +388,11 @@ incomplete multipart uploads after 7 days, matching the R2 lifecycle rule that
 `vp run verify:r2-lifecycle` checks, so that an upload id whose owner never
 returned is not paid for indefinitely.
 
+Remote-control file transfers use the `remote-transfer/` prefix as short-lived encrypted
+fallback storage. Configure a one-day expiration rule for that prefix too: `apps/web/r2-lifecycle.json`
+contains it for R2, and the S3-compatible bucket needs the equivalent prefix-scoped lifecycle
+rule. Receivers delete objects after completion; this rule bounds abandoned transfers.
+
 ### Switching providers
 
 `BEUTL_STORAGE_PROVIDER` only decides where new objects are written. When the
