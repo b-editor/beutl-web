@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { MAX_REMOTE_FILE_BYTES } from "@beutl/core";
+import { MAX_REMOTE_FILE_BYTES, boundedBody } from "@beutl/core";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
 import { getR2Bucket } from "../ai/r2-provider";
@@ -22,17 +22,25 @@ const files = new Hono<{ Variables: { userId: string } }>()
   .put("/:id", async (c) => {
     const id = c.req.param("id");
     if (!ID.test(id)) return c.json({ message: "Invalid transfer ID" }, 400);
-    const length = Number(c.req.header("Content-Length") ?? "0");
-    if (Number.isFinite(length) && length > MAX_REMOTE_FILE_BYTES)
-      return c.json({ message: "The temporary file is too large" }, 413);
-    const body = await c.req.arrayBuffer();
-    if (body.byteLength > MAX_REMOTE_FILE_BYTES)
+    const length = Number(c.req.header("Content-Length") ?? "");
+    if (!Number.isSafeInteger(length) || length < 0)
+      return c.json({ message: "A Content-Length header is required" }, 411);
+    if (length > MAX_REMOTE_FILE_BYTES)
       return c.json({ message: "The temporary file is too large" }, 413);
     const bucket = getR2Bucket();
     if (!bucket.put) return c.json({ message: "Temporary storage is not configured" }, 503);
-    await bucket.put(`remote-transfer/${c.get("userId")}/${id}`, body, {
-      httpMetadata: { contentType: "application/octet-stream" },
-    });
+    // Stream the ciphertext straight into storage with a known length, so concurrent uploads do not
+    // each hold a full file buffer in the Worker.
+    const body = c.req.raw.body;
+    if (length > 0 && !body) return c.json({ message: "The upload body is missing" }, 400);
+    await bucket.put(
+      `remote-transfer/${c.get("userId")}/${id}`,
+      body ? boundedBody(body, length) : new Uint8Array(),
+      {
+        contentLength: length,
+        httpMetadata: { contentType: "application/octet-stream" },
+      },
+    );
     return c.body(null, 204);
   })
   .get("/:id", async (c) => {
@@ -51,7 +59,8 @@ const files = new Hono<{ Variables: { userId: string } }>()
       );
     // Stream the stored object without copying it through a second buffer. DELETE after the
     // receiver confirms receipt, so an interrupted download can be retried.
-    const body = object.body ?? (await object.arrayBuffer());
+    const body = object.body ?? (object.arrayBuffer ? await object.arrayBuffer() : null);
+    if (body === null) return c.json({ message: "The temporary file is not available." }, 503);
     return new Response(body, {
       status: 200,
       headers: {
