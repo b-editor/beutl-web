@@ -6,7 +6,8 @@ import { getR2Bucket } from "../ai/r2-provider";
 
 // Encrypted temporary storage for remote-control file transfers (b-editor/beutl#5562).
 // The Worker stores and returns ciphertext only; the key travels on the end-to-end encrypted
-// remote-control session. A GET consumes the object so it is deleted once received.
+// remote-control session. The receiver deletes the object with DELETE after receipt, or the
+// remote-transfer/ lifecycle rule expires an abandoned object.
 const ID = /^[a-f0-9]{32}$/u;
 
 const files = new Hono<{ Variables: { userId: string } }>()
@@ -48,17 +49,14 @@ const files = new Hono<{ Variables: { userId: string } }>()
         }),
         404,
       );
-    const bytes = object.arrayBuffer
-      ? await object.arrayBuffer()
-      : await new Response(object.body!).arrayBuffer();
-    // One-shot: received means deleted.
-    if (bucket.delete) await bucket.delete(key);
-    return new Response(bytes, {
+    // Stream the stored object without copying it through a second buffer. DELETE after the
+    // receiver confirms receipt, so an interrupted download can be retried.
+    const body = object.body ?? (await object.arrayBuffer());
+    return new Response(body, {
       status: 200,
       headers: {
         "Cache-Control": "no-store",
         "Content-Type": "application/octet-stream",
-        "Content-Length": String(bytes.byteLength),
       },
     });
   })

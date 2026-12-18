@@ -49,12 +49,18 @@ describe("new billing migrations", () => {
       await readFile(new URL("../../apps/web/r2-lifecycle.json", import.meta.url), "utf8"),
     ) as { rules?: Array<Record<string, unknown>> };
     expect(Array.isArray(lifecycle.rules)).toBe(true);
-    expect(lifecycle.rules).toHaveLength(1);
+    expect(lifecycle.rules).toHaveLength(2);
     expect(lifecycle.rules?.[0]).toMatchObject({
       id: "abort-incomplete-multipart-uploads",
       enabled: true,
       conditions: {},
       abortMultipartUploadsTransition: { condition: { type: "Age", maxAge: 7 * 24 * 60 * 60 } },
+    });
+    expect(lifecycle.rules?.[1]).toMatchObject({
+      id: "expire-remote-transfer",
+      enabled: true,
+      conditions: { prefix: "remote-transfer/" },
+      deleteObjectsTransition: { condition: { type: "Age", maxAge: 24 * 60 * 60 } },
     });
   });
   it.each(migrations)("uses Cockroach schema unlock/relock for %s", async (relativePath) => {
