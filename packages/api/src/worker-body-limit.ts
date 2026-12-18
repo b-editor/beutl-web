@@ -1,4 +1,9 @@
-import { boundedBody, MAX_REQUEST_BODY_BYTES, requestBodyLimit } from "@beutl/core";
+import {
+  boundedBody,
+  MAX_REQUEST_BODY_BYTES,
+  REMOTE_TRANSFER_FILE_PATH,
+  requestBodyLimit,
+} from "@beutl/core";
 import { fileTooLargeApiResponse } from "./error";
 
 const BODYLESS_METHODS = new Set(["GET", "HEAD"]);
@@ -10,6 +15,13 @@ type FixedLengthStreamConstructor = new (
 function isStorageUploadPartPut(pathname: string, method: string): boolean {
   return (
     method === "PUT" && /^\/api\/internal\/storage\/uploads\/[^/]+\/parts\/[^/]+$/u.test(pathname)
+  );
+}
+
+function keepsDeclaredLength(pathname: string, method: string): boolean {
+  return (
+    isStorageUploadPartPut(pathname, method) ||
+    (method === "PUT" && REMOTE_TRANSFER_FILE_PATH.test(pathname))
   );
 }
 
@@ -54,7 +66,7 @@ export async function fetchWithBodyLimit(
   // the route handler can pass the exact length to R2 without buffering, while
   // capping the stream at that declared length so extra bytes still return 413.
   const preserveStoragePartLength =
-    declaredLength !== null && isStorageUploadPartPut(pathname, request.method);
+    declaredLength !== null && keepsDeclaredLength(pathname, request.method);
   const streamLimit = preserveStoragePartLength ? declaredLength! : limit;
   if (preserveStoragePartLength) {
     headers.set("content-length", String(declaredLength));

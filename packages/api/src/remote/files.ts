@@ -22,7 +22,10 @@ const files = new Hono<{ Variables: { userId: string } }>()
   .put("/:id", async (c) => {
     const id = c.req.param("id");
     if (!ID.test(id)) return c.json({ message: "Invalid transfer ID" }, 400);
-    const length = Number(c.req.header("Content-Length") ?? "");
+    const lengthHeader = c.req.header("Content-Length");
+    if (lengthHeader === undefined || !/^\d+$/u.test(lengthHeader))
+      return c.json({ message: "A Content-Length header is required" }, 411);
+    const length = Number(lengthHeader);
     if (!Number.isSafeInteger(length) || length < 0)
       return c.json({ message: "A Content-Length header is required" }, 411);
     if (length > MAX_REMOTE_FILE_BYTES)
@@ -33,14 +36,31 @@ const files = new Hono<{ Variables: { userId: string } }>()
     // each hold a full file buffer in the Worker.
     const body = c.req.raw.body;
     if (length > 0 && !body) return c.json({ message: "The upload body is missing" }, 400);
-    await bucket.put(
-      `remote-transfer/${c.get("userId")}/${id}`,
-      body ? boundedBody(body, length) : new ArrayBuffer(0),
-      {
-        contentLength: length,
-        httpMetadata: { contentType: "application/octet-stream" },
-      },
-    );
+    let value: ArrayBuffer | ReadableStream<Uint8Array> = new ArrayBuffer(0);
+    if (length > 0) {
+      const bounded = boundedBody(body!, length);
+      const FixedLength = (
+        globalThis as unknown as {
+          FixedLengthStream?: new (size: number) => {
+            readable: ReadableStream<Uint8Array>;
+            writable: WritableStream<Uint8Array>;
+          };
+        }
+      ).FixedLengthStream;
+      if (FixedLength) {
+        const fixed = new FixedLength(length);
+        const abort = new AbortController();
+        const pumping = bounded.pipeTo(fixed.writable, { signal: abort.signal });
+        void pumping.catch(() => {});
+        value = fixed.readable;
+      } else {
+        value = bounded;
+      }
+    }
+    await bucket.put(`remote-transfer/${c.get("userId")}/${id}`, value, {
+      contentLength: length,
+      httpMetadata: { contentType: "application/octet-stream" },
+    });
     return c.body(null, 204);
   })
   .get("/:id", async (c) => {
@@ -57,8 +77,9 @@ const files = new Hono<{ Variables: { userId: string } }>()
         }),
         404,
       );
-    // Stream the stored object without copying it through a second buffer. DELETE after the
-    // receiver confirms receipt, so an interrupted download can be retried.
+    // Stream the stored object without copying it through a second buffer. Delivery is
+    // at-least-once: DELETE after the receiver confirms receipt, so an interrupted download can
+    // be retried, and the lifecycle rule expires an abandoned object.
     const body = object.body ?? (object.arrayBuffer ? await object.arrayBuffer() : null);
     if (body === null) return c.json({ message: "The temporary file is not available." }, 503);
     return new Response(body, {
