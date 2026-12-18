@@ -35,7 +35,7 @@ const files = new Hono<{ Variables: { userId: string } }>()
     if (length > 0 && !body) return c.json({ message: "The upload body is missing" }, 400);
     await bucket.put(
       `remote-transfer/${c.get("userId")}/${id}`,
-      body ? boundedBody(body, length) : new Uint8Array(),
+      body ? boundedBody(body, length) : new ArrayBuffer(0),
       {
         contentLength: length,
         httpMetadata: { contentType: "application/octet-stream" },
