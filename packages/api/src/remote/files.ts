@@ -43,7 +43,9 @@ const files = new Hono<{ Variables: { userId: string } }>()
     const object = await bucket.get(key);
     if (!object)
       return c.json(
-        await apiErrorResponse("assetNotFound", { message: "The temporary file is not available." }),
+        await apiErrorResponse("assetNotFound", {
+          message: "The temporary file is not available.",
+        }),
         404,
       );
     const bytes = object.arrayBuffer
