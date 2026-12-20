@@ -295,6 +295,15 @@ perform the first Web release with `vp run deploy:web` (`wrangler deploy`)
 before using `vp run upload:web` for later preview versions. This is a production
 release step; a successful local build or dry run does not apply the migration.
 
+## Hosted Git repository kinds
+
+Apply `20261220000000_git_repository_kind` to the production database before
+the Web release that includes it. The migration adds `GitRepository.kind`,
+which the Web Worker reads whenever it reads or writes a repository; a Worker
+deployed first answers those requests with errors until the column exists.
+The column is additive and defaults to `project`, so the Worker already
+running keeps working once the migration is applied.
+
 ## Publisher identities
 
 Apply `20260928010000_unique_profile_user_names` before enabling the updated

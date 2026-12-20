@@ -20,9 +20,18 @@ export function isGitRepositoryId(value: unknown): value is string {
   );
 }
 
+export const GIT_REPOSITORY_KINDS = ["project", "media"] as const;
+export type GitRepositoryKind = (typeof GIT_REPOSITORY_KINDS)[number];
+
+export function isGitRepositoryKind(value: unknown): value is GitRepositoryKind {
+  return value === "project" || value === "media";
+}
+
 export type GitRepositorySummary = {
   id: string;
   name: string;
+  /** What the repository holds: a Beutl project or a shared media folder. */
+  kind: GitRepositoryKind;
   url: string;
   createdAt: string;
   updatedAt: string;

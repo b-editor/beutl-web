@@ -65,13 +65,21 @@ All Hosted Git endpoints are Hono routes in the shared `v3` API, served by the
 Web Worker entry and by the Next.js `/api/v3` route alike:
 
 - `/api/v3/repos` lists and creates repositories; `/api/v3/repos/:id` reads,
-  renames and deletes one; `/api/v3/repos/:id/tokens` lists, creates
+  renames, changes its kind and deletes one; `/api/v3/repos/:id/tokens` lists, creates
   (`{ name, scope }`) and, with `/:tokenId`, revokes access tokens. These use
   the desktop API JWT.
 - `/api/v3/git/:id.git/` serves Git smart HTTP (`info/refs`, `git-upload-pack`,
   `git-receive-pack`) and Git LFS (`info/lfs/objects/batch`, object `download`,
   `verify` and `tus` uploads, and `info/lfs/locks/verify`). These use a
   repository access token.
+
+Each repository has a `kind`: `project` or `media`. It is set when the
+repository is created (`POST /api/v3/repos` with `kind`, defaulting to
+`project`) or changed later with `PATCH /api/v3/repos/:id`. Beutl Desktop
+publishes shared media folders as `media` repositories and keeps them out of
+its project lists. The column comes with a migration that production needs
+before the Web release; see
+[Hosted Git repository kinds](deployment.md#hosted-git-repository-kinds).
 
 The Web dashboard calls the same repository functions directly with the
 signed-in account, without an API token.

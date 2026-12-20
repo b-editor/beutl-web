@@ -2,10 +2,12 @@ import { Hono, type Context } from "hono";
 import {
   boundedBody,
   isGitRepositoryId,
+  isGitRepositoryKind,
   isValidGitAccessTokenName,
   isValidGitRepositoryName,
   MAX_GIT_REPOSITORY_THUMBNAIL_BYTES,
   RequestBodyLimitExceededError,
+  type GitRepositoryKind,
 } from "@beutl/core";
 import { getUserId } from "../api/auth";
 import {
@@ -20,7 +22,7 @@ import {
   findGitRepository,
   listGitRepositories,
   ownsActiveGitRepository,
-  renameGitRepository,
+  updateGitRepository,
 } from "../git/repositories";
 import { readGitRepositoryThumbnail, saveGitRepositoryThumbnail } from "../git/thumbnails";
 import { requireHostedGit } from "./git";
@@ -102,16 +104,19 @@ const repos = new Hono<Routes>()
     const input = await jsonInput(c);
     if (input === undefined) return message(c, "Invalid JSON", 400);
     const ownerId = c.get("ownerId");
-    const { name, creationId, ownerId: expectedOwnerId } = input ?? {};
+    const { name, creationId, ownerId: expectedOwnerId, kind } = input ?? {};
     if (!isValidGitRepositoryName(name)) return message(c, "Invalid repository name", 400);
     if (creationId !== undefined && !isGitRepositoryId(creationId)) {
       return message(c, "Invalid repository creation identifier", 400);
+    }
+    if (kind !== undefined && !isGitRepositoryKind(kind)) {
+      return message(c, "Invalid repository kind", 400);
     }
     // A retry signed in as another account must not create under that account.
     if (expectedOwnerId !== undefined && expectedOwnerId !== ownerId) {
       return message(c, "The authenticated account changed; retry with the original account", 409);
     }
-    const result = await createGitRepository(ownerId, name.trim(), creationId, origin(c));
+    const result = await createGitRepository(ownerId, name.trim(), creationId, origin(c), kind);
     if (result.status === "limitReached") return message(c, "Repository limit reached", 409);
     if (result.status === "conflict")
       return message(
@@ -131,12 +136,23 @@ const repos = new Hono<Routes>()
   .patch(REPOSITORY, async (c) => {
     const input = await jsonInput(c);
     if (input === undefined) return message(c, "Invalid JSON", 400);
-    const name = input?.name;
-    if (!isValidGitRepositoryName(name)) return message(c, "Invalid repository name", 400);
-    const repository = await renameGitRepository(
+    const { name, kind } = input ?? {};
+    if (name === undefined && kind === undefined) {
+      return message(c, "Invalid repository name", 400);
+    }
+    if (name !== undefined && !isValidGitRepositoryName(name)) {
+      return message(c, "Invalid repository name", 400);
+    }
+    if (kind !== undefined && !isGitRepositoryKind(kind)) {
+      return message(c, "Invalid repository kind", 400);
+    }
+    const changes: { name?: string; kind?: GitRepositoryKind } = {};
+    if (name !== undefined) changes.name = name.trim();
+    if (kind !== undefined) changes.kind = kind;
+    const repository = await updateGitRepository(
       c.get("ownerId"),
       c.req.param("id"),
-      name.trim(),
+      changes,
       origin(c),
     );
     return repository ? c.json(repository) : c.text("Not found", 404);
