@@ -62,6 +62,9 @@ model GitRepository {
   id                String    @id @default(uuid())
   ownerId           String?
   name              String
+  // What the repository holds: "project" (a Beutl project) or "media" (a shared
+  // media folder that projects reference). Beutl Desktop lists only projects as projects.
+  kind              String    @default("project")
   thumbnailUpdatedAt DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt

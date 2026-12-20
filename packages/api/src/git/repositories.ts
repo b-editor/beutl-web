@@ -1,5 +1,7 @@
 import {
   GIT_REPOSITORY_LIMIT,
+  isGitRepositoryKind,
+  type GitRepositoryKind,
   type GitRepositoryStorage,
   type GitRepositorySummary,
 } from "@beutl/core";
@@ -18,6 +20,7 @@ import { gitRepositoryObject, type GitEnvironment } from "./environment";
 type RepositoryRow = {
   id: string;
   name: string;
+  kind?: string;
   createdAt: Date;
   updatedAt: Date;
   thumbnailUpdatedAt?: Date | null;
@@ -27,6 +30,7 @@ export function gitRepositorySummary(row: RepositoryRow, origin: string): GitRep
   return {
     id: row.id,
     name: row.name,
+    kind: isGitRepositoryKind(row.kind) ? row.kind : "project",
     url: `${origin}/api/v3/git/${row.id}.git`,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -154,6 +158,7 @@ export async function createGitRepository(
   name: string,
   creationId: string | undefined,
   origin: string,
+  kind: GitRepositoryKind = "project",
 ): Promise<
   | { status: "created"; repository: GitRepositorySummary }
   | { status: "limitReached" }
@@ -165,6 +170,7 @@ export async function createGitRepository(
       name,
       GIT_REPOSITORY_LIMIT,
       creationId,
+      kind,
     );
     return result.status === "created"
       ? { status: "created", repository: summary(result.repository, origin) }
@@ -184,11 +190,23 @@ export async function renameGitRepository(
   name: string,
   origin: string,
 ): Promise<GitRepositorySummary | null> {
+  return updateGitRepository(ownerId, id, { name }, origin);
+}
+
+export async function updateGitRepository(
+  ownerId: string,
+  id: string,
+  changes: { name?: string; kind?: GitRepositoryKind },
+  origin: string,
+): Promise<GitRepositorySummary | null> {
+  const data: { name?: string; kind?: string } = {};
+  if (changes.name !== undefined) data.name = changes.name;
+  if (changes.kind !== undefined) data.kind = changes.kind;
   try {
     // The owner and deletion filters make the update itself the authorization check.
     const row = await (
       await getDb()
-    ).gitRepository.update({ where: { id, ownerId, deletedAt: null }, data: { name } });
+    ).gitRepository.update({ where: { id, ownerId, deletedAt: null }, data });
     return summary(row, origin);
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025")

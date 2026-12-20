@@ -84,6 +84,7 @@ export async function createGitRepositoryForOwner(
   name: string,
   limit: number,
   creationId?: string,
+  kind: string = "project",
 ): Promise<
   | { status: "created"; repository: GitRepository }
   | { status: "limitReached" }
@@ -97,6 +98,7 @@ export async function createGitRepositoryForOwner(
         if (existing) {
           return existing.ownerId === ownerId &&
             existing.name === name &&
+            existing.kind === kind &&
             existing.deletedAt === null
             ? { status: "created", repository: existing }
             : { status: "conflict" };
@@ -107,7 +109,7 @@ export async function createGitRepositoryForOwner(
       return {
         status: "created",
         repository: await tx.gitRepository.create({
-          data: { ...(creationId ? { id: creationId } : {}), ownerId, name },
+          data: { ...(creationId ? { id: creationId } : {}), ownerId, name, kind },
         }),
       };
     },

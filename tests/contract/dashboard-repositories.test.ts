@@ -26,6 +26,7 @@ const row = {
   id,
   ownerId: "owner",
   name: "Project",
+  kind: "project",
   deletedAt: null,
   createdAt,
   updatedAt: createdAt,
@@ -34,6 +35,7 @@ const row = {
 const repository = {
   id,
   name: "Project",
+  kind: "project",
   url: `https://git.example/api/v3/git/${id}.git`,
   createdAt: createdAt.toISOString(),
   updatedAt: createdAt.toISOString(),
@@ -148,7 +150,9 @@ describe("Web repository management", () => {
       data: repository,
     });
     for (const [input] of db.gitRepository.create.mock.calls) {
-      expect(input).toEqual({ data: { id, ownerId: "owner", name: "Project" } });
+      expect(input).toEqual({
+        data: { id, ownerId: "owner", name: "Project", kind: "project" },
+      });
     }
     expect(db.gitRepository.create).toHaveBeenCalledTimes(2);
     expect(mocks.revalidate.mock.calls).toEqual([
