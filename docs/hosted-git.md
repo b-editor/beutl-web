@@ -77,7 +77,9 @@ Each repository has a `kind`: `project` or `media`. It is set when the
 repository is created (`POST /api/v3/repos` with `kind`, defaulting to
 `project`) or changed later with `PATCH /api/v3/repos/:id`. Beutl Desktop
 publishes shared media folders as `media` repositories and keeps them out of
-its project lists.
+its project lists. The column comes with a migration that production needs
+before the Web release; see
+[Hosted Git repository kinds](deployment.md#hosted-git-repository-kinds).
 
 The Web dashboard calls the same repository functions directly with the
 signed-in account, without an API token.
