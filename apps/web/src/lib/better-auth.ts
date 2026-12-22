@@ -14,6 +14,7 @@ import {
 } from "@beutl/next/auth-hooks";
 import { authEmailRateLimitHook } from "@beutl/next/auth-email-rate-limit";
 import { sendMagicLinkEmail } from "@beutl/next/magic-link-email";
+import { repeatableOAuthCallback } from "@beutl/next/repeatable-oauth-callback";
 import type { Session, User } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { cache } from "react";
@@ -72,6 +73,7 @@ export async function createAuthWithPrisma() {
           },
         };
       }),
+      repeatableOAuthCallback,
       nextCookies(),
     ],
     session: {

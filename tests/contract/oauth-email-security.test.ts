@@ -6,6 +6,9 @@ import { getAuth as getAdminAuth } from "../../apps/admin/src/lib/better-auth";
 import { betterAuth } from "../../apps/web/node_modules/better-auth";
 import { memoryAdapter } from "../../apps/web/node_modules/better-auth/dist/adapters/memory-adapter/index.mjs";
 import { sendMagicLinkEmail } from "@beutl/next/magic-link-email";
+import { runWithCloudflareContext } from "@beutl/next/cloudflare-context";
+import { GET as webRoute } from "../../apps/web/src/app/api/auth/[...all]/route";
+import { GET as adminRoute } from "../../apps/admin/src/app/api/auth/[...all]/route";
 
 vi.mock("@beutl/next/audit-log", () => ({
   addAuditLog: vi.fn(),
@@ -35,6 +38,7 @@ const savedSession = {
 let profile: { id: number; login: string; email: string | null };
 let emails: { email: string; primary: boolean; verified: boolean }[];
 let emailStatus: number;
+let tokenAnswer: Promise<void>;
 
 beforeEach(() => {
   vi.stubEnv("BETTER_AUTH_URL", ORIGIN);
@@ -47,6 +51,7 @@ beforeEach(() => {
   profile = { id: 1234, login: "github-owner", email: owner.email };
   emails = [{ email: owner.email, primary: true, verified: true }];
   emailStatus = 200;
+  tokenAnswer = Promise.resolve();
   const prisma = {
     profile: { findFirst: async () => null, create: async () => ({}) },
     authEmailRateLimit: {
@@ -62,6 +67,7 @@ beforeEach(() => {
     vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url === "https://github.com/login/oauth/access_token") {
+        await tokenAnswer;
         return Response.json({
           access_token: "test-token",
           token_type: "bearer",
@@ -80,6 +86,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -107,13 +114,32 @@ async function setup(getAuth = getWebAuth, linked = false, existingUser = true) 
   const configured = await getAuth();
   const auth = betterAuth({
     ...configured.options,
-    database: memoryAdapter(db),
+    // Unlike a real database, the memory adapter accepts a primary key twice.
+    database: (options) => {
+      const adapter = memoryAdapter(db)(options);
+      return {
+        ...adapter,
+        create: async (input) => {
+          const rows: { id: string }[] = db[input.model as keyof typeof db] ?? [];
+          if (input.forceAllowId && rows.some((row) => row.id === input.data.id))
+            throw new Error("duplicate key");
+          return adapter.create(input);
+        },
+      };
+    },
     logger: { disabled: true },
   });
   return { db, auth };
 }
 
-async function completeOAuth(auth: Awaited<ReturnType<typeof setup>>["auth"], link = false) {
+type TestAuth = Awaited<ReturnType<typeof setup>>["auth"];
+
+async function completeOAuth(auth: TestAuth, link = false) {
+  return auth.handler((await startOAuth(auth, link))());
+}
+
+/** Starts at the app and returns what the provider sends the browser back with. */
+async function startOAuth(auth: TestAuth, link = false) {
   const signature = createHmac("sha256", SECRET).update(savedSession.token).digest("base64");
   const response = await auth.handler(
     new Request(`${ORIGIN}/api/auth/${link ? "link-social" : "sign-in/social"}`, {
@@ -135,16 +161,16 @@ async function completeOAuth(auth: Awaited<ReturnType<typeof setup>>["auth"], li
   const callback = new URL(`${ORIGIN}/api/auth/callback/github`);
   callback.searchParams.set("code", "test-code");
   callback.searchParams.set("state", authorization.searchParams.get("state")!);
-  return auth.handler(
-    new Request(callback, {
-      headers: {
-        cookie: response.headers
-          .getSetCookie()
-          .map((cookie) => cookie.split(";")[0])
-          .join("; "),
-      },
-    }),
-  );
+  const cookie = response.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  return () => new Request(callback, { headers: { cookie } });
+}
+
+function sessionCookie(response: Response) {
+  const cookie = response.headers.getSetCookie().find((value) => value.includes("session_token="));
+  return cookie?.split(";")[0];
 }
 
 // The provider returns "test-token"; the database must hold neither it nor an earlier plain one.
@@ -242,6 +268,118 @@ describe.each([
         userId: owner.id,
       }),
     ]);
+  });
+});
+
+// Safari on iOS can drop the callback while the provider is still answering, and request it again.
+async function repeatCallback(auth: TestAuth, callback: () => Request) {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  tokenAnswer = promise;
+  const first = auth.handler(callback());
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+  const second = auth.handler(callback());
+  resolve();
+  return Promise.all([first, second]);
+}
+
+describe.each([
+  { name: "web", getAuth: getWebAuth, route: webRoute },
+  { name: "admin", getAuth: getAdminAuth, route: adminRoute },
+])("$name repeated OAuth callback", ({ getAuth, route }) => {
+  it("signs in with the session of the first request", async () => {
+    const { auth, db } = await setup(getAuth, true);
+    const callback = await startOAuth(auth);
+
+    const [first, second] = await repeatCallback(auth, callback);
+    const later = await auth.handler(callback());
+
+    expect(sessionCookie(first)).toBeDefined();
+    for (const repeat of [second, later]) {
+      expect(repeat.headers.get("location")).toBe("/en/dashboard");
+      expect(sessionCookie(repeat)).toBe(sessionCookie(first));
+    }
+    expect(db.session).toHaveLength(2);
+    const exchanges = vi
+      .mocked(fetch)
+      .mock.calls.filter(([url]) => String(url).endsWith("/login/oauth/access_token"));
+    expect(exchanges).toHaveLength(1);
+  });
+
+  it("repeats why the first request was refused", async () => {
+    const { auth, db } = await setup(getAuth);
+    emails[0].verified = false;
+    const callback = await startOAuth(auth);
+
+    const [first, second] = await repeatCallback(auth, callback);
+
+    expect(first.headers.get("location")).toContain("error=account_not_linked");
+    expect(second.headers.get("location")).toBe(first.headers.get("location"));
+    expect(db.session).toEqual([savedSession]);
+  });
+
+  it("keeps waiting for the first request after another repeat gave up", async () => {
+    const { auth } = await setup(getAuth, true);
+    const callback = await startOAuth(auth);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    tokenAnswer = promise;
+    const first = auth.handler(callback());
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    let gaveUp: Response | undefined;
+    void auth.handler(callback()).then((response) => (gaveUp = response));
+    await vi.waitFor(
+      async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(gaveUp).toBeDefined();
+      },
+      { timeout: 4_000, interval: 10 },
+    );
+    vi.useRealTimers();
+
+    const last = auth.handler(callback());
+    resolve();
+
+    expect(gaveUp?.headers.get("location")).toContain("error=state_mismatch");
+    expect((await last).headers.get("location")).toBe("/en/dashboard");
+    expect(sessionCookie(await last)).toBe(sessionCookie(await first));
+  });
+
+  it.each([
+    "from another browser",
+    "with another code",
+    "to another provider's callback",
+    "after a minute",
+  ])("refuses a repeat %s", async (when) => {
+    const { auth, db } = await setup(getAuth, true);
+    const callback = await startOAuth(auth);
+    await auth.handler(callback());
+    let repeat = callback();
+    if (when === "from another browser") repeat = new Request(repeat.url);
+    if (when === "with another code")
+      repeat = new Request(repeat.url.replace("test-code", "other-code"), repeat);
+    if (when === "to another provider's callback")
+      repeat = new Request(repeat.url.replace("/github?", "/google?"), repeat);
+    if (when === "after a minute") vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
+
+    const response = await auth.handler(repeat);
+
+    expect(response.headers.get("location")).toContain("error=state_mismatch");
+    expect(sessionCookie(response)).toBeUndefined();
+    expect(db.session).toHaveLength(2);
+    // However the URL is varied, one sign-in leaves one row at most.
+    expect(db.verification.length).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps the Worker running until a request is done, even if its browser leaves", async () => {
+    const waitUntil = vi.fn();
+    const ctx = { waitUntil, passThroughOnException: vi.fn() };
+
+    const response = await runWithCloudflareContext({ env: {}, ctx }, () =>
+      route(new Request(`${ORIGIN}/api/auth/ok`)),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await waitUntil.mock.calls[0][0]).toBe(response);
   });
 });
 
