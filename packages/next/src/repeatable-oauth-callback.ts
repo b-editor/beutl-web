@@ -8,6 +8,10 @@ const KEEP_MILLISECONDS = 60_000;
 const POLL_MILLISECONDS = 250;
 const MAX_POLLS = 40;
 
+// The first request for each callback. Only that one saves the result: a repeat that
+// gave up waiting would save its own error over it.
+const firstRequests = new WeakMap<Request, string>();
+
 /**
  * Names one callback URL, for the browser that began the sign-in only: like Better
  * Auth's own check, it needs the signed state cookie to match the state in the URL.
@@ -33,11 +37,15 @@ export const repeatableOAuthCallback = {
         matcher: (ctx) => ctx.path === "/callback/:id",
         handler: createAuthMiddleware(async (ctx) => {
           const identifier = await callbackIdentifier(ctx);
-          if (!identifier) return;
+          if (!identifier || !ctx.request) return;
           const { internalAdapter } = ctx.context;
           const expiresAt = new Date(Date.now() + KEEP_MILLISECONDS);
-          if (await internalAdapter.reserveVerificationValue({ identifier, value: "", expiresAt }))
+          if (
+            await internalAdapter.reserveVerificationValue({ identifier, value: "", expiresAt })
+          ) {
+            firstRequests.set(ctx.request, identifier);
             return;
+          }
           // The first request may still be waiting for the provider.
           for (let poll = 0; poll < MAX_POLLS; poll++) {
             const first = await internalAdapter.findVerificationValue(identifier);
@@ -57,7 +65,7 @@ export const repeatableOAuthCallback = {
       {
         matcher: (ctx) => ctx.path === "/callback/:id",
         handler: createAuthMiddleware(async (ctx) => {
-          const identifier = await callbackIdentifier(ctx);
+          const identifier = ctx.request && firstRequests.get(ctx.request);
           const location = ctx.context.responseHeaders?.get("location");
           if (!identifier || !location) return;
           const token = ctx.context.newSession?.session.token;

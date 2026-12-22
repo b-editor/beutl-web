@@ -317,6 +317,27 @@ describe.each([
     expect(db.session).toEqual([savedSession]);
   });
 
+  it("keeps waiting for the first request after another repeat gave up", async () => {
+    const { auth } = await setup(getAuth, true);
+    const callback = await startOAuth(auth);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    tokenAnswer = promise;
+    const first = auth.handler(callback());
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    let gaveUp: Response | undefined;
+    void auth.handler(callback()).then((response) => (gaveUp = response));
+    for (let i = 0; i < 60 && !gaveUp; i++) await vi.advanceTimersByTimeAsync(250);
+    vi.useRealTimers();
+
+    const last = auth.handler(callback());
+    resolve();
+
+    expect(gaveUp?.headers.get("location")).toContain("error=state_mismatch");
+    expect((await last).headers.get("location")).toBe("/en/dashboard");
+    expect(sessionCookie(await last)).toBe(sessionCookie(await first));
+  });
+
   it.each(["from another browser", "with another code", "after a minute"])(
     "refuses a repeat %s",
     async (when) => {
