@@ -94,6 +94,8 @@ async function setup(getAuth = getWebAuth, linked = false, existingUser = true) 
             providerId: "github",
             accountId: "1234",
             userId: owner.id,
+            // Saved before tokens were encrypted.
+            accessToken: "plain-text-token",
             createdAt: new Date(),
             updatedAt: new Date(),
           },
@@ -145,6 +147,11 @@ async function completeOAuth(auth: Awaited<ReturnType<typeof setup>>["auth"], li
   );
 }
 
+// The provider returns "test-token"; the database must hold neither it nor an earlier plain one.
+function expectEncryptedToken(account: object) {
+  expect(account).toMatchObject({ accessToken: expect.stringMatching(/^[0-9a-f]{40,}$/u) });
+}
+
 describe.each([
   { name: "web", getAuth: getWebAuth },
   { name: "admin", getAuth: getAdminAuth },
@@ -188,6 +195,7 @@ describe.each([
       expect(db.session.find((session) => session.id === savedSession.id)).toEqual(savedSession);
       expect(db.user.find((user) => user.id === owner.id)?.email).toBe(owner.email);
       expect(db.account).toHaveLength(1);
+      expectEncryptedToken(db.account[0]);
     },
   );
 
@@ -213,6 +221,7 @@ describe.each([
     expect(db.account).toEqual([
       expect.objectContaining({ providerId: "github", accountId: "1234", userId: owner.id }),
     ]);
+    expectEncryptedToken(db.account[0]);
     expect(db.session).toHaveLength(2);
   });
 

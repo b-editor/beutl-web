@@ -97,6 +97,8 @@ export async function createAuthWithPrisma() {
       },
     },
     account: {
+      // DB だけが漏れても、GitHub や Google のトークンをそのまま使えないようにする。
+      encryptOAuthTokens: true,
       accountLinking: {
         enabled: true,
         // GitHub must verify the email before linking a new provider identity.
