@@ -33,7 +33,7 @@ vi.mock("@/lib/stripe/customer-closure", () => ({
   closeStripeCustomerForAccountDeletion: mocks.closeStripeCustomerForAccountDeletion,
 }));
 
-import { deleteUser } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/personal-data/handle/actions";
+import { deleteUser } from "../../apps/web/src/lib/account-deletion";
 
 const intent = {
   authorizedAt: new Date("2026-08-09T00:00:00.000Z"),

@@ -5,10 +5,12 @@
 // names and response fields; desktop clients treat refresh tokens as opaque.
 // See docs/adr/0001-v1-account-is-the-auth-backbone.md for crypto migrations.
 import { zValidator } from "@hono/zod-validator";
+import { getIP } from "better-auth/api";
 import { Hono } from "hono";
 import { z } from "zod";
 import { getUserIdFromHeaders } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
+import { consumeRateLimits } from "../api/rate-limit";
 import {
   createNativeAppAuth,
   consumeNativeAppAuthCode,
@@ -18,7 +20,7 @@ import {
   startRetryableTransaction,
 } from "@beutl/db";
 import { createNativeRefreshToken, rotateNativeRefreshTokenByToken } from "@beutl/db";
-import { isAllowedNativeAuthContinueUrl, nativeAuthCallbackUrl } from "@beutl/core";
+import { createHash, isAllowedNativeAuthContinueUrl, nativeAuthCallbackUrl } from "@beutl/core";
 import { sign } from "hono/jwt";
 
 const createAuthUriSchema = z.object({
@@ -188,6 +190,24 @@ const app = new Hono()
       return c.json(await apiErrorResponse("invalidRequestBody"), {
         status: 400,
       });
+    }
+    // Anyone can call this before signing in, and every call stores a row. Only Cloudflare's
+    // overwritten header identifies the caller; getIP groups IPv6 addresses by /64.
+    const ip = getIP(c.req.raw.headers, {
+      advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    });
+    const ipKey = await createHash(ip ?? "no-trusted-ip");
+    const allowed = await consumeRateLimits(c, [
+      { key: `native-auth-ip-minute:${ipKey}`, max: 30, windowMilliseconds: 60_000 },
+      { key: `native-auth-ip-hour:${ipKey}`, max: 300, windowMilliseconds: 60 * 60_000 },
+    ]);
+    if (!allowed) {
+      return c.json(
+        await apiErrorResponse("unknown", {
+          message: "Too many sign-in requests. Please try again later.",
+        }),
+        { status: 429 },
+      );
     }
     const auth = await createNativeAppAuth({
       continueUrl: continue_uri,

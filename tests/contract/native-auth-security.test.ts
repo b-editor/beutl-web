@@ -60,6 +60,24 @@ describe("native authorization security", () => {
     ).toBe(200);
     expect(store.allNativeAppAuth()).toHaveLength(1);
   });
+  it("limits how many authorizations one network can start", async () => {
+    const start = (address: string) =>
+      account.request("/createAuthUri", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": address },
+        body: JSON.stringify({ continue_uri: authorization().continueUrl }),
+      });
+    // An IPv6 customer holds a whole /64, so changing the address must not reset the count.
+    for (let index = 1; index <= 30; index++)
+      expect((await start(`2001:db8::${index}`)).status).toBe(200);
+
+    const refused = await start("2001:db8::ffff");
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(store.allNativeAppAuth()).toHaveLength(30);
+
+    expect((await start("2001:db8:0:1::1")).status).toBe(200);
+  });
   it("exchanges the desktop callback code only after consent and only once", async () => {
     const created = await post("/createAuthUri", { continue_uri: authorization().continueUrl });
     expect(created.status).toBe(200);

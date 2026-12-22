@@ -1,3 +1,5 @@
+import { createRateLimitCounters } from "./rate-limit-counters";
+
 export type SessionRecord = {
   id: string;
   token: string;
@@ -368,14 +370,17 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
     },
   };
 
+  const { authEmailRateLimit } = createRateLimitCounters();
   let transactionQueue = Promise.resolve();
   const prisma = {
+    authEmailRateLimit,
     nativeAppAuth,
     session,
     nativeRefreshToken,
     refreshTokenFamily,
     $transaction: async <T>(
       callback: (transaction: {
+        authEmailRateLimit: typeof authEmailRateLimit;
         nativeAppAuth: typeof nativeAppAuth;
         session: typeof session;
         nativeRefreshToken: typeof nativeRefreshToken;
@@ -403,6 +408,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
       const nativeAuthSnapshot = structuredClone(nativeAuths);
       try {
         return await callback({
+          authEmailRateLimit,
           nativeAppAuth,
           session,
           nativeRefreshToken,

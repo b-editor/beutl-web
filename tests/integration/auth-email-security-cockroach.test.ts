@@ -166,6 +166,18 @@ describeWithCockroach("authentication-email security on CockroachDB", () => {
     ).toBe(5);
   }, 30000);
 
+  it("adds up what concurrent requests cost and stops before the limit is passed", async () => {
+    const limit = { key: "weighted", max: 100, windowMilliseconds: 60000, cost: 30 };
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => consumeAuthEmailSendLimits([limit])),
+    );
+    expect(results.filter((result) => result.allowed)).toHaveLength(3);
+    expect(await consumeAuthEmailSendLimits([{ ...limit, cost: 10 }])).toEqual({ allowed: true });
+    expect(
+      (await prisma.authEmailRateLimit.findUniqueOrThrow({ where: { key: "weighted" } })).count,
+    ).toBe(100);
+  }, 30000);
+
   it("does not spend unrelated quota when any limit refuses the send", async () => {
     const now = new Date();
     await consumeAuthEmailSendLimits([{ key: "full", max: 1, windowMilliseconds: 60000 }], now);

@@ -1,7 +1,13 @@
 import { getDb } from "./provider";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
-export type AuthEmailSendLimit = { key: string; max: number; windowMilliseconds: number };
+export type AuthEmailSendLimit = {
+  key: string;
+  max: number;
+  windowMilliseconds: number;
+  /** What this request adds to the counter; 1 when omitted. */
+  cost?: number;
+};
 
 /** All counters commit together, across both Workers and concurrent requests. */
 export async function consumeAuthEmailSendLimits(
@@ -13,18 +19,22 @@ export async function consumeAuthEmailSendLimits(
     const counters = [];
     // A fixed order avoids lock-order inversions for shared IP/recipient rows.
     for (const limit of limits.toSorted((a, b) => a.key.localeCompare(b.key))) {
+      const cost = limit.cost ?? 1;
       const row = await db.authEmailRateLimit.findUnique({ where: { key: limit.key } });
-      if (row && row.expiresAt > now && row.count >= limit.max) {
+      if (row && row.expiresAt > now && row.count + cost > limit.max) {
         return {
           allowed: false as const,
           retryAfter: Math.max(1, Math.ceil((row.expiresAt.getTime() - now.getTime()) / 1000)),
         };
       }
-      counters.push({ limit, row });
+      counters.push({ limit, cost, row });
     }
-    for (const { limit, row } of counters) {
+    for (const { limit, cost, row } of counters) {
       if (!row || row.expiresAt <= now) {
-        const data = { count: 1, expiresAt: new Date(now.getTime() + limit.windowMilliseconds) };
+        const data = {
+          count: cost,
+          expiresAt: new Date(now.getTime() + limit.windowMilliseconds),
+        };
         await db.authEmailRateLimit.upsert({
           where: { key: limit.key },
           create: { key: limit.key, ...data },
@@ -33,7 +43,7 @@ export async function consumeAuthEmailSendLimits(
       } else {
         await db.authEmailRateLimit.update({
           where: { key: limit.key },
-          data: { count: { increment: 1 } },
+          data: { count: { increment: cost } },
         });
       }
     }
