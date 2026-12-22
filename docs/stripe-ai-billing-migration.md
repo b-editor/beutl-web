@@ -432,7 +432,8 @@ instead of leaving deletion permanently blocked.
 
 ## Resumable account deletion
 
-An account-deletion link now consumes its confirmation token and creates an
+Opening an account-deletion link only asks for confirmation, because mail
+scanners open links too. Confirming consumes the link's token and creates an
 `AccountDeletionIntent` in the same transaction before any Stripe mutation. The
 intent snapshots the Stripe customer ID. Reusing the same link finds that
 authorization first, so a crash, Stripe outage, or later token expiration does
