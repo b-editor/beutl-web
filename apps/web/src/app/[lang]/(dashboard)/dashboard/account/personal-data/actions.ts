@@ -1,7 +1,6 @@
 "use server";
 
 import { authenticated } from "@/lib/auth-guard";
-import { headers } from "next/headers";
 import { z } from "zod";
 import { emailButton, sendEmail as sendEmailUsingResend } from "@beutl/email";
 import { ConfirmationTokenPurpose } from "@prisma/client";
@@ -25,13 +24,10 @@ const emailSchema = z.object({
 
 async function sendEmail(email: string, token: string, lang: AvailableLanguage) {
   const { t } = await getTranslation(lang);
-  const urlstr = (await headers()).get("x-url");
-  if (!urlstr) {
-    throw new Error("URL is missing in headers");
-  }
-  const url = new URL(urlstr);
-  url.pathname = "/dashboard/account/personal-data/handle";
-  url.searchParams.forEach((_, key) => url.searchParams.delete(key));
+  const url = new URL(
+    "/dashboard/account/personal-data/handle",
+    process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  );
   url.searchParams.set("token", token);
   url.searchParams.set("identifier", email);
   await sendEmailUsingResend({

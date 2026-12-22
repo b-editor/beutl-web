@@ -5,7 +5,11 @@ import { passkey } from "@better-auth/passkey";
 import { magicLink } from "better-auth/plugins";
 import { getDb } from "@beutl/db";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
-import { onUserCreated, validateOAuthUserInfo } from "@beutl/next/auth-hooks";
+import {
+  onUserCreated,
+  UNUSED_ACCOUNT_ENDPOINTS,
+  validateOAuthUserInfo,
+} from "@beutl/next/auth-hooks";
 import { authEmailRateLimitHook } from "@beutl/next/auth-email-rate-limit";
 import { sendMagicLinkEmail } from "@beutl/next/magic-link-email";
 import type { Session, User } from "better-auth";
@@ -48,6 +52,7 @@ async function createAuthWithPrisma() {
         disableSignUp: true,
       },
     },
+    disabledPaths: UNUSED_ACCOUNT_ENDPOINTS,
     plugins: [
       passkey({
         rpID: process.env.BETTER_AUTH_RP_ID || "localhost",
@@ -56,17 +61,16 @@ async function createAuthWithPrisma() {
       }),
       magicLink({
         disableSignUp: true,
+        storeToken: "hashed",
         sendMagicLink: sendMagicLinkEmail,
       }),
       nextCookies(),
     ],
+    // cookieCache は使わない。失効させたセッションが、キャッシュの寿命だけ
+    // 管理者として通り続けてしまう。
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
-      cookieCache: {
-        enabled: true,
-        maxAge: 60 * 5,
-      },
     },
     user: {
       validateUserInfo: validateOAuthUserInfo,

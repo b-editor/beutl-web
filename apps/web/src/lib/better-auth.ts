@@ -7,7 +7,11 @@ import { customSession, magicLink } from "better-auth/plugins";
 import { findProfileForDiscover, getDb } from "@beutl/db";
 import { profileDisplayName } from "@beutl/core";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
-import { onUserCreated, validateOAuthUserInfo } from "@beutl/next/auth-hooks";
+import {
+  onUserCreated,
+  UNUSED_ACCOUNT_ENDPOINTS,
+  validateOAuthUserInfo,
+} from "@beutl/next/auth-hooks";
 import { authEmailRateLimitHook } from "@beutl/next/auth-email-rate-limit";
 import { sendMagicLinkEmail } from "@beutl/next/magic-link-email";
 import type { Session, User } from "better-auth";
@@ -41,7 +45,7 @@ export async function createAuthWithPrisma() {
         clientSecret: process.env.AUTH_GITHUB_SECRET as string,
       },
     },
-    disabledPaths: ["/token"],
+    disabledPaths: ["/token", ...UNUSED_ACCOUNT_ENDPOINTS],
     plugins: [
       ...nativeOAuthPlugins(prisma),
       passkey({
@@ -50,6 +54,7 @@ export async function createAuthWithPrisma() {
         origin: process.env.BETTER_AUTH_URL || "http://localhost:3000",
       }),
       magicLink({
+        storeToken: "hashed",
         sendMagicLink: sendMagicLinkEmail,
       }),
       // Apply the saved identity after reading the auth session, including a

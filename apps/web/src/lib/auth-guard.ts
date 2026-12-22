@@ -67,8 +67,8 @@ export async function getAuthoritativeSession(): Promise<SafeSession | null> {
   return (await getSession(true)) as SafeSession | null;
 }
 
-export async function throwIfUnauth() {
-  const result = await getSession();
+export async function throwIfUnauth(authoritative = false) {
+  const result = await getSession(authoritative);
   if (!result?.user?.id) {
     throw new Error("Unauthenticated");
   }

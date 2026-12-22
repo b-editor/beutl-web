@@ -168,6 +168,21 @@ describe("wiring", () => {
     expect(proxy).toContain('"/((?!_next|api/).*)"');
   });
 
+  it.each(["web", "admin", "image-worker", "nuget-server"])(
+    "keeps the %s Worker off workers.dev, which a deploy would otherwise turn back on",
+    async (app) => {
+      const config = await readFile(
+        new URL(`../../apps/${app}/wrangler.jsonc`, import.meta.url),
+        "utf8",
+      );
+      const flags = [...config.matchAll(/^ {2}"(workers_dev|preview_urls)": (\w+)/gmu)];
+      expect(Object.fromEntries(flags.map(([, name, value]) => [name, value]))).toEqual({
+        workers_dev: "false",
+        preview_urls: "false",
+      });
+    },
+  );
+
   it.each(["../../apps/web/next.config.ts", "../../apps/admin/next.config.ts"])(
     "adds HSTS for /api in %s",
     async (configPath) => {

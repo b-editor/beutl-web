@@ -4,6 +4,10 @@
   "name": "beutl-admin",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // false にしておかないと、デプロイのたびに workers.dev の URL が有効へ戻り、
+  // カスタムドメイン側の保護を通らない入口になる。プレビュー URL は旧版も配信し続ける。
+  "workers_dev": false,
+  "preview_urls": false,
   "keep_vars": true,
   // Create these account secrets before deploying. See docs/deployment.md#secrets-store.
   "secrets_store_secrets": [

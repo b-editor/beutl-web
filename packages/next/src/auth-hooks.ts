@@ -3,6 +3,15 @@ import type { ValidateUserInfoResult, ValidateUserInfoSource } from "better-auth
 import { getDb, isUniqueConstraintViolation, profileUserNameFilter } from "@beutl/db";
 import { addAuditLog, auditLogActions } from "./audit-log";
 
+// アカウントの変更は、監査ログや最後の認証手段の検査を持つ Server Action だけに任せ、
+// どのクライアントも呼ばない better-auth 自身のエンドポイントは閉じておく。
+export const UNUSED_ACCOUNT_ENDPOINTS = [
+  "/update-user",
+  "/unlink-account",
+  "/passkey/delete-passkey",
+  "/passkey/update-passkey",
+];
+
 export function validateOAuthUserInfo({
   user,
   source,

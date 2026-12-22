@@ -14,6 +14,11 @@ Cloudflare bindings are declared alongside each deployable application:
 - Private image edit: [`apps/image-worker/wrangler.jsonc`](../apps/image-worker/wrangler.jsonc)
 - Admin: [`apps/admin/wrangler.jsonc`](../apps/admin/wrangler.jsonc)
 
+Every configuration sets `workers_dev` and `preview_urls` to `false`, so each
+Worker answers only on its custom domain or service binding. Keep both settings:
+Wrangler re-enables the workers.dev URL on the next deployment when
+`workers_dev` is missing, even if it was turned off in the dashboard.
+
 Local environment placeholders are documented in
 [`apps/web/.env.sample`](../apps/web/.env.sample) and
 [`apps/admin/.env.sample`](../apps/admin/.env.sample). Production secrets use
