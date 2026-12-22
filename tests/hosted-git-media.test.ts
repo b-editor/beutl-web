@@ -429,6 +429,26 @@ describe("Worker media transfers and durable metadata", () => {
     await f.durable.alarm();
     expect(f.bucket.pruned).toHaveLength(1);
   });
+  it("downloads media as inert bytes whatever type its uploader stored", async () => {
+    const f = fixture(),
+      bytes = new TextEncoder().encode("<script>alert(document.domain)</script>"),
+      oid = hash(bytes);
+    const { url, record } = await f.reserve(oid, bytes.length);
+    expect((await f.transfer(url, oid, record.resourceId, 0, bytes)).status).toBe(204);
+    // The stored type is the uploader's to choose.
+    const stored = f.bucket.download.bind(f.bucket);
+    f.bucket.download = async (...args: Parameters<typeof stored>) => {
+      const response = await stored(...args);
+      response.headers.set("Content-Type", "text/html");
+      return response;
+    };
+    for (const method of ["GET", "HEAD"]) {
+      const { headers } = await downloadLfsObject(new Request(url, { method }), f.object(oid));
+      expect(headers.get("content-type")).toBe("application/octet-stream");
+      expect(headers.get("x-content-type-options")).toBe("nosniff");
+      expect(headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
+    }
+  });
   it("rejects wrong offsets and hashes before publishing; only then releases bad data", async () => {
     const f = fixture(),
       bytes = new Uint8Array([1, 2, 3]),

@@ -324,8 +324,13 @@ export async function downloadLfsObject(request: Request, object: LfsObject): Pr
   const responseHeaders = new Headers({
     "Cache-Control": "private, no-store",
     "Accept-Ranges": "bytes",
+    // The uploader chose the stored type, and this origin also serves the signed-in site:
+    // a browser must save these bytes, never run them as a page.
+    "Content-Type": "application/octet-stream",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
   });
-  for (const name of ["content-type", "content-length", "content-range", "etag", "last-modified"])
+  for (const name of ["content-length", "content-range", "etag", "last-modified"])
     if (upstream.headers.has(name)) responseHeaders.set(name, upstream.headers.get(name)!);
   // No buffering or redirect: the ordinary Worker owns the B2 fetch and stream.
   return new Response(method === "HEAD" ? null : upstream.body, {
