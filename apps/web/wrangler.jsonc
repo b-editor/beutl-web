@@ -127,6 +127,9 @@
     // Optional: enable only when using temporary S3 credentials.
     // { "binding": "BEUTL_S3_SESSION_TOKEN", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "BEUTL_S3_SESSION_TOKEN" },
   ],
+  // Unless this is false, every deploy turns the workers.dev URL back on, which
+  // skips whatever protects the custom domain.
+  "workers_dev": false,
   // The billing migration leaves old Worker preview URLs disabled.
   "preview_urls": false,
   "triggers": {
