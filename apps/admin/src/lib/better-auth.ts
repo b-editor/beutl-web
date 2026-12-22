@@ -12,6 +12,7 @@ import {
 } from "@beutl/next/auth-hooks";
 import { authEmailRateLimitHook } from "@beutl/next/auth-email-rate-limit";
 import { sendMagicLinkEmail } from "@beutl/next/magic-link-email";
+import { repeatableOAuthCallback } from "@beutl/next/repeatable-oauth-callback";
 import type { Session, User } from "better-auth";
 import { cache } from "react";
 
@@ -64,6 +65,7 @@ async function createAuthWithPrisma() {
         storeToken: "hashed",
         sendMagicLink: sendMagicLinkEmail,
       }),
+      repeatableOAuthCallback,
       nextCookies(),
     ],
     // cookieCache は使わない。失効させたセッションが、キャッシュの寿命だけ
