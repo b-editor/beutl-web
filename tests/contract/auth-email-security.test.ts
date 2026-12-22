@@ -8,6 +8,12 @@ import {
   sendConfirmationEmail,
   updateEmail,
 } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/email/actions";
+import { submit as requestAccountDeletion } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/personal-data/actions";
+import {
+  deletePasskey,
+  removeAccount,
+  renamePasskey,
+} from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/actions";
 import { signUpWithEmailAction } from "../../apps/web/src/app/[lang]/(auth-flow)/account/sign-up/actions";
 import { signInWithEmailAction } from "../../apps/web/src/app/[lang]/(auth-flow)/account/sign-in/actions";
 import { signInWithEmailAction as adminSignIn } from "../../apps/admin/src/app/[lang]/account/sign-in/actions";
@@ -387,18 +393,86 @@ describe("package checkout admission", () => {
   });
 });
 
+/** Leaves the browser holding a session cookie cache whose session no longer exists. */
+async function revokeButKeepCachedCookies() {
+  const instance = await getAuth();
+  const first = await instance.api.getSession({ headers: external.headers, returnHeaders: true });
+  const cached = first.headers
+    .getSetCookie()
+    .filter((c) => c.startsWith("better-auth.session_data="))
+    .map((c) => c.split(";")[0]);
+  expect(cached).toHaveLength(1);
+  await revokeAllUserSessions({ userId: "owner" });
+  external.headers = headers(cached);
+  expect((await auth.api.getSession({ headers: external.headers }))?.user.id).toBe("owner");
+}
+
+describe("account changes", () => {
+  it("refuses to change sign-in methods for a revoked session", async () => {
+    await revokeButKeepCachedCookies();
+    const account = new FormData();
+    account.set("providerId", "github");
+    account.set("accountId", "1234");
+    expect(await removeAccount({}, account)).toEqual({
+      success: false,
+      message: "Unauthenticated",
+    });
+    await expect(renamePasskey({ id: "credential", name: "Phone" })).rejects.toThrow(
+      "Unauthenticated",
+    );
+    await expect(deletePasskey({ id: "credential" })).rejects.toThrow("Unauthenticated");
+  });
+
+  it("ends admin access together with the session", async () => {
+    const admin = await getAdminAuth();
+    const first = await admin.api.getSession({ headers: external.headers, returnHeaders: true });
+    expect(first.response?.user.id).toBe("owner");
+    const issued = first.headers.getSetCookie().map((c) => c.split(";")[0]);
+    await revokeAllUserSessions({ userId: "owner" });
+    expect(await admin.api.getSession({ headers: headers(issued) })).toBeNull();
+  });
+
+  it.each([
+    ["Web", getAuth],
+    ["Admin", getAdminAuth],
+  ] as const)("does not expose Better Auth's own endpoints for them on %s", async (_, of) => {
+    const { createdAt } = user;
+    const requestHeaders = headers();
+    requestHeaders.set("content-type", "application/json");
+    for (const path of [
+      "update-user",
+      "unlink-account",
+      "passkey/delete-passkey",
+      "passkey/update-passkey",
+    ]) {
+      const response = await (
+        await of()
+      ).handler(
+        new Request(`http://localhost:3000/api/auth/${path}`, {
+          method: "POST",
+          headers: requestHeaders,
+          body: JSON.stringify({ createdAt: "2001-01-01T00:00:00.000Z" }),
+        }),
+      );
+      expect(response.status, path).toBe(404);
+    }
+    expect(user.createdAt).toBe(createdAt);
+  });
+
+  it("does not trust the request URL when constructing account deletion links", async () => {
+    external.headers.set("x-url", "https://attacker.example/dashboard/account/personal-data?a=1");
+    expect(await requestAccountDeletion({}, new FormData())).toMatchObject({ success: true });
+    const link = emailLink(0);
+    expect(`${link.origin}${link.pathname}`).toBe(
+      "http://localhost:3000/dashboard/account/personal-data/handle",
+    );
+    expect([...link.searchParams.keys()]).toEqual(["token", "identifier"]);
+  });
+});
+
 describe("email-change authorization", () => {
   it("rejects the audited revoked-cookie-cache attack before issuing a link", async () => {
-    const instance = await getAuth();
-    const first = await instance.api.getSession({ headers: external.headers, returnHeaders: true });
-    const cached = first.headers
-      .getSetCookie()
-      .filter((c) => c.startsWith("better-auth.session_data="))
-      .map((c) => c.split(";")[0]);
-    expect(cached).toHaveLength(1);
-    await revokeAllUserSessions({ userId: "owner" });
-    external.headers = headers(cached);
-    expect((await auth.api.getSession({ headers: external.headers }))?.user.id).toBe("owner");
+    await revokeButKeepCachedCookies();
     expect(await sendConfirmationEmail({}, changeForm())).toMatchObject({ success: false });
     expect(tokens.size).toBe(0);
     expect(external.confirmationEmail).not.toHaveBeenCalled();
@@ -478,15 +552,20 @@ describe("email-change authorization", () => {
 });
 
 describe("shared authentication-email limits", () => {
-  it.each(["owner@example.com", "unregistered@example.com"])(
-    "sends the same sign-in response and applies the same quota for %s",
-    async (email) => {
+  it.each([
+    ["Web", "owner@example.com", signInWithEmailAction],
+    ["Web", "unregistered@example.com", signInWithEmailAction],
+    ["Admin", "owner@example.com", adminSignIn],
+    ["Admin", "unregistered@example.com", adminSignIn],
+  ] as const)(
+    "sends the same %s sign-in response and applies the same quota for %s",
+    async (_, email, action) => {
       for (let i = 0; i < 5; i++) {
-        await expect(signInWithEmailAction({}, form(email))).rejects.toThrow(
+        await expect(action({}, form(email))).rejects.toThrow(
           "redirect:/en/account/verify-request",
         );
       }
-      expect(await signInWithEmailAction({}, form(email))).toEqual({
+      expect(await action({}, form(email))).toEqual({
         message: "Too many email requests. Please wait before trying again.",
       });
       expect(db.user.findFirst).not.toHaveBeenCalled();

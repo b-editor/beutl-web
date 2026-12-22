@@ -4,7 +4,6 @@ import { getAuth } from "@/lib/better-auth";
 import { redirect } from "next/navigation";
 import { getTranslation, type Zod } from "@beutl/i18n";
 import { getLanguage } from "@beutl/next/language";
-import { existsUserByEmail } from "@beutl/db";
 import { headers } from "next/headers";
 import { resolveSafeReturnUrl } from "@beutl/next/local-redirect";
 import { isAuthEmailRateLimitError } from "@beutl/next/auth-email-rate-limit";
@@ -35,13 +34,8 @@ export async function signInWithEmailAction(state: State, formData: FormData): P
   // originCheck に弾かれ、サインイン自体が失敗する。
   const safeReturnUrl = await resolveSafeReturnUrl(returnUrl);
 
-  const userResult = await existsUserByEmail({ email });
-
-  if (!userResult) {
-    return { message: t("auth:errors.magicLink") };
-  }
-
-  // Better Auth magic link を送信
+  // 登録の有無を応答から読み取れないよう、どのアドレスも同じ流れにする。
+  // 未登録のアドレスはリンクを開いてもサインインできない (disableSignUp)。
   const auth = await getAuth();
   try {
     const response = await auth.api.signInMagicLink({

@@ -62,11 +62,11 @@ export async function removeAccount(state: State, formData: FormData): Promise<S
       details: `provider: ${providerId}, accountId: ${accountId}`,
     });
     return { success: true };
-  });
+  }, true);
 }
 
 export async function renamePasskey({ id, name }: { id: string; name: string }): Promise<void> {
-  const session = await throwIfUnauth();
+  const session = await throwIfUnauth(true);
   const lang = await getLanguage();
   await updatePasskeyName({
     credentialID: id,
@@ -78,7 +78,7 @@ export async function renamePasskey({ id, name }: { id: string; name: string }):
 }
 
 export async function deletePasskey({ id }: { id: string }): Promise<ActionResult> {
-  const session = await throwIfUnauth();
+  const session = await throwIfUnauth(true);
   const lang = await getLanguage();
   const { t } = await getTranslation(lang);
 

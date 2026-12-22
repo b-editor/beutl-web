@@ -5,6 +5,7 @@ import { getAuth as getWebAuth } from "../../apps/web/src/lib/better-auth";
 import { getAuth as getAdminAuth } from "../../apps/admin/src/lib/better-auth";
 import { betterAuth } from "../../apps/web/node_modules/better-auth";
 import { memoryAdapter } from "../../apps/web/node_modules/better-auth/dist/adapters/memory-adapter/index.mjs";
+import { sendMagicLinkEmail } from "@beutl/next/magic-link-email";
 
 vi.mock("@beutl/next/audit-log", () => ({
   addAuditLog: vi.fn(),
@@ -46,12 +47,16 @@ beforeEach(() => {
   profile = { id: 1234, login: "github-owner", email: owner.email };
   emails = [{ email: owner.email, primary: true, verified: true }];
   emailStatus = 200;
-  setDbProvider(
-    async () =>
-      ({
-        profile: { findFirst: async () => null, create: async () => ({}) },
-      }) as never,
-  );
+  const prisma = {
+    profile: { findFirst: async () => null, create: async () => ({}) },
+    authEmailRateLimit: {
+      findUnique: async () => null,
+      findMany: async () => [],
+      upsert: async () => ({}),
+    },
+    $transaction: async (work: (tx: unknown) => unknown) => work(prisma),
+  };
+  setDbProvider(async () => prisma as never);
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request) => {
@@ -144,6 +149,26 @@ describe.each([
   { name: "web", getAuth: getWebAuth },
   { name: "admin", getAuth: getAdminAuth },
 ])("$name GitHub OAuth", ({ getAuth }) => {
+  it("signs in with a magic link whose token is stored only as a hash", async () => {
+    const { auth, db } = await setup(getAuth);
+    await auth.api.signInMagicLink({
+      headers: new Headers(),
+      body: { email: owner.email, callbackURL: "/en/dashboard" },
+    });
+    const [{ token, url }] = vi.mocked(sendMagicLinkEmail).mock.lastCall as never as [
+      { token: string; url: string },
+    ];
+    expect(new URL(url).searchParams.get("token")).toBe(token);
+    expect(db.verification).toHaveLength(1);
+    expect(JSON.stringify(db.verification)).not.toContain(token);
+
+    const response = await auth.handler(new Request(url));
+
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/en/dashboard`);
+    expect(db.session).toHaveLength(2);
+    expect(db.verification).toHaveLength(0);
+  });
+
   it.each(["verified", "unverified", "email API unavailable"])(
     "signs in an existing provider identity after an email change: %s",
     async (verification) => {
