@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
+import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 
@@ -8,21 +8,9 @@ const KEEP_MILLISECONDS = 60_000;
 const POLL_MILLISECONDS = 250;
 const MAX_POLLS = 40;
 
-// The first request for each callback. Only that one saves the result: a repeat that
-// gave up waiting would save its own error over it.
-const firstRequests = new WeakMap<Request, string>();
-
-/**
- * Names one callback URL, for the browser that began the sign-in only: like Better
- * Auth's own check, it needs the signed state cookie to match the state in the URL.
- */
-async function callbackIdentifier(ctx: GenericEndpointContext): Promise<string | null> {
-  const state = ctx.query?.state;
-  const cookie = ctx.context.createAuthCookie("state").name;
-  if (!state || (await ctx.getSignedCookie(cookie, ctx.context.secret)) !== state) return null;
-  const url = createHash("sha256").update(JSON.stringify(ctx.query)).digest("base64url");
-  return `oauth-callback:${url}`;
-}
+// The first callback request of each sign-in. Only that one saves a result: a repeat
+// that gave up waiting would save its own error over it.
+const firstRequests = new WeakMap<Request, { identifier: string; url: string }>();
 
 /**
  * Safari on iOS can drop the callback it has just requested and request it again. The
@@ -36,25 +24,37 @@ export const repeatableOAuthCallback = {
       {
         matcher: (ctx) => ctx.path === "/callback/:id",
         handler: createAuthMiddleware(async (ctx) => {
-          const identifier = await callbackIdentifier(ctx);
-          if (!identifier || !ctx.request) return;
-          const { internalAdapter } = ctx.context;
-          const expiresAt = new Date(Date.now() + KEEP_MILLISECONDS);
-          if (
-            await internalAdapter.reserveVerificationValue({ identifier, value: "", expiresAt })
-          ) {
-            firstRequests.set(ctx.request, identifier);
+          const { internalAdapter, secret } = ctx.context;
+          const { request } = ctx;
+          const state = ctx.query?.state;
+          // Better Auth only redirects a POST callback to GET.
+          if (request?.method !== "GET" || !state) return;
+          // As in Better Auth's own check, only the browser that began the sign-in has this.
+          const cookie = ctx.context.createAuthCookie("state").name;
+          if ((await ctx.getSignedCookie(cookie, secret)) !== state) return;
+
+          // One row for each sign-in, whatever else the URL contains.
+          const identifier = `oauth-callback:${state}`;
+          const url = createHash("sha256").update(request.url).digest("base64url");
+          const reserved = await internalAdapter.reserveVerificationValue({
+            identifier,
+            value: JSON.stringify({ url }),
+            expiresAt: new Date(Date.now() + KEEP_MILLISECONDS),
+          });
+          if (reserved) {
+            firstRequests.set(request, { identifier, url });
             return;
           }
           // The first request may still be waiting for the provider.
           for (let poll = 0; poll < MAX_POLLS; poll++) {
-            const first = await internalAdapter.findVerificationValue(identifier);
-            if (!first || new Date(first.expiresAt) < new Date()) return;
-            if (first.value) {
-              const { location, token } = JSON.parse(first.value);
-              const session = token && (await internalAdapter.findSession(token));
+            const row = await internalAdapter.findVerificationValue(identifier);
+            if (!row || new Date(row.expiresAt) < new Date()) return;
+            const first = JSON.parse(row.value);
+            if (first.url !== url) return;
+            if (first.location) {
+              const session = first.token && (await internalAdapter.findSession(first.token));
               if (session) await setSessionCookie(ctx, session);
-              throw ctx.redirect(location);
+              throw ctx.redirect(first.location);
             }
             await new Promise((resolve) => setTimeout(resolve, POLL_MILLISECONDS));
           }
@@ -65,12 +65,12 @@ export const repeatableOAuthCallback = {
       {
         matcher: (ctx) => ctx.path === "/callback/:id",
         handler: createAuthMiddleware(async (ctx) => {
-          const identifier = ctx.request && firstRequests.get(ctx.request);
+          const first = ctx.request && firstRequests.get(ctx.request);
           const location = ctx.context.responseHeaders?.get("location");
-          if (!identifier || !location) return;
+          if (!first || !location) return;
           const token = ctx.context.newSession?.session.token;
-          await ctx.context.internalAdapter.updateVerificationByIdentifier(identifier, {
-            value: JSON.stringify({ location, token }),
+          await ctx.context.internalAdapter.updateVerificationByIdentifier(first.identifier, {
+            value: JSON.stringify({ url: first.url, location, token }),
           });
         }),
       },

@@ -327,7 +327,13 @@ describe.each([
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     let gaveUp: Response | undefined;
     void auth.handler(callback()).then((response) => (gaveUp = response));
-    for (let i = 0; i < 60 && !gaveUp; i++) await vi.advanceTimersByTimeAsync(250);
+    await vi.waitFor(
+      async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(gaveUp).toBeDefined();
+      },
+      { timeout: 4_000, interval: 10 },
+    );
     vi.useRealTimers();
 
     const last = auth.handler(callback());
@@ -338,26 +344,31 @@ describe.each([
     expect(sessionCookie(await last)).toBe(sessionCookie(await first));
   });
 
-  it.each(["from another browser", "with another code", "after a minute"])(
-    "refuses a repeat %s",
-    async (when) => {
-      const { auth, db } = await setup(getAuth, true);
-      const callback = await startOAuth(auth);
-      await auth.handler(callback());
-      let repeat = callback();
-      if (when === "from another browser") repeat = new Request(repeat.url);
-      if (when === "with another code")
-        repeat = new Request(repeat.url.replace("test-code", "other-code"), repeat);
-      if (when === "after a minute")
-        vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
+  it.each([
+    "from another browser",
+    "with another code",
+    "to another provider's callback",
+    "after a minute",
+  ])("refuses a repeat %s", async (when) => {
+    const { auth, db } = await setup(getAuth, true);
+    const callback = await startOAuth(auth);
+    await auth.handler(callback());
+    let repeat = callback();
+    if (when === "from another browser") repeat = new Request(repeat.url);
+    if (when === "with another code")
+      repeat = new Request(repeat.url.replace("test-code", "other-code"), repeat);
+    if (when === "to another provider's callback")
+      repeat = new Request(repeat.url.replace("/github?", "/google?"), repeat);
+    if (when === "after a minute") vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
 
-      const response = await auth.handler(repeat);
+    const response = await auth.handler(repeat);
 
-      expect(response.headers.get("location")).toContain("error=state_mismatch");
-      expect(sessionCookie(response)).toBeUndefined();
-      expect(db.session).toHaveLength(2);
-    },
-  );
+    expect(response.headers.get("location")).toContain("error=state_mismatch");
+    expect(sessionCookie(response)).toBeUndefined();
+    expect(db.session).toHaveLength(2);
+    // However the URL is varied, one sign-in leaves one row at most.
+    expect(db.verification.length).toBeLessThanOrEqual(1);
+  });
 
   it("keeps the Worker running until a request is done, even if its browser leaves", async () => {
     const waitUntil = vi.fn();
