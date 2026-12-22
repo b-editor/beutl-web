@@ -405,7 +405,8 @@ returned is not paid for indefinitely.
 Remote-control file transfers use the `remote-transfer/` prefix as short-lived encrypted
 fallback storage. Configure a one-day expiration rule for that prefix too: `apps/web/r2-lifecycle.json`
 contains it for R2, and the S3-compatible bucket needs the equivalent prefix-scoped lifecycle
-rule. Receivers delete objects after completion; this rule bounds abandoned transfers.
+rule. Receivers delete objects after completion; this rule bounds abandoned transfers. An account
+can upload 10 GiB in 24 hours; further uploads get `429` with `Retry-After` until that window ends.
 
 ### Switching providers
 

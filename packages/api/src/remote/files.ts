@@ -1,7 +1,8 @@
 import { Hono } from "hono";
-import { MAX_REMOTE_FILE_BYTES, boundedBody } from "@beutl/core";
+import { MAX_REMOTE_FILE_BYTES, boundedBody, createHash } from "@beutl/core";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
+import { consumeRateLimits } from "../api/rate-limit";
 import { getR2Bucket } from "../ai/r2-provider";
 
 // Encrypted temporary storage for remote-control file transfers (b-editor/beutl#5562).
@@ -9,6 +10,9 @@ import { getR2Bucket } from "../ai/r2-provider";
 // remote-control session. The receiver deletes the object with DELETE after receipt, or the
 // remote-transfer/ lifecycle rule expires an abandoned object.
 const ID = /^[a-f0-9]{32}$/u;
+// What one account may upload in a day. An abandoned object lives for about a day too, so this
+// also bounds what the account keeps stored. Counted in MiB: the counter is a 32-bit integer.
+const MAX_DAILY_UPLOAD_MIB = 10 * 1024;
 
 const files = new Hono<{ Variables: { userId: string } }>()
   .use(async (c, next) => {
@@ -36,6 +40,15 @@ const files = new Hono<{ Variables: { userId: string } }>()
     // each hold a full file buffer in the Worker.
     const body = c.req.raw.body;
     if (length > 0 && !body) return c.json({ message: "The upload body is missing" }, 400);
+    const allowed = await consumeRateLimits(c, [
+      {
+        key: `remote-transfer-user-day:${await createHash(c.get("userId"))}`,
+        max: MAX_DAILY_UPLOAD_MIB,
+        windowMilliseconds: 24 * 60 * 60_000,
+        cost: Math.max(1, Math.ceil(length / (1024 * 1024))),
+      },
+    ]);
+    if (!allowed) return c.json({ message: "The daily limit for temporary files is reached" }, 429);
     let value: ArrayBuffer | ReadableStream<Uint8Array> = new ArrayBuffer(0);
     if (length > 0) {
       const bounded = boundedBody(body!, length);
