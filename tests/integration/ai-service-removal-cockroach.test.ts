@@ -47,13 +47,16 @@ const BEFORE = `
   CREATE TABLE "SubscriptionEntitlementHold" (
     "id" STRING PRIMARY KEY, "stripeSubscriptionId" STRING NOT NULL
   );
-  CREATE TABLE "File" ("id" STRING PRIMARY KEY, "objectKey" STRING NOT NULL);
+  CREATE TABLE "File" (
+    "id" STRING PRIMARY KEY, "objectKey" STRING NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL
+  );
   CREATE TABLE "AiJob" (
     "id" STRING PRIMARY KEY, "status" STRING NOT NULL,
     "resultFileId" STRING REFERENCES "File"("id") ON DELETE SET NULL
   );
   CREATE TABLE "AiStorageCleanup" (
     "objectKey" STRING PRIMARY KEY, "state" STRING NOT NULL, "aiJobId" STRING,
+    "notBefore" TIMESTAMP(3) NOT NULL, "updatedAt" TIMESTAMP(3) NOT NULL,
     CONSTRAINT "AiStorageCleanup_aiJobId_fkey"
       FOREIGN KEY ("aiJobId") REFERENCES "AiJob"("id") ON DELETE SET NULL
   );
@@ -92,14 +95,16 @@ const BEFORE = `
   INSERT INTO "SubscriptionEntitlementHold" VALUES
     ('hold-pro', 'sub_pro'), ('hold-storage', 'sub_storage');
   INSERT INTO "File" VALUES
-    ('picture', 'ai/images/picture.png'), ('transcript', 'ai/text/transcript.json'),
-    ('upload', 'files/upload.mp4');
+    ('picture', 'ai/images/picture.png', '2026-10-01'),
+    ('transcript', 'ai/text/transcript.json', '2026-12-04'),
+    ('transcript-came-due', 'ai/text/came-due.json', '2026-11-20'),
+    ('upload', 'files/upload.mp4', '2026-10-01');
   INSERT INTO "AiJob" VALUES
     ('job-picture', 'succeeded', 'picture'), ('job-transcript', 'succeeded', 'transcript'),
     ('job-failed', 'failed', NULL);
   INSERT INTO "AiStorageCleanup" VALUES
-    ('ai/text/transcript.json', 'cleanup', 'job-transcript'),
-    ('files/deleted.mp4', 'cleanup', NULL);
+    ('ai/text/transcript.json', 'cleanup', 'job-transcript', '2027-01-03', '2026-12-04'),
+    ('files/deleted.mp4', 'cleanup', NULL, '2026-12-23', '2026-12-23');
   INSERT INTO "TopUpCheckoutAttempt" VALUES
     ('top-up-paid', 'fulfilled', 'offer-credits'), ('top-up-left', 'expired', 'offer-credits');
   INSERT INTO "CreditAccount" VALUES ('user', 0);
@@ -233,7 +238,7 @@ describeWithCockroach("removal of the AI service on Cockroach", () => {
       expect(refusal).toContain(message);
       expect(await tables()).toEqual(before);
       expect(await values('SELECT count(*) FROM "Subscription"')).toEqual(["2"]);
-      expect(await values('SELECT count(*) FROM "File"')).toEqual(["3"]);
+      expect(await values('SELECT count(*) FROM "File"')).toEqual(["4"]);
 
       await client.query(settled);
       await prisma("resolve", "--rolled-back", GUARD);
@@ -276,9 +281,16 @@ describeWithCockroach("removal of the AI service on Cockroach", () => {
       // A picture stays in its account. A transcript goes when it is due: the
       // outbox keeps an object while a File owns it, so the File went first.
       expect(await values('SELECT "id" FROM "File" ORDER BY 1')).toEqual(["picture", "upload"]);
-      expect(await values('SELECT "objectKey" FROM "AiStorageCleanup" ORDER BY 1')).toEqual([
-        "ai/text/transcript.json",
-        "files/deleted.mp4",
+      // The outbox of the deployed release drops its row for one that came due
+      // before this migration, so that one is due again.
+      expect(
+        await values(
+          `SELECT "objectKey" || ' ' || "notBefore"::DATE::STRING FROM "AiStorageCleanup" ORDER BY 1`,
+        ),
+      ).toEqual([
+        "ai/text/came-due.json 2026-12-20",
+        "ai/text/transcript.json 2027-01-03",
+        "files/deleted.mp4 2026-12-23",
       ]);
       for (const table of [
         "AiStorageCleanup",

@@ -649,13 +649,18 @@ the storage subscription only.
 The AI service, the AI Pro plan and credit top-ups ended in December 2026. An
 installation that ran them has to do the following, in this order:
 
-1. Deploy the Workers. The new releases do not touch the AI tables, and run on
+1. Check that nothing is open. The new releases no longer poll AI jobs, follow
+   AI Pro subscriptions or refund top-ups, so the release that runs now has to
+   settle them. Run the `DO` block of
+   `20261223000000_require_settled_ai_billing/migration.sql` against the
+   database: it changes nothing, and names what is still open.
+2. Deploy the Workers. The new releases do not touch the AI tables, and run on
    the schema from before the migrations.
-2. Apply the two migrations with `vp exec prisma migrate deploy` from
+3. Apply the two migrations with `vp exec prisma migrate deploy` from
    `packages/db`:
-   - `20261223000000_require_settled_ai_billing` changes nothing. It stops with
-     a message while an AI Pro subscription, purchased credits, a top-up or a
-     running job is not settled. Settle it, run
+   - `20261223000000_require_settled_ai_billing` makes the same check again. If
+     something was opened in the meantime, settle it in Stripe and in the
+     database, run
      `vp exec prisma migrate resolve --rolled-back 20261223000000_require_settled_ai_billing`,
      and deploy the migrations again.
    - `20261223010000_remove_ai_service` drops the AI tables and deletes the AI
@@ -665,7 +670,7 @@ installation that ran them has to do the following, in this order:
    From here on, do not roll a Worker back to a release from before the removal:
    those read `AiJob` in every storage quota check.
 
-3. Remove what a deployment leaves behind:
+4. Remove what a deployment leaves behind:
    - the `beutl-ai-images` Worker. No release binds to it any more, but only
      `wrangler delete` or the dashboard removes it;
    - the Secrets Store entries `AI_IMAGE_WORKER_JWT_SECRET`,

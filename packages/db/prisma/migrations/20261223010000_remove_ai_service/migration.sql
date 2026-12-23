@@ -10,13 +10,17 @@
 -- 前進のみ・再実行可能に書く。
 
 -- 1. Transcripts and translations were kept for 30 days: the outbox deletes
---    their objects when they are due, but keeps an object that a File still
---    owns. Retire those Files here so the deadline stays in force.
-DELETE FROM "File"
-WHERE "objectKey" IN (
-  SELECT "objectKey" FROM "AiStorageCleanup"
-  WHERE "state" = 'cleanup' AND "objectKey" LIKE 'ai/text/%'
-);
+--    their objects when they are due, but gives up on an object that a File
+--    still owns. Retire those Files here so the deadline stays in force. One
+--    that came due after the Workers were deployed has lost its outbox row that
+--    way, so it gets a new one first.
+INSERT INTO "AiStorageCleanup" ("objectKey", "state", "notBefore", "updatedAt")
+SELECT "objectKey", 'cleanup', min("createdAt") + INTERVAL '30 days', now()
+FROM "File"
+WHERE "objectKey" LIKE 'ai/text/%'
+GROUP BY "objectKey"
+ON CONFLICT ("objectKey") DO NOTHING;
+DELETE FROM "File" WHERE "objectKey" LIKE 'ai/text/%';
 
 -- 2. "AiStorageCleanup" is the outbox of every stored object. It outlives the
 --    AI jobs and keeps its name.
