@@ -1,8 +1,3 @@
-import {
-  aiApiMultipartBodyLimit,
-  aiScreenUploadLimit,
-  MAX_AI_TRANSLATION_JSON_REQUEST_BYTES,
-} from "./ai-capabilities";
 import { STORAGE_UPLOAD_FINISH_BODY_BYTES, STORAGE_UPLOAD_MAX_PART_BYTES } from "./storage-quota";
 import { MAX_GIT_REPOSITORY_THUMBNAIL_BYTES } from "./git-repositories";
 import { MAX_SETTINGS_SYNC_DOCUMENT_BYTES } from "./settings-sync";
@@ -45,10 +40,6 @@ export const MAX_INTERNAL_STORAGE_START_BODY_BYTES = 4 * 1024;
 // than a round figure; the finish route reads its body with the same number.
 export const MAX_INTERNAL_STORAGE_FINISH_BODY_BYTES = STORAGE_UPLOAD_FINISH_BODY_BYTES;
 export const MAX_STRIPE_WEBHOOK_BODY_BYTES = 1024 * 1024;
-export const MAX_OPENROUTER_CALLBACK_BODY_BYTES = 64 * 1024;
-// The Gateway's delivery carries terminal facts only — no URLs and no bytes —
-// so the same cap is generous.
-const MAX_AI_VIDEO_CALLBACK_BODY_BYTES = MAX_OPENROUTER_CALLBACK_BODY_BYTES;
 
 /** A request body crossed the limit while it was being consumed. */
 export class RequestBodyLimitExceededError extends Error {
@@ -58,20 +49,8 @@ export class RequestBodyLimitExceededError extends Error {
   }
 }
 
-function isMultipart(contentType: string | null): boolean {
-  return contentType?.toLowerCase().startsWith("multipart/form-data") === true;
-}
-
-function isJson(contentType: string | null): boolean {
-  return contentType?.toLowerCase().startsWith("application/json") === true;
-}
-
 /** Body limit for routes mounted by the standalone or fallback API. */
-export function apiRequestBodyLimit(
-  method: string,
-  pathname: string,
-  contentType: string | null,
-): number {
+export function apiRequestBodyLimit(method: string, pathname: string): number {
   const normalizedMethod = method.toUpperCase();
   const path = pathname.length > 1 ? pathname.replace(/\/+$/u, "") : pathname;
   if (normalizedMethod === "POST" && path === "/api/v3/storage/uploads")
@@ -122,12 +101,6 @@ export function apiRequestBodyLimit(
   if (normalizedMethod === "POST" && path === "/api/v3/feedback") {
     return MAX_AGENT_FEEDBACK_REQUEST_BYTES;
   }
-  if (
-    normalizedMethod === "POST" &&
-    /^\/api\/v3\/ai\/videos\/[^/]+\/(openrouter|gateway)-callback$/u.test(path)
-  ) {
-    return MAX_AI_VIDEO_CALLBACK_BODY_BYTES;
-  }
 
   // Kept explicit even though the standalone API does not currently mount the
   // Web storage route. If it is mounted later, a raw part remains a valid part
@@ -139,17 +112,6 @@ export function apiRequestBodyLimit(
     return STORAGE_UPLOAD_MAX_PART_BYTES;
   }
 
-  const multipartLimit =
-    normalizedMethod === "POST" && isMultipart(contentType) ? aiApiMultipartBodyLimit(path) : null;
-  if (multipartLimit !== null) return multipartLimit;
-
-  if (
-    normalizedMethod === "POST" &&
-    path === "/api/v3/ai/translations" &&
-    (contentType === null || isJson(contentType))
-  ) {
-    return MAX_AI_TRANSLATION_JSON_REQUEST_BYTES;
-  }
   return MAX_API_JSON_REQUEST_BYTES;
 }
 
@@ -158,11 +120,7 @@ export function apiRequestBodyLimit(
  * The matrix is method-sensitive so a binary allowance cannot be borrowed by
  * posting to a different handler at the same path.
  */
-export function requestBodyLimit(
-  pathname: string,
-  method = "POST",
-  contentType: string | null = null,
-): number {
+export function requestBodyLimit(pathname: string, method = "POST"): number {
   const normalizedMethod = method.toUpperCase();
   const path = pathname.length > 1 ? pathname.replace(/\/+$/u, "") : pathname;
 
@@ -186,15 +144,8 @@ export function requestBodyLimit(
   ) {
     return STORAGE_UPLOAD_MAX_PART_BYTES;
   }
-  if (path.startsWith("/api/internal/ai/")) {
-    return apiRequestBodyLimit(
-      normalizedMethod,
-      path.replace(/^\/api\/internal\/ai\//u, "/api/v3/ai/"),
-      contentType,
-    );
-  }
   if (/^\/api\/v[123](?:\/|$)/u.test(path)) {
-    return apiRequestBodyLimit(normalizedMethod, path, contentType);
+    return apiRequestBodyLimit(normalizedMethod, path);
   }
   if (path.startsWith("/api/internal/")) {
     return MAX_API_JSON_REQUEST_BYTES;
@@ -202,9 +153,6 @@ export function requestBodyLimit(
   if (path.startsWith("/api/")) {
     return MAX_API_JSON_REQUEST_BYTES;
   }
-
-  const screenLimit = aiScreenUploadLimit(path);
-  if (normalizedMethod === "POST" && screenLimit !== null) return screenLimit;
 
   // Generic pages include Server Actions for package and release assets. Their
   // action ids are opaque Next-Action headers, so the application-wide 100 MiB

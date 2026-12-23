@@ -1,5 +1,5 @@
-import { formatAmount, formatCount, formatDate, profileDisplayName } from "@beutl/core";
-import { formatBillingProductLabel } from "./billing-product";
+import { formatAmount, formatDate, profileDisplayName } from "@beutl/core";
+import { formatStoragePlanLabel } from "./storage-plan-label";
 import type { BillingDocumentLink, SubscriptionPaymentRecord } from "./stripe/billing-documents";
 
 export function packagePaymentReversalTranslationKey(payment: {
@@ -10,7 +10,7 @@ export function packagePaymentReversalTranslationKey(payment: {
 
 export type BillingHistoryEntry = {
   id: string;
-  kind: "subscription" | "package" | "credit";
+  kind: "subscription" | "package";
   paidAt: Date;
   product: string;
   detail: string | null;
@@ -33,17 +33,6 @@ type PackagePaymentRow = {
   createdAt: Date;
 };
 
-type CreditPurchaseRow = {
-  id: string;
-  stripePaymentId: string | null;
-  creditAmount: number;
-  stripePaymentAmount: number | null;
-  stripeCurrency: string | null;
-  reversedCredits: number;
-  isFullyReversed: boolean;
-  createdAt: Date;
-};
-
 type PackageSummary = {
   name: string;
   displayName: string | null;
@@ -59,22 +48,6 @@ type Translate = {
   (key: string): string;
   (key: string, options: Record<string, unknown>): string;
 };
-
-function creditReversalNote(
-  purchase: CreditPurchaseRow,
-  t: Translate,
-  lang: string,
-): string | null {
-  if (purchase.isFullyReversed) {
-    return t("account:billing.creditPurchaseRefunded");
-  }
-  if (purchase.reversedCredits > 0) {
-    return t("account:billing.creditPurchasePartiallyRefunded", {
-      credits: formatCount(purchase.reversedCredits, lang),
-    });
-  }
-  return null;
-}
 
 function subscriptionReversalNote(
   payment: SubscriptionPaymentRecord,
@@ -99,7 +72,6 @@ function subscriptionReversalNote(
 export function buildBillingHistory({
   subscriptionPayments,
   payments,
-  creditPurchases,
   packagesById,
   documentByPaymentIntentId,
   t,
@@ -107,7 +79,6 @@ export function buildBillingHistory({
 }: {
   subscriptionPayments: readonly SubscriptionPaymentRecord[];
   payments: readonly PackagePaymentRow[];
-  creditPurchases: readonly CreditPurchaseRow[];
   packagesById: ReadonlyMap<string, PackageSummary>;
   documentByPaymentIntentId: ReadonlyMap<string, BillingDocumentLink>;
   t: Translate;
@@ -117,9 +88,7 @@ export function buildBillingHistory({
     id: payment.id,
     kind: "subscription",
     paidAt: payment.paidAt,
-    product: formatBillingProductLabel(t, payment.product, {
-      tier: payment.tier,
-    }),
+    product: formatStoragePlanLabel(t, payment.tier),
     detail: t("account:billing.subscriptionPeriod", {
       start: formatDate(payment.periodStart, lang),
       end: formatDate(payment.periodEnd, lang),
@@ -152,36 +121,7 @@ export function buildBillingHistory({
     };
   });
 
-  // Credit top-ups are money-in events and belong in the payment history. The
-  // usage side of the credit ledger stays out of the UI so a user cannot infer
-  // what each AI operation costs.
-  const creditEntries = creditPurchases.map((purchase): BillingHistoryEntry => ({
-    id: purchase.id,
-    kind: "credit",
-    paidAt: purchase.createdAt,
-    product: t("account:billing.creditPurchase"),
-    // The purchased quantity is a fixed amount the user paid for, not a
-    // per-operation cost, so it is safe to show.
-    detail: t("account:billing.creditPurchaseAmount", {
-      credits: formatCount(purchase.creditAmount, lang),
-    }),
-    // A purchase written before the charge was captured has no amount to
-    // show, but dropping the row hides a receipt the user paid for. The
-    // package branch above renders the same state as an em dash.
-    amount:
-      purchase.stripePaymentAmount !== null && purchase.stripeCurrency !== null
-        ? {
-            value: purchase.stripePaymentAmount,
-            currency: purchase.stripeCurrency,
-          }
-        : null,
-    reversalNote: creditReversalNote(purchase, t, lang),
-    document: purchase.stripePaymentId
-      ? (documentByPaymentIntentId.get(purchase.stripePaymentId) ?? null)
-      : null,
-  }));
-
-  return [...subscriptionEntries, ...packageEntries, ...creditEntries].sort(
+  return [...subscriptionEntries, ...packageEntries].sort(
     (left, right) => right.paidAt.getTime() - left.paidAt.getTime(),
   );
 }

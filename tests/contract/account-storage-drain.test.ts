@@ -15,7 +15,6 @@ describe("draining an account's storage before deletion", () => {
   type FakeFile = {
     id: string;
     objectKey: string;
-    aiResult?: boolean;
     referenced?: boolean;
     dedicated?: boolean;
   };
@@ -55,12 +54,12 @@ describe("draining an account's storage before deletion", () => {
             select: Record<string, unknown>;
             orderBy: unknown;
           }) => {
-            expect(where).toMatchObject({ userId: "user-1", aiJobResult: null });
+            expect(where).toMatchObject({ userId: "user-1" });
             expect(where.NOT).toBeDefined();
             expect(select).toEqual({ id: true, objectKey: true });
             expect(orderBy).toEqual({ id: "asc" });
             return remaining
-              .filter((file) => !file.aiResult && !file.referenced && !file.dedicated)
+              .filter((file) => !file.referenced && !file.dedicated)
               .sort((left, right) => left.id.localeCompare(right.id))
               .slice(0, take)
               .map((file) => ({ id: file.id, objectKey: file.objectKey }));
@@ -76,7 +75,7 @@ describe("draining an account's storage before deletion", () => {
           },
         ),
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         findMany: vi.fn(async ({ where }: { where: { objectKey: { in: string[] } } }) =>
           outbox
             .filter((row) => where.objectKey.in.includes(row.objectKey))
@@ -115,7 +114,6 @@ describe("draining an account's storage before deletion", () => {
     const fake = fakeDatabase({
       files: [
         ...plainFiles(plain),
-        { id: "ai-1", objectKey: "ai/image/job-1/output", aiResult: true },
         { id: "release-1", objectKey: "packages/user-1/archive", referenced: true },
         { id: "dedicated-1", objectKey: "packages/user-1/icon", dedicated: true },
       ],
@@ -135,15 +133,15 @@ describe("draining an account's storage before deletion", () => {
     ]);
     // Three pages and the empty check: never one transaction over the account.
     expect(fake.transactions).toHaveLength(4);
-    expect(fake.remaining().map((file) => file.id)).toEqual(["ai-1", "release-1", "dedicated-1"]);
+    expect(fake.remaining().map((file) => file.id)).toEqual(["release-1", "dedicated-1"]);
     expect(fake.created).toHaveLength(plain);
     expect(
       fake.created.every(
         (row) => row.state === "cleanup" && row.notBefore.getTime() === now.getTime(),
       ),
     ).toBe(true);
-    expect(fake.tx.aiStorageCleanup.updateMany).toHaveBeenCalledTimes(1);
-    expect(fake.tx.aiStorageCleanup.updateMany).toHaveBeenCalledWith(
+    expect(fake.tx.storageObjectCleanup.updateMany).toHaveBeenCalledTimes(1);
+    expect(fake.tx.storageObjectCleanup.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ objectKey: { in: ["storage/user-1/0"] } }),
       }),
@@ -158,7 +156,7 @@ describe("draining an account's storage before deletion", () => {
     });
 
     expect(fake.tx.file.deleteMany).not.toHaveBeenCalled();
-    expect(fake.tx.aiStorageCleanup.createMany).not.toHaveBeenCalled();
+    expect(fake.tx.storageObjectCleanup.createMany).not.toHaveBeenCalled();
     expect(fake.remaining()).toHaveLength(3);
   });
 
@@ -173,7 +171,7 @@ describe("draining an account's storage before deletion", () => {
     );
 
     expect(fake.tx.file.deleteMany).not.toHaveBeenCalled();
-    expect(fake.tx.aiStorageCleanup.createMany).not.toHaveBeenCalled();
+    expect(fake.tx.storageObjectCleanup.createMany).not.toHaveBeenCalled();
     expect(fake.remaining()).toHaveLength(3);
   });
 });

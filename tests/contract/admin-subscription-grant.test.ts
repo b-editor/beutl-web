@@ -14,7 +14,7 @@ vi.mock("@beutl/next/audit-log", async () => ({
   auditLogActions: (await import("../../packages/db/src/audit-log")).auditLogActions,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
-// users/[id]/actions.ts は削除やクレジット調整のために Stripe と課金の依存を持つ。
+// users/[id]/actions.ts は削除のために Stripe と課金の依存を持つ。
 // ここで検証するのは付与だけなので、読み込みだけ通す。
 vi.mock("stripe", () => ({ default: class {} }));
 
@@ -79,15 +79,16 @@ describe("administrator subscription grants", () => {
     await expect(
       grantSubscription({
         userId: USER_ID,
-        planId: "pro",
-        tier: null,
+        planId: "storage",
+        tier: "100gb",
         term: { kind: "until", endsAt: endsAt.toISOString() },
         reason: "Support",
       }),
     ).resolves.toEqual({ success: true });
+    memory.state.users.add("partner");
     await expect(
       grantSubscription({
-        userId: USER_ID,
+        userId: "partner",
         planId: "storage",
         tier: "100gb",
         term: { kind: "indefinite" },
@@ -95,9 +96,9 @@ describe("administrator subscription grants", () => {
       }),
     ).resolves.toEqual({ success: true });
 
-    const byPlan = new Map(storedGrants().map((grant) => [grant.planId, grant]));
-    expect(byPlan.get("pro")?.endsAt).toEqual(endsAt);
-    expect(byPlan.get("storage")?.endsAt).toBeNull();
+    const byUser = new Map(storedGrants().map((grant) => [grant.userId, grant]));
+    expect(byUser.get(USER_ID)?.endsAt).toEqual(endsAt);
+    expect(byUser.get("partner")?.endsAt).toBeNull();
   });
 
   it.each([
@@ -119,12 +120,13 @@ describe("administrator subscription grants", () => {
     ],
     ["an unreadable date", { term: { kind: "until", endsAt: "soon" } }, "Invalid grant period"],
     ["an unknown term", { term: { kind: "forever" } }, "Invalid grant period"],
-    ["a tier the plan does not have", { tier: "1tb" }, "Invalid tier for this plan"],
+    ["a tier the plan does not have", { tier: "5tb" }, "Invalid tier for this plan"],
+    ["a plan sold in tiers without one", { tier: null }, "Invalid tier for this plan"],
   ])("refuses %s", async (_label, overrides, message) => {
     const result = await grantSubscription({
       userId: USER_ID,
-      planId: "pro",
-      tier: null,
+      planId: "storage",
+      tier: "100gb",
       term: { kind: "months", months: 1 },
       reason: "Beta tester",
       ...(overrides as object),
@@ -138,8 +140,8 @@ describe("administrator subscription grants", () => {
   it("explains why a second grant or a paying user is refused", async () => {
     await grantSubscription({
       userId: USER_ID,
-      planId: "pro",
-      tier: null,
+      planId: "storage",
+      tier: "100gb",
       term: { kind: "indefinite" },
       reason: "Beta tester",
     });
@@ -147,8 +149,8 @@ describe("administrator subscription grants", () => {
     await expect(
       grantSubscription({
         userId: USER_ID,
-        planId: "pro",
-        tier: null,
+        planId: "storage",
+        tier: "1tb",
         term: { kind: "months", months: 1 },
         reason: "Again",
       }),
@@ -157,8 +159,9 @@ describe("administrator subscription grants", () => {
       message: expect.stringContaining("Revoke it before granting again"),
     });
 
-    memory.state.subscriptions.set(`${USER_ID}:storage`, {
-      userId: USER_ID,
+    memory.state.users.add("subscriber");
+    memory.state.subscriptions.set("subscriber:storage", {
+      userId: "subscriber",
       stripeSubscriptionId: "sub_storage",
       status: "active",
       planId: "storage",
@@ -177,7 +180,7 @@ describe("administrator subscription grants", () => {
     });
     await expect(
       grantSubscription({
-        userId: USER_ID,
+        userId: "subscriber",
         planId: "storage",
         tier: "1tb",
         term: { kind: "months", months: 1 },
@@ -193,8 +196,8 @@ describe("administrator subscription grants", () => {
   it("revokes a grant in effect once and records it", async () => {
     await grantSubscription({
       userId: USER_ID,
-      planId: "pro",
-      tier: null,
+      planId: "storage",
+      tier: "100gb",
       term: { kind: "indefinite" },
       reason: "Beta tester",
     });

@@ -1,8 +1,6 @@
 import { ConfirmationTokenPurpose } from "@prisma/client";
 import { getDb } from "./provider";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
-import { enqueueUserRemoteAiJobCleanups } from "./ai-job";
-import { prepareTopUpsForAccountDeletion } from "./top-up-checkout-attempt";
 import { scheduleStripeCheckoutCleanup } from "./stripe-checkout-cleanup";
 
 const intentSelect = {
@@ -166,8 +164,6 @@ export async function prepareAccountDeletionOutboxes({
       status: { in: ["pending", "mapping", "cleanup_required", "intervention"] },
     },
   });
-  await prepareTopUpsForAccountDeletion({ ownerUserId: userId, now, prisma });
-  await enqueueUserRemoteAiJobCleanups({ userId, now, prisma });
   const unboundCheckoutRecoveries = await countUnboundAccountDeletionCheckoutAttempts({
     userId,
     prisma,
@@ -293,10 +289,7 @@ export async function findAccountDeletionIntentByUserId({
 type AccountDeletionBillingBlockerCategory =
   | "subscriptionCheckout"
   | "buyerPackageCheckout"
-  | "sellerPackageCheckout"
-  | "topUpCheckout"
-  | "topUpRefund"
-  | "topUpResolution";
+  | "sellerPackageCheckout";
 
 type AccountDeletionBillingBlockers = Readonly<
   Record<AccountDeletionBillingBlockerCategory, number>
@@ -311,14 +304,7 @@ export async function inspectAccountDeletionBillingBlockers({
 }): Promise<AccountDeletionBillingBlockers> {
   const db = prisma ?? (await getDb());
   const ownedPackages = await db.package.findMany({ where: { userId }, select: { id: true } });
-  const [
-    subscriptionCheckout,
-    buyerPackageCheckout,
-    sellerPackageCheckout,
-    topUpCheckout,
-    topUpRefund,
-    topUpResolution,
-  ] = await Promise.all([
+  const [subscriptionCheckout, buyerPackageCheckout, sellerPackageCheckout] = await Promise.all([
     db.subscriptionCheckoutAttempt.count({
       where: {
         userId,
@@ -343,35 +329,8 @@ export async function inspectAccountDeletionBillingBlockers({
         status: { in: ["open", "recovering", "intervention"] },
       },
     }),
-    db.topUpCheckoutAttempt.count({
-      where: {
-        ownerUserId: userId,
-        accountDeletionAt: { not: null },
-        stripeCheckoutSessionId: null,
-        status: {
-          in: ["open", "payment_pending", "refund_required", "refund_pending", "refund_failed"],
-        },
-        refundInterventionAt: null,
-      },
-    }),
-    db.topUpDuplicateRefundAttempt.count({
-      where: {
-        ownerUserId: userId,
-        status: { in: ["required", "processing", "retry", "intervention"] },
-      },
-    }),
-    db.topUpCheckoutResolution.count({
-      where: { ownerUserId: userId, status: { in: ["refund_pending", "intervention"] } },
-    }),
   ]);
-  return {
-    subscriptionCheckout,
-    buyerPackageCheckout,
-    sellerPackageCheckout,
-    topUpCheckout,
-    topUpRefund,
-    topUpResolution,
-  };
+  return { subscriptionCheckout, buyerPackageCheckout, sellerPackageCheckout };
 }
 
 export async function countUnboundAccountDeletionCheckoutAttempts({

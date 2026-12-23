@@ -37,7 +37,7 @@ import { unlocalizedRoute } from "@/lib/unlocalized-route";
 import { guessCurrency } from "@/lib/currency";
 import { createHash, selectPricing } from "@beutl/core";
 import { discoverPackageCheckoutAttempt } from "@beutl/api/package-checkout-discovery";
-import { PACKAGE_CHECKOUT_CREATE_TIMEOUT_MS } from "@beutl/api/ai/stripe-checkout-cleanups";
+import { PACKAGE_CHECKOUT_CREATE_TIMEOUT_MS } from "@beutl/api/billing/stripe-checkout-cleanups";
 import { packageOwned, retrievePackage, retrievePrices } from "@/lib/store-utils";
 
 import type Stripe from "stripe";

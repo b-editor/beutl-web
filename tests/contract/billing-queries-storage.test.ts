@@ -1,26 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
-  getEntitlementSummary: vi.fn(),
   getDb: vi.fn(),
   pricesRetrieve: vi.fn(),
   findCustomerByUserId: vi.fn(),
   findPackagesForBillingHistory: vi.fn(),
-  getCreditPurchasesByUserId: vi.fn(),
   getUserPaymentHistory: vi.fn(),
   resolveStorageQuota: vi.fn(),
   findBillingOfferByStripePriceId: vi.fn(),
   getSubscription: vi.fn(),
 }));
 
-vi.mock("@beutl/api/ai/entitlements", () => ({
-  getEntitlementSummary: mocks.getEntitlementSummary,
-}));
 vi.mock("@beutl/db", () => ({
   getDb: mocks.getDb,
   findCustomerByUserId: mocks.findCustomerByUserId,
   findPackagesForBillingHistory: mocks.findPackagesForBillingHistory,
-  getCreditPurchasesByUserId: mocks.getCreditPurchasesByUserId,
   getUserPaymentHistory: mocks.getUserPaymentHistory,
   resolveStorageQuota: mocks.resolveStorageQuota,
   findBillingOfferByStripePriceId: mocks.findBillingOfferByStripePriceId,
@@ -41,24 +35,30 @@ import { retrieveBillingPage } from "../../apps/web/src/app/[lang]/(dashboard)/d
 const GIB = 1024 * 1024 * 1024;
 const FUTURE = new Date(Date.now() + 30 * 24 * 60 * 60 * 1_000);
 
-describe("billing page storage plan entries", () => {
+// A stored storage subscription, as getEntitlementSubscription returns it when
+// no grant takes its place.
+function stripeSubscription(overrides: Record<string, unknown> = {}) {
+  return {
+    source: "stripe",
+    grant: null,
+    status: "active",
+    planId: "storage",
+    tier: "200gb",
+    billingOfferId: "offer_storage",
+    currentPeriodEnd: FUTURE,
+    cancelAt: null,
+    cancelAtPeriodEnd: false,
+    entitlementHeld: false,
+    ...overrides,
+  };
+}
+
+describe("billing page storage plan", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getDb.mockResolvedValue({});
-    mocks.getEntitlementSummary.mockResolvedValue({
-      canUseAi: false,
-      subscriptionStatus: null,
-      cancelAtPeriodEnd: false,
-      currentPeriodEnd: null,
-      balance: {
-        monthlyUsage: { usedPercent: 0, remainingPercent: 100, isExhausted: false },
-        additionalCredits: 0,
-        hasAdditionalCreditDebt: false,
-      },
-    });
     mocks.findCustomerByUserId.mockResolvedValue(null);
     mocks.findPackagesForBillingHistory.mockResolvedValue(new Map());
-    mocks.getCreditPurchasesByUserId.mockResolvedValue([]);
     mocks.getUserPaymentHistory.mockResolvedValue([]);
     process.env.STRIPE_STORAGE_PRICE_ID_100GB = "price_100";
     process.env.STRIPE_STORAGE_PRICE_ID_200GB = "price_200";
@@ -67,7 +67,7 @@ describe("billing page storage plan entries", () => {
     mocks.pricesRetrieve.mockRejectedValue(new Error("Stripe unreachable"));
   });
 
-  it("offers every tier to an account without a storage subscription", async () => {
+  it("shows no subscription to an account without one", async () => {
     mocks.resolveStorageQuota.mockResolvedValue({
       tier: null,
       quotaBytes: GIB,
@@ -77,11 +77,7 @@ describe("billing page storage plan entries", () => {
 
     const page = await retrieveBillingPage("user-1");
 
-    expect(page.subscriptions).toEqual([]);
-    expect(page.offers).toEqual([
-      { product: "aiPro" },
-      { product: "storage", tiers: ["100gb", "200gb", "1tb"] },
-    ]);
+    expect(page.subscription).toBeNull();
     expect(page.storageQuota).toEqual({ tier: null, quotaBytes: GIB });
   });
 
@@ -90,27 +86,17 @@ describe("billing page storage plan entries", () => {
       tier: "200gb",
       quotaBytes: 200 * GIB,
       fileCountLimit: 100_000,
-      subscription: {
-        status: "active",
-        tier: "200gb",
-        cancelAtPeriodEnd: false,
-        cancelAt: null,
-        currentPeriodEnd: FUTURE,
-      },
+      subscription: stripeSubscription(),
     });
 
     const page = await retrieveBillingPage("user-1");
 
-    expect(page.subscriptions).toEqual([
-      {
-        product: "storage",
-        tier: "200gb",
-        status: "active",
-        currentPeriodEnd: FUTURE.toISOString(),
-        showCancellationNotice: false,
-      },
-    ]);
-    expect(page.offers).toEqual([{ product: "aiPro" }]);
+    expect(page.subscription).toEqual({
+      tier: "200gb",
+      status: "active",
+      currentPeriodEnd: FUTURE.toISOString(),
+      showCancellationNotice: false,
+    });
   });
 
   it("shows a scheduled cancellation with the cancel date as the end", async () => {
@@ -119,19 +105,12 @@ describe("billing page storage plan entries", () => {
       tier: "100gb",
       quotaBytes: 100 * GIB,
       fileCountLimit: 100_000,
-      subscription: {
-        status: "active",
-        tier: "100gb",
-        cancelAtPeriodEnd: true,
-        cancelAt,
-        currentPeriodEnd: FUTURE,
-      },
+      subscription: stripeSubscription({ tier: "100gb", cancelAtPeriodEnd: true, cancelAt }),
     });
 
     const page = await retrieveBillingPage("user-1");
 
-    expect(page.subscriptions[0]).toMatchObject({
-      product: "storage",
+    expect(page.subscription).toMatchObject({
       status: "cancelScheduled",
       currentPeriodEnd: cancelAt.toISOString(),
       showCancellationNotice: true,
@@ -145,20 +124,12 @@ describe("billing page storage plan entries", () => {
       tier: null,
       quotaBytes: GIB,
       fileCountLimit: 10_000,
-      subscription: {
-        status: "past_due",
-        tier: "200gb",
-        cancelAtPeriodEnd: false,
-        cancelAt: null,
-        currentPeriodEnd: FUTURE,
-      },
+      subscription: stripeSubscription({ status: "past_due" }),
     });
 
     const page = await retrieveBillingPage("user-1");
 
-    expect(page.subscriptions).toEqual([
-      expect.objectContaining({ product: "storage", tier: "200gb", status: "needsAttention" }),
-    ]);
+    expect(page.subscription).toMatchObject({ tier: "200gb", status: "needsAttention" });
     expect(page.storageQuota).toEqual({ tier: null, quotaBytes: GIB });
   });
 
@@ -167,18 +138,12 @@ describe("billing page storage plan entries", () => {
       tier: null,
       quotaBytes: GIB,
       fileCountLimit: 10_000,
-      subscription: {
-        status: "canceled",
-        cancelAtPeriodEnd: false,
-        cancelAt: null,
-        currentPeriodEnd: new Date(0),
-      },
+      subscription: stripeSubscription({ status: "canceled", currentPeriodEnd: new Date(0) }),
     });
 
     const page = await retrieveBillingPage("user-1");
 
-    expect(page.subscriptions).toEqual([]);
-    expect(page.offers).toContainEqual({ product: "storage", tiers: ["100gb", "200gb", "1tb"] });
+    expect(page.subscription).toBeNull();
   });
 
   it("describes only the tiers whose Price could be sold right now", async () => {
@@ -216,11 +181,6 @@ describe("billing page storage plan entries", () => {
 });
 
 describe("billing page granted plans", () => {
-  const balance = {
-    monthlyUsage: { usedPercent: 0, remainingPercent: 100, isExhausted: false },
-    additionalCredits: 0,
-    hasAdditionalCreditDebt: false,
-  };
   const grantEndsAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1_000);
 
   // A grant in effect, as getEntitlementSubscription shapes it.
@@ -238,34 +198,11 @@ describe("billing page granted plans", () => {
     grant: { id: "grant-1", endsAt: grantEndsAt },
   };
 
-  function stripeRow(planId: string, overrides: Record<string, unknown> = {}) {
-    return {
-      status: "past_due",
-      planId,
-      tier: planId === "storage" ? "100gb" : null,
-      billingOfferId: `offer_${planId}`,
-      currentPeriodEnd: FUTURE,
-      cancelAt: null,
-      cancelAtPeriodEnd: false,
-      entitlementHeld: false,
-      ...overrides,
-    };
-  }
-
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getDb.mockResolvedValue({});
-    mocks.getEntitlementSummary.mockResolvedValue({
-      canUseAi: false,
-      subscriptionStatus: null,
-      cancelAtPeriodEnd: false,
-      currentPeriodEnd: null,
-      grant: null,
-      balance,
-    });
     mocks.findCustomerByUserId.mockResolvedValue(null);
     mocks.findPackagesForBillingHistory.mockResolvedValue(new Map());
-    mocks.getCreditPurchasesByUserId.mockResolvedValue([]);
     mocks.getUserPaymentHistory.mockResolvedValue([]);
     mocks.findBillingOfferByStripePriceId.mockResolvedValue(null);
     mocks.pricesRetrieve.mockRejectedValue(new Error("Stripe unreachable"));
@@ -278,7 +215,7 @@ describe("billing page granted plans", () => {
     });
   });
 
-  it("shows a granted storage tier without offering a subscription", async () => {
+  it("shows a granted storage tier with the end of the grant", async () => {
     mocks.resolveStorageQuota.mockResolvedValue({
       tier: "1tb",
       quotaBytes: 1024 * GIB,
@@ -288,16 +225,12 @@ describe("billing page granted plans", () => {
 
     const page = await retrieveBillingPage("user-1");
 
-    expect(page.subscriptions).toEqual([
-      {
-        product: "storage",
-        tier: "1tb",
-        status: "granted",
-        currentPeriodEnd: grantEndsAt.toISOString(),
-        showCancellationNotice: false,
-      },
-    ]);
-    expect(page.offers).toEqual([{ product: "aiPro" }]);
+    expect(page.subscription).toEqual({
+      tier: "1tb",
+      status: "granted",
+      currentPeriodEnd: grantEndsAt.toISOString(),
+      showCancellationNotice: false,
+    });
   });
 
   it("keeps a failed Stripe payment manageable behind a storage grant", async () => {
@@ -307,64 +240,40 @@ describe("billing page granted plans", () => {
       fileCountLimit: 100_000,
       subscription: storageGrant,
     });
-    mocks.getSubscription.mockResolvedValue(stripeRow("storage"));
+    mocks.getSubscription.mockResolvedValue(
+      stripeSubscription({ status: "past_due", tier: "100gb" }),
+    );
 
     const page = await retrieveBillingPage("user-1");
 
     expect(mocks.getSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ planId: "storage" }),
     );
-    expect(page.subscriptions).toEqual([
-      expect.objectContaining({ product: "storage", tier: "100gb", status: "needsAttention" }),
-    ]);
+    expect(page.subscription).toMatchObject({ tier: "100gb", status: "needsAttention" });
     // The quota still comes from the grant.
     expect(page.storageQuota).toEqual({ tier: "1tb", quotaBytes: 1024 * GIB });
   });
 
-  it("keeps a failed Stripe payment manageable behind an AI Pro grant", async () => {
-    mocks.getEntitlementSummary.mockResolvedValue({
-      canUseAi: true,
-      subscriptionStatus: "active",
-      cancelAtPeriodEnd: false,
-      currentPeriodEnd: FUTURE.toISOString(),
-      grant: { endsAt: null },
-      balance,
+  it("shows the grant once the Stripe subscription behind it has ended", async () => {
+    mocks.resolveStorageQuota.mockResolvedValue({
+      tier: "1tb",
+      quotaBytes: 1024 * GIB,
+      fileCountLimit: 100_000,
+      subscription: { ...storageGrant, cancelAt: null, grant: { id: "grant-1", endsAt: null } },
     });
-    mocks.getSubscription.mockResolvedValue(stripeRow("pro"));
+    mocks.getSubscription.mockResolvedValue(stripeSubscription({ status: "canceled" }));
 
     const page = await retrieveBillingPage("user-1");
 
-    expect(page.subscriptions).toEqual([
-      expect.objectContaining({ product: "aiPro", status: "needsAttention" }),
-    ]);
-    expect(page.offers).not.toContainEqual({ product: "aiPro" });
-  });
-
-  it("shows the AI Pro grant once the Stripe subscription behind it has ended", async () => {
-    mocks.getEntitlementSummary.mockResolvedValue({
-      canUseAi: true,
-      subscriptionStatus: "active",
-      cancelAtPeriodEnd: false,
-      currentPeriodEnd: FUTURE.toISOString(),
-      grant: { endsAt: null },
-      balance,
+    expect(page.subscription).toEqual({
+      tier: "1tb",
+      status: "granted",
+      currentPeriodEnd: null,
+      showCancellationNotice: false,
     });
-    mocks.getSubscription.mockResolvedValue(stripeRow("pro", { status: "canceled" }));
-
-    const page = await retrieveBillingPage("user-1");
-
-    expect(page.subscriptions).toEqual([
-      {
-        product: "aiPro",
-        tier: null,
-        status: "granted",
-        currentPeriodEnd: null,
-        showCancellationNotice: false,
-      },
-    ]);
   });
 
-  it("does not read the Stripe rows again without a grant", async () => {
+  it("does not read the Stripe row again without a grant", async () => {
     await retrieveBillingPage("user-1");
     expect(mocks.getSubscription).not.toHaveBeenCalled();
   });

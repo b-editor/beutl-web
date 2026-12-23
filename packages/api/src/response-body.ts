@@ -1,4 +1,4 @@
-export class ResponseBodyError extends Error {
+class ResponseBodyError extends Error {
   constructor(
     readonly reason: "size_limit" | "read" | "encoding",
     message: string,

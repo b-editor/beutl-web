@@ -1,8 +1,12 @@
-import { isSubscriptionTier, subscriptionPlanOfOfferKind } from "@beutl/core";
+import {
+  isSubscriptionTier,
+  subscriptionPlanOfOfferKind,
+  type SubscriptionPlanDefinition,
+} from "@beutl/core";
 import { getDb } from "./provider";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
-export type BillingOfferKind = "pro" | "top_up" | "storage";
+type BillingOfferKind = SubscriptionPlanDefinition["offerKind"];
 
 export type BillingOfferTerms = {
   kind: BillingOfferKind;
@@ -10,7 +14,6 @@ export type BillingOfferTerms = {
   stripeProductId: string;
   unitAmount: number;
   currency: string;
-  creditAmount: number | null;
   recurringInterval: string | null;
   recurringIntervalCount: number | null;
   // ティアを持つプランの Price だけに入る。省略は null と同じ。
@@ -31,36 +34,22 @@ function normalizeTerms(terms: BillingOfferTerms): BillingOfferTerms {
   if (currency.length === 0) {
     throw new RangeError("Billing offer currency must not be empty");
   }
-  if (
-    terms.kind === "top_up" &&
-    (!Number.isSafeInteger(terms.creditAmount) ||
-      (terms.creditAmount ?? 0) <= 0 ||
-      terms.recurringInterval !== null ||
-      terms.recurringIntervalCount !== null)
-  ) {
-    throw new Error("A top-up billing offer must be a positive one-time Price");
-  }
   const tier = terms.tier ?? null;
   const plan = subscriptionPlanOfOfferKind(terms.kind);
-  if (plan) {
-    // サブスクリプションの offer は月次 1 回。ティアの集合はプランの定義が決める:
-    // ティアを持つプランは既知のティアが必須、持たないプランは null だけ。
-    if (
-      terms.creditAmount !== null ||
-      terms.recurringInterval !== "month" ||
-      terms.recurringIntervalCount !== 1
-    ) {
-      throw new Error(`A ${plan.id} billing offer must be a monthly recurring Price`);
-    }
-    if (!isSubscriptionTier(plan, tier)) {
-      throw new Error(
-        plan.tierIds.length === 0
-          ? `A ${plan.id} billing offer has no tiers`
-          : `A ${plan.id} billing offer must name a known tier`,
-      );
-    }
-  } else if (tier !== null) {
-    throw new Error("Only a subscription billing offer can carry a tier");
+  if (!plan) {
+    throw new Error(`Unknown billing offer kind ${terms.kind}`);
+  }
+  // サブスクリプションの offer は月次 1 回。ティアの集合はプランの定義が決める:
+  // ティアを持つプランは既知のティアが必須、持たないプランは null だけ。
+  if (terms.recurringInterval !== "month" || terms.recurringIntervalCount !== 1) {
+    throw new Error(`A ${plan.id} billing offer must be a monthly recurring Price`);
+  }
+  if (!isSubscriptionTier(plan, tier)) {
+    throw new Error(
+      plan.tierIds.length === 0
+        ? `A ${plan.id} billing offer has no tiers`
+        : `A ${plan.id} billing offer must name a known tier`,
+    );
   }
   return { ...terms, currency, tier };
 }
@@ -72,7 +61,6 @@ function assertSameTerms(stored: BillingOfferTerms, incoming: BillingOfferTerms)
     "stripeProductId",
     "unitAmount",
     "currency",
-    "creditAmount",
     "recurringInterval",
     "recurringIntervalCount",
   ] as const) {
@@ -82,7 +70,7 @@ function assertSameTerms(stored: BillingOfferTerms, incoming: BillingOfferTerms)
       );
     }
   }
-  // 既存の Pro / top-up 行は列が NULL で、条件側は省略されている。どちらも「無し」。
+  // ティアの無い offer は列が NULL で、条件側は省略されている。どちらも「無し」。
   if ((stored.tier ?? null) !== (incoming.tier ?? null)) {
     throw new Error(
       `Stripe Price ${incoming.stripePriceId} conflicts with its persisted billing offer`,
@@ -179,28 +167,4 @@ export async function findBillingOfferByStripePriceId({
 }) {
   const db = prisma ?? (await getDb());
   return await db.billingOffer.findUnique({ where: { stripePriceId } });
-}
-
-// The offer new purchases are made against. "One row per kind" is enforced
-// inside activateBillingOffer's transaction rather than by a unique index, so a
-// rotation interrupted midway could leave two rows enabled. Order the result so
-// the caller always sees the same one.
-export async function findCheckoutBillingOffer({
-  kind,
-  tier,
-  prisma,
-}: {
-  kind: BillingOfferKind;
-  tier?: string | null;
-  prisma?: PrismaTransaction;
-}) {
-  const db = prisma ?? (await getDb());
-  return await db.billingOffer.findFirst({
-    where: {
-      kind,
-      checkoutEnabled: true,
-      ...(tier !== undefined ? { tier } : {}),
-    },
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-  });
 }

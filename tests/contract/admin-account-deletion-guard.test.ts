@@ -29,7 +29,9 @@ function transaction(
     subscriptionCheckoutAttempt: {
       findMany: vi
         .fn()
-        .mockResolvedValue(overrides.checkout ? [{ planId: "pro", ...overrides.checkout }] : []),
+        .mockResolvedValue(
+          overrides.checkout ? [{ planId: "storage", ...overrides.checkout }] : [],
+        ),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       count: vi.fn().mockResolvedValue(overrides.blockerCount ?? 0),
     },
@@ -46,20 +48,6 @@ function transaction(
       update: vi.fn(),
     },
     package: { findMany: vi.fn().mockResolvedValue([]) },
-    topUpCheckoutAttempt: {
-      findUnique: vi.fn().mockResolvedValue(null),
-      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
-      count: vi.fn().mockResolvedValue(0),
-    },
-    topUpDuplicateRefundAttempt: { count: vi.fn().mockResolvedValue(0) },
-    topUpCheckoutResolution: {
-      findMany: vi.fn().mockResolvedValue([]),
-      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
-      count: vi.fn().mockResolvedValue(0),
-    },
-    creditTransaction: { findFirst: vi.fn().mockResolvedValue(null) },
-    aiJob: { findMany: vi.fn().mockResolvedValue([]) },
-    aiRemoteJobCleanup: { upsert: vi.fn().mockResolvedValue(undefined) },
     customer: {
       findUnique: vi
         .fn()
@@ -85,13 +73,13 @@ describe("administrator account deletion guard", () => {
     expect(tx.accountDeletionIntent.upsert).toHaveBeenCalledTimes(1);
   });
 
-  it.each([["subscription", { subscription: { status: "past_due", planId: "pro" } }]] as const)(
+  it.each([["subscription", { subscription: { status: "past_due", planId: "storage" } }]] as const)(
     "blocks an active subscription",
     async (reason, state) => {
       const tx = transaction(state);
       await expect(
         reserveAdminAccountDeletion({ userId: "user-1", prisma: tx as never }),
-      ).resolves.toEqual({ status: "blocked", reason, planId: "pro" });
+      ).resolves.toEqual({ status: "blocked", reason, planId: "storage" });
       expect(tx.accountDeletionIntent.delete).not.toHaveBeenCalled();
     },
   );

@@ -2,7 +2,7 @@ import { zipSync, strToU8 } from "fflate";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { DEDICATED_STORAGE_TRANSACTION, setDbProvider } from "@beutl/db";
 import { MATERIAL_TAG } from "@beutl/core";
-import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";
 import { getTranslation } from "@beutl/i18n";
 import { createDedicatedStorageFile } from "@/lib/storage";
 import { blobReader, parseNuspec, readNugetPackage } from "../../packages/api/src/nuget/archive";
@@ -186,7 +186,7 @@ describe("editing a release without replacing its artifact", () => {
       expect(memory.state.files.has("uploaded")).toBe(
         state === "attached" || state === "other-owner",
       );
-      expect(memory.state.aiStorageCleanups.get("uploaded-key")?.state).toBe(
+      expect(memory.state.storageObjectCleanups.get("uploaded-key")?.state).toBe(
         state === "unused" ? "cleanup" : undefined,
       );
     },

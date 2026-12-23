@@ -4,7 +4,7 @@ import {
   type GitRepositorySummary,
 } from "@beutl/core";
 import { getDb } from "@beutl/db";
-import { inspectInputPng } from "../ai/image-validation";
+import { inspectPng } from "../images/png-validation";
 import type { GitEnvironment } from "./environment";
 import type { GitObjectBucket } from "./git-object-store";
 import { gitRepositorySummary, ownsActiveGitRepository } from "./repositories";
@@ -36,7 +36,7 @@ export async function validateGitRepositoryThumbnail(
       ? bytes.buffer
       : bytes.slice().buffer;
   try {
-    const metadata = await inspectInputPng(buffer as ArrayBuffer, signal);
+    const metadata = await inspectPng(buffer as ArrayBuffer, signal);
     return (
       metadata.width <= MAX_GIT_REPOSITORY_THUMBNAIL_DIMENSION &&
       metadata.height <= MAX_GIT_REPOSITORY_THUMBNAIL_DIMENSION

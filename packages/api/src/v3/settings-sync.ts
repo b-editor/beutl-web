@@ -18,7 +18,7 @@ import {
 } from "@beutl/db";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse, type ApiErrorCode } from "../api/error";
-import { isUploadLimitExceeded, parseJsonWithBodyLimit } from "../ai/upload-limits";
+import { isBodyLimitExceeded, parseJsonWithBodyLimit } from "../json-body";
 
 type Routes = { Variables: { userId: string } };
 
@@ -89,7 +89,7 @@ const settingsSync = new Hono<Routes>()
       body = await parseJsonWithBodyLimit<unknown>(c.req, MAX_SETTINGS_SYNC_REQUEST_BYTES);
     } catch (error) {
       // The body cap leaves room only for a document within its own cap.
-      if (isUploadLimitExceeded(error)) return failure(c, "settingsSyncDocumentTooLarge", 413);
+      if (isBodyLimitExceeded(error)) return failure(c, "settingsSyncDocumentTooLarge", 413);
       return failure(c, "invalidRequestBody", 400);
     }
     const parsed = putBodySchema.safeParse(body);

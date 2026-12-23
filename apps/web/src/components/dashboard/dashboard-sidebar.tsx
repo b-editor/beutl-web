@@ -19,28 +19,20 @@ import {
   useSidebar,
 } from "@beutl/ui/ui/sidebar";
 import {
-  AudioLines,
   BookOpen,
   ChevronRight,
   CircleUser,
-  Clapperboard,
   Code2,
   CreditCard,
-  Film,
   GitBranch,
   HardDrive,
-  History,
-  Image as ImageIcon,
-  Languages,
   LayoutDashboard,
   Library,
   LogOut,
   Mail,
   Shield,
-  Sparkles,
   Store,
   Trash,
-  WandSparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -79,12 +71,6 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
       href: `/${lang}/dashboard`,
       label: t("dashboard:nav.overview"),
       icon: LayoutDashboard,
-    },
-    {
-      // AI は機能ごとのページを子に持つので、アカウントと同じ開閉式サブメニューにする。
-      section: "ai",
-      label: t("dashboard:nav.ai"),
-      icon: Sparkles,
     },
     {
       section: "storage",
@@ -151,51 +137,6 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
     },
   ] as const;
 
-  const aiItems = [
-    {
-      slug: "generate",
-      href: `/${lang}/dashboard/ai/generate`,
-      label: t("dashboard:ai.imageGeneration"),
-      icon: ImageIcon,
-    },
-    {
-      slug: "edit",
-      href: `/${lang}/dashboard/ai/edit`,
-      label: t("dashboard:ai.imageEdit"),
-      icon: WandSparkles,
-    },
-    {
-      slug: "transcribe",
-      href: `/${lang}/dashboard/ai/transcribe`,
-      label: t("dashboard:ai.transcription"),
-      icon: AudioLines,
-    },
-    {
-      slug: "translate",
-      href: `/${lang}/dashboard/ai/translate`,
-      label: t("dashboard:ai.translation"),
-      icon: Languages,
-    },
-    {
-      slug: "video",
-      href: `/${lang}/dashboard/ai/video`,
-      label: t("dashboard:ai.videoGeneration"),
-      icon: Clapperboard,
-    },
-    {
-      slug: "video-edit",
-      href: `/${lang}/dashboard/ai/video-edit`,
-      label: t("dashboard:ai.videoEdit"),
-      icon: Film,
-    },
-    {
-      slug: "jobs",
-      href: `/${lang}/dashboard/ai/jobs`,
-      label: t("dashboard:ai.jobHistory"),
-      icon: History,
-    },
-  ] as const;
-
   const siteItems = [
     {
       key: "docs",
@@ -246,9 +187,9 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) =>
-                item.section === "account" || item.section === "ai" ? (
-                  // アカウントと AI は設定/機能ページを子に持つので、shadcn の
-                  // nav-main と同じ Collapsible + SidebarMenuSub で開閉する。
+                item.section === "account" ? (
+                  // アカウントは設定ページを子に持つので、shadcn の nav-main と同じ
+                  // Collapsible + SidebarMenuSub で開閉する。
                   <Collapsible
                     // defaultOpen は uncontrolled なのでマウント時にしか効かない。
                     // 配下への出入りで張り直し、開閉状態を追従させる。
@@ -271,7 +212,7 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
                     </CollapsibleTrigger>
                     <CollapsibleContent>
                       <SidebarMenuSub>
-                        {(item.section === "account" ? accountItems : aiItems).map((sub) => (
+                        {accountItems.map((sub) => (
                           <SidebarMenuSubItem key={sub.slug}>
                             <SidebarMenuSubButton
                               isActive={subSlug === sub.slug}

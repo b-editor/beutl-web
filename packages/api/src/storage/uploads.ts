@@ -37,7 +37,7 @@ import {
   DEDICATED_STORAGE_TRANSACTION,
 } from "@beutl/db";
 import { createHash } from "node:crypto";
-import { getR2Bucket } from "../ai/r2-provider";
+import { getR2Bucket } from "./r2-provider";
 
 // Uploading a file that one request cannot carry.
 //

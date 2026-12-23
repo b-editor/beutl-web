@@ -24,7 +24,7 @@ const rows = [
   ],
   [
     "Delivery and commencement of service",
-    "Downloadable products become available after payment is confirmed. AI subscriptions and additional credits are added to your account after payment is confirmed. Depending on payment-provider notifications, this may take several minutes.",
+    "Downloadable products become available after payment is confirmed. The storage plan is added to your account after payment is confirmed. Depending on payment-provider notifications, this may take several minutes.",
   ],
 ] as const;
 
@@ -34,7 +34,7 @@ export function EnglishCommercialTransactionsPage({ lang }: { lang: string }) {
       <h1 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
         Disclosure under the Act on Specified Commercial Transactions
       </h1>
-      <p className="mt-4 text-sm text-muted-foreground">Last updated: September 6, 2026</p>
+      <p className="mt-4 text-sm text-muted-foreground">Last updated: December 24, 2026</p>
 
       <div className="my-6 overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse">
@@ -51,7 +51,7 @@ export function EnglishCommercialTransactionsPage({ lang }: { lang: string }) {
 
       <h2 className={headingClass}>Canceling a recurring purchase</h2>
       <p className="leading-7 not-first:mt-6">
-        You may cancel an AI subscription before its next renewal from the billing page in your
+        You may cancel the storage plan before its next renewal from the billing page in your
         account. After cancellation, you may continue to use the applicable features until the end
         of the current access period shown on that page, and the subscription will not renew again.
         Unless required by law or otherwise stated before purchase, canceling during a current
@@ -72,15 +72,8 @@ export function EnglishCommercialTransactionsPage({ lang }: { lang: string }) {
           redelivery, replacement, or a refund.
         </li>
         <li>
-          If we can confirm that an AI operation did not run, we will restore the usage allowance or
-          credits reserved or consumed for that operation. If the outcome at an external AI provider
-          cannot be determined immediately, the allowance may remain reserved until the outcome is
-          resolved. Restoring an allowance is not a refund of an AI subscription fee or an
-          additional-credit purchase.
-        </li>
-        <li>
           If a refund, payment reversal, or dispute is completed, we may revoke the corresponding
-          product entitlement or credits.
+          product entitlement.
         </li>
       </ul>
 
@@ -104,8 +97,7 @@ export function EnglishCommercialTransactionsPage({ lang }: { lang: string }) {
         >
           Terms of Service
         </Link>{" "}
-        contain additional terms governing purchases, usage allowances, published packages, and AI
-        features.
+        contain additional terms governing purchases and published packages.
       </p>
     </article>
   );

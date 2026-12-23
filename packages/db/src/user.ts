@@ -1,7 +1,7 @@
 import { getDb } from "./provider";
 import { profileDisplayName } from "@beutl/core";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
-import { StorageCleanupBusyError } from "./ai-job";
+import { StorageCleanupBusyError } from "./storage-cleanup";
 import { FILE_IN_USE_WHERE } from "./storage-folder";
 import { enqueueStorageMultipartCleanups } from "./storage-multipart-cleanup";
 import {
@@ -138,7 +138,7 @@ export async function listUsers({
     query && query.length > 0
       ? {
           OR: [
-            // ID は監査ログや AI ジョブから辿ってきた値をそのまま貼る用途なので完全一致。
+            // ID は監査ログなどから辿ってきた値をそのまま貼る用途なので完全一致。
             { id: query },
             {
               email: {
@@ -295,7 +295,7 @@ async function enqueueObjectCleanupBatch(
   dedicatedKeys: ReadonlySet<string>,
   now: Date,
 ): Promise<void> {
-  const existing = await db.aiStorageCleanup.findMany({
+  const existing = await db.storageObjectCleanup.findMany({
     where: { objectKey: { in: batch } },
     select: {
       objectKey: true,
@@ -311,10 +311,9 @@ async function enqueueObjectCleanupBatch(
   if (busy.length > 0) {
     throw new StorageCleanupBusyError(busy.map((row) => row.objectKey));
   }
-  await db.aiStorageCleanup.createMany({
+  await db.storageObjectCleanup.createMany({
     data: batch.map((objectKey) => ({
       objectKey,
-      aiJobId: null,
       leaseToken: null,
       state: "cleanup",
       notBefore: dedicatedKeys.has(objectKey)
@@ -331,12 +330,12 @@ async function enqueueObjectCleanupBatch(
   // freeze CAS. Do not shorten it during the User cascade: an R2 put owned
   // by the expired lease may still publish before that grace elapses.
   if (immediate.length === 0) return;
-  await db.aiStorageCleanup.updateMany({
+  await db.storageObjectCleanup.updateMany({
     where: {
       objectKey: { in: immediate.map((row) => row.objectKey) },
       OR: [{ leaseToken: null }, { notBefore: { lte: now } }],
     },
-    data: { aiJobId: null, state: "cleanup", notBefore: now },
+    data: { state: "cleanup", notBefore: now },
   });
 }
 
@@ -355,7 +354,7 @@ type AccountStorageDrainResult = { kind: "drained"; fileCount: number } | { kind
  * hundred thousand rows on the largest plan. Draining first leaves the
  * cascade only what the file limit does not govern: dedicated files and files
  * a package, screenshot, profile, or release still points at (bounded by the
- * packages), AI results (bounded by credits), and unfinished uploads.
+ * packages), and unfinished uploads.
  *
  * Runs only under a live deletion intent, checked in every page, and only
  * after the Stripe customer has been closed: from there the account is on its
@@ -380,7 +379,7 @@ export async function drainUserStorageFiles({
       });
       if (!intent) return { kind: "notAuthorized" as const };
       const batch: { id: string; objectKey: string }[] = await tx.file.findMany({
-        where: { userId, aiJobResult: null, NOT: FILE_IN_USE_WHERE },
+        where: { userId, NOT: FILE_IN_USE_WHERE },
         select: { id: true, objectKey: true },
         orderBy: { id: "asc" },
         take: ACCOUNT_STORAGE_DRAIN_BATCH,

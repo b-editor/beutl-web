@@ -14,13 +14,7 @@ import repos from "./v3/repos";
 import git from "./v3/git";
 import settingsSync from "./v3/settings-sync";
 import feedback from "./v3/feedback";
-import aiCapabilities from "./v3/ai/capabilities";
-import aiImages from "./v3/ai/images";
-import aiJobs from "./v3/ai/jobs";
-import aiWorkspace from "./v3/ai/workspace";
-import aiTranscriptions from "./v3/ai/transcriptions";
-import aiTranslations from "./v3/ai/translations";
-import aiVideos from "./v3/ai/videos";
+import ai from "./v3/ai";
 import { apiOnErrorHandler } from "./api/error";
 
 // basePath 無しの composed app。消費側 (Web route.ts / Worker) が
@@ -34,13 +28,7 @@ export const v3 = new Hono()
   .route("/developer/packages", developerPackages)
   .route("/users", users)
   .route("/user", user)
-  .route("/ai/capabilities", aiCapabilities)
-  .route("/ai/images", aiImages)
-  .route("/ai", aiWorkspace)
-  .route("/ai/jobs", aiJobs)
-  .route("/ai/transcriptions", aiTranscriptions)
-  .route("/ai/translations", aiTranslations)
-  .route("/ai/videos", aiVideos)
+  .route("/ai", ai)
   .route("/preview", preview)
   .route("/remote", remote)
   .route("/app", app_)

@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";
 
 const dbMocks = vi.hoisted(() => ({
   findFileForContentAccess: vi.fn(),

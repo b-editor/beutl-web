@@ -2,11 +2,7 @@ import "server-only";
 import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { runWithDbProvider } from "@beutl/db";
 import { createStorageOperations } from "@beutl/api/storage/files";
-export type {
-  StorageWriteSource,
-  StorageUploadFile,
-  AiResultStorageCopyOutcome,
-} from "@beutl/api/storage/files";
+export type { StorageWriteSource, StorageUploadFile } from "@beutl/api/storage/files";
 
 function operations() {
   return createStorageOperations({
@@ -40,10 +36,4 @@ export async function createDedicatedStorageFile(
   ...args: Parameters<ReturnType<typeof createStorageOperations>["createDedicatedStorageFile"]>
 ) {
   return await operations().createDedicatedStorageFile(...args);
-}
-
-export async function copyAiResultToStorage(
-  ...args: Parameters<ReturnType<typeof createStorageOperations>["copyAiResultToStorage"]>
-) {
-  return await operations().copyAiResultToStorage(...args);
 }

@@ -51,7 +51,7 @@ import { addRequestAuditLog, auditLogActions } from "../api/audit-log";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse, type ApiErrorCode } from "../api/error";
 import { readPackageImage, type PackageImage } from "../api/package-images";
-import { isUploadLimitExceeded, parseJsonWithBodyLimit } from "../ai/upload-limits";
+import { isBodyLimitExceeded, parseJsonWithBodyLimit } from "../json-body";
 import { getContentUrl } from "../content-url";
 import { InvalidNugetPackageError, readNugetPackage, storedPackageReader } from "../nuget/archive";
 import { createStorageOperations } from "../storage/files";
@@ -204,7 +204,7 @@ async function readJsonBody(c: Context): Promise<{ value: unknown } | Response> 
   try {
     return { value: await parseJsonWithBodyLimit<unknown>(c.req, MAX_API_JSON_REQUEST_BYTES) };
   } catch (error) {
-    if (isUploadLimitExceeded(error)) return failure(c, "fileIsTooLarge", 413);
+    if (isBodyLimitExceeded(error)) return failure(c, "fileIsTooLarge", 413);
     return invalidRequestBody(c, "The request body must be JSON");
   }
 }

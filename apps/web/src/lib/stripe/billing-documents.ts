@@ -1,7 +1,5 @@
-import { PRO_PLAN } from "@beutl/api/ai/pricing";
 import { STORAGE_PLAN, isStorageTierId, type StorageTierId } from "@beutl/core";
 
-import type { BillingProduct } from "@/lib/billing-product";
 import { invoiceServicePeriodSeconds } from "./invoice-period";
 import { getExpandableId, hasStripeOwnerMetadata } from "./ownership";
 import type Stripe from "stripe";
@@ -23,8 +21,7 @@ export type BillingDocumentLink = {
 
 export type SubscriptionPaymentRecord = {
   id: string;
-  product: BillingProduct;
-  // ストレージの請求書だけ。契約側のメタデータが名乗るティア (参考情報)。
+  // 契約側のメタデータが名乗るティア (参考情報)。
   tier: StorageTierId | null;
   paidAt: Date;
   periodStart: Date;
@@ -85,25 +82,23 @@ function servicePeriod(invoice: Stripe.Invoice): { start: Date; end: Date } {
   return { start: fromUnixSeconds(start), end: fromUnixSeconds(end) };
 }
 
-// この請求書がこのアプリのどのサブスクリプションのものか。顧客 ID は呼び出し側で
-// ユーザーに紐づけて解決済みだが、他所で作られた契約を Beutl の商品名で出さない
-// ために、契約側のメタデータも確かめる。該当しなければ null。
-function ownedSubscriptionInvoiceProduct(
+// この請求書がストレージプランのものか。顧客 ID は呼び出し側でユーザーに紐づけて
+// 解決済みだが、他所で作られた契約を Beutl の商品名で出さないために、契約側の
+// メタデータも確かめる。該当しなければ null。
+function ownedStorageInvoice(
   invoice: Stripe.Invoice,
   userId: string,
-): { product: BillingProduct; tier: StorageTierId | null } | null {
+): { tier: StorageTierId | null } | null {
   const details = invoice.parent?.subscription_details;
-  if (details == null || !hasStripeOwnerMetadata(details.metadata, userId)) {
+  if (
+    details == null ||
+    !hasStripeOwnerMetadata(details.metadata, userId) ||
+    details.metadata?.planId !== STORAGE_PLAN.id
+  ) {
     return null;
   }
-  if (details.metadata?.planId === PRO_PLAN.id) {
-    return { product: "aiPro", tier: null };
-  }
-  if (details.metadata?.planId === STORAGE_PLAN.id) {
-    const tier = details.metadata?.tier;
-    return { product: "storage", tier: isStorageTierId(tier) ? tier : null };
-  }
-  return null;
+  const tier = details.metadata.tier;
+  return { tier: isStorageTierId(tier) ? tier : null };
 }
 
 export async function retrieveBillingDocuments({
@@ -140,7 +135,7 @@ export async function retrieveBillingDocuments({
       }
     }
 
-    const owned = ownedSubscriptionInvoiceProduct(invoice, userId);
+    const owned = ownedStorageInvoice(invoice, userId);
     if (invoice.status !== "paid" || invoice.amount_paid <= 0 || !owned) {
       continue;
     }
@@ -150,7 +145,6 @@ export async function retrieveBillingDocuments({
       .filter((summary): summary is ChargeSummary => summary !== undefined);
     subscriptionPayments.push({
       id: invoice.id,
-      product: owned.product,
       tier: owned.tier,
       paidAt: fromUnixSeconds(invoice.status_transitions.paid_at ?? invoice.created),
       periodStart: period.start,

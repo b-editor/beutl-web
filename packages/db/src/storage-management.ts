@@ -103,7 +103,6 @@ export async function retrieveStorageEntries({
           where: {
             userId,
             folderId: parentId,
-            aiJobResult: null,
             ...(cursor?.kind === "file" ? after : {}),
           },
           select: STORAGE_ENTRY_FILE_SELECT,
@@ -133,7 +132,7 @@ export async function updateOwnedStorageFiles(
 ) {
   return startRetryableTransaction(
     async (tx) => {
-      const where = { id: { in: ids }, userId, aiJobResult: null };
+      const where = { id: { in: ids }, userId };
       const files = await tx.file.findMany({ where, select: { id: true, visibility: true } });
       if (!ids.length || files.length !== ids.length) return { kind: "notFound" as const };
       const restricted = patch.name !== undefined || patch.visibility !== undefined;
@@ -197,7 +196,6 @@ export async function storageFolderSummary(userId: string, id: string) {
       (SELECT COUNT(*) FROM "File" file
         JOIN "storage_folder_descendants" folder ON file."folderId" = folder."id"
         WHERE file."userId" = ${userId}
-          AND NOT EXISTS (SELECT 1 FROM "AiJob" job WHERE job."resultFileId" = file."id")
       ) AS "fileCount"
   `;
   if (!counts || counts.folderCount === BigInt(0)) return null;
@@ -221,7 +219,7 @@ export async function moveOwnedStorageEntries(
       const fileIds = entries.filter((x) => x.kind === "file").map((x) => x.id);
       const folderIds = entries.filter((x) => x.kind === "folder").map((x) => x.id);
       if (path.some((x) => folderIds.includes(x.id))) return { kind: "intoItself" as const };
-      const files = { id: { in: fileIds }, userId, aiJobResult: null } as const;
+      const files = { id: { in: fileIds }, userId } as const;
       const folders = { id: { in: folderIds }, userId };
       if ((await tx.file.count({ where: files })) !== fileIds.length)
         return { kind: "fileNotFound" as const };

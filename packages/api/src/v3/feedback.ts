@@ -9,7 +9,7 @@ import {
 } from "@beutl/db";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse, type ApiErrorCode } from "../api/error";
-import { parseJsonWithBodyLimit } from "../ai/upload-limits";
+import { parseJsonWithBodyLimit } from "../json-body";
 
 // The feedback form is the only sender with an email address, so an agent report
 // has no reply address. The body cap is shared with the Worker boundary.

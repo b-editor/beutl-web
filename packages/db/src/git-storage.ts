@@ -122,8 +122,7 @@ async function accountReserved(tx: PrismaTransaction, userId: string): Promise<b
     const rows = await tx.$queryRaw<Array<{ total: bigint | number | string }>>`
       SELECT (
         COALESCE((SELECT SUM("f"."size") FROM "File" AS "f"
-          WHERE "f"."userId" = ${userId}
-            AND NOT EXISTS (SELECT 1 FROM "AiJob" AS "j" WHERE "j"."resultFileId" = "f"."id")), 0)::INT8
+          WHERE "f"."userId" = ${userId}), 0)::INT8
         + COALESCE((SELECT SUM("size") FROM "StorageUpload"
           WHERE "userId" = ${userId} AND "completedFileId" IS NULL), 0)::INT8
         + COALESCE((SELECT SUM("size") FROM "GitLfsStorage"
@@ -135,7 +134,7 @@ async function accountReserved(tx: PrismaTransaction, userId: string): Promise<b
     return BigInt(rows[0]?.total ?? 0);
   }
   const [files, uploads, gitCommitted, gitReserved] = await Promise.all([
-    tx.file.aggregate({ where: { userId, aiJobResult: null }, _sum: { size: true } }),
+    tx.file.aggregate({ where: { userId }, _sum: { size: true } }),
     tx.storageUpload.aggregate({ where: { userId, completedFileId: null }, _sum: { size: true } }),
     sumGitCommittedBytes(userId, tx),
     sumGitReservedBytes(userId, tx),
@@ -281,8 +280,7 @@ export async function commitGitLfs(repoId: string, oid: string): Promise<void> {
           ) AS "repoActive",
           CASE WHEN "r"."verified" THEN 0::INT8 ELSE (
             COALESCE((SELECT SUM("f"."size") FROM "File" AS "f"
-              WHERE "f"."userId" = "r"."ownerId"
-                AND NOT EXISTS (SELECT 1 FROM "AiJob" AS "j" WHERE "j"."resultFileId" = "f"."id")), 0)::INT8
+              WHERE "f"."userId" = "r"."ownerId"), 0)::INT8
             + COALESCE((SELECT SUM("size") FROM "StorageUpload"
               WHERE "userId" = "r"."ownerId" AND "completedFileId" IS NULL), 0)::INT8
             + COALESCE((SELECT SUM("size") FROM "GitLfsStorage"

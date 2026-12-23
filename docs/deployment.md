@@ -1,7 +1,7 @@
 # Deployment configuration
 
 This document records configuration and operational requirements shared by the
-four Cloudflare Workers. The public Web app and desktop APIs deploy together
+three Cloudflare Workers. The public Web app and desktop APIs deploy together
 as `beutl-web`; `packages/api` has no independent deployment. Worker routes and deploy commands are listed in the
 root [README](../README.md#deployment).
 
@@ -11,7 +11,6 @@ Cloudflare bindings are declared alongside each deployable application:
 
 - Web and public API: [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc)
 - NuGet API: [`apps/nuget-server/wrangler.jsonc`](../apps/nuget-server/wrangler.jsonc)
-- Private image edit: [`apps/image-worker/wrangler.jsonc`](../apps/image-worker/wrangler.jsonc)
 - Admin: [`apps/admin/wrangler.jsonc`](../apps/admin/wrangler.jsonc)
 
 Every configuration sets `workers_dev` and `preview_urls` to `false`, so each
@@ -30,16 +29,6 @@ Never commit secret values.
 both issues and validates desktop JWTs. Public versioned APIs, Git Durable
 Objects and all scheduled reconcilers use the Web deployment and bindings.
 Desktop APIs remain on Web. NuGet protocol endpoints have their own Worker.
-
-The private image-edit Worker has a separate JWT signing key. The account secret
-`AI_IMAGE_WORKER_JWT_SECRET` binds as `AI_IMAGE_WORKER_JWT_SECRET` on `beutl-web`
-and `JWT_SECRET` on `beutl-ai-images`; do not reuse the desktop API JWT secret.
-The image Worker fixes `JWT_ISSUER=beutl-web-image-edit` and
-`JWT_AUDIENCE=beutl-ai-images` in its Wrangler configuration. It has no
-public route or workers.dev URL. Its database Hyperdrive, R2 binding, storage
-configuration, and `OPENROUTER_API_KEY` / `VERCEL_AI_GATEWAY_API_KEY` secrets
-must address the same production resources as Web before the Web service
-binding is deployed. Other Web/API routes retain their existing behavior.
 
 ## Direct storage multipart uploads
 
@@ -76,13 +65,13 @@ its 5 MiB parts.
 
 ## Secrets Store
 
-All four Wrangler configurations use store
+All three Wrangler configurations use store
 `de6d4a1dd7db4471aef97c1e0db1ee05`. **Populate the store before deploying these
 configurations.** Creating bindings does not copy existing Worker secret values.
 
 ### Required account secrets
 
-Create these 20 distinct names with scope `workers`. Use the existing production
+Create these 16 distinct names with scope `workers`. Use the existing production
 values when migrating so sessions, desktop tokens and download tickets continue
 to work. Shared bindings read one account secret rather than separate copies.
 
@@ -96,27 +85,22 @@ to work. Shared bindings read one account secret rather than separate copies.
 | `GITHUB_PAT`                 | Web: GitHub API credential                                       |
 | `IPINFO_TOKEN`               | Web: currency lookup credential                                  |
 | `JWT_SECRET`                 | Web and NuGet: desktop JWT signing key                           |
-| `AI_IMAGE_WORKER_JWT_SECRET` | Web: `AI_IMAGE_WORKER_JWT_SECRET`; Image: `JWT_SECRET`           |
 | `NUGET_DOWNLOAD_SECRET`      | Web and NuGet: browser download signing key                      |
 | `STRIPE_SECRET_KEY`          | Web: Stripe API key                                              |
 | `ADMIN_STRIPE_SECRET_KEY`    | Admin: `STRIPE_SECRET_KEY` (keep its existing restricted key)    |
 | `STRIPE_ENDPOINT_SECRET`     | Web: Stripe webhook signing key                                  |
-| `OPENROUTER_API_KEY`         | Web and Image: `OPENROUTER_API_KEY`                              |
-| `OPENROUTER_WEBHOOK_SECRET`  | Web: video callbacks                                             |
-| `VERCEL_AI_GATEWAY_API_KEY`  | Web, Admin and Image                                             |
-| `BEUTL_S3_ACCESS_KEY_ID`     | All four, including Web's Git Durable Objects                    |
-| `BEUTL_S3_SECRET_ACCESS_KEY` | All four, including Web's Git Durable Objects                    |
+| `BEUTL_S3_ACCESS_KEY_ID`     | All three, including Web's Git Durable Objects                   |
+| `BEUTL_S3_SECRET_ACCESS_KEY` | All three, including Web's Git Durable Objects                   |
 | `GRAFANA_TEMPO_TOKEN`        | Admin: usage report                                              |
 | `GRAFANA_LOKI_TOKEN`         | Admin: error logs                                                |
 
-The private image key must remain different from the desktop `JWT_SECRET`.
 Do not replace Admin's restricted Stripe credential with Web's payment key.
 OAuth client IDs, public URLs, Stripe Price IDs and other non-secret settings
 remain ordinary `vars`. Database runtime access remains through Hyperdrive;
 `DATABASE_URL` for migrations and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` for
 builds stay in their existing local/CI environments.
 
-`BEUTL_S3_SESSION_TOKEN` remains a commented binding in all four Wrangler files.
+`BEUTL_S3_SESSION_TOKEN` remains a commented binding in all three Wrangler files.
 Create this additional secret and enable its binding only when using temporary
 S3 credentials.
 
@@ -147,11 +131,10 @@ Every bound secret must have the `workers` scope. See Cloudflare's
 [Workers integration](https://developers.cloudflare.com/secrets-store/integrations/workers/)
 and [access control](https://developers.cloudflare.com/secrets-store/access-control/).
 
-Once all enabled bindings exist, deploy in the existing order: Image, NuGet,
-Web, Admin. `secrets_store_secrets` replaces same-name legacy Worker bindings
+Once all enabled bindings exist, deploy in the existing order: NuGet, Web,
+Admin. `secrets_store_secrets` replaces same-name legacy Worker bindings
 in the deployed version; do not delete live Worker secrets ahead of the cutover.
-Check sign-in/session sharing, desktop JWT validation, image editing, NuGet
-downloads, Stripe webhooks and Git/S3 access after deployment. A build or local
+Check sign-in/session sharing, desktop JWT validation, NuGet downloads, Stripe webhooks and Git/S3 access after deployment. A build or local
 runtime check does not verify the production store or perform this cutover.
 
 ### Rotating application signing secrets
@@ -339,11 +322,10 @@ Optional hosted Git uses private Backblaze B2 storage and adds Git/LFS
 bytes to the existing account meter. See [Hosted Git and large media](hosted-git.md)
 for the required migration, Web Worker configuration, transfer limits and cleanup.
 Git/LFS uses the same `BEUTL_S3_*` configuration and private bucket as
-File/AI storage. Its lifecycle rules must preserve referenced Git/LFS versions.
+File storage. Its lifecycle rules must preserve referenced Git/LFS versions.
 
-User files and AI outputs live in one object store used by the Web Worker's
-UI, public APIs and scheduled reconcilers. The admin, NuGet and private image Workers
-use the same bucket. The admin Worker takes the same configuration so that
+User files live in one object store used by the Web Worker's UI, public APIs
+and scheduled reconcilers. The admin and NuGet Workers use the same bucket. The admin Worker takes the same configuration so that
 `/admin/storage` can show where each file's object lives and move it.
 
 `BEUTL_STORAGE_PROVIDER` selects the implementation:
@@ -440,8 +422,7 @@ the new upload then goes to the primary.
 ## Image delivery
 
 The Web Worker uses its `IMAGES` binding to resize store icons and screenshots,
-storage thumbnails and previews, and AI results directly from the configured
-object store. Deploy the binding in
+and storage thumbnails and previews, directly from the configured object store. Deploy the binding in
 `apps/web/wrangler.jsonc` together with the application. Cloudflare Images
 transformations must be available on the account; see the
 [Images binding documentation](https://developers.cloudflare.com/images/optimization/binding/)
@@ -510,8 +491,7 @@ preset without a density descriptor, preserving intrinsic dimensions when
 the source is smaller than that preset or a transformation falls back.
 The first screenshot loads immediately; the remaining screenshots and list
 icons use lazy loading. Storage cards and the details pane use thumbnails;
-the preview dialog and AI generation/edit results use previews. AI history
-uses icons. Browser-local upload URLs and streamed data previews are unchanged.
+the preview dialog uses previews.
 
 The Worker caches anonymous GETs of publicly accessible inline images up to
 10 MiB using the [Cloudflare Cache API](https://developers.cloudflare.com/workers/runtime-apis/cache/).
@@ -572,161 +552,35 @@ Adding a `Domain` attribute does not replace an existing host-only cookie; the
 browser can send both entries during rollout. Explicitly expire existing
 host-only session cookies when enabling session sharing.
 
-## Paid AI
+## Billing
 
 ### Worker settings
 
-Provider credentials are local to each Worker. The Web Worker executes
-dashboard AI requests through `/api/internal/ai/*`; only image edits are
-forwarded to the private image Worker. Desktop APIs and scheduled reconciliation
-run in that same Web Worker. All three Workers load the AI model catalog, so
-keep their enabled Gateway configuration aligned:
-
-| Setting                     | Web/API                                               | Admin                                                                 | Image edit                    |
-| --------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------- |
-| `OPENROUTER_API_KEY`        | Required for OpenRouter operations and reconciliation | Not needed for public catalog and price reads                         | Required for OpenRouter edits |
-| `VERCEL_AI_GATEWAY_API_KEY` | Required when Gateway is enabled                      | Required when Gateway is enabled, including built-in model visibility | Required for Gateway edits    |
-
-Configure `VERCEL_AI_GATEWAY_API_KEY` as a secret on **all three Workers** when
-enabling Gateway, including an upgrade that relies on the built-in
-`video.edit`, `video.extend`, and `video.motion` models before any rows have
-been registered. Setting it only on Web leaves those modes hidden in the
-admin catalog. Configure secrets separately for each deployed
-Worker/environment; they are not inherited from another Worker.
-
-An OpenRouter-only installation may remove the Gateway binding on all three Workers;
-the Gateway-only built-in modes then remain unavailable. Gateway supports
-image, transcription, and translation operations as well as video, so the key
-requirement is not limited to registered video models. There is no
-workspace-wide Gateway webhook secret to configure.
-
-Provider media URLs require the nonce of the job that published them. The
-serving Worker checks its stored hash and the job's deletion state before
-reading storage. When upgrading an earlier Gateway deployment that issued
-media URLs without a nonce, let those in-flight jobs finish before rollout:
-the old tokenless media URLs will return 404.
-
 The Web Worker requires:
 
-- `STRIPE_SECRET_KEY`
-- `STRIPE_PRO_PRICE_ID` for the monthly Pro subscription
-- `STRIPE_CREDIT_PRICE_ID` for the one-time 500-unit top-up
+- `STRIPE_SECRET_KEY`, used by checkout, the webhook and the scheduled billing
+  reconcilers
+- `STRIPE_ENDPOINT_SECRET`, used to verify webhook deliveries
 - `STRIPE_BILLING_PORTAL_CONFIGURATION_ID`, pointing to an active portal
   configuration that disables price switching and cancels at period end
-- `STRIPE_PRO_HISTORICAL_OFFERS`, containing immutable `priceId:productId`
-  pairs for rotated Pro offers
-
-Historical offers are explicit rather than learned from a customer-edited
-subscription.
-
-In addition to the provider settings above, the Web Worker requires:
-
-- `OPENROUTER_WEBHOOK_SECRET`, used to verify callbacks that reconcile
-  ambiguous video submissions
-- `STRIPE_SECRET_KEY`, used by scheduled top-up and Pro refund reconciliation
-
-Both providers default to a 120-second request deadline. Override it on Web with `OPENROUTER_REQUEST_TIMEOUT_MS` or
-`VERCEL_AI_GATEWAY_REQUEST_TIMEOUT_MS` as needed.
+- the storage Prices listed under [Storage plan](#storage-plan)
 
 Without `STRIPE_SECRET_KEY`, the Web Worker's scheduled billing reconcilers
 fail and compensating refunds stop being issued.
 
-The admin Worker can read current prices from Stripe before the first sale.
-Configure `STRIPE_PRO_PRICE_ID`, `STRIPE_CREDIT_PRICE_ID`, and a restricted
-`STRIPE_SECRET_KEY` that grants only `prices: read`. The admin console has no
-reason to hold a key capable of moving money. When these settings are absent,
-the console falls back to a recorded `BillingOffer` when available and marks
-the fallback; it also flags disagreements between Stripe and stored terms.
-Purchases continue to settle against the stored terms.
-
-### Models, prices, and allowances
-
-An operation can offer several models, each with a provider-cost usage
-percentage. The caller selects one through `model` in a v3 request or the
-corresponding dashboard field. Omitting the field selects the operation's
-default. Unknown or disabled models are rejected instead of silently replaced.
-
-Administrators register models per operation at `/admin/ai`. They are stored
-in `AiOperationModel`. An operation with no registered models uses its built-in
-model and a 100% usage percentage, subject to the provider configuration above.
-The monthly Pro allowance and shared provider-USD-per-unit conversion are
-configured in `AiSetting`. Values resolve from the database or their built-in
-defaults, including 500 units per period and $0.01 per unit. Each settings
-change and account adjustment is written to the audit log in the same
-transaction as the change.
-
-Clients discover model names through `GET /api/v3/ai/capabilities`. The
-`costTier` field remains for compatibility with older clients and is always
-`null`: request-dependent provider costs cannot be ranked into fixed relative
-price tiers. `GET /api/v3/user/entitlements` exposes affordability through
-`modelAvailability`. Prices and secret values never leave the server.
-
-Gateway image editing and reference-image inputs are enabled only for the
-exact models in the [verified image-input compatibility list](ai-gateway-image-inputs.md).
-Unlisted models remain available for plain text-to-image requests.
-
-Before a provider request, the service reserves a buffered public-price quote.
-On success it replaces that reservation with the provider-reported USD cost,
-multiplied by the model's usage percentage and converted with the job's saved
-USD-per-unit rate. A provider response without actual cost settles to the
-unbuffered quote. Percentage and conversion changes affect only jobs started
-afterwards. If actual cost exceeds the reservation, remaining allowance and
-purchased credits are consumed and any shortfall becomes purchased-credit debt
-that future top-ups settle first. Changing the allowance does not alter usage
-already consumed in the current billing period. Usage balances, ledger deltas,
-reservations, and settled charges retain six decimal places, so a provider cost
-below the value of one whole unit is not rounded up to one.
-See [AI actual-cost billing](ai-actual-cost-billing.md) for the formula,
-provider metadata sources and fallback behavior. The fractional ledger requires
-the [maintenance cutover](ai-actual-cost-billing.md#migration-cutover) using
-`vp run migrate:ai-usage`; all ledger writers must be stopped until the updated
-Web and Admin builds are deployed.
-
-### Admin reporting and adjustments
-
-The AI settings page shows the allowance and USD conversion settings, observed
-allowance distribution, Stripe-backed offer prices, and each model's provider
-and usage percentage. Per-model cost and margin projections are deliberately
-not rendered.
-
-OpenRouter costs come from public price endpoints and require no OpenRouter
-credential on the admin Worker. The Gateway credential requirement for the
-admin catalog is listed above. Provider costs are rate-card estimates, not
-recorded spend. When a token rate must be converted to another unit, the UI
-states the assumption. An indeterminate unit is reported as unknown rather
-than free.
-
-`/admin/ai/usage` reports jobs and units for a selected window, current account
-balances, heavy consumers, and allowance consumption statistics. The
-consumed-units total groups each job's reservation, settlement, and refund by
-the job's creation time, so a later adjustment cannot appear without its
-original reservation. Purchases, administrator adjustments, and legacy ledger
-entries without a linked job still use their own transaction time. The
-distribution uses only current billing periods because an expired period's
-counter is not cleared until the account next runs a job.
-Report sums may exceed a single ledger row's limit. They retain exact integer
-micro-units until conversion to JavaScript numbers; unsafe totals are rejected
-rather than silently losing fractional units. Individual ledger row limits
-remain unchanged.
-
-Administrators can grant or revoke purchased credits and correct current-period
-usage from `/admin/users/<id>`. A grant settles credit debt first, a revoke
-cannot exceed the current balance, and monthly usage can be changed only for an
-active Pro plan. Each adjustment writes a `CreditTransaction`
-(`admin_credit_adjustment` or `admin_usage_adjustment`) and an audit log entry
-in the same transaction.
+The admin Worker uses its own `STRIPE_SECRET_KEY` to close the Stripe customer
+when it deletes an account and to resume a stuck package refund. Both fail
+without it; the other pages do not need it.
 
 ### Promotion codes
 
-Pro and credit top-up Checkout Sessions accept active Stripe promotion codes.
-Create and constrain them in the Stripe Dashboard; package-store checkout does
-not accept them. A top-up promotion must leave a positive amount payable because
-credit fulfillment depends on a successful PaymentIntent. Do not make a
-100%-off promotion eligible for the top-up Price.
+Subscription Checkout Sessions accept active Stripe promotion codes. Create and
+constrain them in the Stripe Dashboard; package-store checkout does not accept
+them.
 
 ### Stripe webhook events
 
-The Stripe webhook endpoint must receive these Paid AI lifecycle events:
+The Stripe webhook endpoint must receive these events:
 
 - `customer.subscription.created`, `customer.subscription.updated`, and
   `customer.subscription.deleted`
@@ -736,22 +590,24 @@ The Stripe webhook endpoint must receive these Paid AI lifecycle events:
   `charge.dispute.closed`, `charge.dispute.funds_withdrawn`, and
   `charge.dispute.funds_reinstated`
 
+An event for a subscription of no known plan, such as a former AI Pro
+subscription, is acknowledged with a warning in the log and changes nothing.
+
 ### Storage plan
 
-The storage plan is a second Stripe subscription on the same customer,
-independent of AI Pro. A user can hold both. Every plan lives in the same
-tables: `Subscription` and `SubscriptionCheckoutAttempt` are keyed by
+The storage plan is a Stripe subscription. Every plan lives in the same tables:
+`Subscription` and `SubscriptionCheckoutAttempt` are keyed by
 `(userId, planId)`, and a plan that sells several sizes records the size in
 the `tier` column (`BillingOffer.tier` for the Price, `Subscription.tier` for
 the contract). The webhook, checkout, portal sync, refund holds, cleanup
-reconciler, and account deletion take the plan from `metadata.planId`
-(missing means AI Pro) and run the same code for every plan; the plan
-registry is `SUBSCRIPTION_PLANS` in `packages/core/src/subscription-plans.ts`
-and the Stripe-side Price mapping is `apps/web/src/lib/stripe/subscription-plans.ts`.
-Adding a tier to AI Pro later means adding tier ids to the registry and a
-Price per tier to that mapping, not new tables. Adding a whole plan also
-needs its id in the `StripeCheckoutCleanup_kind_check` constraint (see
-`docs/stripe-ai-billing-migration.md`).
+reconciler, and account deletion take the plan from `metadata.planId` and run
+the same code for every plan; the plan registry is `SUBSCRIPTION_PLANS` in
+`packages/core/src/subscription-plans.ts` and the Stripe-side Price mapping is
+`apps/web/src/lib/stripe/subscription-plans.ts`.
+Adding a tier means adding its id to the registry and its Price to that mapping,
+not new tables. Adding a whole plan also needs its id in the
+`BillingOffer_kind_check` and `StripeCheckoutCleanup_kind_check` constraints (see
+[Billing and storage migrations](billing-storage-migrations.md)).
 
 The Web Worker requires one monthly recurring Price per storage tier:
 
@@ -776,27 +632,67 @@ customer portal: the subscription item is switched with
 `proration_behavior: always_invoice` and `payment_behavior:
 error_if_incomplete`, so the difference is charged immediately and a declined
 or 3DS-gated card leaves the subscription unchanged. Keep the portal
-configuration as documented for Paid AI (cancel at period end, no price
-switching); the storage row cancels through the portal's
-`subscription_cancel` deep link for its own subscription id.
+configuration as described above (cancel at period end, no price switching); the
+storage row cancels through the portal's `subscription_cancel` deep link for its
+own subscription id.
 
 When a storage subscription lapses while the account is over the free quota,
 existing files remain readable, downloadable, and deletable. Only new uploads
 are refused until the account is back under quota or subscribes again.
 Nothing is deleted automatically.
 
-The webhook endpoint needs no additional event types; the Paid AI set covers
-storage subscriptions, invoices, refunds, and disputes. A refunded or disputed
-storage invoice places a `SubscriptionEntitlementHold` on the storage
-subscription only.
+A refunded or disputed storage invoice places a `SubscriptionEntitlementHold` on
+the storage subscription only.
 
-### Result retention
+## Removal of the AI service
 
-Successful transcription and translation payloads are stored as private AI
-job outputs for 30 days. Authenticated job-detail and history endpoints return
-their content URLs so the desktop app can recover a paid result after a lost
-HTTP response. Private translation results retain subtitle timing context, but
-that context is removed before text is sent to the AI provider.
+The AI service, the AI Pro plan and credit top-ups ended in December 2026. An
+installation that ran them has to do the following, in this order:
+
+1. Check that nothing is open. The new releases no longer poll AI jobs, follow
+   AI Pro subscriptions or refund top-ups, so the release that runs now has to
+   settle them. Run the `DO` block of
+   `20261223000000_require_settled_ai_billing/migration.sql` against the
+   database: it changes nothing, and names what is still open.
+2. Deploy the Workers. The new releases do not touch the AI tables, and run on
+   the schema from before the migrations.
+3. Apply the two migrations with `vp exec prisma migrate deploy` from
+   `packages/db`:
+   - `20261223000000_require_settled_ai_billing` makes the same check again. If
+     something was opened in the meantime, settle it in Stripe and in the
+     database, run
+     `vp exec prisma migrate resolve --rolled-back 20261223000000_require_settled_ai_billing`,
+     and deploy the migrations again.
+   - `20261223010000_remove_ai_service` drops the AI tables and deletes the AI
+     Pro rows. **It cannot be undone.** If it stops half-way, fix the reported
+     cause, mark it as rolled back in the same way and deploy it again.
+
+   From here on, do not roll a Worker back to a release from before the removal:
+   those read `AiJob` in every storage quota check.
+
+4. Remove what a deployment leaves behind:
+   - the `beutl-ai-images` Worker. No release binds to it any more, but only
+     `wrangler delete` or the dashboard removes it;
+   - the Secrets Store entries `AI_IMAGE_WORKER_JWT_SECRET`,
+     `OPENROUTER_API_KEY`, `OPENROUTER_WEBHOOK_SECRET` and
+     `VERCEL_AI_GATEWAY_API_KEY`, and the provider keys themselves;
+   - the variables `STRIPE_PRO_PRICE_ID`, `STRIPE_PRO_HISTORICAL_OFFERS`,
+     `STRIPE_CREDIT_PRICE_ID`, `OPENROUTER_REQUEST_TIMEOUT_MS` and
+     `VERCEL_AI_GATEWAY_REQUEST_TIMEOUT_MS`, which `keep_vars` preserves on the
+     Web and admin Workers;
+   - the AI Pro and credit Prices in Stripe, by archiving them. Past invoices
+     and subscriptions stay in Stripe.
+
+Pictures and videos that the service made remain as private files of their
+account, under `ai/` object keys, and count toward its storage quota like any
+other file. Transcripts and translations are deleted 30 days after they were
+made, as before.
+
+Beutl 2.0.0-preview.8 to preview.23 still call the service. For them
+`/api/v3/ai/*` answers `410` with `aiServiceDiscontinued`, and
+`GET /api/v3/user/entitlements` and `POST /api/v3/user/ai-availability` answer
+that every AI operation is unavailable. Keep these answers while those versions
+are in use.
 
 ## Desktop usage report
 

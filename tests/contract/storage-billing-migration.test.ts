@@ -7,10 +7,10 @@ const migration = new URL(
 );
 const schema = new URL("../../packages/db/prisma/schema.prisma", import.meta.url);
 
-// One Subscription table keyed by (userId, planId) serves AI Pro and the
-// storage plan; the tier column lets a plan sell several sizes without another
-// table. The migration must keep every existing Pro row readable under the
-// same key it had, and must not create plan-specific tables.
+// One Subscription table keyed by (userId, planId) serves every plan; the tier
+// column lets a plan sell several sizes without another table. When this ran,
+// AI Pro was the only plan: the migration had to keep every Pro row readable
+// under the key it had, and must not create plan-specific tables.
 describe("subscription plan generalization migration", () => {
   it("re-keys the subscription rows by user and plan and adds the tier", async () => {
     const sql = await readFile(migration, "utf8");
@@ -119,7 +119,7 @@ describe("subscription plan generalization migration", () => {
     const attempt = source.slice(source.indexOf("model SubscriptionCheckoutAttempt {"));
     const attemptBody = attempt.slice(0, attempt.indexOf("\n}\n"));
     expect(attemptBody).toMatch(/@@id\(\[userId, planId\]\)/);
-    expect(attemptBody).toMatch(/planId\s+String\s+@default\("pro"\)/);
+    expect(attemptBody).toMatch(/planId\s+String\n/);
     expect(attemptBody).toMatch(/tier\s+String\?/);
     // No user relation on the attempt: it must survive the account cascade.
     expect(attemptBody).not.toContain("User ");

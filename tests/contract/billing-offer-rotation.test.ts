@@ -70,20 +70,20 @@ describe("versioned billing offers", () => {
     setDbProvider(async () => prisma as never);
   });
 
-  const proTerms = (stripePriceId: string): BillingOfferTerms => ({
-    kind: "pro",
+  const storageTerms = (stripePriceId: string): BillingOfferTerms => ({
+    kind: "storage",
     stripePriceId,
-    stripeProductId: "prod_pro",
+    stripeProductId: "prod_storage",
     unitAmount: stripePriceId.endsWith("v1") ? 2_000 : 2_500,
     currency: "usd",
-    creditAmount: null,
     recurringInterval: "month",
     recurringIntervalCount: 1,
+    tier: "100gb",
   });
 
   it("rotates checkout without deleting the historical Price identity", async () => {
-    const first = await activateBillingOffer({ terms: proTerms("price_v1") });
-    const second = await activateBillingOffer({ terms: proTerms("price_v2") });
+    const first = await activateBillingOffer({ terms: storageTerms("price_v1") });
+    const second = await activateBillingOffer({ terms: storageTerms("price_v2") });
 
     expect(offers.get(first.id)).toMatchObject({
       stripePriceId: "price_v1",
@@ -96,19 +96,19 @@ describe("versioned billing offers", () => {
   });
 
   it("rejects mutation of immutable terms for an existing Stripe Price", async () => {
-    await activateBillingOffer({ terms: proTerms("price_v1") });
+    await activateBillingOffer({ terms: storageTerms("price_v1") });
 
     await expect(
       activateBillingOffer({
-        terms: { ...proTerms("price_v1"), unitAmount: 9_999 },
+        terms: { ...storageTerms("price_v1"), unitAmount: 9_999 },
       }),
     ).rejects.toThrow("conflicts with its persisted billing offer");
   });
 
   it("registers a historical Price without changing the active checkout offer", async () => {
-    const current = await activateBillingOffer({ terms: proTerms("price_v2") });
+    const current = await activateBillingOffer({ terms: storageTerms("price_v2") });
     const historical = await registerHistoricalBillingOffer({
-      terms: proTerms("price_v1"),
+      terms: storageTerms("price_v1"),
       ownershipVerified: true,
     });
 
@@ -122,7 +122,7 @@ describe("versioned billing offers", () => {
   it("requires an explicit verified-ownership proof before learning history", async () => {
     await expect(
       registerHistoricalBillingOffer({
-        terms: proTerms("price_unowned"),
+        terms: storageTerms("price_unowned"),
         ownershipVerified: false as true,
       }),
     ).rejects.toThrow("ownership must be verified");

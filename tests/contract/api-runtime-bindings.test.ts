@@ -5,9 +5,8 @@ import {
   getR2Bucket,
   runWithR2BucketProvider,
   setR2BucketProvider,
-} from "../../packages/api/src/ai/r2-provider";
+} from "../../packages/api/src/storage/r2-provider";
 
-const reconcileAiJobs = vi.hoisted(() => vi.fn());
 const prismaCalls = vi.hoisted(() => ({
   construct: vi.fn(),
   disconnect: vi.fn(async () => undefined),
@@ -26,23 +25,15 @@ vi.mock("@prisma/client", async (importOriginal) => ({
     }
   },
 }));
-vi.mock("../../packages/api/src/ai/reconcile-jobs", () => ({ reconcileAiJobs }));
 
 import { withApiBindings } from "../../packages/api/src/runtime";
 
-const reconcileWebAiJobs = (env: Parameters<typeof withApiBindings>[0], at: Date) =>
-  withApiBindings(env, () => reconcileAiJobs(at));
+// Stands in for one reconciler that the cron runs.
+const reconcile = vi.fn();
+const runReconciler = (env: Parameters<typeof withApiBindings>[0], at: Date) =>
+  withApiBindings(env, () => reconcile(at));
 
-const emptyResult = {
-  inspected: 0,
-  succeeded: 0,
-  failed: 0,
-  pending: 0,
-  errors: 0,
-  cleanupInspected: 0,
-  cleanupDeleted: 0,
-  cleanupErrors: 0,
-};
+const emptyResult = { inspected: 0, deleted: 0, errors: 0 };
 
 describe("embedded API invocation bindings", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -56,7 +47,7 @@ describe("embedded API invocation bindings", () => {
       BEUTL_R2_BUCKET: bucket,
     };
     const at = new Date("2026-09-23T00:05:00Z");
-    reconcileAiJobs.mockImplementationOnce(async (now) => {
+    reconcile.mockImplementationOnce(async (now) => {
       if (now?.getTime() !== at.getTime()) throw new Error("scheduled time differs");
       if (typeof (await getDb()).$transaction !== "function")
         throw new Error("scheduled DB differs");
@@ -64,9 +55,9 @@ describe("embedded API invocation bindings", () => {
       return emptyResult;
     });
 
-    const result = await reconcileWebAiJobs(env, at);
+    const result = await runReconciler(env, at);
     expect(result).toEqual(emptyResult);
-    expect(reconcileAiJobs).toHaveBeenCalledTimes(1);
+    expect(reconcile).toHaveBeenCalledTimes(1);
   });
 
   it("constructs and disconnects one client across multiple database helpers", async () => {
@@ -76,14 +67,14 @@ describe("embedded API invocation bindings", () => {
       },
       BEUTL_R2_BUCKET: { put: vi.fn(async () => undefined) },
     };
-    reconcileAiJobs.mockImplementationOnce(async () => {
+    reconcile.mockImplementationOnce(async () => {
       const first = await getDb();
       const second = await getDb();
       expect(first).toBe(second);
       return emptyResult;
     });
 
-    await reconcileWebAiJobs(env, new Date("2026-09-23T00:05:00Z"));
+    await runReconciler(env, new Date("2026-09-23T00:05:00Z"));
     expect(prismaCalls.construct).toHaveBeenCalledTimes(1);
     expect(prismaCalls.disconnect).toHaveBeenCalledTimes(1);
   });
@@ -95,12 +86,12 @@ describe("embedded API invocation bindings", () => {
       },
       BEUTL_R2_BUCKET: { put: vi.fn(async () => undefined) },
     };
-    reconcileAiJobs.mockImplementationOnce(async () => {
+    reconcile.mockImplementationOnce(async () => {
       await getDb();
       throw new Error("reconciliation failed");
     });
 
-    await expect(reconcileWebAiJobs(env, new Date("2026-09-23T00:05:00Z"))).rejects.toThrow(
+    await expect(runReconciler(env, new Date("2026-09-23T00:05:00Z"))).rejects.toThrow(
       "reconciliation failed",
     );
     expect(prismaCalls.construct).toHaveBeenCalledTimes(1);

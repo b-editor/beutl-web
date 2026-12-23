@@ -13,13 +13,13 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         Privacy Policy
       </h1>
       <p className="mt-4 text-sm text-muted-foreground">
-        Established: October 12, 2024; last revised: September 6, 2026
+        Established: October 12, 2024; last revised: December 24, 2026
       </p>
       <p className="leading-7 not-first:mt-6">
         The person or entity that operates Beutl (&quot;we&quot;, &quot;us&quot;, or
         &quot;our&quot;) handles information about Users of Beutl accounts, the Store, cloud
-        storage, paid AI features, APIs, and other online services (collectively, the
-        &quot;Service&quot;) as described in this Privacy Policy.
+        storage, APIs, and other online services (collectively, the &quot;Service&quot;) as
+        described in this Privacy Policy.
       </p>
       <p className="leading-7 not-first:mt-6">
         This Policy applies to beutl.beditor.net, APIs provided under that domain, and the rest of
@@ -75,29 +75,7 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         </li>
       </ul>
 
-      <h3 className={subSectionClass}>1.3 AI input, output, and usage history</h3>
-      <ul className={listClass}>
-        <li>
-          Prompts, editing instructions, glossaries, subtitles, languages, styles, and other
-          settings
-        </li>
-        <li>
-          Reference images, images to edit, first and last video frames, and audio submitted for
-          transcription
-        </li>
-        <li>Generated images and videos, transcriptions, translations, and other AI output</li>
-        <li>
-          Selected model, operation type, status, errors, timestamps, allowance consumed, retry
-          data, and identifiers used to prevent duplicate charges
-        </li>
-      </ul>
-      <p className="leading-7 not-first:mt-6">
-        Images, audio, and subtitles may contain faces, voices, names, or other personal information
-        relating to you or another person. Submit only information for which you have all required
-        rights and individual consents.
-      </p>
-
-      <h3 className={subSectionClass}>1.4 Purchases, billing, and usage allowances</h3>
+      <h3 className={subSectionClass}>1.3 Purchases and billing</h3>
       <ul className={listClass}>
         <li>
           Stripe customer, checkout, payment, invoice, subscription, refund, and dispute identifiers
@@ -107,23 +85,19 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
           Purchased product, amount, currency, billing period, purchase time, entitlement, and
           payment history
         </li>
-        <li>
-          Monthly AI usage, additional credits, adjustments following refunds or reversals, and
-          transaction history
-        </li>
       </ul>
       <p className="leading-7 not-first:mt-6">
         Card numbers, security codes, and other complete card details are entered directly into
         Stripe and are not stored by us.
       </p>
 
-      <h3 className={subSectionClass}>1.5 Inquiries and feedback</h3>
+      <h3 className={subSectionClass}>1.4 Inquiries and feedback</h3>
       <p className="leading-7 not-first:mt-6">
         We collect your name, email address, inquiry category and message, response status, and
         communications with us.
       </p>
 
-      <h3 className={subSectionClass}>1.6 Technical information and usage records</h3>
+      <h3 className={subSectionClass}>1.5 Technical information and usage records</h3>
       <ul className={listClass}>
         <li>
           IP address, source port, User-Agent, browser, operating system, device type, and
@@ -138,13 +112,12 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         </li>
       </ul>
 
-      <h3 className={subSectionClass}>1.7 Information received from external services</h3>
+      <h3 className={subSectionClass}>1.6 Information received from external services</h3>
       <p className="leading-7 not-first:mt-6">
         When you choose to use an integration, we receive your name, email address, profile image,
-        external account identifier, and other authentication information from Google or GitHub;
-        payment and contract status from Stripe; and results and usage information from AI
-        providers. The exact information depends on your settings, each service&apos;s
-        specifications, and the authorization screen.
+        external account identifier, and other authentication information from Google or GitHub, and
+        payment and contract status from Stripe. The exact information depends on your settings,
+        each service&apos;s specifications, and the authorization screen.
       </p>
 
       <h2 className={sectionClass}>2. Purposes of use</h2>
@@ -153,10 +126,6 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         <li>Verify identity and manage authentication, accounts, and profiles</li>
         <li>Store, retrieve, publish, distribute, meter, and safely delete files</li>
         <li>Publish, review, search, acquire, purchase, manage, and redistribute packages</li>
-        <li>
-          Run AI operations, store results, display history, calculate usage, prevent duplicate
-          execution, and recover from failures
-        </li>
         <li>
           Process payments, invoices, subscriptions, refunds, reversals, fraud prevention, and
           accounting
@@ -185,63 +154,7 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         information or personal information that must not be made public.
       </p>
 
-      <h2 className={sectionClass}>4. Information handled by AI features</h2>
-      <ol className={orderedListClass}>
-        <li>
-          AI input is sent for processing to OpenRouter, Inc. or to Vercel Inc. (AI Gateway),
-          whichever routes the model you selected, and is then sent to the business that operates
-          that model. The model publisher and the provider that actually runs the model may differ.
-        </li>
-        <li>
-          Retention, training use, and safety review of input and output by the routing operator and
-          each AI provider vary according to the selected model, processing route, and provider
-          policies. The Service does not guarantee zero data retention or exclusion from training
-          for every AI operation.
-        </li>
-        <li>
-          We store results, job history, and information needed for billing and recovery. Unless you
-          separately save them to storage, source images and audio are ordinarily processed
-          temporarily for the AI operation and are not stored as Beutl job-history files. Retention
-          by external AI providers remains subject to their terms.
-        </li>
-        <li>
-          Do not submit confidential information, authentication information, sensitive personal
-          information, medical or financial information, or another person&apos;s personal
-          information unless you have lawful authority and a genuine need to transmit it.
-        </li>
-      </ol>
-      <p className="leading-7 not-first:mt-6">
-        For current information about the routing operators&apos; practices, review the{" "}
-        <a
-          className={linkClass}
-          href="https://openrouter.ai/privacy"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OpenRouter Privacy Policy
-        </a>{" "}
-        and{" "}
-        <a
-          className={linkClass}
-          href="https://openrouter.ai/docs/guides/privacy/provider-logging"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Provider Logging
-        </a>
-        {", and the "}
-        <a
-          className={linkClass}
-          href="https://vercel.com/legal/privacy-policy"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Vercel Privacy Policy
-        </a>
-        .
-      </p>
-
-      <h2 className={sectionClass}>5. Cookies and browser storage</h2>
+      <h2 className={sectionClass}>4. Cookies and browser storage</h2>
       <ol className={orderedListClass}>
         <li>
           The Service uses necessary cookies to maintain sign-in state, protect security, and
@@ -249,15 +162,13 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
           sign-in or other features from working.
         </li>
         <li>
-          The Service stores AI prompt templates, temporary handoff data from transcription to
-          translation, recovery identifiers used to avoid duplicate operations, upload-completion
-          recovery data, and similar information in local storage or session storage. This
-          information ordinarily remains on your device, and only the portion required for a feature
-          is sent to the Service when you use that feature.
+          The Service stores upload-completion recovery data and similar information in local
+          storage or session storage. This information ordinarily remains on your device, and only
+          the portion required for a feature is sent to the Service when you use that feature.
         </li>
         <li>
           You can delete cookies and browser storage in your browser settings. Doing so may prevent
-          automatic recovery of an incomplete upload or AI operation.
+          automatic recovery of an incomplete upload.
         </li>
         <li>
           The Service&apos;s web application currently does not embed cookies, advertising tags, or
@@ -265,7 +176,7 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>6. Disclosures to and processing by external providers</h2>
+      <h2 className={sectionClass}>5. Disclosures to and processing by external providers</h2>
       <p className="leading-7 not-first:mt-6">
         To provide the Service, we engage the following providers to process information or disclose
         information at your direction. A provider&apos;s own policy may also apply when it
@@ -387,44 +298,6 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
               <td className="border px-3 py-2">
                 <a
                   className={linkClass}
-                  href="https://openrouter.ai/privacy"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  OpenRouter, Inc.
-                </a>
-                {" and the provider of the selected AI model"}
-              </td>
-              <td className="border px-3 py-2">
-                AI processing, model routing, returning results, and usage management
-              </td>
-              <td className="border px-3 py-2">
-                AI input and output, model, processing identifiers, and technical usage information
-              </td>
-            </tr>
-            <tr>
-              <td className="border px-3 py-2">
-                <a
-                  className={linkClass}
-                  href="https://vercel.com/legal/privacy-policy"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Vercel Inc.
-                </a>
-                {" (AI Gateway) and the provider of the selected AI model"}
-              </td>
-              <td className="border px-3 py-2">
-                AI processing, model routing, returning results, and usage management
-              </td>
-              <td className="border px-3 py-2">
-                AI input and output, model, processing identifiers, and technical usage information
-              </td>
-            </tr>
-            <tr>
-              <td className="border px-3 py-2">
-                <a
-                  className={linkClass}
                   href="https://ipinfo.io/privacy-policy"
                   target="_blank"
                   rel="noreferrer"
@@ -470,7 +343,7 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         Personal Information or other applicable law.
       </p>
 
-      <h2 className={sectionClass}>7. Processing outside Japan</h2>
+      <h2 className={sectionClass}>6. Processing outside Japan</h2>
       <p className="leading-7 not-first:mt-6">
         Information recorded in the Service database is stored in the Singapore region of
         CockroachDB. Cockroach Labs, Inc. is located in the United States, and it or its
@@ -480,28 +353,7 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
       <p className="leading-7 not-first:mt-6">
         Many of the other providers listed above are also located in the United States, and their
         servers or subprocessors may be located in Japan, Singapore, the United States, Europe, or
-        other countries or regions. The country in which an AI operation is processed varies
-        according to the selected model, the routing operator&apos;s routing, availability, and the
-        model provider&apos;s subprocessors, so it cannot be identified as a single country in
-        advance. Potential providers and their locations are listed in the{" "}
-        <a
-          className={linkClass}
-          href="https://openrouter.ai/providers"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OpenRouter provider directory
-        </a>
-        {" and the "}
-        <a
-          className={linkClass}
-          href="https://vercel.com/ai-gateway/models"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Vercel AI Gateway model directory
-        </a>
-        .
+        other countries or regions.
       </p>
       <p className="leading-7 not-first:mt-6">
         We review public information and contractual terms of these providers and apply safeguards
@@ -509,7 +361,7 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         Contact us if you need more information about processing countries or safeguards.
       </p>
 
-      <h2 className={sectionClass}>8. Retention and deletion</h2>
+      <h2 className={sectionClass}>7. Retention and deletion</h2>
       <ul className={listClass}>
         <li>
           Accounts, profiles, stored files, and published content are generally retained until you
@@ -518,12 +370,6 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         <li>
           A web sign-in session is generally valid for no more than thirty days after its last
           update. It may be invalidated earlier by sign-out, expiration, or a security measure.
-        </li>
-        <li>
-          Transcription and subtitle-translation result files are generally deleted thirty days
-          after creation. Generated images and videos are generally retained until you delete the
-          job or file or close your account. Job identifiers, status, input settings, and usage
-          records are retained as necessary for billing, history, recovery, and fraud prevention.
         </li>
         <li>
           Incomplete file uploads generally become eligible for deletion after twenty-four hours. If
@@ -536,17 +382,13 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
           protection of rights.
         </li>
         <li>
-          Prompt-library data and similar browser data remains on your device until you remove it or
-          clear browser storage. AI recovery information generally expires after thirty days.
-        </li>
-        <li>
           Information accepted for deletion may remain in an isolated or restricted state until
           backups are overwritten, an external provider completes deletion, or an in-progress
           payment, refund, or storage operation is resolved.
         </li>
       </ul>
 
-      <h2 className={sectionClass}>9. Security measures</h2>
+      <h2 className={sectionClass}>8. Security measures</h2>
       <p className="leading-7 not-first:mt-6">
         We apply measures including the following according to the nature and risk of the
         information. Additional details are available on request to the extent disclosure would not
@@ -579,12 +421,12 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         </li>
       </ul>
 
-      <h2 className={sectionClass}>10. Access, correction, and deletion requests</h2>
+      <h2 className={sectionClass}>9. Access, correction, and deletion requests</h2>
       <ol className={orderedListClass}>
         <li>
           Account settings allow you to access, change, or delete profile data, your email address,
-          connected accounts, passkeys, files, and AI jobs. You can also request account deletion
-          from those settings.
+          connected accounts, passkeys, and files. You can also request account deletion from those
+          settings.
         </li>
         <li>
           To request notice of the purpose of use; disclosure of retained personal data or
@@ -599,12 +441,12 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
           under applicable law, the reason will be explained.
         </li>
         <li>
-          Save any files and AI results you need before deleting your account. They may not be
-          recoverable afterward.
+          Save any files you need before deleting your account. They may not be recoverable
+          afterward.
         </li>
       </ol>
 
-      <h2 className={sectionClass}>11. Sale of personal information and anonymous data</h2>
+      <h2 className={sectionClass}>10. Sale of personal information and anonymous data</h2>
       <p className="leading-7 not-first:mt-6">
         We do not sell personal information for consideration and do not disclose it to third
         parties for advertising. Statistics that have been aggregated or anonymized so that they do
@@ -612,14 +454,14 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         publish information.
       </p>
 
-      <h2 className={sectionClass}>12. Minors</h2>
+      <h2 className={sectionClass}>11. Minors</h2>
       <p className="leading-7 not-first:mt-6">
         A minor must use the Service with the consent of a parent or other legal representative. If
         you learn that personal information was provided without the required consent, contact us.
         After verifying the circumstances, we will respond as required by law.
       </p>
 
-      <h2 className={sectionClass}>13. Changes to this Policy</h2>
+      <h2 className={sectionClass}>12. Changes to this Policy</h2>
       <p className="leading-7 not-first:mt-6">
         We may amend this Policy in response to changes in the Service or applicable law. The
         amendment and its effective date will be published on this page. If an amendment materially
@@ -629,7 +471,7 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         process.
       </p>
 
-      <h2 className={sectionClass}>14. Inquiries and complaints</h2>
+      <h2 className={sectionClass}>13. Inquiries and complaints</h2>
       <p className="leading-7 not-first:mt-6">
         Send inquiries and complaints concerning personal information, this Policy, security
         measures, or an individual-rights request to:

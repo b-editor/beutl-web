@@ -14,7 +14,6 @@ type FileReferenceSnapshot = {
   PackageScreenshot?: { packageId: string }[];
   Profile?: { userId: string }[];
   Release?: { id: string }[];
-  aiJobResult?: { id: string } | null;
 };
 
 function hasLiveFileReference(references: FileReferenceSnapshot | null): boolean {
@@ -23,8 +22,7 @@ function hasLiveFileReference(references: FileReferenceSnapshot | null): boolean
     ((references.Package?.length ?? 0) > 0 ||
       (references.PackageScreenshot?.length ?? 0) > 0 ||
       (references.Profile?.length ?? 0) > 0 ||
-      (references.Release?.length ?? 0) > 0 ||
-      references.aiJobResult),
+      (references.Release?.length ?? 0) > 0),
   );
 }
 
@@ -33,7 +31,6 @@ const fileReferenceSelect = {
   PackageScreenshot: { select: { packageId: true } },
   Profile: { select: { userId: true } },
   Release: { select: { id: true } },
-  aiJobResult: { select: { id: true } },
 } as const;
 
 export async function findFileForContentAccess({
@@ -93,14 +90,8 @@ export async function findFileForContentAccess({
           },
         },
       },
-      aiJobResult: {
-        select: { id: true },
-      },
     },
   });
-  if (file?.aiJobResult) {
-    file.visibility = "PRIVATE";
-  }
   return file;
 }
 
@@ -157,14 +148,8 @@ export async function findFileForApi({ id, prisma }: { id: string; prisma?: Pris
           },
         },
       },
-      aiJobResult: {
-        select: { id: true },
-      },
     },
   });
-  if (file?.aiJobResult) {
-    file.visibility = "PRIVATE";
-  }
   return file;
 }
 
@@ -194,7 +179,7 @@ export async function availableStorageFileName({
   // The exact name is asked about on its own: a bounded, unordered page of
   // suffixed copies is not guaranteed to contain it.
   const exact = await db.file.findFirst({
-    where: { userId, aiJobResult: null, name },
+    where: { userId, name },
     select: { id: true },
   });
   if (!exact) return name;
@@ -202,7 +187,6 @@ export async function availableStorageFileName({
   const stem = extension ? name.slice(0, -extension.length) : name;
   const suffixed = {
     userId,
-    aiJobResult: null,
     name: { startsWith: `${stem} (`, endsWith: extension },
   } satisfies Prisma.FileWhereInput;
   const rows = await db.file.findMany({
@@ -285,7 +269,7 @@ export async function deleteFileWithStorageCleanup({
 }) {
   const run = async (tx: PrismaTransaction) => {
     const file = await tx.file.findFirst({
-      where: { id: fileId, ...(userId ? { userId } : {}), aiJobResult: null },
+      where: { id: fileId, ...(userId ? { userId } : {}) },
     });
     if (!file) throw new Error(`Storage file ${fileId} was not found`);
     const references = await tx.file.findFirst({
@@ -296,20 +280,19 @@ export async function deleteFileWithStorageCleanup({
       throw new Error(`Storage file ${fileId} is still in use`);
     }
 
-    await tx.aiStorageCleanup.create({
+    await tx.storageObjectCleanup.create({
       data: {
         objectKey: file.objectKey,
-        aiJobId: null,
         state: "writing",
         notBefore: new Date(),
         leaseToken: null,
       },
     } as never);
     const deleted = await tx.file.deleteMany({
-      where: { id: fileId, ...(userId ? { userId } : {}), aiJobResult: null },
+      where: { id: fileId, ...(userId ? { userId } : {}) },
     });
-    if (deleted.count !== 1) throw new Error(`Storage file ${fileId} is owned by an AI job`);
-    await tx.aiStorageCleanup.updateMany({
+    if (deleted.count !== 1) throw new Error(`Storage file ${fileId} changed before deletion`);
+    await tx.storageObjectCleanup.updateMany({
       where: { objectKey: file.objectKey, state: "writing", leaseToken: null },
       data: { state: "cleanup", notBefore: new Date() },
     } as never);
@@ -331,7 +314,7 @@ export async function deleteUnreferencedFileWithStorageCleanup({
 }) {
   const run = async (tx: PrismaTransaction) => {
     const file = await tx.file.findFirst({
-      where: { id: fileId, userId, aiJobResult: null },
+      where: { id: fileId, userId },
     });
     if (!file) throw new Error(`Storage file ${fileId} was not found`);
 
@@ -368,7 +351,7 @@ export async function deleteUnreferencedFilesWithStorageCleanup({
       return { deleted: [] as string[], retained: [] as string[] };
     }
     const files = await tx.file.findMany({
-      where: { id: { in: uniqueIds }, userId, aiJobResult: null },
+      where: { id: { in: uniqueIds }, userId },
       select: { id: true, objectKey: true, ...fileReferenceSelect },
     });
     // Classify in input order so callers never observe the database's row order.
@@ -387,22 +370,21 @@ export async function deleteUnreferencedFilesWithStorageCleanup({
 
     const now = new Date();
     const objectKeys = deletable.map((file) => file.objectKey);
-    await tx.aiStorageCleanup.createMany({
+    await tx.storageObjectCleanup.createMany({
       data: objectKeys.map((objectKey) => ({
         objectKey,
-        aiJobId: null,
         leaseToken: null,
         state: "writing",
         notBefore: now,
       })),
     });
     const deleted = await tx.file.deleteMany({
-      where: { id: { in: deletable.map((file) => file.id) }, userId, aiJobResult: null },
+      where: { id: { in: deletable.map((file) => file.id) }, userId },
     });
     if (deleted.count !== deletable.length) {
       throw new Error("Storage files changed before deletion");
     }
-    await tx.aiStorageCleanup.updateMany({
+    await tx.storageObjectCleanup.updateMany({
       where: { objectKey: { in: objectKeys }, state: "writing", leaseToken: null },
       data: { state: "cleanup", notBefore: now },
     });
@@ -426,7 +408,7 @@ export async function deleteUserFilesWithStorageCleanup({
   const run = async (tx: PrismaTransaction) => {
     if (uniqueIds.length === 0) return { kind: "notFound" as const };
     const files = await tx.file.findMany({
-      where: { id: { in: uniqueIds }, userId, aiJobResult: null },
+      where: { id: { in: uniqueIds }, userId },
       select: {
         id: true,
         objectKey: true,
@@ -446,22 +428,21 @@ export async function deleteUserFilesWithStorageCleanup({
     // unreferenced bulk delete, with the exact-set check above kept.
     const now = new Date();
     const objectKeys = files.map((file) => file.objectKey);
-    await tx.aiStorageCleanup.createMany({
+    await tx.storageObjectCleanup.createMany({
       data: objectKeys.map((objectKey) => ({
         objectKey,
-        aiJobId: null,
         leaseToken: null,
         state: "writing",
         notBefore: now,
       })),
     });
     const deleted = await tx.file.deleteMany({
-      where: { id: { in: uniqueIds }, userId, aiJobResult: null },
+      where: { id: { in: uniqueIds }, userId },
     });
     if (deleted.count !== uniqueIds.length) {
       throw new Error("Storage files changed before deletion");
     }
-    await tx.aiStorageCleanup.updateMany({
+    await tx.storageObjectCleanup.updateMany({
       where: { objectKey: { in: objectKeys }, state: "writing", leaseToken: null },
       data: { state: "cleanup", notBefore: now },
     });
@@ -535,7 +516,6 @@ export async function retrieveStorageFilesPage({
   const query = listing.query.trim();
   const where: Prisma.FileWhereInput = {
     userId,
-    aiJobResult: null,
     ...(query.length > 0
       ? { name: { contains: query, mode: "insensitive" } }
       : { folderId: listing.folderId }),
@@ -570,7 +550,7 @@ export async function countStorageFilesInFolders({
   if (folderIds.length === 0) return 0;
   const db = prisma ?? (await getDb());
   return await db.file.count({
-    where: { userId, aiJobResult: null, folderId: { in: [...folderIds] } },
+    where: { userId, folderId: { in: [...folderIds] } },
   });
 }
 
@@ -592,11 +572,6 @@ export async function findStorageFileByIdAndUserId({
 }
 
 // 何本持っているか。容量とは別に本数にも上限があるので、その判定に使う。
-//
-// AI の生成結果は数えない。合計サイズと一覧が除いているのと同じ理由——支払い
-// 済みのジョブが作った結果を保存時に断ることはできないので、これを数えると、
-// 断れないものが枠を食い、断れる通常のアップロードだけが拒否される。画面に
-// 出ていない結果のせいで、空に見えるストレージが上限に達することになる。
 export async function countFilesByUserId({
   userId,
   prisma,
@@ -605,12 +580,11 @@ export async function countFilesByUserId({
   prisma?: PrismaTransaction;
 }): Promise<number> {
   const db = prisma ?? (await getDb());
-  return await db.file.count({ where: { userId, aiJobResult: null } });
+  return await db.file.count({ where: { userId } });
 }
 
 /** Committed account storage: user File bytes plus hosted Git/LFS bytes.
- * The historical name is retained for existing quota, billing and UI callers.
- * AI job result bytes are excluded from this account meter. */
+ * The historical name is retained for existing quota, billing and UI callers. */
 export async function sumFileSizeByUserId({
   userId,
   prisma,
@@ -621,14 +595,9 @@ export async function sumFileSizeByUserId({
   const db = prisma ?? (await getDb());
   // 一覧を必要としない使用量表示・アップロード可否判定用。行を引かずに合計
   // サイズだけを 1 クエリで取る。
-  //
-  // AI の生成結果は除く。支払い済みのジョブが作った結果を保存時に断ることは
-  // できないので、これを枠に数えると、断れないものが枠を食い、断れる通常の
-  // アップロードだけが拒否される。一覧と名前の重複判定も同じ理由で除いている。
   const result = await db.file.aggregate({
     where: {
       userId,
-      aiJobResult: null,
     },
     _sum: {
       size: true,
@@ -696,7 +665,7 @@ export async function createFileWithStorageQuota({
       sha256,
       prisma: tx,
     });
-    const settled = await tx.aiStorageCleanup.deleteMany({
+    const settled = await tx.storageObjectCleanup.deleteMany({
       where: { objectKey, state: "writing", leaseToken: null },
     } as never);
     if (settled.count !== 1) {
@@ -739,7 +708,7 @@ export async function createFileAndSettleStorageWrite({
       sha256,
       prisma: tx,
     });
-    const settled = await tx.aiStorageCleanup.deleteMany({
+    const settled = await tx.storageObjectCleanup.deleteMany({
       where: { objectKey, state: "writing", leaseToken: null },
     } as never);
     if (settled.count !== 1) {

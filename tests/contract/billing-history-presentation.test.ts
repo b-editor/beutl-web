@@ -42,24 +42,10 @@ function packagePayment(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function creditPurchase(overrides: Record<string, unknown> = {}) {
-  return {
-    id: "credit-1",
-    stripePaymentId: "pi_credit_1",
-    creditAmount: 500,
-    stripePaymentAmount: 1_000,
-    stripeCurrency: "jpy",
-    reversedCredits: 0,
-    isFullyReversed: false,
-    createdAt: new Date("2026-08-10T00:00:00.000Z"),
-    ...overrides,
-  };
-}
-
 function subscriptionPayment(overrides: Record<string, unknown> = {}) {
   return {
     id: "in_1",
-    product: "aiPro" as const,
+    tier: "100gb" as const,
     paidAt: new Date("2026-08-01T00:00:00.000Z"),
     periodStart: new Date("2026-08-01T00:00:00.000Z"),
     periodEnd: new Date("2026-09-01T00:00:00.000Z"),
@@ -74,14 +60,12 @@ function subscriptionPayment(overrides: Record<string, unknown> = {}) {
 function build({
   subscriptionPayments = [],
   payments = [],
-  creditPurchases = [],
   packages = [["package-1", PACKAGE]] as [string, typeof PACKAGE][],
   documents = [] as [string, { url: string; kind: "invoice" | "receipt" }][],
   lang = "ja",
 }: {
   subscriptionPayments?: ReturnType<typeof subscriptionPayment>[];
   payments?: ReturnType<typeof packagePayment>[];
-  creditPurchases?: ReturnType<typeof creditPurchase>[];
   packages?: [string, typeof PACKAGE][];
   documents?: [string, { url: string; kind: "invoice" | "receipt" }][];
   lang?: string;
@@ -89,7 +73,6 @@ function build({
   return buildBillingHistory({
     subscriptionPayments,
     payments,
-    creditPurchases,
     packagesById: new Map(packages),
     documentByPaymentIntentId: new Map(documents),
     t,
@@ -98,21 +81,20 @@ function build({
 }
 
 describe("buildBillingHistory", () => {
-  it("merges subscription, package, and credit payments newest first", () => {
+  it("merges subscription and package payments newest first", () => {
     const entries = build({
       subscriptionPayments: [subscriptionPayment()],
       payments: [packagePayment()],
-      creditPurchases: [creditPurchase()],
     });
 
-    expect(entries.map((entry) => entry.kind)).toEqual(["credit", "subscription", "package"]);
+    expect(entries.map((entry) => entry.kind)).toEqual(["subscription", "package"]);
   });
 
-  it("names a subscription payment by product and tier, with its period", () => {
+  it("names a subscription payment by plan and tier, with its period", () => {
     const [entry] = build({ subscriptionPayments: [subscriptionPayment()] });
 
     expect(entry.product).toBe(
-      'account:billing.productTier:{"product":"account:billing.productName","tier":"account:billing.tierPro"}',
+      'account:billing.productTier:{"product":"account:billing.storageProductName","tier":"account:billing.storageTier.100gb"}',
     );
     expect(entry.detail).toBe(
       'account:billing.subscriptionPeriod:{"start":"2026年8月1日","end":"2026年9月1日"}',
@@ -122,6 +104,12 @@ describe("buildBillingHistory", () => {
       url: "https://invoice.stripe.com/in_1",
       kind: "invoice",
     });
+  });
+
+  it("names only the plan when the invoice does not say its tier", () => {
+    const [entry] = build({ subscriptionPayments: [subscriptionPayment({ tier: null })] });
+
+    expect(entry.product).toBe("account:billing.storageProductName");
   });
 
   it("marks a refunded or disputed subscription payment", () => {
@@ -147,15 +135,10 @@ describe("buildBillingHistory", () => {
   it("links each payment to the Stripe document recorded for its charge", () => {
     const entries = build({
       payments: [packagePayment()],
-      creditPurchases: [creditPurchase()],
-      documents: [
-        ["pi_package_1", { url: "https://invoice.stripe.com/pkg", kind: "invoice" }],
-        ["pi_credit_1", { url: "https://pay.stripe.com/receipts/credit", kind: "receipt" }],
-      ],
+      documents: [["pi_package_1", { url: "https://invoice.stripe.com/pkg", kind: "invoice" }]],
     });
 
     expect(entries.map((entry) => [entry.kind, entry.document?.kind ?? null])).toEqual([
-      ["credit", "receipt"],
       ["package", "invoice"],
     ]);
   });
@@ -226,43 +209,6 @@ describe("buildBillingHistory", () => {
     });
 
     expect(entry.reversalNote).toBe("account:billing.paymentReversed");
-  });
-
-  it("shows the purchased credit count alongside the charge", () => {
-    const [entry] = build({ creditPurchases: [creditPurchase()] });
-
-    expect(entry.product).toBe("account:billing.creditPurchase");
-    expect(entry.detail).toBe('account:billing.creditPurchaseAmount:{"credits":"500"}');
-    expect(entry.amount).toEqual({ value: 1_000, currency: "jpy" });
-  });
-
-  it("marks a fully refunded credit purchase", () => {
-    const [entry] = build({
-      creditPurchases: [creditPurchase({ reversedCredits: 500, isFullyReversed: true })],
-    });
-
-    expect(entry.reversalNote).toBe("account:billing.creditPurchaseRefunded");
-  });
-
-  it("reports how many credits a partial refund reversed", () => {
-    const [entry] = build({
-      creditPurchases: [creditPurchase({ reversedCredits: 1_200 })],
-    });
-
-    expect(entry.reversalNote).toBe(
-      'account:billing.creditPurchasePartiallyRefunded:{"credits":"1,200"}',
-    );
-  });
-
-  it("keeps a credit purchase with no recorded Stripe charge, without an amount", () => {
-    // The row is still a receipt for credits the user holds. Dropping it hides
-    // the purchase entirely; the package branch renders the same state as an
-    // em dash, and this follows it.
-    const [entry] = build({
-      creditPurchases: [creditPurchase({ stripePaymentAmount: null, stripeCurrency: null })],
-    });
-
-    expect(entry).toMatchObject({ kind: "credit", amount: null });
   });
 
   it("returns an empty list when the user has never paid", () => {

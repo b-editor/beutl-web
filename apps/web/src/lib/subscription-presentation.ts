@@ -1,5 +1,5 @@
 type SubscriptionPresentationInput = {
-  // 今この契約が権利を与えているか (AI なら canUseAi、ストレージなら有料枠が有効か)。
+  // 今この契約が権利を与えているか (有料枠が有効か)。
   entitled: boolean;
   subscriptionStatus: string | null;
   cancelAtPeriodEnd: boolean;
@@ -13,7 +13,7 @@ export type SubscriptionStatusPresentation =
   | "needsAttention"
   | "none";
 
-export type SubscriptionPresentation = {
+type SubscriptionPresentation = {
   status: SubscriptionStatusPresentation;
   canManageSubscription: boolean;
   showCurrentPeriodEnd: boolean;

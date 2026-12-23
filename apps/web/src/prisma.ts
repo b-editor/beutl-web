@@ -2,7 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { setDbProvider } from "@beutl/db";
-import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";
 import { resolveStorageBucket } from "@beutl/api/storage/bucket-from-env";
 import { after } from "next/server";
 import { cache } from "react";
@@ -54,7 +54,7 @@ const getPrismaClient = cache(createPrismaClient);
 
 setDbProvider(getPrismaClient);
 
-// ファイルと AI 出力の保存先 (R2 か S3 互換ストレージ) を @beutl/api の
+// ファイルの保存先 (R2 か S3 互換ストレージ) を @beutl/api の
 // ストレージ層に登録する。getCloudflareContext はリクエストコンテキストでのみ
 // 利用可能なため遅延実行する。
 setR2BucketProvider(() => resolveStorageBucket(getCloudflareContext().env));

@@ -3,10 +3,8 @@
 //
 // 特に /account/manage/email と /account/manage/personal-data/handle は送信済みの
 // 確認メールに埋まっている。ConfirmationToken.expires を過ぎるまで外さないこと。
-// AI プランの画面は請求ページへ統合された。このパスは main に存在したことがなく、
-// 旧 URL を success_url に持つ Stripe セッションは本番には無い。それでも残すのは、
-// このブランチの途中のコミットをデプロイしてから進めた場合に、決済直後の戻り先が
-// 404 になるのを避けるため。
+// AI プランの画面はもう無いが、2.0.0-preview.23 までの Beutl は「プランを見る」で
+// /account/manage/ai-plan を開く。請求ページへ送る。
 // path-to-regexp のグループに渡す言語の選択肢。packages/i18n/src/settings.ts の
 // availableLanguages と同じ並び (locale-routing の契約テストが一致を確かめる)。
 export const LANGUAGE_PATTERN = "ja|en|zh-CN|ko|es|de|fr|it|pl|pt-BR|ru|tr|vi";

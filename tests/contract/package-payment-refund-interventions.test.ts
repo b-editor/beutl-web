@@ -63,16 +63,16 @@ describe("package payment refund interventions", () => {
   it("localizes authentication failures in the intervention client", async () => {
     const source = await readFile(
       new URL(
-        "../../apps/admin/src/app/[lang]/admin/ai/package-payment-refund-interventions.tsx",
+        "../../apps/admin/src/app/[lang]/admin/payments/package-payment-refund-interventions.tsx",
         import.meta.url,
       ),
       "utf8",
     );
 
     expect(source).toContain('result.message === "Unauthenticated"');
-    expect(source).toContain('t("admin:ai.interventions.common.unauthenticated")');
+    expect(source).toContain('t("admin:interventions.common.unauthenticated")');
     expect(source).toContain('result.message === "Forbidden"');
-    expect(source).toContain('t("admin:ai.interventions.common.forbidden")');
+    expect(source).toContain('t("admin:interventions.common.forbidden")');
     expect(source).toContain("formatAmount(row.amount, row.currency, lang)");
     expect(source).not.toContain("row.amount} {row.currency.toUpperCase()}");
   });
@@ -89,7 +89,7 @@ describe("package payment refund interventions", () => {
         "utf8",
       ),
       readFile(
-        new URL("../../apps/admin/src/app/[lang]/admin/ai/actions.ts", import.meta.url),
+        new URL("../../apps/admin/src/app/[lang]/admin/payments/actions.ts", import.meta.url),
         "utf8",
       ),
     ]);

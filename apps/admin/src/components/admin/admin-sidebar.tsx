@@ -27,7 +27,6 @@ import {
   MessageSquare,
   Package,
   ScrollText,
-  Sparkles,
   Users,
 } from "lucide-react";
 import Image from "next/image";
@@ -35,11 +34,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-type Group = "ai" | "storage" | "payments";
+type Group = "storage" | "payments";
 
 // 開いているのは現在のセクションのグループだけにする。
 function groupsOpenFor(section: string | undefined): Record<Group, boolean> {
-  return { ai: section === "ai", storage: section === "storage", payments: section === "payments" };
+  return { storage: section === "storage", payments: section === "payments" };
 }
 
 export function AdminSidebar({ lang }: { lang: string }) {
@@ -88,7 +87,6 @@ export function AdminSidebar({ lang }: { lang: string }) {
       label: t("admin:nav.packages"),
       icon: Package,
     },
-    { section: "ai", label: t("admin:nav.ai"), icon: Sparkles },
     { section: "storage", label: t("admin:nav.storage"), icon: HardDrive },
     { section: "payments", label: t("admin:nav.payments"), icon: CreditCard },
     {
@@ -99,11 +97,6 @@ export function AdminSidebar({ lang }: { lang: string }) {
     },
   ] as const;
   const children = {
-    ai: [
-      { slug: undefined, href: `/${lang}/admin/ai`, label: t("admin:ai.tab.settings") },
-      { slug: "usage", href: `/${lang}/admin/ai/usage`, label: t("admin:ai.tab.usage") },
-      { slug: "jobs", href: `/${lang}/admin/ai/jobs`, label: t("admin:ai.tab.jobs") },
-    ],
     storage: [
       { slug: undefined, href: `/${lang}/admin/storage`, label: t("admin:storage.files.title") },
       {

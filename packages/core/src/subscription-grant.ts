@@ -1,7 +1,7 @@
 // 管理者が Stripe を通さずに与えるプランの権利 (SubscriptionGrant)。請求が無いので
-// 請求期間も無いが、AI の月間割当は「期間」ごとに戻るため、付与の開始から 1 か月
-// ごとの区切りをここで決める。権利の判定は Stripe の契約と同じ isActiveSubscription
-// を通るよう、付与を SubscriptionState の形に組み直す。
+// 請求期間も無く、付与の開始から 1 か月ごとの区切りをここで決める。権利の判定は
+// Stripe の契約と同じ isActiveSubscription を通るよう、付与を SubscriptionState の形に
+// 組み直す。
 
 // 付与の理由の上限。監査ログにそのまま入る。
 export const SUBSCRIPTION_GRANT_REASON_MAX_LENGTH = 500;
@@ -56,7 +56,7 @@ export function subscriptionGrantStatus(
 
 // now を含む区切り。開始から 1 か月ごとに区切り、最後の区切りは付与の終了で切る。
 // 付与が now に効いていなければ null。区切りは開始日だけから決まるので、同じ区切りの
-// 中なら何度読んでも同じ値になり、AI の台帳は区切りが変わったときだけ割当を戻す。
+// 中なら何度読んでも同じ値になる。
 export function subscriptionGrantPeriodAt(
   grant: SubscriptionGrantTerm,
   now: Date = new Date(),

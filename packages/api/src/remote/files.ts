@@ -3,7 +3,7 @@ import { MAX_REMOTE_FILE_BYTES, boundedBody, createHash } from "@beutl/core";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
 import { consumeRateLimits } from "../api/rate-limit";
-import { getR2Bucket } from "../ai/r2-provider";
+import { getR2Bucket } from "../storage/r2-provider";
 
 // Encrypted temporary storage for remote-control file transfers (b-editor/beutl#5562).
 // The Worker stores and returns ciphertext only; the key travels on the end-to-end encrypted

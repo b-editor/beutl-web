@@ -1,7 +1,7 @@
 import { Prisma, PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { runWithDbProvider } from "@beutl/db";
-import { runWithR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { runWithR2BucketProvider } from "@beutl/api/storage/r2-provider";
 import { resolveStorageBucket } from "@beutl/api/storage/bucket-from-env";
 import { classifyNugetReleases } from "@beutl/api/nuget/catalog";
 

@@ -36,7 +36,7 @@ const STATUS_VARIANT: Record<SubscriptionGrantStatus, "default" | "secondary" | 
 };
 
 // Stripe を通さずにプランを与える操作と、その履歴。付与が効いている間の権利は
-// AI・ストレージの各節にも「付与」として出る。
+// ストレージの節にも「付与」として出る。
 export async function SubscriptionGrantSection({ lang, userId }: { lang: string; userId: string }) {
   const { t } = await getTranslation(lang);
   const prisma = await getDb();

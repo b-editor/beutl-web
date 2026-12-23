@@ -162,15 +162,13 @@ function memoryBucket() {
 
 describe("repository thumbnail body limits and validation", () => {
   it("allows up to 1 MiB only on PUT /api/v3/repos/:id/thumbnail", () => {
-    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}/thumbnail`, "image/png")).toBe(
+    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}/thumbnail`)).toBe(
       MAX_GIT_REPOSITORY_THUMBNAIL_BYTES,
     );
-    expect(apiRequestBodyLimit("POST", `/api/v3/repos/${repoId}/thumbnail`, "image/png")).toBe(
+    expect(apiRequestBodyLimit("POST", `/api/v3/repos/${repoId}/thumbnail`)).toBe(
       MAX_API_JSON_REQUEST_BYTES,
     );
-    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}`, "image/png")).toBe(
-      MAX_API_JSON_REQUEST_BYTES,
-    );
+    expect(apiRequestBodyLimit("PUT", `/api/v3/repos/${repoId}`)).toBe(MAX_API_JSON_REQUEST_BYTES);
   });
 
   it("accepts a valid PNG within thumbnail dimensions and rejects invalid or oversized images", async () => {

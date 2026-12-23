@@ -30,7 +30,7 @@ function isPageRender(response: Response): boolean {
  * `/api/*` keeps the original signal from the start, so file contents stop
  * even before their headers; other GET responses that turn out not to be a
  * render (redirects, images) get the disconnect once they begin. POST keeps the
- * original signal for AI submissions.
+ * original signal.
  */
 export async function keepRenderingAfterDisconnect(
   request: Request,

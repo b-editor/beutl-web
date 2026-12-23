@@ -11,20 +11,17 @@ export { GitRepositoryDurableObject } from "./git/repo-durable-object";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { cleanupExpiredAuthVerifications, runWithDbProvider } from "@beutl/db";
-import { runWithR2BucketProvider } from "./ai/r2-provider";
+import { runWithR2BucketProvider } from "./storage/r2-provider";
 import { boundedBody, apiRequestBodyLimit, REMOTE_TRANSFER_FILE_PATH } from "@beutl/core";
 import { api } from "./app";
 import { fileTooLargeApiResponse } from "./api/error";
-import { reconcileAiJobs } from "./ai/reconcile-jobs";
-import type { R2BucketLike } from "./ai/r2-provider";
+import type { R2BucketLike } from "./storage/r2-provider";
 import { reconcileStripeCustomerProvisioning } from "./stripe-customer-provisioning";
-import { reconcileDeletedAccountRemoteJobs } from "./ai/remote-job-cleanup";
-import { reconcileBillingRefunds } from "./ai/billing-refunds";
-import { reconcileTopUpRefunds } from "./ai/top-up-refunds";
-import { reconcilePackagePaymentRefunds } from "./ai/package-payment-refunds";
-import { reconcileTopUpDuplicateRefunds } from "./ai/topup-duplicate-refunds";
-import { reconcileStripeCheckoutCleanups } from "./ai/stripe-checkout-cleanups";
+import { reconcileBillingRefunds } from "./billing/billing-refunds";
+import { reconcilePackagePaymentRefunds } from "./billing/package-payment-refunds";
+import { reconcileStripeCheckoutCleanups } from "./billing/stripe-checkout-cleanups";
 import { abandonStaleStorageUploads, reconcileStorageMultipartCleanups } from "./storage-uploads";
+import { reconcileStorageCleanups } from "./storage/cleanup";
 import { resolveStorageBucket } from "./storage/bucket-from-env";
 import type { GitEnvironment } from "./git/environment";
 import {
@@ -70,14 +67,6 @@ export interface Env extends GitEnvironment, PreviewEnvironment, RemoteRelayEnvi
   BEUTL_S3_SESSION_TOKEN?: string;
   BEUTL_S3_FORCE_PATH_STYLE?: string;
   STRIPE_SECRET_KEY?: string;
-  OPENROUTER_API_KEY?: string;
-  OPENROUTER_WEBHOOK_SECRET?: string;
-  OPENROUTER_REQUEST_TIMEOUT_MS?: string;
-  // Vercel AI Gateway. No webhook secret binding: the Gateway signs each job's
-  // deliveries with a secret of that job's own, returned on the start response
-  // and stored on the job row rather than held here.
-  VERCEL_AI_GATEWAY_API_KEY?: string;
-  VERCEL_AI_GATEWAY_REQUEST_TIMEOUT_MS?: string;
 }
 
 type ExecutionContextLike = {
@@ -88,14 +77,9 @@ type ScheduledControllerLike = {
   scheduledTime: number;
 };
 
-// Cron polls AI providers, reconciles payments and cleans storage. Login,
-// signing and incoming-webhook credentials must not gate these maintenance jobs.
-const SCHEDULED_SECRET_NAMES = [
-  "STRIPE_SECRET_KEY",
-  "OPENROUTER_API_KEY",
-  "VERCEL_AI_GATEWAY_API_KEY",
-  ...S3_SECRET_NAMES,
-] as const;
+// Cron reconciles payments and cleans storage. Login, signing and
+// incoming-webhook credentials must not gate these maintenance jobs.
+const SCHEDULED_SECRET_NAMES = ["STRIPE_SECRET_KEY", ...S3_SECRET_NAMES] as const;
 
 type ApiExecutionContext = NonNullable<Parameters<typeof api.fetch>[2]>;
 
@@ -138,7 +122,7 @@ export async function withApiBindings<T>(
     );
   } finally {
     const dispose = async () => {
-      // AI submissions may keep using the invocation's DB after returning 202.
+      // Background work may keep using the invocation's DB after the response.
       // Drain newly registered work as well before closing its connection pool.
       for (let completed = 0; completed < pending.length;) {
         const batch = pending.slice(completed);
@@ -187,22 +171,14 @@ async function bodyTooLarge(request: Request): Promise<Response> {
  * outer cap is a memory guard, while the endpoint parser remains the source
  * of the precise multipart error response.
  */
-export function requestBodyLimitForWorker(
-  method: string,
-  pathname: string,
-  contentType: string | null,
-): number {
-  return apiRequestBodyLimit(method, pathname, contentType);
+export function requestBodyLimitForWorker(method: string, pathname: string): number {
+  return apiRequestBodyLimit(method, pathname);
 }
 
 export function withBoundedBody(request: Request, onLimitExceeded: () => void): Request | null {
   if (BODYLESS_METHODS.has(request.method) || !request.body) return request;
 
-  const limit = requestBodyLimitForWorker(
-    request.method,
-    new URL(request.url).pathname,
-    request.headers.get("content-type"),
-  );
+  const limit = requestBodyLimitForWorker(request.method, new URL(request.url).pathname);
 
   const declared = request.headers.get("content-length");
   if (declared !== null) {
@@ -279,28 +255,20 @@ export default {
     context.waitUntil(
       withApiBindings(env, async () => {
         const scheduledAt = new Date(controller.scheduledTime);
-        // Duplicate top-up and package-payment refunds may be created by checkout
-        // recovery. Let both refund workers finish before cleanup consumes their
-        // durable resolution rows, while keeping unrelated reconcilers parallel.
-        const topUpDuplicateRefunds = reconcileTopUpDuplicateRefunds(
-          scheduledAt,
-          env.STRIPE_SECRET_KEY,
-        );
+        // Package-payment refunds may be created by checkout recovery. Let the
+        // refund worker finish before cleanup consumes its durable resolution
+        // rows, while keeping unrelated reconcilers parallel.
         const packagePaymentRefunds = reconcilePackagePaymentRefunds(
           scheduledAt,
           env.STRIPE_SECRET_KEY,
         );
-        const stripeCheckoutCleanups = Promise.all([
-          topUpDuplicateRefunds,
-          packagePaymentRefunds,
-        ]).then(() => reconcileStripeCheckoutCleanups(scheduledAt, env.STRIPE_SECRET_KEY));
+        const stripeCheckoutCleanups = packagePaymentRefunds.then(() =>
+          reconcileStripeCheckoutCleanups(scheduledAt, env.STRIPE_SECRET_KEY),
+        );
         const reconciliations = [
           abandonStaleStorageUploads(scheduledAt),
           reconcileStorageMultipartCleanups(scheduledAt),
-          reconcileAiJobs(scheduledAt),
-          reconcileDeletedAccountRemoteJobs(scheduledAt),
-          reconcileTopUpRefunds(scheduledAt, env.STRIPE_SECRET_KEY),
-          topUpDuplicateRefunds,
+          reconcileStorageCleanups(scheduledAt),
           packagePaymentRefunds,
           reconcileStripeCustomerProvisioning(scheduledAt, env.STRIPE_SECRET_KEY),
           stripeCheckoutCleanups,
@@ -320,10 +288,7 @@ export default {
             ([
               storageUploads,
               storageMultipartCleanups,
-              jobs,
-              deletedAccountJobs,
-              topUpRefunds,
-              topUpDuplicateRefunds,
+              storageCleanups,
               packagePaymentRefunds,
               stripeCustomerProvisioning,
               stripeCheckoutCleanups,
@@ -335,10 +300,7 @@ export default {
               console.log("Scheduled reconciliation completed", {
                 storageUploads,
                 storageMultipartCleanups,
-                jobs,
-                deletedAccountJobs,
-                topUpRefunds,
-                topUpDuplicateRefunds,
+                storageCleanups,
                 packagePaymentRefunds,
                 stripeCustomerProvisioning,
                 stripeCheckoutCleanups,
@@ -347,16 +309,6 @@ export default {
                 gitLfsReservations,
                 gitHistoryReservations,
               });
-              if (topUpRefunds.interventionRequired > 0) {
-                console.error("Top-up refunds require manual intervention", {
-                  count: topUpRefunds.interventionRequired,
-                });
-              }
-              if (topUpDuplicateRefunds.interventionRequired > 0) {
-                console.error("Top-up duplicate refunds require manual intervention", {
-                  count: topUpDuplicateRefunds.interventionRequired,
-                });
-              }
               if (billingRefunds.interventionRequired > 0) {
                 console.error("Billing refunds require manual intervention", {
                   count: billingRefunds.interventionRequired,

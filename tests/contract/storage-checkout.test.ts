@@ -110,7 +110,6 @@ function offerFor(priceId: string) {
     stripeProductId: `prod_${tier}`,
     unitAmount: 500,
     currency: "usd",
-    creditAmount: null,
     recurringInterval: "month",
     recurringIntervalCount: 1,
     tier: tier,
@@ -306,7 +305,7 @@ describe("storage plan checkout actions", () => {
     expect(mocks.checkoutCreate).not.toHaveBeenCalled();
   });
 
-  it("is blocked by any live storage subscription but not by AI Pro", async () => {
+  it("is blocked by any live storage subscription but not by one of another product", async () => {
     mocks.subscriptionList.mockResolvedValue({
       data: [stripeSubscription("price_1tb", { id: "sub_other_tier" })],
       has_more: false,

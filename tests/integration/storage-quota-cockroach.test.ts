@@ -67,13 +67,6 @@ describeWithCockroach(
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT current_timestamp()
       )
     `);
-      // sumFileSizeByUserId/countFilesByUserId exclude AI result relations.
-      await prisma.$executeRawUnsafe(`
-      CREATE TABLE "AiJob" (
-        "id" STRING PRIMARY KEY,
-        "resultFileId" STRING UNIQUE
-      )
-    `);
       await prisma.$executeRawUnsafe(`
       CREATE TABLE "StorageUpload" (
         "id" STRING PRIMARY KEY DEFAULT gen_random_uuid()::STRING,
@@ -109,7 +102,6 @@ describeWithCockroach(
       await prisma.$executeRawUnsafe(`
       CREATE TABLE "AiStorageCleanup" (
         "objectKey" STRING PRIMARY KEY,
-        "aiJobId" STRING,
         "leaseToken" STRING,
         "state" STRING NOT NULL,
         "notBefore" TIMESTAMP(3) NOT NULL,
@@ -156,7 +148,7 @@ describeWithCockroach(
     beforeEach(async () => {
       await prisma.file.deleteMany({ where: { userId } });
       await prisma.storageUpload.deleteMany({ where: { userId } });
-      await prisma.aiStorageCleanup.deleteMany({});
+      await prisma.storageObjectCleanup.deleteMany({});
       await prisma.storageUpload.create({
         data: {
           id: `reservation-${crypto.randomUUID()}`,
@@ -170,10 +162,9 @@ describeWithCockroach(
           completionState: "idle",
         },
       });
-      await prisma.aiStorageCleanup.createMany({
+      await prisma.storageObjectCleanup.createMany({
         data: ["a", "b"].map((suffix) => ({
           objectKey: `objects/${suffix}`,
-          aiJobId: null,
           leaseToken: null,
           state: "writing",
           notBefore: new Date(Date.now() + 15 * 60_000),
@@ -221,7 +212,7 @@ describeWithCockroach(
     it("serializes a dedicated reservation against a competing multipart-sized commit", async () => {
       await prisma.file.deleteMany({ where: { userId } });
       await prisma.storageUpload.deleteMany({ where: { userId } });
-      await prisma.aiStorageCleanup.deleteMany({});
+      await prisma.storageObjectCleanup.deleteMany({});
       const dedicated = () =>
         createDedicatedStorageReservation({
           userId,
@@ -234,10 +225,9 @@ describeWithCockroach(
           fileCountLimit: 1,
         });
       const multipartObjectKey = `objects/multipart-${crypto.randomUUID()}`;
-      await prisma.aiStorageCleanup.create({
+      await prisma.storageObjectCleanup.create({
         data: {
           objectKey: multipartObjectKey,
-          aiJobId: null,
           leaseToken: null,
           state: "writing",
           notBefore: new Date(Date.now() + 15 * 60_000),
@@ -282,7 +272,7 @@ describeWithCockroach(
     it("publishes, renews, and consumes the dedicated write lease", async () => {
       await prisma.file.deleteMany({ where: { userId } });
       await prisma.storageUpload.deleteMany({ where: { userId } });
-      await prisma.aiStorageCleanup.deleteMany({});
+      await prisma.storageObjectCleanup.deleteMany({});
       const objectKey = `objects/leased-${crypto.randomUUID()}`;
       const reserved = await createDedicatedStorageReservation({
         userId,
@@ -328,7 +318,7 @@ describeWithCockroach(
         completionLeaseToken: null,
         completionLeaseUntil: null,
       });
-      await expect(prisma.aiStorageCleanup.count({ where: { objectKey } })).resolves.toBe(0);
+      await expect(prisma.storageObjectCleanup.count({ where: { objectKey } })).resolves.toBe(0);
     }, 120_000);
   },
 );

@@ -15,7 +15,7 @@ describe("server-render database resources", () => {
     expect(prisma).toContain("setDbProvider(getPrismaClient);");
     expect(prisma).toContain('import { after } from "next/server";');
     expect(prisma).toContain("after(() => prisma.$disconnect());");
-    expect(prisma).toContain('from "@beutl/api/ai/r2-provider";');
+    expect(prisma).toContain('from "@beutl/api/storage/r2-provider";');
     expect(prisma).not.toMatch(/from "@beutl\/api"/u);
     expect(prisma).not.toMatch(/(?:let|const)\s+prisma(?:Client|Promise)\s*=/i);
   });
@@ -58,24 +58,14 @@ describe("server-render database resources", () => {
     expect(profilePage).not.toContain("auth.api.getSession");
   });
 
-  it("shares one render client with entitlement summaries", () => {
+  it("shares one render client with the storage quota read", () => {
     for (const path of [
       "apps/web/src/app/[lang]/(dashboard)/dashboard/queries.ts",
       "apps/web/src/app/[lang]/(dashboard)/dashboard/account/billing/queries.ts",
     ]) {
       const query = source(path);
       expect(query.match(/await getDb\(\)/g), path).toHaveLength(1);
-      expect(query, path).toContain("getEntitlementSummary(userId, { prisma })");
+      expect(query, path).toContain("resolveStorageQuota({ userId, prisma })");
     }
-  });
-
-  it("shares video capability I/O only inside one Server Component render", () => {
-    const videoPage = source("apps/web/src/app/[lang]/(dashboard)/dashboard/ai/video/page.tsx");
-    const capabilities = source("packages/api/src/ai/video-model-capabilities.ts");
-
-    expect(videoPage.match(/loadAiVideoModelCapabilities\(\)/g)).toHaveLength(1);
-    expect(videoPage).toContain("const capabilitiesPromise = loadAiVideoModelCapabilities();");
-    expect(videoPage).toContain("videoCapabilities: capabilitiesPromise");
-    expect(capabilities).not.toMatch(/inflight.*Promise<Map<string, AiVideoModelCapabilities>>/);
   });
 });

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
-import { getEntitlements, getStorageEntitlement } from "@beutl/api";
+import { getStorageEntitlement } from "@beutl/api";
 import { STORAGE_FREE_QUOTA_BYTES } from "@beutl/core";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
@@ -89,17 +89,11 @@ describe("storage entitlement for the desktop API", () => {
     expect(entitlement.cancelAtPeriodEnd).toBe(true);
   });
 
-  it("denies uploads at the quota line without touching the AI fields", async () => {
+  it("denies uploads at the quota line", async () => {
     file("full", STORAGE_FREE_QUOTA_BYTES);
-    const [entitlement, ai] = await Promise.all([
-      getStorageEntitlement(USER_ID),
-      getEntitlements(USER_ID),
-    ]);
+    const entitlement = await getStorageEntitlement(USER_ID);
     expect(entitlement.canUpload).toBe(false);
     expect(entitlement.usedBytes).toBe(STORAGE_FREE_QUOTA_BYTES);
-    // The AI response is unchanged in shape: no storage key leaks in.
-    expect(ai).not.toHaveProperty("storage");
-    expect(ai.plan).toBeNull();
   });
 
   it("judges canUpload the way the start path does, with reservations counted", async () => {
@@ -151,22 +145,6 @@ describe("storage entitlement for the desktop API", () => {
     expect((await getStorageEntitlement(USER_ID)).canUpload).toBe(false);
     memory.state.storageUploads.delete("in-flight");
     expect((await getStorageEntitlement(USER_ID)).canUpload).toBe(true);
-  });
-
-  it("excludes AI job results from the counted bytes", async () => {
-    file("upload", 10);
-    file("result", 1_000_000);
-    memory.state.aiJobs.set("job", {
-      id: "job",
-      userId: USER_ID,
-      resultFileId: "result",
-      status: "completed",
-    } as never);
-
-    const entitlement = await getStorageEntitlement(USER_ID);
-
-    expect(entitlement.usedBytes).toBe(10);
-    expect(entitlement.fileCount).toBe(1);
   });
 
   it("does not open an interactive transaction", async () => {

@@ -15,7 +15,6 @@
     "backfill:package-payment-amounts": "node --env-file-if-exists=.env scripts/backfill-package-payment-amounts.mjs",
     "reconcile:stale-subscriptions": "node --env-file-if-exists=.env scripts/reconcile-stale-subscriptions.mjs",
     "migrate:fresh-cockroach": "node --env-file-if-exists=.env scripts/migrate-fresh-cockroach.mjs",
-    "migrate:ai-usage": "node --env-file-if-exists=.env scripts/migrate-ai-usage.mjs",
     "deploy": "vinext-cloudflare deploy --config dist/server/wrangler.json",
     "upload": "vinext-cloudflare deploy --no-promote --config dist/server/wrangler.json",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv worker-configuration.d.ts"
@@ -43,7 +42,6 @@
     "jose": "^6.3.1",
     "lucide-react": "^1.89.0",
     "motion": "^15.0.2",
-    "music-metadata": "^13.2.2",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

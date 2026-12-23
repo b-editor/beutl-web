@@ -94,7 +94,6 @@ describe("portal sync for the storage plan", () => {
       stripeProductId: "prod_100gb",
       unitAmount: 500,
       currency: "usd",
-      creditAmount: null,
       recurringInterval: "month",
       recurringIntervalCount: 1,
       tier: "100gb",
@@ -189,5 +188,143 @@ describe("portal sync for the storage plan", () => {
     expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
       expect.objectContaining({ status: "invalid_price", tier: "100gb", billingOfferId: null }),
     );
+  });
+
+  it("recognizes a portal cancellation reported only through cancel_at", async () => {
+    // On current API versions the portal leaves cancel_at_period_end false and
+    // records the scheduled end in cancel_at, so reading only the boolean would
+    // report the plan as unchanged.
+    mocks.retrieveSubscription.mockResolvedValue(
+      remote({ cancel_at_period_end: false, cancel_at: 200, canceled_at: 900 }),
+    );
+
+    await expect(syncStorageSubscriptionFromStripe("user-1")).resolves.toBe(true);
+    expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "active", cancelAtPeriodEnd: true }),
+    );
+  });
+
+  it("orders a cancellation resumption after the preceding canonical read", async () => {
+    mocks.getSubscription.mockResolvedValueOnce(stored()).mockResolvedValueOnce(
+      stored({
+        cancelAtPeriodEnd: true,
+        stripeCanonicalObservedAt: new Date("2026-08-10T00:00:00.000Z"),
+      }),
+    );
+    mocks.retrieveSubscription
+      .mockResolvedValueOnce(remote({ cancel_at_period_end: true, canceled_at: 900 }))
+      .mockResolvedValueOnce(remote({ canceled_at: null }));
+
+    await syncStorageSubscriptionFromStripe("user-1");
+    await syncStorageSubscriptionFromStripe("user-1");
+
+    const [canceled, resumed] = mocks.reconcileSubscriptionObservation.mock.calls.map(
+      ([observation]) => observation,
+    );
+    expect(resumed).toMatchObject({
+      cancelAtPeriodEnd: false,
+      stripeEventCreatedAt: new Date(80_000),
+      replaceExistingSubscription: false,
+    });
+    expect(resumed.stripeCanonicalObservedAt.getTime()).toBeGreaterThanOrEqual(
+      canceled.stripeCanonicalObservedAt.getTime(),
+    );
+  });
+
+  it("records the terminal status once the cancellation takes effect", async () => {
+    mocks.retrieveSubscription.mockResolvedValue(remote({ status: "canceled" }));
+
+    await expect(syncStorageSubscriptionFromStripe("user-1")).resolves.toBe(true);
+    expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "canceled" }),
+    );
+  });
+
+  // The subscription as Stripe reports it on a Price that is no longer sold.
+  const onHistoricalPrice = () =>
+    remote({
+      metadata: { ...OWNER, planId: "storage", tier: "100gb" },
+      items: {
+        data: [
+          {
+            quantity: 1,
+            current_period_start: 100,
+            current_period_end: 201,
+            price: {
+              id: "price_100_v0",
+              active: false,
+              type: "recurring",
+              product: "prod_100gb",
+              unit_amount: 400,
+              currency: "usd",
+              recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
+            },
+          },
+        ],
+      },
+    });
+
+  it("keeps a paid historical Price valid after checkout rotates", async () => {
+    process.env.STRIPE_STORAGE_HISTORICAL_OFFERS = "price_100_v0:prod_100gb:100gb";
+    mocks.findBillingOfferByStripePriceId.mockResolvedValue({
+      id: "offer_100gb_v0",
+      kind: "storage",
+      stripePriceId: "price_100_v0",
+      stripeProductId: "prod_100gb",
+      unitAmount: 400,
+      currency: "usd",
+      recurringInterval: "month",
+      recurringIntervalCount: 1,
+      tier: "100gb",
+      checkoutEnabled: false,
+    });
+    mocks.retrieveSubscription.mockResolvedValue(onHistoricalPrice());
+
+    await expect(syncStorageSubscriptionFromStripe("user-1")).resolves.toBe(true);
+    expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "active",
+        tier: "100gb",
+        billingOfferId: "offer_100gb_v0",
+      }),
+    );
+  });
+
+  it("imports an owned archived Price as a disabled historical offer", async () => {
+    process.env.STRIPE_STORAGE_HISTORICAL_OFFERS = "price_100_v0:prod_100gb:100gb";
+    mocks.findBillingOfferByStripePriceId.mockResolvedValue(null);
+    mocks.registerHistoricalBillingOffer.mockImplementation(async ({ terms }) => ({
+      id: "offer_imported_history",
+      ...terms,
+      checkoutEnabled: false,
+    }));
+    const subscription = onHistoricalPrice();
+    mocks.retrievePrice.mockResolvedValue(subscription.items.data[0].price);
+    mocks.retrieveSubscription.mockResolvedValue(subscription);
+
+    await expect(syncStorageSubscriptionFromStripe("user-1")).resolves.toBe(true);
+    expect(mocks.registerHistoricalBillingOffer).toHaveBeenCalledWith({
+      ownershipVerified: true,
+      terms: expect.objectContaining({
+        stripePriceId: "price_100_v0",
+        kind: "storage",
+        tier: "100gb",
+      }),
+    });
+    expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "active", billingOfferId: "offer_imported_history" }),
+    );
+  });
+
+  it.each([
+    ["belongs to another customer", { customer: "cus_other" }],
+    ["carries no owner metadata", { metadata: {} }],
+  ])("ignores a subscription that %s", async (_label, overrides) => {
+    mocks.retrieveSubscription.mockResolvedValue(
+      remote({ ...overrides, cancel_at_period_end: true }),
+    );
+
+    await expect(syncStorageSubscriptionFromStripe("user-1")).resolves.toBe(false);
+    expect(mocks.reconcileSubscriptionObservation).not.toHaveBeenCalled();
   });
 });

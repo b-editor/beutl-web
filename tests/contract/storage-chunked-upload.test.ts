@@ -87,7 +87,7 @@ import {
 import { uploadPart } from "../../apps/web/src/lib/storage-upload-server";
 import { sha256OfStoredObject } from "../../packages/api/src/storage/uploads";
 import { abandonStaleStorageUploads } from "../../packages/api/src/storage-uploads";
-import { reconcileAiStorageCleanups } from "../../packages/api/src/ai/storage";
+import { reconcileStorageCleanups } from "../../packages/api/src/storage/cleanup";
 
 const USER_ID = "user-storage";
 
@@ -1229,13 +1229,13 @@ describe("uploading a file too large for one request", () => {
     });
     expect(bucketDeleted).toEqual([]);
     expect(state.storageUploads.size).toBe(0);
-    const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
+    const cleanup = state.storageObjectCleanups.get(tracked!.objectKey)!;
     expect(cleanup.notBefore.getTime()).toBeGreaterThanOrEqual(
       settlementStartedAt + storageDb.STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
     );
     bucketObjects.set(tracked!.objectKey, { key: tracked!.objectKey });
 
-    await expect(reconcileAiStorageCleanups(cleanup.notBefore)).resolves.toEqual({
+    await expect(reconcileStorageCleanups(cleanup.notBefore)).resolves.toEqual({
       inspected: 1,
       deleted: 1,
       errors: 0,
@@ -1269,13 +1269,13 @@ describe("uploading a file too large for one request", () => {
       failed: 0,
     });
     expect(state.storageUploads.size).toBe(0);
-    const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
-    await expect(reconcileAiStorageCleanups(cleanup.notBefore)).resolves.toEqual({
+    const cleanup = state.storageObjectCleanups.get(tracked!.objectKey)!;
+    await expect(reconcileStorageCleanups(cleanup.notBefore)).resolves.toEqual({
       inspected: 1,
       deleted: 0,
       errors: 1,
     });
-    expect(state.aiStorageCleanups.has(tracked!.objectKey)).toBe(true);
+    expect(state.storageObjectCleanups.has(tracked!.objectKey)).toBe(true);
   });
 
   it("keeps the cleanup row and object when abort failure sees a joined object", async () => {
@@ -1554,7 +1554,7 @@ describe("uploading a file too large for one request", () => {
       abandonedAt: null,
       completedFileId: null,
     });
-    expect(state.aiStorageCleanups.has(tracked.objectKey)).toBe(false);
+    expect(state.storageObjectCleanups.has(tracked.objectKey)).toBe(false);
     expect(abort).not.toHaveBeenCalled();
     expect(bucketDeleted).toEqual([]);
 
@@ -1604,7 +1604,7 @@ describe("uploading a file too large for one request", () => {
       abandonedAt: null,
     });
     expect(bucketDeleted).toEqual([]);
-    expect(state.aiStorageCleanups.has(tracked.objectKey)).toBe(false);
+    expect(state.storageObjectCleanups.has(tracked.objectKey)).toBe(false);
     expect(bucketDeleted).toEqual([]);
     await expect(
       finishUpload({
@@ -1656,7 +1656,7 @@ describe("uploading a file too large for one request", () => {
       completedFileId: null,
       cleanupLeaseToken: null,
     });
-    expect(state.aiStorageCleanups.has(row.objectKey)).toBe(false);
+    expect(state.storageObjectCleanups.has(row.objectKey)).toBe(false);
     expect(abort).not.toHaveBeenCalled();
     expect(bucketDeleted).toEqual([]);
   });
@@ -1708,7 +1708,7 @@ describe("uploading a file too large for one request", () => {
       completedFileId: null,
       cleanupLeaseToken: null,
     });
-    expect(state.aiStorageCleanups.has(row.objectKey)).toBe(false);
+    expect(state.storageObjectCleanups.has(row.objectKey)).toBe(false);
     expect(abort).not.toHaveBeenCalled();
     // Constructing a local handle is deliberately pre-claim. Losing the CAS
     // still prevents every provider-side operation.
@@ -1997,8 +1997,8 @@ describe("uploading a file too large for one request", () => {
     );
     expect(bucketDeleted).toEqual([]);
     expect(state.storageUploads.size).toBe(0);
-    const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
-    await expect(reconcileAiStorageCleanups(cleanup.notBefore)).resolves.toEqual({
+    const cleanup = state.storageObjectCleanups.get(tracked!.objectKey)!;
+    await expect(reconcileStorageCleanups(cleanup.notBefore)).resolves.toEqual({
       inspected: 1,
       deleted: 1,
       errors: 0,
@@ -2030,13 +2030,13 @@ describe("uploading a file too large for one request", () => {
       "cancelled",
     );
     expect(state.storageUploads.size).toBe(0);
-    const cleanup = state.aiStorageCleanups.get(tracked!.objectKey)!;
-    await expect(reconcileAiStorageCleanups(cleanup.notBefore)).resolves.toEqual({
+    const cleanup = state.storageObjectCleanups.get(tracked!.objectKey)!;
+    await expect(reconcileStorageCleanups(cleanup.notBefore)).resolves.toEqual({
       inspected: 1,
       deleted: 0,
       errors: 1,
     });
-    expect(state.aiStorageCleanups.has(tracked!.objectKey)).toBe(true);
+    expect(state.storageObjectCleanups.has(tracked!.objectKey)).toBe(true);
   });
 
   it("sweeps a claimed upload without waiting out the day", async () => {

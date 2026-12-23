@@ -61,7 +61,7 @@ const rows = [
   ],
   [
     "商品の引渡し・サービスの提供時期",
-    "ダウンロード商品は決済確認後に利用できます。AIサブスクリプション及び追加クレジットは決済確認後にアカウントへ反映されます。外部決済の通知状況により、反映まで数分かかる場合があります。",
+    "ダウンロード商品は決済確認後に利用できます。ストレージプランは決済確認後にアカウントへ反映されます。外部決済の通知状況により、反映まで数分かかる場合があります。",
   ],
 ] as const;
 
@@ -80,7 +80,7 @@ function JapaneseCommercialTransactionsPage({ lang }: { lang: string }) {
       <h1 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
         特定商取引法に基づく表記
       </h1>
-      <p className="mt-4 text-sm text-muted-foreground">最終更新日：2026年9月6日</p>
+      <p className="mt-4 text-sm text-muted-foreground">最終更新日：2026年12月24日</p>
 
       <div className="my-6 overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse">
@@ -97,7 +97,7 @@ function JapaneseCommercialTransactionsPage({ lang }: { lang: string }) {
 
       <h2 className={headingClass}>定期購入の解約</h2>
       <p className="leading-7 not-first:mt-6">
-        AIサブスクリプションは、アカウントの請求管理画面から次回更新前に解約できます。解約後も、画面に表示された現在の利用期限までは対象機能を利用でき、次回以降の自動更新は行われません。現在の利用期間の途中で解約した場合も、法令又は個別に表示する条件で認められる場合を除き、日割り又は月割りによる返金は行いません。
+        ストレージプランは、アカウントの請求管理画面から次回更新前に解約できます。解約後も、画面に表示された現在の利用期限までは対象機能を利用でき、次回以降の自動更新は行われません。現在の利用期間の途中で解約した場合も、法令又は個別に表示する条件で認められる場合を除き、日割り又は月割りによる返金は行いません。
       </p>
 
       <h2 className={headingClass}>返品、交換及び返金</h2>
@@ -109,10 +109,7 @@ function JapaneseCommercialTransactionsPage({ lang }: { lang: string }) {
           ダウンロード商品を正常に取得できない場合、又は提供された商品が破損し若しくは表示された内容と著しく異なる場合は、購入後7日以内にcontact@beditor.netへ連絡してください。状況を確認し、再提供、交換又は返金等の合理的な対応を行います。
         </li>
         <li>
-          AI処理を実行しなかったことが確認できる失敗については、当該処理のために予約又は消費した利用枠を戻します。外部AI事業者での実行結果が直ちに確定できない場合は、確認が完了するまで利用枠が予約状態となることがあります。利用枠を戻すことは、サブスクリプション料金又は追加クレジット購入代金の返金とは異なります。
-        </li>
-        <li>
-          返金、支払取消し又は異議申立てが成立した場合、対応する商品の利用権又はクレジットを取り消すことがあります。
+          返金、支払取消し又は異議申立てが成立した場合、対応する商品の利用権を取り消すことがあります。
         </li>
       </ul>
 
@@ -128,7 +125,7 @@ function JapaneseCommercialTransactionsPage({ lang }: { lang: string }) {
 
       <h2 className={headingClass}>その他の条件</h2>
       <p className="leading-7 not-first:mt-6">
-        購入、利用枠、公開パッケージ及びAI機能に関するその他の条件は、
+        購入及び公開パッケージに関するその他の条件は、
         <Link
           className="underline underline-offset-4 hover:text-primary"
           href={`/${lang}/docs/terms`}

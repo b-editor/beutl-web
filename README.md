@@ -14,7 +14,6 @@ Cloudflare Workers.
 | `apps/web`          | `@beutl/web`          | Public site, account and developer dashboards, authentication, and checkout |
 | `apps/admin`        | `@beutl/admin`        | Administrative console                                                      |
 | `apps/nuget-server` | `@beutl/nuget-server` | NuGet protocol and package distribution at nuget.beditor.net                |
-| `apps/image-worker` | `@beutl/image-worker` | Private Cloudflare Worker for AI image editing                              |
 | `packages/api`      | `@beutl/api`          | Shared server services and desktop HTTP APIs (`@beutl/api/app`)             |
 | `packages/core`     | `@beutl/core`         | Framework-independent domain logic                                          |
 | `packages/db`       | `@beutl/db`           | Prisma client and data-access helpers                                       |
@@ -26,7 +25,7 @@ Cloudflare Workers.
 | `tests/integration` | —                     | Tests that use CockroachDB or live provider data when enabled               |
 
 HTTP routes are composed through `@beutl/api/app`; shared services use
-`@beutl/api` or a focused subpath such as `@beutl/api/ai/job-input`.
+`@beutl/api` or a focused subpath such as `@beutl/api/response-body`.
 See [the module boundary decision](docs/adr/0003-separate-http-composition-from-services.md)
 for dependency direction and the next refactoring priorities.
 
@@ -63,22 +62,22 @@ and leaves `packages/db/prisma/schema.prisma` unchanged.
 `packages/db` owns the Prisma schema, migration history, configuration, and CLI.
 Run `vp run --filter @beutl/db generate` to regenerate the shared client, or
 `vp exec --filter @beutl/db prisma validate` to validate the schema. Direct Prisma
-commands run from this package and load its `.env`; `migrate:fresh-cockroach` and
-`migrate:ai-usage` retain their existing `apps/web/.env` loading.
+commands run from this package and load its `.env`; `migrate:fresh-cockroach`
+retains its existing `apps/web/.env` loading.
 
 ## Common commands
 
-| Command            | Purpose                                                                         |
-| ------------------ | ------------------------------------------------------------------------------- |
-| `vp run dev`       | Start the public Web app                                                        |
-| `vp run dev:admin` | Start the admin console                                                         |
-| `vp run build`     | Build both Next.js apps, image and NuGet Workers, and type-check the shared API |
-| `vp lint`          | Lint the whole workspace                                                        |
-| `vp fmt`           | Format the whole workspace (`vp fmt --check` only reports)                      |
-| `vp run typecheck` | Type-check every workspace that defines a type-check script                     |
-| `vp test`          | Run the Vitest contract and integration suites                                  |
-| `vp test watch`    | Run Vitest in watch mode                                                        |
-| `vp run preview`   | Build and preview the public Cloudflare Worker locally                          |
+| Command            | Purpose                                                                     |
+| ------------------ | --------------------------------------------------------------------------- |
+| `vp run dev`       | Start the public Web app                                                    |
+| `vp run dev:admin` | Start the admin console                                                     |
+| `vp run build`     | Build both Next.js apps and the NuGet Worker, and type-check the shared API |
+| `vp lint`          | Lint the whole workspace                                                    |
+| `vp fmt`           | Format the whole workspace (`vp fmt --check` only reports)                  |
+| `vp run typecheck` | Type-check every workspace that defines a type-check script                 |
+| `vp test`          | Run the Vitest contract and integration suites                              |
+| `vp test watch`    | Run Vitest in watch mode                                                    |
+| `vp run preview`   | Build and preview the public Cloudflare Worker locally                      |
 
 `vp run <script>` runs a `package.json` script, and `vp lint`, `vp fmt` and `vp test`
 read their settings from [`vite.config.ts`](vite.config.ts). `vp run` passes every
@@ -183,7 +182,7 @@ the job. Run `vp run --filter @beutl/web lighthouse` after building the Web
 Worker to measure locally.
 The same runtime checks run before deployment on `main`.
 After tests and type checks pass on `main`, it builds and deploys
-`beutl-ai-images`, `beutl-nuget-server`, `beutl-web` (including desktop APIs), and
+`beutl-nuget-server`, `beutl-web` (including desktop APIs), and
 `beutl-admin` in that order using the existing deployment tooling. Web and Admin are built without Cloudflare
 credentials. Immediately before each Worker deployment, the run's commit must
 still match the head of `main`. A manual run on `main` also tests and deploys.
@@ -239,19 +238,14 @@ entrypoint dispatches `/api/v{1,2,3}/*` before vinext so uploads remain streamed
 | `beutl-web`          | `beutl.beditor.net/*`, including desktop APIs | `vp run deploy:web`          |
 | `beutl-nuget-server` | `nuget.beditor.net/*` (API only)              | `vp run deploy:nuget-server` |
 | `beutl-admin`        | `admin.beutl.beditor.net/*`                   | `vp run deploy:admin`        |
-| `beutl-ai-images`    | Service binding only; no public route         | `vp run deploy:image-worker` |
 
 The `vp` commands use the [Vite+ CLI](https://viteplus.dev/guide/). Without a
 global installation, run the same scripts through pnpm, such as
 `pnpm run deploy:web` or `pnpm run deploy:admin`: the scripts call the `vp` that
 the workspace installs with its `vite-plus` dependency.
 
-Deploy `beutl-ai-images` and configure its secrets before deploying a Web
-version that binds to it.
-
 Before deploying, read [Deployment configuration](docs/deployment.md) for
-cross-Worker secrets, admin session sharing, Paid AI settings, and required
-Stripe webhook events. The single public deployment requirement is recorded
+cross-Worker secrets, admin session sharing, and required Stripe webhook events. The single public deployment requirement is recorded
 in [ADR 0002](docs/adr/0002-api-worker-split.md).
 
 ## Documentation
@@ -260,4 +254,4 @@ in [ADR 0002](docs/adr/0002-api-worker-split.md).
 - [Web performance: Lighthouse measurements and CI](docs/performance.md)
 - [ADR 0001: v1 account is the authentication backbone](docs/adr/0001-v1-account-is-the-auth-backbone.md)
 - [ADR 0002: public Web/API deployment](docs/adr/0002-api-worker-split.md)
-- [Stripe AI billing migration safety](docs/stripe-ai-billing-migration.md)
+- [Billing and storage migrations](docs/billing-storage-migrations.md)

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
 
-export type PickableFolder = {
+type PickableFolder = {
   id: string;
   name: string;
   parentId: string | null;
@@ -14,9 +14,8 @@ export type PickableFolder = {
 const NO_FOLDERS: ReadonlySet<string> = new Set();
 
 // The folder tree as a radio group with the root on top, the way a file
-// manager's "move to" sheet reads. Shared by moving files and by keeping an
-// AI result in storage; the caller owns the chosen folder and the dialog
-// around it.
+// manager's "move to" sheet reads. The caller owns the chosen folder and the
+// dialog around it.
 export function FolderTreePicker({
   lang,
   folders,

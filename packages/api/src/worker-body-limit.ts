@@ -46,10 +46,7 @@ export async function fetchWithBodyLimit(
   }
 
   const pathname = new URL(request.url).pathname;
-  const limit = Math.min(
-    maximum,
-    requestBodyLimit(pathname, request.method, request.headers.get("content-type")),
-  );
+  const limit = Math.min(maximum, requestBodyLimit(pathname, request.method));
   const declared = request.headers.get("content-length");
   let declaredLength: number | null = null;
   if (declared !== null) {

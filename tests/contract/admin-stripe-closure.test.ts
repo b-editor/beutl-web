@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@beutl/db", () => ({
   scheduleStripeCheckoutCleanup: vi.fn().mockResolvedValue({ id: "cleanup-1" }),
-  setTopUpCheckoutSession: vi.fn().mockResolvedValue("stored-for-refund"),
 }));
 
 import { closeStripeCustomerForAdminAccountDeletion } from "../../packages/api/src/account-deletion-stripe";
@@ -14,9 +13,6 @@ describe("admin Stripe customer closure", () => {
     (db.scheduleStripeCheckoutCleanup as unknown as ReturnType<typeof vi.fn>)
       .mockReset()
       .mockResolvedValue({ id: "cleanup-1" });
-    (db.setTopUpCheckoutSession as unknown as ReturnType<typeof vi.fn>)
-      .mockReset()
-      .mockResolvedValue("stored-for-refund");
   });
 
   it("fails closed when a recent completed Session has no PaymentIntent", async () => {
@@ -108,6 +104,7 @@ describe("admin Stripe customer closure", () => {
                   metadata: {
                     beutlApplication: "beutl-web",
                     beutlUserId: "u1",
+                    planId: "storage",
                     billingOfferId: "offer_1",
                   },
                 },
@@ -255,22 +252,14 @@ describe("admin Stripe customer closure", () => {
     expect(scheduled).toHaveBeenCalledTimes(2);
   });
 
-  it("ignores package/top-up Charges before deletion authorization but schedules the cutoff", async () => {
+  it("ignores package Charges before deletion authorization but schedules the cutoff", async () => {
     const scheduled = (await import("@beutl/db"))
       .scheduleStripeCheckoutCleanup as unknown as ReturnType<typeof vi.fn>;
-    const storedTopUp = (await import("@beutl/db"))
-      .setTopUpCheckoutSession as unknown as ReturnType<typeof vi.fn>;
     const metadata = {
       beutlApplication: "beutl-web",
       beutlUserId: "u1",
       beutlPurchaseKind: "package",
       packageId: "p1",
-    };
-    const topUpMetadata = {
-      beutlApplication: "beutl-web",
-      beutlUserId: "u1",
-      topUpAttemptId: "topup-1",
-      billingOfferId: "offer-1",
     };
     const stripe = {
       customers: {
@@ -291,16 +280,6 @@ describe("admin Stripe customer closure", () => {
               data: [
                 { id: "cs-before", metadata, payment_intent: { id: "pi-before" } },
                 { id: "cs-at", metadata, payment_intent: { id: "pi-at" } },
-                {
-                  id: "cs-topup-before",
-                  metadata: topUpMetadata,
-                  payment_intent: { id: "pi-topup-before" },
-                },
-                {
-                  id: "cs-topup-at",
-                  metadata: topUpMetadata,
-                  payment_intent: { id: "pi-topup-at" },
-                },
               ],
               has_more: false,
             })
@@ -326,17 +305,15 @@ describe("admin Stripe customer closure", () => {
     });
     expect(scheduled).toHaveBeenCalledTimes(1);
     expect(scheduled).toHaveBeenCalledWith(expect.objectContaining({ sessionId: "cs-at" }));
-    expect(storedTopUp).toHaveBeenCalledWith(
-      expect.objectContaining({ attemptId: "topup-1", stripeCheckoutSessionId: "cs-topup-at" }),
-    );
   });
 
-  it("applies the subscription cutoff for Pro completed Sessions", async () => {
+  it("applies the subscription cutoff for completed storage plan Sessions", async () => {
     const scheduled = (await import("@beutl/db"))
       .scheduleStripeCheckoutCleanup as unknown as ReturnType<typeof vi.fn>;
-    const proMetadata = {
+    const storageMetadata = {
       beutlApplication: "beutl-web",
       beutlUserId: "u1",
+      planId: "storage",
       billingOfferId: "offer-1",
     };
     const stripe = {
@@ -363,8 +340,8 @@ describe("admin Stripe customer closure", () => {
             .mockResolvedValueOnce({ data: [], has_more: false })
             .mockResolvedValueOnce({
               data: [
-                { id: "cs-pro-before", metadata: proMetadata, subscription: "sub-before" },
-                { id: "cs-pro-at", metadata: proMetadata, subscription: "sub-at" },
+                { id: "cs-storage-before", metadata: storageMetadata, subscription: "sub-before" },
+                { id: "cs-storage-at", metadata: storageMetadata, subscription: "sub-at" },
               ],
               has_more: false,
             })
@@ -385,7 +362,7 @@ describe("admin Stripe customer closure", () => {
     });
     expect(scheduled).toHaveBeenCalledTimes(1);
     expect(scheduled).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionId: "cs-pro-at", kind: "pro" }),
+      expect.objectContaining({ sessionId: "cs-storage-at", kind: "storage" }),
     );
   });
 
@@ -406,6 +383,7 @@ describe("admin Stripe customer closure", () => {
       beutlUserId: "u1",
       beutlPurchaseKind: kind === "subscription" ? undefined : "package",
       packageId: kind === "subscription" ? undefined : "p1",
+      planId: kind === "subscription" ? "storage" : undefined,
       billingOfferId: kind === "subscription" ? "offer-1" : undefined,
     };
     const stripe: any = {

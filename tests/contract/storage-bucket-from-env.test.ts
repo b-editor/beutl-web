@@ -40,7 +40,7 @@ describe("choosing the storage provider from the environment", () => {
     expect(createStorageBucket({ BEUTL_R2_BUCKET: binding })).toBe(binding);
   });
 
-  it.each(["web", "admin", "image-worker", "nuget-server"])(
+  it.each(["web", "admin", "nuget-server"])(
     "keeps the checked-in %s Worker configuration usable with R2 alone",
     async (app) => {
       const { rawConfig } = experimental_readRawConfig({

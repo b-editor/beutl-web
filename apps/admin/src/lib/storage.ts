@@ -14,7 +14,7 @@ import {
 import {
   acquireFileStorageMoveLease,
   existsFileById,
-  registerAiStorageCleanup,
+  registerStorageCleanup,
   releaseFileStorageMoveLease,
   renewFileStorageMoveLease,
 } from "@beutl/db";
@@ -84,9 +84,8 @@ export function fileStorageMoveLease(file: { id: string; objectKey: string }): S
       let lastError: unknown;
       for (let attempt = 0; attempt < CLEANUP_INTENT_ATTEMPTS; attempt++) {
         try {
-          await registerAiStorageCleanup({
+          await registerStorageCleanup({
             objectKey: file.objectKey,
-            aiJobId: null,
             state: "cleanup",
             notBefore: new Date(),
           });

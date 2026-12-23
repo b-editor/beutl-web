@@ -16,7 +16,7 @@ function Progress({
       {...props}
     >
       {/* The indicator stays the root's only child div, as with Radix: the
-          storage and AI usage bars color it through `[&>div]:` classes. */}
+          storage usage bar colors it through `[&>div]:` classes. */}
       <ProgressIndicator className="h-full bg-primary transition-[width]" />
     </ProgressPrimitive>
   );

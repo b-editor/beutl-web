@@ -50,7 +50,6 @@ describe("deleting a folder with many files", () => {
                   PackageScreenshot: [],
                   Profile: [],
                   Release: [],
-                  aiJobResult: null,
                 }));
             }
             expect(select).toEqual({ id: true });
@@ -70,7 +69,7 @@ describe("deleting a folder with many files", () => {
           return { count: before - remaining.length };
         }),
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         createMany: vi.fn(async ({ data }: { data: unknown[] }) => ({ count: data.length })),
         updateMany: vi.fn(async ({ where }: { where: { objectKey: { in: string[] } } }) => ({
           count: where.objectKey.in.length,
@@ -115,7 +114,7 @@ describe("deleting a folder with many files", () => {
       where: { id: "folder-1", userId: "user-1" },
     });
     // The outbox is written per batch, not per file.
-    expect(fake.tx.aiStorageCleanup.createMany).toHaveBeenCalledTimes(3);
+    expect(fake.tx.storageObjectCleanup.createMany).toHaveBeenCalledTimes(3);
   });
 
   it("leaves a child folder alone once it has been moved out of the tree mid-deletion", async () => {

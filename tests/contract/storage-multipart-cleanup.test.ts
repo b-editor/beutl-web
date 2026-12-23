@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  claimAiStorageCleanupForDeletion,
+  claimStorageCleanupForDeletion,
   enqueueStorageMultipartCleanup,
   STORAGE_MULTIPART_CLEANUP_LEASE_MILLISECONDS,
   STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
@@ -12,7 +12,7 @@ import {
   setDbProvider,
 } from "@beutl/db";
 import {
-  reconcileAiStorageCleanups,
+  reconcileStorageCleanups,
   reconcileStorageMultipartCleanups,
   setR2BucketProvider,
 } from "@beutl/api";
@@ -28,9 +28,8 @@ describe("detached storage multipart cleanup", () => {
   });
 
   function addObjectCleanup(objectKey: string, notBefore: Date): void {
-    memory.state.aiStorageCleanups.set(objectKey, {
+    memory.state.storageObjectCleanups.set(objectKey, {
       objectKey,
-      aiJobId: null,
       leaseToken: null,
       state: "cleanup",
       notBefore,
@@ -167,14 +166,14 @@ describe("detached storage multipart cleanup", () => {
     ]);
 
     await expect(
-      claimAiStorageCleanupForDeletion({
+      claimStorageCleanupForDeletion({
         objectKey,
         state: "cleanup",
         notBefore: now,
         now,
       }),
     ).resolves.toMatchObject({ claimed: false });
-    expect(memory.state.aiStorageCleanups.get(objectKey)?.leaseToken).toBeNull();
+    expect(memory.state.storageObjectCleanups.get(objectKey)?.leaseToken).toBeNull();
 
     setR2BucketProvider(() => ({
       resumeMultipartUpload: () => ({
@@ -192,7 +191,7 @@ describe("detached storage multipart cleanup", () => {
 
     expect(memory.state.storageMultipartCleanups.size).toBe(0);
     expect(
-      memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime(),
+      memory.state.storageObjectCleanups.get(objectKey)!.notBefore.getTime(),
     ).toBeGreaterThanOrEqual(settlementStartedAt + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
   });
 
@@ -220,7 +219,7 @@ describe("detached storage multipart cleanup", () => {
       errors: 0,
     });
     expect(
-      memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime(),
+      memory.state.storageObjectCleanups.get(objectKey)!.notBefore.getTime(),
     ).toBeGreaterThanOrEqual(settlementStartedAt + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
   });
 
@@ -254,22 +253,22 @@ describe("detached storage multipart cleanup", () => {
     }));
 
     const [objectResult, multipartResult] = await Promise.all([
-      reconcileAiStorageCleanups(now),
+      reconcileStorageCleanups(now),
       reconcileStorageMultipartCleanups(now),
     ]);
     expect(objectResult).toEqual({ inspected: 1, deleted: 0, errors: 0 });
     expect(multipartResult).toEqual({ inspected: 1, settled: 1, errors: 0 });
     objectVisible = true;
-    const graceUntil = memory.state.aiStorageCleanups.get(objectKey)!.notBefore;
+    const graceUntil = memory.state.storageObjectCleanups.get(objectKey)!.notBefore;
     expect(graceUntil.getTime()).toBeGreaterThanOrEqual(
       now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
     );
-    await expect(reconcileAiStorageCleanups(new Date(graceUntil.getTime() - 1))).resolves.toEqual({
+    await expect(reconcileStorageCleanups(new Date(graceUntil.getTime() - 1))).resolves.toEqual({
       inspected: 0,
       deleted: 0,
       errors: 0,
     });
-    await expect(reconcileAiStorageCleanups(graceUntil)).resolves.toEqual({
+    await expect(reconcileStorageCleanups(graceUntil)).resolves.toEqual({
       inspected: 1,
       deleted: 1,
       errors: 0,
@@ -297,19 +296,19 @@ describe("detached storage multipart cleanup", () => {
       },
     }));
 
-    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({
+    await expect(reconcileStorageCleanups(now)).resolves.toEqual({
       inspected: 100,
       deleted: 99,
       errors: 0,
     });
-    await expect(reconcileAiStorageCleanups(now)).resolves.toEqual({
+    await expect(reconcileStorageCleanups(now)).resolves.toEqual({
       inspected: 1,
       deleted: 1,
       errors: 0,
     });
     expect(deleted).toHaveLength(100);
-    expect(memory.state.aiStorageCleanups.has(blockedKey)).toBe(true);
-    expect(memory.state.aiStorageCleanups.get(blockedKey)!.notBefore.getTime()).toBeGreaterThan(
+    expect(memory.state.storageObjectCleanups.has(blockedKey)).toBe(true);
+    expect(memory.state.storageObjectCleanups.get(blockedKey)!.notBefore.getTime()).toBeGreaterThan(
       now.getTime(),
     );
   });
@@ -330,14 +329,14 @@ describe("detached storage multipart cleanup", () => {
     multipart.status = "intervention";
     multipart.interventionAt = old;
 
-    await expect(reconcileAiStorageCleanups(now)).resolves.toMatchObject({
+    await expect(reconcileStorageCleanups(now)).resolves.toMatchObject({
       inspected: 1,
       deleted: 0,
       errors: 0,
     });
 
     expect(
-      memory.state.aiStorageCleanups.get(objectKey)!.notBefore.getTime(),
+      memory.state.storageObjectCleanups.get(objectKey)!.notBefore.getTime(),
     ).toBeGreaterThanOrEqual(now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
   });
 
@@ -466,7 +465,7 @@ describe("detached storage multipart cleanup", () => {
       `${objectKey}\0multipart-terminal`,
     )!;
     await expect(
-      claimAiStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now }),
+      claimStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now }),
     ).resolves.toMatchObject({ claimed: false });
     const terminal = await terminalizeStorageMultipartIntervention({
       objectKey,
@@ -479,12 +478,12 @@ describe("detached storage multipart cleanup", () => {
       operatorEvidence: "Incident INC-123 and provider response",
     });
     expect(terminal.status).toBe("terminalized");
-    const grace = memory.state.aiStorageCleanups.get(objectKey)!.notBefore;
+    const grace = memory.state.storageObjectCleanups.get(objectKey)!.notBefore;
     expect(grace.getTime()).toBeGreaterThanOrEqual(
       now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
     );
     await expect(
-      claimAiStorageCleanupForDeletion({
+      claimStorageCleanupForDeletion({
         objectKey,
         state: "cleanup",
         notBefore: grace,
@@ -507,9 +506,9 @@ describe("detached storage multipart cleanup", () => {
       const row = memory.state.storageMultipartCleanups.get(`${objectKey}\0multipart-status`)!;
       row.status = status;
       await expect(
-        claimAiStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now }),
+        claimStorageCleanupForDeletion({ objectKey, state: "cleanup", notBefore: now, now }),
       ).resolves.toMatchObject({ claimed: false, shouldDeleteObject: false });
-      expect(memory.state.aiStorageCleanups.get(objectKey)?.leaseToken).toBeNull();
+      expect(memory.state.storageObjectCleanups.get(objectKey)?.leaseToken).toBeNull();
     },
   );
 });

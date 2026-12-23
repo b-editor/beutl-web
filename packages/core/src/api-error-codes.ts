@@ -79,33 +79,8 @@ export const errorCodes = [
   // Remote control
   "remoteDeviceNotFound",
 
-  // AI
-  "aiPlanRequired",
-  "aiUsageLimitExceeded",
-  "aiProviderError",
-  "aiProviderBillingUnavailable",
-  "aiJobNotFound",
-  "aiJobLimitReached",
-  "aiJobIsActive",
-  "aiJobBillingInProgress",
-  "aiRequestInProgress",
-  "aiRequestWasDeleted",
-  "aiModelUnavailable",
-  "aiModelDoesNotSupportRequest",
-  "aiProviderCostUnavailable",
-  "aiResultUnavailable",
-  // 同じ名前で、前とは違う依頼が届いた。「本文が壊れている」とは別のことで、
-  // 呼び出し側の出方も違う——中身を戻せばその名前で結果を取り戻せるし、戻さない
-  // なら新しい名前で出し直せばよい。ひとまとめに invalidRequestBody で返すと、
-  // どちらなのか分からないまま名前を捨てることになる。
-  "aiRequestChanged",
+  // The AI service, which is discontinued
+  "aiServiceDiscontinued",
 ] as const;
 
 export type ApiErrorCode = (typeof errorCodes)[number];
-
-const knownErrorCodes: ReadonlySet<string> = new Set(errorCodes);
-
-/** Whether a response names one of the shared public API error codes. */
-export function isApiErrorCode(value: unknown): value is ApiErrorCode {
-  return typeof value === "string" && knownErrorCodes.has(value);
-}

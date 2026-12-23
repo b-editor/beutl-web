@@ -1,6 +1,6 @@
 // In-memory Prisma implementation for contract tests. It implements only the
-// models used by @beutl/db for monthly usage, purchased credits, AI jobs,
-// subscriptions, files, and settings sync documents.
+// models used by @beutl/db for subscriptions, files, and settings sync
+// documents.
 //
 // $transaction snapshots the store and restores it when the callback throws, so
 // discard-on-failure is reproduced. What it does NOT reproduce is concurrency:
@@ -14,88 +14,8 @@ function compareStrings(left: string, right: string): number {
   return left === right ? 0 : left < right ? -1 : 1;
 }
 
-type CreditAccount = {
-  userId: string;
-  monthlyUsageUsed: number;
-  usagePeriodStart: Date | null;
-  usagePeriodEnd: Date | null;
-  purchasedCredits: number;
-  purchasedCreditDebt: number;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type CreditTransaction = {
-  id: string;
-  userId: string;
-  creditAmount: number;
-  debtAmount: number;
-  usageAmount: number;
-  usagePeriodStart: Date | null;
-  usagePeriodEnd: Date | null;
-  kind: string;
-  aiJobId: string | null;
-  stripePaymentId: string | null;
-  stripePaymentAmount: number | null;
-  stripeCurrency: string | null;
-  stripeSourcePaymentId: string | null;
-  stripeReversalKind: string | null;
-  stripeReversalId: string | null;
-  stripeReversalRevision: number | null;
-  topUpCheckoutAttemptId?: string | null;
-  adminAdjustmentKey: string | null;
-  createdAt: Date;
-};
-
-type StripeCreditReversal = {
-  id: string;
-  stripePaymentId: string;
-  stripeReversalKind: string;
-  stripeReversalId: string;
-  stripeAmount: number;
-  stripeCurrency: string;
-  status: string;
-  active: boolean;
-  progressionRank: number;
-  stripeEventId: string | null;
-  stripeEventCreatedAt: Date | null;
-  revision: number;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type AiJob = {
-  id: string;
-  userId: string;
-  kind: string;
-  provider: string;
-  providerJobId: string | null;
-  idempotencyKeyHash: string | null;
-  requestFingerprint: string | null;
-  callbackNonceHash: string | null;
-  status: string;
-  inputParams: unknown;
-  model: string | null;
-  resultFileId: string | null;
-  usageUnits: number;
-  reservedUsageUnits: number | null;
-  estimatedUsageUnits: number | null;
-  usageUnitUsdMicros: number | null;
-  usagePercent: number;
-  providerCostUsdMicros: number | null;
-  usageSettledAt: Date | null;
-  error: string | null;
-  providerPollLeaseExpiresAt: Date | null;
-  finalizationToken: string | null;
-  finalizationLeaseExpiresAt: Date | null;
-  deletedAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type AiStorageCleanup = {
+type StorageObjectCleanup = {
   objectKey: string;
-  aiJobId: string | null;
   leaseToken: string | null;
   state: string;
   notBefore: Date;
@@ -121,28 +41,6 @@ type StorageMultipartCleanupRecord = {
   updatedAt: Date;
 };
 
-type AiSetting = {
-  key: string;
-  value: string;
-  updatedBy: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type AiOperationModel = {
-  operation: string;
-  modelId: string;
-  provider: string;
-  usagePercent: number;
-  priceUnits: number;
-  displayName: string | null;
-  sortOrder: number;
-  enabled: boolean;
-  updatedBy: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
 type AccountDeletionIntent = {
   identifier: string;
   tokenHash: string;
@@ -150,17 +48,6 @@ type AccountDeletionIntent = {
   stripeCustomerId: string | null;
   authorizedAt: Date;
   expiresAt: Date;
-};
-
-type AiRemoteJobCleanup = {
-  provider: string;
-  providerJobId: string;
-  notBefore: Date;
-  leaseExpiresAt: Date | null;
-  attempts: number;
-  lastError: string | null;
-  createdAt: Date;
-  updatedAt: Date;
 };
 
 type Subscription = {
@@ -250,91 +137,6 @@ type SubscriptionCheckoutAttempt = {
   updatedAt: Date;
 };
 
-type TopUpCheckoutAttempt = {
-  id: string;
-  ownerUserId: string;
-  activeOwnerKey?: string | null;
-  checkoutKey?: string;
-  stripeCustomerId: string;
-  billingOfferId: string;
-  stripeCheckoutSessionId: string | null;
-  stripePaymentIntentId: string | null;
-  paramsJson?: string | null;
-  createLeaseToken?: string | null;
-  createLeaseExpiresAt?: Date | null;
-  recoveryLeaseToken?: string | null;
-  recoveryLeaseExpiresAt?: Date | null;
-  recoveryAttempts?: number;
-  recoveryLastError?: string | null;
-  recoveryNotBefore?: Date | null;
-  recoveryInterventionAt?: Date | null;
-  status: string;
-  expiresAt: Date;
-  accountDeletionAt: Date | null;
-  fulfilledAt: Date | null;
-  refundId: string | null;
-  refundStatus: string | null;
-  refundStatusObservedAt: Date | null;
-  refundTargetAmount: number | null;
-  refundSucceededAmount: number;
-  refundPendingAmount: number;
-  refundCurrency: string | null;
-  refundNotBefore: Date | null;
-  refundLeaseToken: string | null;
-  refundLeaseExpiresAt: Date | null;
-  refundAttempts: number;
-  refundLastError: string | null;
-  refundInterventionAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type TopUpDuplicateRefundAttempt = {
-  id: string;
-  topUpAttemptId: string;
-  stripePaymentIntentId: string;
-  stripeCustomerId: string;
-  ownerUserId: string;
-  billingOfferId: string;
-  amount: number;
-  currency: string;
-  status: string;
-  notBefore: Date;
-  leaseToken: string | null;
-  leaseExpiresAt: Date | null;
-  attempts: number;
-  refundId: string | null;
-  refundedAmount: number;
-  lastError: string | null;
-  interventionAt?: Date | null;
-  lastCanonicalCheckAt?: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type TopUpCheckoutResolution = {
-  id: string;
-  topUpAttemptId: string;
-  ownerUserId: string;
-  stripeCustomerId: string;
-  billingOfferId: string;
-  canonicalSessionId: string | null;
-  canonicalPaymentIntentId?: string | null;
-  expectedPaymentIntentIds: string;
-  status: string;
-  revision: number;
-  lastError: string | null;
-  operatorUserId?: string | null;
-  operatorReason?: string | null;
-  operatorEvidence?: string | null;
-  operatorActionAt?: Date | null;
-  operatorLeaseToken?: string | null;
-  operatorLeaseExpiresAt?: Date | null;
-  operatorAbsenceObservedAt?: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
 type BillingRefundAttempt = {
   id: string;
   disposition: string;
@@ -381,7 +183,6 @@ type FileRecord = {
 type FileWhere = {
   id?: string | { in?: string[]; gt?: string };
   userId?: string;
-  aiJobResult?: null;
   folderId?: string | null | { in: string[] };
   name?:
     | string
@@ -405,7 +206,6 @@ type BillingOffer = {
   stripeProductId: string;
   unitAmount: number;
   currency: string;
-  creditAmount: number | null;
   recurringInterval: string | null;
   recurringIntervalCount: number | null;
   tier?: string | null;
@@ -427,16 +227,9 @@ export type InMemoryPrismaState = {
   >;
   gitLfsStorage: Map<string, { ownerId: string; verified: boolean; size: bigint }>;
   billingOffers: Map<string, BillingOffer>;
-  creditAccounts: Map<string, CreditAccount>;
-  aiOperationModels: Map<string, AiOperationModel>;
-  creditTransactions: CreditTransaction[];
-  stripeCreditReversals: Map<string, StripeCreditReversal>;
-  aiJobs: Map<string, AiJob>;
-  aiStorageCleanups: Map<string, AiStorageCleanup>;
+  storageObjectCleanups: Map<string, StorageObjectCleanup>;
   storageMultipartCleanups: Map<string, StorageMultipartCleanupRecord>;
-  aiSettings: Map<string, AiSetting>;
   accountDeletionIntents: Map<string, AccountDeletionIntent>;
-  aiRemoteJobCleanups: Map<string, AiRemoteJobCleanup>;
   // Keyed by `${userId}:${planId}`.
   subscriptions: Map<string, Subscription>;
   // Keyed by id.
@@ -444,9 +237,6 @@ export type InMemoryPrismaState = {
   // Only what existsUserById reads. Tests that need a user to exist add it.
   users: Set<string>;
   subscriptionCheckoutAttempts: Map<string, SubscriptionCheckoutAttempt>;
-  topUpCheckoutAttempts: Map<string, TopUpCheckoutAttempt>;
-  topUpDuplicateRefundAttempts: Map<string, TopUpDuplicateRefundAttempt>;
-  topUpCheckoutResolutions: Map<string, TopUpCheckoutResolution>;
   billingRefundAttempts: Map<string, BillingRefundAttempt>;
   files: Map<string, FileRecord>;
   storageUploads: Map<string, StorageUploadRecord>;
@@ -900,58 +690,6 @@ function groupRows(rows: Record<string, unknown>[], args: GroupByArgs): Record<s
   return args.take === undefined ? grouped : grouped.slice(0, args.take);
 }
 
-function matchesCreatedAt(value: Date, filter: { gte?: Date; lt?: Date } | undefined): boolean {
-  if (!filter) return true;
-  if (filter.gte && value.getTime() < filter.gte.getTime()) return false;
-  if (filter.lt && value.getTime() >= filter.lt.getTime()) return false;
-  return true;
-}
-
-type CreditTransactionWhere = {
-  kind?: string | { in?: readonly string[]; notIn?: readonly string[] };
-  createdAt?: { gte?: Date; lt?: Date };
-  aiJobId?: string | null;
-  aiJob?: { is: { createdAt?: { gte?: Date; lt?: Date } } };
-  OR?: CreditTransactionWhere[];
-};
-
-function matchesCreditTransactionWhere(
-  transaction: CreditTransaction,
-  where: CreditTransactionWhere | undefined,
-  jobs: ReadonlyMap<string, AiJob>,
-): boolean {
-  if (!where) return true;
-  if (
-    where.OR &&
-    !where.OR.some((clause) => matchesCreditTransactionWhere(transaction, clause, jobs))
-  )
-    return false;
-  if (typeof where.kind === "string" && transaction.kind !== where.kind) return false;
-  if (typeof where.kind === "object") {
-    if (where.kind.in && !where.kind.in.includes(transaction.kind)) return false;
-    if (where.kind.notIn?.includes(transaction.kind)) return false;
-  }
-  if (where.aiJobId !== undefined && transaction.aiJobId !== where.aiJobId) return false;
-  if (where.aiJob) {
-    const job = transaction.aiJobId === null ? undefined : jobs.get(transaction.aiJobId);
-    if (!job || !matchesCreatedAt(job.createdAt, where.aiJob.is.createdAt)) return false;
-  }
-  return matchesCreatedAt(transaction.createdAt, where.createdAt);
-}
-
-type DateFilter = { gt?: Date; gte?: Date; lt?: Date; lte?: Date };
-
-// NULL is outside every range, the way a SQL comparison against it is.
-function matchesDateFilter(value: Date | null | undefined, filter: DateFilter): boolean {
-  if (value === null || value === undefined) return false;
-  const time = value.getTime();
-  if (filter.gt && time <= filter.gt.getTime()) return false;
-  if (filter.gte && time < filter.gte.getTime()) return false;
-  if (filter.lt && time >= filter.lt.getTime()) return false;
-  if (filter.lte && time > filter.lte.getTime()) return false;
-  return true;
-}
-
 export function createInMemoryPrisma() {
   let transactionTail: Promise<void> = Promise.resolve();
   const state: InMemoryPrismaState = {
@@ -959,23 +697,13 @@ export function createInMemoryPrisma() {
     gitRepositories: new Map(),
     gitLfsStorage: new Map(),
     billingOffers: new Map(),
-    creditAccounts: new Map(),
-    aiOperationModels: new Map(),
-    creditTransactions: [],
-    stripeCreditReversals: new Map(),
-    aiJobs: new Map(),
-    aiStorageCleanups: new Map(),
+    storageObjectCleanups: new Map(),
     storageMultipartCleanups: new Map(),
-    aiSettings: new Map(),
     accountDeletionIntents: new Map(),
-    aiRemoteJobCleanups: new Map(),
     subscriptions: new Map(),
     subscriptionGrants: new Map(),
     users: new Set(),
     subscriptionCheckoutAttempts: new Map(),
-    topUpCheckoutAttempts: new Map(),
-    topUpDuplicateRefundAttempts: new Map(),
-    topUpCheckoutResolutions: new Map(),
     billingRefundAttempts: new Map(),
     files: new Map(),
     storageUploads: new Map(),
@@ -1003,244 +731,6 @@ export function createInMemoryPrisma() {
   };
 
   const now = () => new Date();
-  const reversalKey = (kind: string, id: string) => `${kind}:${id}`;
-  type AiJobWhere = {
-    id?: string | { lt: string };
-    userId?: string;
-    kind?: string;
-    provider?: string;
-    providerJobId?: string | null | { not: null };
-    model?: { not: null };
-    idempotencyKeyHash?: string | null;
-    callbackNonceHash?: string | null;
-    status?: string | { in?: string[]; notIn?: string[]; not?: string };
-    createdAt?: Date | { lt: Date };
-    updatedAt?: Date | { lte: Date };
-    deletedAt?: null | { not: null };
-    providerPollLeaseExpiresAt?: Date | null | { lte: Date };
-    finalizationToken?: string | null;
-    finalizationLeaseExpiresAt?: null | { lte: Date };
-    resultFileId?: string | null | { not: null };
-    usageSettledAt?: null | { not?: null; gte?: Date };
-    providerCostUsdMicros?: null | { not: null };
-    usageUnitUsdMicros?: null | { not: null };
-    reservedUsageUnits?: { not: null };
-    transactions?: {
-      some?: { kind: string | { in: string[] } };
-      none?: { kind: string | { in: string[] } };
-    };
-    OR?: AiJobWhere[];
-    AND?: AiJobWhere[];
-  };
-  const matchesAiJobWhere = (job: AiJob, where: AiJobWhere): boolean => {
-    const kindMatches = (actual: string, expected: string | { in: string[] }) =>
-      typeof expected === "string" ? actual === expected : expected.in.includes(actual);
-    const statusMatches =
-      !where.status ||
-      (typeof where.status === "string"
-        ? job.status === where.status
-        : (!where.status.in || where.status.in.includes(job.status)) &&
-          (!where.status.notIn || !where.status.notIn.includes(job.status)) &&
-          (!where.status.not || where.status.not !== job.status));
-    const updatedAtMatches =
-      !where.updatedAt ||
-      (where.updatedAt instanceof Date
-        ? job.updatedAt.getTime() === where.updatedAt.getTime()
-        : job.updatedAt.getTime() <= where.updatedAt.lte.getTime());
-    const deletedAtMatches =
-      where.deletedAt === undefined ||
-      (where.deletedAt === null ? job.deletedAt === null : job.deletedAt !== null);
-    const leaseMatches =
-      where.finalizationLeaseExpiresAt === undefined ||
-      (where.finalizationLeaseExpiresAt === null
-        ? job.finalizationLeaseExpiresAt === null
-        : job.finalizationLeaseExpiresAt !== null &&
-          job.finalizationLeaseExpiresAt.getTime() <=
-            where.finalizationLeaseExpiresAt.lte.getTime());
-    const providerPollLeaseMatches =
-      where.providerPollLeaseExpiresAt === undefined ||
-      (where.providerPollLeaseExpiresAt === null
-        ? job.providerPollLeaseExpiresAt === null
-        : where.providerPollLeaseExpiresAt instanceof Date
-          ? job.providerPollLeaseExpiresAt?.getTime() === where.providerPollLeaseExpiresAt.getTime()
-          : job.providerPollLeaseExpiresAt !== null &&
-            job.providerPollLeaseExpiresAt.getTime() <=
-              where.providerPollLeaseExpiresAt.lte.getTime());
-    return (
-      (!where.id || (typeof where.id === "string" ? job.id === where.id : job.id < where.id.lt)) &&
-      (where.createdAt === undefined ||
-        (where.createdAt instanceof Date
-          ? job.createdAt.getTime() === where.createdAt.getTime()
-          : job.createdAt.getTime() < where.createdAt.lt.getTime())) &&
-      (!where.userId || job.userId === where.userId) &&
-      (!where.kind || job.kind === where.kind) &&
-      (!where.provider || job.provider === where.provider) &&
-      (where.providerJobId === undefined ||
-        (where.providerJobId !== null && typeof where.providerJobId === "object"
-          ? job.providerJobId !== null
-          : job.providerJobId === where.providerJobId)) &&
-      (!where.model || job.model !== null) &&
-      (where.usageSettledAt === undefined ||
-        (where.usageSettledAt === null
-          ? job.usageSettledAt === null
-          : job.usageSettledAt !== null &&
-            (!where.usageSettledAt.gte ||
-              job.usageSettledAt.getTime() >= where.usageSettledAt.gte.getTime()))) &&
-      (where.providerCostUsdMicros === undefined ||
-        (where.providerCostUsdMicros === null
-          ? job.providerCostUsdMicros === null
-          : job.providerCostUsdMicros !== null)) &&
-      (where.usageUnitUsdMicros === undefined ||
-        (where.usageUnitUsdMicros === null
-          ? job.usageUnitUsdMicros === null
-          : job.usageUnitUsdMicros !== null)) &&
-      (!where.reservedUsageUnits || job.reservedUsageUnits !== null) &&
-      (!where.transactions?.some ||
-        state.creditTransactions.some(
-          (row) => row.aiJobId === job.id && kindMatches(row.kind, where.transactions!.some!.kind),
-        )) &&
-      (!where.transactions?.none ||
-        !state.creditTransactions.some(
-          (row) => row.aiJobId === job.id && kindMatches(row.kind, where.transactions!.none!.kind),
-        )) &&
-      statusMatches &&
-      updatedAtMatches &&
-      deletedAtMatches &&
-      (where.finalizationToken === undefined ||
-        job.finalizationToken === where.finalizationToken) &&
-      (where.idempotencyKeyHash === undefined ||
-        job.idempotencyKeyHash === where.idempotencyKeyHash) &&
-      (where.callbackNonceHash === undefined ||
-        job.callbackNonceHash === where.callbackNonceHash) &&
-      (where.resultFileId === undefined ||
-        (typeof where.resultFileId === "object"
-          ? job.resultFileId !== null
-          : job.resultFileId === where.resultFileId)) &&
-      providerPollLeaseMatches &&
-      leaseMatches &&
-      (!where.AND || where.AND.every((condition) => matchesAiJobWhere(job, condition))) &&
-      (!where.OR || where.OR.some((condition) => matchesAiJobWhere(job, condition)))
-    );
-  };
-  type TopUpCheckoutAttemptWhere = {
-    id?: string;
-    ownerUserId?: string;
-    stripeCustomerId?: string;
-    billingOfferId?: string;
-    activeOwnerKey?: string | null;
-    checkoutKey?: string;
-    status?: string | { in?: string[]; notIn?: string[]; not?: string };
-    stripeCheckoutSessionId?: string | null;
-    stripePaymentIntentId?: string | null;
-    refundId?: string | null;
-    refundLeaseToken?: string | null;
-    refundNotBefore?: null | { lte: Date };
-    refundLeaseExpiresAt?: null | { lte: Date };
-    refundInterventionAt?: null;
-    accountDeletionAt?: null | { not: null };
-    recoveryLeaseToken?: string | null;
-    recoveryLeaseExpiresAt?: null | { lte: Date };
-    recoveryNotBefore?: null | { lte: Date };
-    recoveryInterventionAt?: null | Date | { not: null };
-    createLeaseToken?: string | null;
-    createLeaseExpiresAt?: null | { lte: Date };
-    updatedAt?: Date;
-    OR?: TopUpCheckoutAttemptWhere[];
-    AND?: TopUpCheckoutAttemptWhere[];
-  };
-  const matchesTopUpCheckoutAttemptWhere = (
-    attempt: TopUpCheckoutAttempt,
-    where: TopUpCheckoutAttemptWhere,
-  ): boolean => {
-    const statusMatches =
-      where.status === undefined ||
-      (typeof where.status === "string"
-        ? attempt.status === where.status
-        : (!where.status.in || where.status.in.includes(attempt.status)) &&
-          (!where.status.notIn || !where.status.notIn.includes(attempt.status)) &&
-          (!where.status.not || attempt.status !== where.status.not));
-    const notBeforeMatches =
-      where.refundNotBefore === undefined ||
-      (where.refundNotBefore === null
-        ? attempt.refundNotBefore === null
-        : attempt.refundNotBefore !== null &&
-          attempt.refundNotBefore.getTime() <= where.refundNotBefore.lte.getTime());
-    const leaseExpiresAtMatches =
-      where.refundLeaseExpiresAt === undefined ||
-      (where.refundLeaseExpiresAt === null
-        ? attempt.refundLeaseExpiresAt === null
-        : attempt.refundLeaseExpiresAt !== null &&
-          attempt.refundLeaseExpiresAt.getTime() <= where.refundLeaseExpiresAt.lte.getTime());
-    const deletionMatches =
-      where.accountDeletionAt === undefined ||
-      (where.accountDeletionAt === null
-        ? attempt.accountDeletionAt === null
-        : attempt.accountDeletionAt !== null);
-    const recoveryLeaseExpiresAtMatches =
-      where.recoveryLeaseExpiresAt === undefined ||
-      (where.recoveryLeaseExpiresAt === null
-        ? attempt.recoveryLeaseExpiresAt === null
-        : attempt.recoveryLeaseExpiresAt !== null &&
-          attempt.recoveryLeaseExpiresAt.getTime() <= where.recoveryLeaseExpiresAt.lte.getTime());
-    const recoveryNotBeforeMatches =
-      where.recoveryNotBefore === undefined ||
-      (where.recoveryNotBefore === null
-        ? attempt.recoveryNotBefore === null
-        : attempt.recoveryNotBefore !== null &&
-          attempt.recoveryNotBefore.getTime() <= where.recoveryNotBefore.lte.getTime());
-    const createLeaseExpiresAtMatches =
-      where.createLeaseExpiresAt === undefined ||
-      (where.createLeaseExpiresAt === null
-        ? (attempt.createLeaseExpiresAt ?? null) === null
-        : attempt.createLeaseExpiresAt !== null &&
-          attempt.createLeaseExpiresAt !== undefined &&
-          attempt.createLeaseExpiresAt.getTime() <= where.createLeaseExpiresAt.lte.getTime());
-    return (
-      (where.id === undefined || attempt.id === where.id) &&
-      (where.ownerUserId === undefined || attempt.ownerUserId === where.ownerUserId) &&
-      (where.stripeCustomerId === undefined ||
-        attempt.stripeCustomerId === where.stripeCustomerId) &&
-      (where.billingOfferId === undefined || attempt.billingOfferId === where.billingOfferId) &&
-      (where.activeOwnerKey === undefined ||
-        (attempt.activeOwnerKey ?? null) === where.activeOwnerKey) &&
-      (where.checkoutKey === undefined || attempt.checkoutKey === where.checkoutKey) &&
-      statusMatches &&
-      (where.stripeCheckoutSessionId === undefined ||
-        attempt.stripeCheckoutSessionId === where.stripeCheckoutSessionId) &&
-      (where.stripePaymentIntentId === undefined ||
-        attempt.stripePaymentIntentId === where.stripePaymentIntentId) &&
-      (where.refundId === undefined || attempt.refundId === where.refundId) &&
-      (where.refundLeaseToken === undefined ||
-        attempt.refundLeaseToken === where.refundLeaseToken) &&
-      notBeforeMatches &&
-      leaseExpiresAtMatches &&
-      (where.refundInterventionAt === undefined ||
-        (where.refundInterventionAt === null
-          ? attempt.refundInterventionAt === null
-          : attempt.refundInterventionAt !== null)) &&
-      deletionMatches &&
-      (where.recoveryLeaseToken === undefined ||
-        attempt.recoveryLeaseToken === where.recoveryLeaseToken) &&
-      recoveryLeaseExpiresAtMatches &&
-      recoveryNotBeforeMatches &&
-      (where.createLeaseToken === undefined ||
-        (attempt.createLeaseToken ?? null) === where.createLeaseToken) &&
-      createLeaseExpiresAtMatches &&
-      (where.recoveryInterventionAt === undefined ||
-        (where.recoveryInterventionAt === null
-          ? attempt.recoveryInterventionAt === null
-          : where.recoveryInterventionAt instanceof Date
-            ? attempt.recoveryInterventionAt?.getTime() === where.recoveryInterventionAt.getTime()
-            : attempt.recoveryInterventionAt !== null &&
-              attempt.recoveryInterventionAt !== undefined)) &&
-      (where.updatedAt === undefined ||
-        attempt.updatedAt.getTime() === where.updatedAt.getTime()) &&
-      (!where.AND ||
-        where.AND.every((condition) => matchesTopUpCheckoutAttemptWhere(attempt, condition))) &&
-      (!where.OR ||
-        where.OR.some((condition) => matchesTopUpCheckoutAttemptWhere(attempt, condition)))
-    );
-  };
   type BillingRefundAttemptWhere = {
     id?: string;
     sourceKey?: string;
@@ -1292,8 +782,6 @@ export function createInMemoryPrisma() {
     );
   };
   const subscriptionKey = (userId: string, planId: string) => `${userId}:${planId}`;
-  const aiJobResultForFile = (fileId: string) =>
-    [...state.aiJobs.values()].find((job) => job.resultFileId === fileId);
   const matchesFolder = (folder: StorageFolderRecord, where?: Record<string, unknown>): boolean => {
     if (!where) return true;
     return Object.entries(where).every(([key, value]) => {
@@ -1319,7 +807,6 @@ export function createInMemoryPrisma() {
         return false;
     }
     if (where.userId !== undefined && file.userId !== where.userId) return false;
-    if (where.aiJobResult === null && aiJobResultForFile(file.id)) return false;
     if (where.folderId !== undefined) {
       const folderId = file.folderId ?? null;
       if (where.folderId === null) {
@@ -1403,43 +890,6 @@ export function createInMemoryPrisma() {
         .map(([key]) => [key, record[key]]),
     );
   };
-  const aiJobWithResultFile = (
-    job: AiJob,
-    include?: { resultFile?: unknown },
-    select?: Record<string, unknown>,
-  ): Record<string, unknown> => {
-    const selectedJob = select
-      ? Object.fromEntries(
-          Object.entries(select)
-            .filter(([key, selected]) => key !== "resultFile" && selected === true)
-            .map(([key]) => [key, job[key as keyof AiJob]]),
-        )
-      : { ...job };
-    const resultFileSelection = include?.resultFile ?? select?.resultFile;
-    if (resultFileSelection !== undefined) {
-      const resultFile = job.resultFileId ? (state.files.get(job.resultFileId) ?? null) : null;
-      selectedJob.resultFile = resultFile
-        ? projectSelectedFields(
-            resultFile as unknown as Record<string, unknown>,
-            resultFileSelection,
-          )
-        : null;
-    }
-    if (select?.transactions) {
-      const transactionSelection = select.transactions as {
-        where?: { kind?: { in?: string[] } };
-      };
-      selectedJob.transactions = state.creditTransactions
-        .filter(
-          (row) =>
-            row.aiJobId === job.id &&
-            (!transactionSelection.where?.kind?.in ||
-              transactionSelection.where.kind.in.includes(row.kind)),
-        )
-        .map((row) => ({ kind: row.kind }));
-    }
-    return selectedJob;
-  };
 
   // Snapshot state for $transaction rollback so contract tests reproduce the
   // discard-on-failure behavior of the real database.
@@ -1451,32 +901,18 @@ export function createInMemoryPrisma() {
     // of them holding what the aborted callback wrote. An omission here is
     // invisible until a test asserts that a failure changed nothing.
     billingOffers: new Map([...state.billingOffers].map(([k, v]) => [k, { ...v }])),
-    creditAccounts: new Map([...state.creditAccounts].map(([k, v]) => [k, { ...v }])),
-    creditTransactions: state.creditTransactions.map((t) => ({ ...t })),
-    stripeCreditReversals: new Map([...state.stripeCreditReversals].map(([k, v]) => [k, { ...v }])),
-    aiJobs: new Map([...state.aiJobs].map(([k, v]) => [k, { ...v }])),
-    aiStorageCleanups: new Map([...state.aiStorageCleanups].map(([k, v]) => [k, { ...v }])),
+    storageObjectCleanups: new Map([...state.storageObjectCleanups].map(([k, v]) => [k, { ...v }])),
     storageMultipartCleanups: new Map(
       [...state.storageMultipartCleanups].map(([k, v]) => [k, { ...v }]),
     ),
-    aiSettings: new Map([...state.aiSettings].map(([k, v]) => [k, { ...v }])),
-    aiOperationModels: new Map([...state.aiOperationModels].map(([k, v]) => [k, { ...v }])),
     accountDeletionIntents: new Map(
       [...state.accountDeletionIntents].map(([k, v]) => [k, { ...v }]),
     ),
-    aiRemoteJobCleanups: new Map([...state.aiRemoteJobCleanups].map(([k, v]) => [k, { ...v }])),
     subscriptions: new Map([...state.subscriptions].map(([k, v]) => [k, { ...v }])),
     subscriptionGrants: new Map([...state.subscriptionGrants].map(([k, v]) => [k, { ...v }])),
     users: new Set(state.users),
     subscriptionCheckoutAttempts: new Map(
       [...state.subscriptionCheckoutAttempts].map(([k, v]) => [k, { ...v }]),
-    ),
-    topUpCheckoutAttempts: new Map([...state.topUpCheckoutAttempts].map(([k, v]) => [k, { ...v }])),
-    topUpDuplicateRefundAttempts: new Map(
-      [...state.topUpDuplicateRefundAttempts].map(([k, v]) => [k, { ...v }]),
-    ),
-    topUpCheckoutResolutions: new Map(
-      [...state.topUpCheckoutResolutions].map(([k, v]) => [k, { ...v }]),
     ),
     billingRefundAttempts: new Map([...state.billingRefundAttempts].map(([k, v]) => [k, { ...v }])),
     files: new Map([...state.files].map(([k, v]) => [k, { ...v }])),
@@ -1563,7 +999,7 @@ export function createInMemoryPrisma() {
       const sql = query.join("?");
       const sumAccountReserved = (ownerId: string): bigint => {
         const files = [...state.files.values()]
-          .filter((file) => file.userId === ownerId && !aiJobResultForFile(file.id))
+          .filter((file) => file.userId === ownerId)
           .reduce((sum, file) => sum + BigInt(file.size), BigInt(0));
         const uploads = [...state.storageUploads.values()]
           .filter((upload) => upload.userId === ownerId && upload.completedFileId === null)
@@ -1595,23 +1031,6 @@ export function createInMemoryPrisma() {
         const [ownerId] = values as [string];
         return [{ total: sumAccountReserved(ownerId) }];
       }
-      if (sql.includes('SUM(COALESCE("reservedUsageUnits", "usageUnits"))')) {
-        const [since, limit] = values as [Date, number | undefined];
-        const key = sql.includes('GROUP BY "kind"') ? "kind" : "userId";
-        const groups = new Map<string, { jobCount: bigint; reservedUnits: number }>();
-        for (const job of state.aiJobs.values()) {
-          if (job.createdAt < since) continue;
-          const group = groups.get(job[key]) ?? { jobCount: BigInt(0), reservedUnits: 0 };
-          group.jobCount += BigInt(1);
-          group.reservedUnits += job.reservedUsageUnits ?? job.usageUnits;
-          groups.set(job[key], group);
-        }
-        const ordered = [...groups].sort(
-          ([leftKey, left], [rightKey, right]) =>
-            right.reservedUnits - left.reservedUnits || compareStrings(leftKey, rightKey),
-        );
-        return ordered.slice(0, limit).map(([value, totals]) => ({ [key]: value, ...totals }));
-      }
       if (query.join("?").includes('WITH RECURSIVE "storage_folder_descendants"')) {
         const [folderId, userId, descendantUserId, fileUserId] = values;
         if (userId !== descendantUserId || userId !== fileUserId)
@@ -1626,11 +1045,7 @@ export function createInMemoryPrisma() {
             if (child.parentId === id && child.userId === userId) pending.push(child.id);
         }
         const files = [...state.files.values()].filter(
-          (file) =>
-            file.userId === userId &&
-            file.folderId != null &&
-            ids.has(file.folderId) &&
-            !aiJobResultForFile(file.id),
+          (file) => file.userId === userId && file.folderId != null && ids.has(file.folderId),
         );
         return [{ folderCount: BigInt(ids.size), fileCount: BigInt(files.length) }];
       }
@@ -1679,781 +1094,6 @@ export function createInMemoryPrisma() {
               userHasSubscription(item.userId, where),
           )
           .map((item) => ({ ...item, ...selectUserSubscriptions(item.userId, select) })),
-    },
-    creditAccount: {
-      upsert: async ({
-        where,
-        create,
-        update,
-      }: {
-        where: { userId: string };
-        create: {
-          userId: string;
-          usagePeriodStart?: Date | null;
-          usagePeriodEnd?: Date | null;
-        };
-        update: Partial<CreditAccount>;
-      }) => {
-        const existing = state.creditAccounts.get(where.userId);
-        if (existing) {
-          return { ...existing, ...update };
-        }
-        const account: CreditAccount = {
-          userId: create.userId,
-          monthlyUsageUsed: 0,
-          usagePeriodStart: create.usagePeriodStart ?? null,
-          usagePeriodEnd: create.usagePeriodEnd ?? null,
-          purchasedCredits: 0,
-          purchasedCreditDebt: 0,
-          createdAt: now(),
-          updatedAt: now(),
-        };
-        state.creditAccounts.set(account.userId, account);
-        return { ...account };
-      },
-      update: async ({
-        where,
-        data,
-      }: {
-        where: { userId: string };
-        data: Partial<
-          Pick<
-            CreditAccount,
-            | "monthlyUsageUsed"
-            | "usagePeriodStart"
-            | "usagePeriodEnd"
-            | "purchasedCredits"
-            | "purchasedCreditDebt"
-          >
-        >;
-      }) => {
-        const existing = state.creditAccounts.get(where.userId);
-        if (!existing) {
-          throw new Error("CreditAccount not found");
-        }
-        const updated: CreditAccount = {
-          ...existing,
-          ...data,
-          updatedAt: now(),
-        };
-        state.creditAccounts.set(where.userId, updated);
-        return { ...updated };
-      },
-      findUnique: async ({ where }: { where: { userId: string } }) => {
-        const account = state.creditAccounts.get(where.userId);
-        return account ? { ...account } : null;
-      },
-      findMany: async ({
-        take,
-      }: {
-        select?: Record<string, boolean>;
-        orderBy?: { userId?: "asc" | "desc" };
-        take?: number;
-      } = {}) => {
-        const rows = [...state.creditAccounts.values()].sort((left, right) =>
-          left.userId < right.userId ? -1 : left.userId > right.userId ? 1 : 0,
-        );
-        return (take === undefined ? rows : rows.slice(0, take)).map((row) => ({
-          ...row,
-        }));
-      },
-      aggregate: async (spec: AggregateSpec & { where?: Record<string, unknown> }) => {
-        const rows = [...state.creditAccounts.values()] as unknown as Record<string, unknown>[];
-        const where = spec.where ?? {};
-        // Dropping a filter this stub does not model would leave the aggregate
-        // quietly answering a broader question than the caller asked, and the
-        // test would pass on a total the database would never return.
-        for (const key of Object.keys(where)) {
-          if (key !== "usagePeriodEnd") {
-            throw new Error(`in-memory creditAccount.aggregate does not model where.${key}`);
-          }
-        }
-        const filtered = where.usagePeriodEnd
-          ? rows.filter((row) =>
-              matchesDateFilter(
-                row.usagePeriodEnd as Date | null,
-                where.usagePeriodEnd as DateFilter,
-              ),
-            )
-          : rows;
-        return aggregateRows(filtered, spec);
-      },
-    },
-    creditTransaction: {
-      create: async ({
-        data,
-      }: {
-        data: {
-          userId: string;
-          creditAmount: number;
-          debtAmount?: number;
-          usageAmount?: number;
-          usagePeriodStart?: Date | null;
-          usagePeriodEnd?: Date | null;
-          kind: string;
-          aiJobId?: string;
-          stripePaymentId?: string;
-          stripePaymentAmount?: number;
-          stripeCurrency?: string;
-          stripeSourcePaymentId?: string;
-          stripeReversalKind?: string;
-          stripeReversalId?: string;
-          stripeReversalRevision?: number;
-          adminAdjustmentKey?: string;
-          topUpCheckoutAttemptId?: string;
-        };
-      }) => {
-        if (
-          data.stripePaymentId &&
-          state.creditTransactions.some((t) => t.stripePaymentId === data.stripePaymentId)
-        ) {
-          throw Object.assign(new Error("Unique constraint failed on stripePaymentId"), {
-            code: "P2002",
-          });
-        }
-        if (
-          data.stripeReversalKind &&
-          data.stripeReversalId &&
-          data.stripeReversalRevision !== undefined &&
-          state.creditTransactions.some(
-            (transaction) =>
-              transaction.stripeReversalKind === data.stripeReversalKind &&
-              transaction.stripeReversalId === data.stripeReversalId &&
-              transaction.stripeReversalRevision === data.stripeReversalRevision,
-          )
-        ) {
-          throw Object.assign(new Error("Unique constraint failed on Stripe reversal revision"), {
-            code: "P2002",
-          });
-        }
-        if (
-          data.aiJobId &&
-          state.creditTransactions.some(
-            (transaction) => transaction.aiJobId === data.aiJobId && transaction.kind === data.kind,
-          )
-        ) {
-          throw Object.assign(new Error("Unique constraint failed on aiJobId and kind"), {
-            code: "P2002",
-          });
-        }
-        if (
-          data.adminAdjustmentKey &&
-          state.creditTransactions.some(
-            (transaction) => transaction.adminAdjustmentKey === data.adminAdjustmentKey,
-          )
-        ) {
-          throw Object.assign(new Error("Unique constraint failed on adminAdjustmentKey"), {
-            code: "P2002",
-          });
-        }
-        const transaction: CreditTransaction = {
-          id: crypto.randomUUID(),
-          userId: data.userId,
-          creditAmount: data.creditAmount,
-          debtAmount: data.debtAmount ?? 0,
-          usageAmount: data.usageAmount ?? 0,
-          usagePeriodStart: data.usagePeriodStart ?? null,
-          usagePeriodEnd: data.usagePeriodEnd ?? null,
-          kind: data.kind,
-          aiJobId: data.aiJobId ?? null,
-          stripePaymentId: data.stripePaymentId ?? null,
-          stripePaymentAmount: data.stripePaymentAmount ?? null,
-          stripeCurrency: data.stripeCurrency ?? null,
-          stripeSourcePaymentId: data.stripeSourcePaymentId ?? null,
-          stripeReversalKind: data.stripeReversalKind ?? null,
-          stripeReversalId: data.stripeReversalId ?? null,
-          stripeReversalRevision: data.stripeReversalRevision ?? null,
-          adminAdjustmentKey: data.adminAdjustmentKey ?? null,
-          topUpCheckoutAttemptId: data.topUpCheckoutAttemptId ?? null,
-          createdAt: now(),
-        };
-        state.creditTransactions.push(transaction);
-        return { ...transaction };
-      },
-      findMany: async ({
-        where,
-        orderBy,
-      }: {
-        where: {
-          userId?: string;
-          kind?: string;
-          stripeSourcePaymentId?: string;
-          stripePaymentId?: { not: null };
-          createdAt?: { gte?: Date; lt?: Date };
-        };
-        orderBy?: { createdAt: "asc" | "desc" };
-      }) => {
-        const items = state.creditTransactions.filter(
-          (transaction) =>
-            (!where.userId || transaction.userId === where.userId) &&
-            (!where.kind || transaction.kind === where.kind) &&
-            matchesCreatedAt(transaction.createdAt, where.createdAt) &&
-            (!where.stripePaymentId ||
-              (transaction.stripePaymentId !== null &&
-                transaction.stripePaymentId !== undefined)) &&
-            (!where.stripeSourcePaymentId ||
-              transaction.stripeSourcePaymentId === where.stripeSourcePaymentId),
-        );
-        if (orderBy?.createdAt === "desc") {
-          items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-        }
-        return items.map((t) => ({ ...t }));
-      },
-      groupBy: async ({
-        where,
-        ...args
-      }: GroupByArgs & {
-        where?: CreditTransactionWhere;
-      }) => {
-        const rows = state.creditTransactions.filter((transaction) =>
-          matchesCreditTransactionWhere(transaction, where, state.aiJobs),
-        );
-        return groupRows(rows as unknown as Record<string, unknown>[], args);
-      },
-      findUnique: async ({
-        where,
-      }: {
-        where:
-          | { stripePaymentId: string }
-          | { adminAdjustmentKey: string }
-          | {
-              stripeReversalKind_stripeReversalId_stripeReversalRevision: {
-                stripeReversalKind: string;
-                stripeReversalId: string;
-                stripeReversalRevision: number;
-              };
-            };
-      }) => {
-        const item =
-          "stripePaymentId" in where
-            ? state.creditTransactions.find(
-                (transaction) => transaction.stripePaymentId === where.stripePaymentId,
-              )
-            : "adminAdjustmentKey" in where
-              ? state.creditTransactions.find(
-                  (transaction) => transaction.adminAdjustmentKey === where.adminAdjustmentKey,
-                )
-              : state.creditTransactions.find(
-                  (transaction) =>
-                    transaction.stripeReversalKind ===
-                      where.stripeReversalKind_stripeReversalId_stripeReversalRevision
-                        .stripeReversalKind &&
-                    transaction.stripeReversalId ===
-                      where.stripeReversalKind_stripeReversalId_stripeReversalRevision
-                        .stripeReversalId &&
-                    transaction.stripeReversalRevision ===
-                      where.stripeReversalKind_stripeReversalId_stripeReversalRevision
-                        .stripeReversalRevision,
-                );
-        return item ? { ...item } : null;
-      },
-      update: async ({
-        where,
-        data,
-      }: {
-        where: { id: string };
-        data: Partial<
-          Pick<
-            CreditTransaction,
-            "stripePaymentAmount" | "stripeCurrency" | "stripeSourcePaymentId"
-          >
-        >;
-      }) => {
-        const index = state.creditTransactions.findIndex(
-          (transaction) => transaction.id === where.id,
-        );
-        if (index < 0) {
-          throw new Error("CreditTransaction not found");
-        }
-        const updated = { ...state.creditTransactions[index], ...data };
-        state.creditTransactions[index] = updated;
-        return { ...updated };
-      },
-      findFirst: async ({
-        where,
-      }: {
-        where: {
-          userId?: string;
-          aiJobId?: string;
-          kind?: string;
-          topUpCheckoutAttemptId?: string;
-          stripePaymentId?: string;
-          usageAmount?: { lt: number };
-          createdAt?: { gte?: Date; lt?: Date };
-        };
-      }) => {
-        const item = state.creditTransactions.find(
-          (transaction) =>
-            (!where.userId || transaction.userId === where.userId) &&
-            (!where.aiJobId || transaction.aiJobId === where.aiJobId) &&
-            (!where.kind || transaction.kind === where.kind) &&
-            (!where.usageAmount || transaction.usageAmount < where.usageAmount.lt) &&
-            matchesCreatedAt(transaction.createdAt, where.createdAt) &&
-            (!where.topUpCheckoutAttemptId ||
-              transaction.topUpCheckoutAttemptId === where.topUpCheckoutAttemptId) &&
-            (!where.stripePaymentId || transaction.stripePaymentId === where.stripePaymentId),
-        );
-        return item ? { ...item } : null;
-      },
-    },
-    stripeCreditReversal: {
-      findUnique: async ({
-        where,
-      }: {
-        where: {
-          stripeReversalKind_stripeReversalId: {
-            stripeReversalKind: string;
-            stripeReversalId: string;
-          };
-        };
-      }) => {
-        const key = reversalKey(
-          where.stripeReversalKind_stripeReversalId.stripeReversalKind,
-          where.stripeReversalKind_stripeReversalId.stripeReversalId,
-        );
-        const reversal = state.stripeCreditReversals.get(key);
-        return reversal ? { ...reversal } : null;
-      },
-      findMany: async ({ where }: { where: { stripePaymentId: string } }) =>
-        [...state.stripeCreditReversals.values()]
-          .filter((reversal) => reversal.stripePaymentId === where.stripePaymentId)
-          .map((reversal) => ({ ...reversal })),
-      create: async ({
-        data,
-      }: {
-        data: {
-          stripePaymentId: string;
-          stripeReversalKind: string;
-          stripeReversalId: string;
-          stripeAmount: number;
-          stripeCurrency: string;
-          status: string;
-          active: boolean;
-          progressionRank?: number;
-          stripeEventId?: string;
-          stripeEventCreatedAt?: Date;
-        };
-      }) => {
-        const key = reversalKey(data.stripeReversalKind, data.stripeReversalId);
-        if (state.stripeCreditReversals.has(key)) {
-          throw Object.assign(new Error("Unique constraint failed on Stripe reversal"), {
-            code: "P2002",
-          });
-        }
-        const timestamp = now();
-        const reversal: StripeCreditReversal = {
-          id: crypto.randomUUID(),
-          ...data,
-          progressionRank: data.progressionRank ?? 0,
-          stripeEventId: data.stripeEventId ?? null,
-          stripeEventCreatedAt: data.stripeEventCreatedAt ?? null,
-          revision: 1,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        };
-        state.stripeCreditReversals.set(key, reversal);
-        return { ...reversal };
-      },
-      upsert: async ({
-        where,
-        create,
-        update,
-      }: {
-        where: {
-          stripeReversalKind_stripeReversalId: {
-            stripeReversalKind: string;
-            stripeReversalId: string;
-          };
-        };
-        create: {
-          stripePaymentId: string;
-          stripeReversalKind: string;
-          stripeReversalId: string;
-          stripeAmount: number;
-          stripeCurrency: string;
-          status: string;
-          active: boolean;
-          progressionRank: number;
-          stripeEventId: string;
-          stripeEventCreatedAt: Date;
-        };
-        update: Partial<StripeCreditReversal>;
-      }) => {
-        const key = reversalKey(
-          where.stripeReversalKind_stripeReversalId.stripeReversalKind,
-          where.stripeReversalKind_stripeReversalId.stripeReversalId,
-        );
-        const existing = state.stripeCreditReversals.get(key);
-        if (existing) {
-          const updated = { ...existing, ...update, updatedAt: now() };
-          state.stripeCreditReversals.set(key, updated);
-          return { ...updated };
-        }
-        const timestamp = now();
-        const reversal: StripeCreditReversal = {
-          id: crypto.randomUUID(),
-          ...create,
-          revision: 1,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        };
-        state.stripeCreditReversals.set(key, reversal);
-        return { ...reversal };
-      },
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: {
-          id: string;
-          revision: number;
-          progressionRank: number;
-          stripeEventId: string | null;
-          stripeEventCreatedAt: Date | null;
-        };
-        data: Partial<StripeCreditReversal>;
-      }) => {
-        const entry = [...state.stripeCreditReversals.entries()].find(
-          ([, reversal]) => reversal.id === where.id,
-        );
-        if (!entry) return { count: 0 };
-        const [key, existing] = entry;
-        const eventCreatedMatches =
-          existing.stripeEventCreatedAt?.getTime() === where.stripeEventCreatedAt?.getTime();
-        if (
-          existing.revision !== where.revision ||
-          existing.progressionRank !== where.progressionRank ||
-          existing.stripeEventId !== where.stripeEventId ||
-          !eventCreatedMatches
-        ) {
-          return { count: 0 };
-        }
-        state.stripeCreditReversals.set(key, {
-          ...existing,
-          ...data,
-          updatedAt: now(),
-        });
-        return { count: 1 };
-      },
-      update: async ({
-        where,
-        data,
-      }: {
-        where: { id: string };
-        data: Partial<
-          Pick<
-            StripeCreditReversal,
-            "stripeAmount" | "stripeCurrency" | "status" | "active" | "revision"
-          >
-        >;
-      }) => {
-        const existing = [...state.stripeCreditReversals.values()].find(
-          (reversal) => reversal.id === where.id,
-        );
-        if (!existing) {
-          throw new Error("StripeCreditReversal not found");
-        }
-        const updated = { ...existing, ...data, updatedAt: now() };
-        state.stripeCreditReversals.set(
-          reversalKey(updated.stripeReversalKind, updated.stripeReversalId),
-          updated,
-        );
-        return { ...updated };
-      },
-    },
-    aiJob: {
-      groupBy: async ({
-        where,
-        ...args
-      }: GroupByArgs & {
-        where?: { createdAt?: { gte?: Date; lt?: Date }; status?: string };
-      }) => {
-        const rows = [...state.aiJobs.values()].filter(
-          (job) =>
-            (!where?.status || job.status === where.status) &&
-            matchesCreatedAt(job.createdAt, where?.createdAt),
-        );
-        return groupRows(rows as unknown as Record<string, unknown>[], args);
-      },
-      create: async ({
-        data,
-      }: {
-        data: {
-          userId: string;
-          kind: string;
-          provider: string;
-          providerJobId?: string;
-          idempotencyKeyHash?: string;
-          requestFingerprint?: string;
-          callbackNonceHash?: string;
-          status: string;
-          inputParams?: object;
-          model?: string;
-          usageUnits: number;
-          reservedUsageUnits?: number;
-          estimatedUsageUnits?: number;
-          usageUnitUsdMicros?: number;
-          usagePercent?: number;
-        };
-      }) => {
-        if (
-          data.idempotencyKeyHash &&
-          [...state.aiJobs.values()].some(
-            (job) =>
-              job.userId === data.userId && job.idempotencyKeyHash === data.idempotencyKeyHash,
-          )
-        ) {
-          throw Object.assign(
-            new Error("Unique constraint failed on userId and idempotencyKeyHash"),
-            { code: "P2002" },
-          );
-        }
-        if (
-          data.providerJobId &&
-          [...state.aiJobs.values()].some(
-            (job) => job.provider === data.provider && job.providerJobId === data.providerJobId,
-          )
-        ) {
-          throw Object.assign(new Error("Unique constraint failed on provider and providerJobId"), {
-            code: "P2002",
-          });
-        }
-        const job: AiJob = {
-          id: crypto.randomUUID(),
-          userId: data.userId,
-          kind: data.kind,
-          provider: data.provider,
-          providerJobId: data.providerJobId ?? null,
-          idempotencyKeyHash: data.idempotencyKeyHash ?? null,
-          requestFingerprint: data.requestFingerprint ?? null,
-          callbackNonceHash: data.callbackNonceHash ?? null,
-          status: data.status,
-          inputParams: data.inputParams ?? null,
-          model: data.model ?? null,
-          resultFileId: null,
-          usageUnits: data.usageUnits,
-          reservedUsageUnits: data.reservedUsageUnits ?? null,
-          estimatedUsageUnits: data.estimatedUsageUnits ?? null,
-          usageUnitUsdMicros: data.usageUnitUsdMicros ?? null,
-          usagePercent: data.usagePercent ?? 100,
-          providerCostUsdMicros: null,
-          usageSettledAt: null,
-          error: null,
-          providerPollLeaseExpiresAt: null,
-          finalizationToken: null,
-          finalizationLeaseExpiresAt: null,
-          deletedAt: null,
-          createdAt: now(),
-          updatedAt: now(),
-        };
-        state.aiJobs.set(job.id, job);
-        return { ...job };
-      },
-      update: async ({
-        where,
-        data,
-      }: {
-        where: { id: string };
-        data: {
-          status?: string;
-          resultFileId?: string | null;
-          error?: string | null;
-          providerJobId?: string | null;
-          inputParams?: unknown;
-          deletedAt?: Date | null;
-          providerPollLeaseExpiresAt?: Date | null;
-          finalizationToken?: string | null;
-          finalizationLeaseExpiresAt?: Date | null;
-          usageUnits?: number;
-          providerCostUsdMicros?: number | null;
-          usageSettledAt?: Date | null;
-        };
-      }) => {
-        const existing = state.aiJobs.get(where.id);
-        if (!existing) {
-          throw new Error("AiJob not found");
-        }
-        const updated: AiJob = {
-          ...existing,
-          ...data,
-          updatedAt: now(),
-        };
-        state.aiJobs.set(where.id, updated);
-        return { ...updated };
-      },
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: AiJobWhere;
-        data: Partial<
-          Pick<
-            AiJob,
-            | "status"
-            | "resultFileId"
-            | "error"
-            | "providerJobId"
-            | "idempotencyKeyHash"
-            | "requestFingerprint"
-            | "callbackNonceHash"
-            | "inputParams"
-            | "deletedAt"
-            | "providerPollLeaseExpiresAt"
-            | "finalizationToken"
-            | "finalizationLeaseExpiresAt"
-            | "usageUnits"
-            | "providerCostUsdMicros"
-            | "usageSettledAt"
-            | "updatedAt"
-          >
-        >;
-      }) => {
-        let count = 0;
-        for (const [id, job] of state.aiJobs) {
-          if (matchesAiJobWhere(job, where)) {
-            if (
-              data.providerJobId &&
-              [...state.aiJobs.values()].some(
-                (candidate) =>
-                  candidate.id !== id &&
-                  candidate.provider === job.provider &&
-                  candidate.providerJobId === data.providerJobId,
-              )
-            ) {
-              throw Object.assign(
-                new Error("Unique constraint failed on provider and providerJobId"),
-                { code: "P2002" },
-              );
-            }
-            state.aiJobs.set(id, {
-              ...job,
-              ...data,
-              inputParams: "inputParams" in data ? null : job.inputParams,
-              updatedAt: data.updatedAt ?? now(),
-            });
-            count++;
-          }
-        }
-        return { count };
-      },
-      findUnique: async ({
-        where,
-        include,
-        select,
-      }: {
-        where:
-          | { id: string }
-          | {
-              userId_idempotencyKeyHash: {
-                userId: string;
-                idempotencyKeyHash: string;
-              };
-            }
-          | {
-              provider_providerJobId: {
-                provider: string;
-                providerJobId: string;
-              };
-            };
-        include?: { resultFile?: unknown };
-        select?: Record<string, unknown>;
-      }) => {
-        const job =
-          "id" in where
-            ? state.aiJobs.get(where.id)
-            : "userId_idempotencyKeyHash" in where
-              ? [...state.aiJobs.values()].find(
-                  (candidate) =>
-                    candidate.userId === where.userId_idempotencyKeyHash.userId &&
-                    candidate.idempotencyKeyHash ===
-                      where.userId_idempotencyKeyHash.idempotencyKeyHash,
-                )
-              : [...state.aiJobs.values()].find(
-                  (candidate) =>
-                    candidate.provider === where.provider_providerJobId.provider &&
-                    candidate.providerJobId === where.provider_providerJobId.providerJobId,
-                );
-        return job ? aiJobWithResultFile(job, include, select) : null;
-      },
-      findFirst: async ({
-        where,
-        include,
-        select,
-      }: {
-        where: AiJobWhere;
-        include?: { resultFile?: unknown };
-        select?: Record<string, unknown>;
-      }) => {
-        const job = [...state.aiJobs.values()].find((item) => matchesAiJobWhere(item, where));
-        return job ? aiJobWithResultFile(job, include, select) : null;
-      },
-      count: async ({
-        where,
-      }: {
-        where?: {
-          userId?: string;
-          kind?: string;
-          status?: { in?: string[] };
-          deletedAt?: null;
-        };
-      }) => {
-        let jobs = [...state.aiJobs.values()];
-        if (where?.userId) {
-          jobs = jobs.filter((j) => j.userId === where.userId);
-        }
-        if (where?.kind) {
-          jobs = jobs.filter((j) => j.kind === where.kind);
-        }
-        if (where?.status?.in) {
-          jobs = jobs.filter((j) => where.status!.in!.includes(j.status));
-        }
-        if (where?.deletedAt === null) {
-          jobs = jobs.filter((job) => job.deletedAt === null);
-        }
-        return jobs.length;
-      },
-      findMany: async ({
-        where,
-        orderBy,
-        take,
-        include,
-        select,
-      }: {
-        where?: AiJobWhere;
-        orderBy?:
-          | { updatedAt: "asc" | "desc" }
-          | Array<{ createdAt: "asc" | "desc" } | { id: "asc" | "desc" }>;
-        take?: number;
-        include?: { resultFile?: unknown };
-        select?: Record<string, unknown>;
-      }) => {
-        const jobs = [...state.aiJobs.values()].filter(
-          (job) => !where || matchesAiJobWhere(job, where),
-        );
-        if (Array.isArray(orderBy)) {
-          jobs.sort((left, right) => {
-            for (const ordering of orderBy) {
-              if ("createdAt" in ordering) {
-                const direction = ordering.createdAt === "asc" ? 1 : -1;
-                const difference = left.createdAt.getTime() - right.createdAt.getTime();
-                if (difference !== 0) return direction * difference;
-              } else {
-                const direction = ordering.id === "asc" ? 1 : -1;
-                const difference = left.id === right.id ? 0 : left.id < right.id ? -1 : 1;
-                if (difference !== 0) return direction * difference;
-              }
-            }
-            return 0;
-          });
-        } else if (orderBy?.updatedAt) {
-          const direction = orderBy.updatedAt === "asc" ? 1 : -1;
-          jobs.sort(
-            (left, right) => direction * (left.updatedAt.getTime() - right.updatedAt.getTime()),
-          );
-        }
-        const page = take === undefined ? jobs : jobs.slice(0, take);
-        return page.map((job) => aiJobWithResultFile(job, include, select));
-      },
     },
     subscription: {
       count: async ({
@@ -2843,499 +1483,6 @@ export function createInMemoryPrisma() {
         return { count };
       },
     },
-    topUpCheckoutAttempt: {
-      create: async ({
-        data,
-      }: {
-        data: Pick<
-          TopUpCheckoutAttempt,
-          "ownerUserId" | "stripeCustomerId" | "billingOfferId" | "status" | "expiresAt"
-        > &
-          Partial<
-            Pick<TopUpCheckoutAttempt, "id" | "activeOwnerKey" | "checkoutKey" | "paramsJson">
-          >;
-      }) => {
-        const timestamp = now();
-        const generatedId = data.id ?? crypto.randomUUID();
-        const attempt: TopUpCheckoutAttempt = {
-          ...data,
-          id: generatedId,
-          activeOwnerKey: data.activeOwnerKey ?? null,
-          checkoutKey: data.checkoutKey ?? `ai-top-up-checkout:${generatedId}`,
-          stripeCheckoutSessionId: null,
-          stripePaymentIntentId: null,
-          paramsJson: data.paramsJson ?? null,
-          createLeaseToken: null,
-          createLeaseExpiresAt: null,
-          recoveryLeaseToken: null,
-          recoveryLeaseExpiresAt: null,
-          recoveryAttempts: 0,
-          recoveryLastError: null,
-          recoveryNotBefore: null,
-          recoveryInterventionAt: null,
-          accountDeletionAt: null,
-          fulfilledAt: null,
-          refundId: null,
-          refundStatus: null,
-          refundStatusObservedAt: null,
-          refundTargetAmount: null,
-          refundSucceededAmount: 0,
-          refundPendingAmount: 0,
-          refundCurrency: null,
-          refundNotBefore: null,
-          refundLeaseToken: null,
-          refundLeaseExpiresAt: null,
-          refundAttempts: 0,
-          refundLastError: null,
-          refundInterventionAt: null,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        };
-        state.topUpCheckoutAttempts.set(attempt.id, attempt);
-        return { ...attempt };
-      },
-      findUnique: async ({
-        where,
-      }: {
-        where: {
-          id?: string;
-          activeOwnerKey?: string;
-          checkoutKey?: string;
-          stripeCheckoutSessionId?: string;
-          stripePaymentIntentId?: string;
-        };
-        include?: { billingOffer?: boolean };
-        select?: Record<string, boolean>;
-      }) => {
-        const attempt = [...state.topUpCheckoutAttempts.values()].find(
-          (item) =>
-            (where.id !== undefined && item.id === where.id) ||
-            (where.activeOwnerKey !== undefined && item.activeOwnerKey === where.activeOwnerKey) ||
-            (where.checkoutKey !== undefined && item.checkoutKey === where.checkoutKey) ||
-            (where.stripeCheckoutSessionId !== undefined &&
-              item.stripeCheckoutSessionId === where.stripeCheckoutSessionId) ||
-            (where.stripePaymentIntentId !== undefined &&
-              item.stripePaymentIntentId === where.stripePaymentIntentId),
-        );
-        return attempt ? { ...attempt } : null;
-      },
-      findFirst: async ({
-        where,
-        select,
-      }: {
-        where: TopUpCheckoutAttemptWhere;
-        select?: Record<string, boolean>;
-      }) => {
-        const attempt = [...state.topUpCheckoutAttempts.values()].find((item) =>
-          matchesTopUpCheckoutAttemptWhere(item, where),
-        );
-        if (!attempt) return null;
-        return select
-          ? Object.fromEntries(
-              Object.entries(select)
-                .filter(([, value]) => value)
-                .map(([key]) => [key, attempt[key as keyof TopUpCheckoutAttempt]]),
-            )
-          : { ...attempt };
-      },
-      findMany: async ({
-        where,
-        orderBy,
-        take,
-      }: {
-        where: TopUpCheckoutAttemptWhere;
-        orderBy?: Array<{ refundNotBefore: "asc" | "desc" } | { createdAt: "asc" | "desc" }>;
-        take?: number;
-      }) => {
-        const attempts = [...state.topUpCheckoutAttempts.values()]
-          .filter((attempt) => matchesTopUpCheckoutAttemptWhere(attempt, where))
-          .sort((left, right) => {
-            for (const ordering of orderBy ?? []) {
-              if ("refundNotBefore" in ordering) {
-                const direction = ordering.refundNotBefore === "asc" ? 1 : -1;
-                const difference =
-                  (left.refundNotBefore?.getTime() ?? Number.NEGATIVE_INFINITY) -
-                  (right.refundNotBefore?.getTime() ?? Number.NEGATIVE_INFINITY);
-                if (difference !== 0) return direction * difference;
-              } else {
-                const direction = ordering.createdAt === "asc" ? 1 : -1;
-                const difference = left.createdAt.getTime() - right.createdAt.getTime();
-                if (difference !== 0) return direction * difference;
-              }
-            }
-            return 0;
-          });
-        return (take === undefined ? attempts : attempts.slice(0, take)).map((attempt) => ({
-          ...attempt,
-        }));
-      },
-      count: async ({ where }: { where: TopUpCheckoutAttemptWhere }) =>
-        [...state.topUpCheckoutAttempts.values()].filter((attempt) =>
-          matchesTopUpCheckoutAttemptWhere(attempt, where),
-        ).length,
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: TopUpCheckoutAttemptWhere;
-        data: Partial<Omit<TopUpCheckoutAttempt, "refundAttempts">> & {
-          refundAttempts?: number | { increment: number };
-        };
-      }) => {
-        let count = 0;
-        for (const [id, attempt] of state.topUpCheckoutAttempts) {
-          if (!matchesTopUpCheckoutAttemptWhere(attempt, where)) continue;
-          const { refundAttempts, recoveryAttempts, ...values } = data;
-          state.topUpCheckoutAttempts.set(id, {
-            ...attempt,
-            ...values,
-            refundAttempts:
-              typeof refundAttempts === "number"
-                ? refundAttempts
-                : attempt.refundAttempts + (refundAttempts?.increment ?? 0),
-            recoveryAttempts:
-              typeof recoveryAttempts === "number"
-                ? recoveryAttempts
-                : (attempt.recoveryAttempts ?? 0) + (recoveryAttempts?.increment ?? 0),
-            updatedAt: now(),
-          });
-          count++;
-        }
-        return { count };
-      },
-    },
-    topUpDuplicateRefundAttempt: {
-      findUnique: async ({ where }: { where: { id?: string; stripePaymentIntentId?: string } }) => {
-        const row = [...state.topUpDuplicateRefundAttempts.values()].find(
-          (item) =>
-            (where.id !== undefined && item.id === where.id) ||
-            (where.stripePaymentIntentId !== undefined &&
-              item.stripePaymentIntentId === where.stripePaymentIntentId),
-        );
-        return row ? { ...row } : null;
-      },
-      create: async ({
-        data,
-      }: {
-        data: Omit<
-          TopUpDuplicateRefundAttempt,
-          | "id"
-          | "notBefore"
-          | "leaseToken"
-          | "leaseExpiresAt"
-          | "attempts"
-          | "refundId"
-          | "refundedAmount"
-          | "lastError"
-          | "interventionAt"
-          | "lastCanonicalCheckAt"
-          | "createdAt"
-          | "updatedAt"
-        > &
-          Partial<Pick<TopUpDuplicateRefundAttempt, "notBefore">>;
-      }) => {
-        if (
-          [...state.topUpDuplicateRefundAttempts.values()].some(
-            (item) => item.stripePaymentIntentId === data.stripePaymentIntentId,
-          )
-        )
-          throw Object.assign(new Error("Unique constraint"), { code: "P2002" });
-        const timestamp = now();
-        const row: TopUpDuplicateRefundAttempt = {
-          ...data,
-          id: crypto.randomUUID(),
-          notBefore: data.notBefore ?? timestamp,
-          leaseToken: null,
-          leaseExpiresAt: null,
-          attempts: 0,
-          refundId: null,
-          refundedAmount: 0,
-          lastError: null,
-          interventionAt: null,
-          lastCanonicalCheckAt: null,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        };
-        state.topUpDuplicateRefundAttempts.set(row.id, row);
-        return { ...row };
-      },
-      findMany: async ({
-        where,
-        select,
-        orderBy,
-        take,
-      }: {
-        where?: {
-          topUpAttemptId?: string;
-          status?: string | { in?: string[] };
-          stripePaymentIntentId?: { in: string[] };
-          notBefore?: { lte: Date };
-          OR?: Array<{ leaseExpiresAt: null | { lte: Date } }>;
-        };
-        select?: Record<string, boolean>;
-        orderBy?: Array<{ notBefore?: "asc" | "desc"; createdAt?: "asc" | "desc" }>;
-        take?: number;
-      }) => {
-        const rows = [...state.topUpDuplicateRefundAttempts.values()]
-          .filter(
-            (row) =>
-              (!where?.topUpAttemptId || row.topUpAttemptId === where.topUpAttemptId) &&
-              (where?.status === undefined ||
-                (typeof where.status === "string"
-                  ? row.status === where.status
-                  : !where.status.in || where.status.in.includes(row.status))) &&
-              (!where?.stripePaymentIntentId?.in ||
-                where.stripePaymentIntentId.in.includes(row.stripePaymentIntentId)) &&
-              (!where?.notBefore || row.notBefore.getTime() <= where.notBefore.lte.getTime()) &&
-              (!where?.OR ||
-                where.OR.some((condition) =>
-                  condition.leaseExpiresAt === null
-                    ? row.leaseExpiresAt === null
-                    : row.leaseExpiresAt !== null &&
-                      row.leaseExpiresAt.getTime() <= condition.leaseExpiresAt.lte.getTime(),
-                )),
-          )
-          .sort((left, right) => {
-            for (const ordering of orderBy ?? []) {
-              if (ordering.notBefore) {
-                const result = left.notBefore.getTime() - right.notBefore.getTime();
-                if (result !== 0) return ordering.notBefore === "asc" ? result : -result;
-              }
-              if (ordering.createdAt) {
-                const result = left.createdAt.getTime() - right.createdAt.getTime();
-                if (result !== 0) return ordering.createdAt === "asc" ? result : -result;
-              }
-            }
-            return 0;
-          })
-          .slice(0, take ?? Number.MAX_SAFE_INTEGER);
-        return rows.map((row) =>
-          select
-            ? Object.fromEntries(
-                Object.entries(select)
-                  .filter(([, value]) => value)
-                  .map(([key]) => [key, row[key as keyof TopUpDuplicateRefundAttempt]]),
-              )
-            : { ...row },
-        );
-      },
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: {
-          id?: string;
-          status?: string;
-          leaseToken?: string | null;
-          updatedAt?: Date;
-          amount?: number;
-          OR?: Array<{ leaseExpiresAt: null | { lte: Date } }>;
-        };
-        data: Partial<Omit<TopUpDuplicateRefundAttempt, "attempts">> & {
-          attempts?: number | { increment: number };
-        };
-      }) => {
-        let count = 0;
-        for (const [id, row] of state.topUpDuplicateRefundAttempts) {
-          if (
-            (where.id !== undefined && row.id !== where.id) ||
-            (where.status !== undefined && row.status !== where.status) ||
-            (where.leaseToken !== undefined && row.leaseToken !== where.leaseToken) ||
-            (where.updatedAt !== undefined &&
-              row.updatedAt.getTime() !== where.updatedAt.getTime()) ||
-            (where.amount !== undefined && row.amount !== where.amount)
-          )
-            continue;
-          if (
-            where.OR &&
-            !where.OR.some((condition) =>
-              condition.leaseExpiresAt === null
-                ? row.leaseExpiresAt === null
-                : row.leaseExpiresAt !== null &&
-                  row.leaseExpiresAt.getTime() <= condition.leaseExpiresAt.lte.getTime(),
-            )
-          )
-            continue;
-          const { attempts, ...values } = data;
-          state.topUpDuplicateRefundAttempts.set(id, {
-            ...row,
-            ...values,
-            attempts:
-              typeof attempts === "number" ? attempts : row.attempts + (attempts?.increment ?? 0),
-            updatedAt: now(),
-          });
-          count++;
-        }
-        return { count };
-      },
-      count: async ({ where }: { where: { ownerUserId?: string; status?: { in: string[] } } }) =>
-        [...state.topUpDuplicateRefundAttempts.values()].filter(
-          (row) =>
-            (where.ownerUserId === undefined || row.ownerUserId === where.ownerUserId) &&
-            (where.status === undefined || where.status.in.includes(row.status)),
-        ).length,
-    },
-    topUpCheckoutResolution: {
-      findUnique: async ({ where }: { where: { id?: string; topUpAttemptId?: string } }) => {
-        const row = [...state.topUpCheckoutResolutions.values()].find(
-          (item) =>
-            (where.id !== undefined && item.id === where.id) ||
-            (where.topUpAttemptId !== undefined && item.topUpAttemptId === where.topUpAttemptId),
-        );
-        return row ? { ...row } : null;
-      },
-      findMany: async ({
-        where,
-        select,
-        take,
-      }: {
-        where?: { status?: string | { in: string[] }; ownerUserId?: string };
-        orderBy?: { updatedAt: "asc" | "desc" };
-        select?: Record<string, boolean>;
-        take?: number;
-      }) => {
-        const rows = [...state.topUpCheckoutResolutions.values()]
-          .filter(
-            (row) =>
-              (where?.status === undefined ||
-                (typeof where.status === "string"
-                  ? row.status === where.status
-                  : where.status.in.includes(row.status))) &&
-              (where?.ownerUserId === undefined || row.ownerUserId === where.ownerUserId),
-          )
-          .sort((left, right) => left.updatedAt.getTime() - right.updatedAt.getTime())
-          .slice(0, take ?? Number.MAX_SAFE_INTEGER);
-        return rows.map((row) =>
-          select
-            ? Object.fromEntries(
-                Object.entries(select)
-                  .filter(([, value]) => value)
-                  .map(([key]) => [key, row[key as keyof TopUpCheckoutResolution]]),
-              )
-            : { ...row },
-        );
-      },
-      create: async ({
-        data,
-      }: {
-        data: Omit<
-          TopUpCheckoutResolution,
-          | "id"
-          | "revision"
-          | "lastError"
-          | "operatorUserId"
-          | "operatorReason"
-          | "operatorEvidence"
-          | "operatorActionAt"
-          | "operatorLeaseToken"
-          | "operatorLeaseExpiresAt"
-          | "operatorAbsenceObservedAt"
-          | "createdAt"
-          | "updatedAt"
-        > &
-          Partial<
-            Pick<
-              TopUpCheckoutResolution,
-              | "lastError"
-              | "operatorUserId"
-              | "operatorReason"
-              | "operatorEvidence"
-              | "operatorActionAt"
-              | "operatorLeaseToken"
-              | "operatorLeaseExpiresAt"
-              | "operatorAbsenceObservedAt"
-            >
-          >;
-      }) => {
-        if (
-          [...state.topUpCheckoutResolutions.values()].some(
-            (item) => item.topUpAttemptId === data.topUpAttemptId,
-          )
-        )
-          throw Object.assign(new Error("Unique constraint"), { code: "P2002" });
-        const timestamp = now();
-        const row: TopUpCheckoutResolution = {
-          ...data,
-          id: crypto.randomUUID(),
-          revision: 0,
-          lastError: data.lastError ?? null,
-          operatorUserId: data.operatorUserId ?? null,
-          operatorReason: data.operatorReason ?? null,
-          operatorEvidence: data.operatorEvidence ?? null,
-          operatorActionAt: data.operatorActionAt ?? null,
-          operatorLeaseToken: data.operatorLeaseToken ?? null,
-          operatorLeaseExpiresAt: data.operatorLeaseExpiresAt ?? null,
-          operatorAbsenceObservedAt: data.operatorAbsenceObservedAt ?? null,
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        };
-        state.topUpCheckoutResolutions.set(row.topUpAttemptId, row);
-        return { ...row };
-      },
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: {
-          id?: string;
-          topUpAttemptId?: string;
-          revision?: number;
-          status?: string | { in: string[] };
-          operatorLeaseToken?: string;
-          operatorLeaseExpiresAt?: { gt?: Date };
-          OR?: Array<{ operatorLeaseExpiresAt: null | { lte: Date } }>;
-        };
-        data: Partial<TopUpCheckoutResolution> & { revision?: { increment: number } };
-      }) => {
-        let count = 0;
-        for (const [key, row] of state.topUpCheckoutResolutions) {
-          if (
-            (where.id !== undefined && row.id !== where.id) ||
-            (where.topUpAttemptId !== undefined && row.topUpAttemptId !== where.topUpAttemptId) ||
-            (where.revision !== undefined && row.revision !== where.revision) ||
-            (where.status !== undefined &&
-              (typeof where.status === "string"
-                ? row.status !== where.status
-                : !where.status.in.includes(row.status))) ||
-            (where.operatorLeaseToken !== undefined &&
-              row.operatorLeaseToken !== where.operatorLeaseToken)
-          )
-            continue;
-          if (
-            where.operatorLeaseExpiresAt?.gt &&
-            (!row.operatorLeaseExpiresAt ||
-              row.operatorLeaseExpiresAt.getTime() <= where.operatorLeaseExpiresAt.gt.getTime())
-          )
-            continue;
-          if (
-            where.OR &&
-            !where.OR.some((condition) =>
-              condition.operatorLeaseExpiresAt === null
-                ? row.operatorLeaseExpiresAt == null
-                : row.operatorLeaseExpiresAt != null &&
-                  row.operatorLeaseExpiresAt.getTime() <=
-                    condition.operatorLeaseExpiresAt.lte.getTime(),
-            )
-          )
-            continue;
-          const { revision, ...values } = data;
-          state.topUpCheckoutResolutions.set(key, {
-            ...row,
-            ...values,
-            revision: revision ? row.revision + revision.increment : row.revision,
-            updatedAt: now(),
-          });
-          count++;
-        }
-        return { count };
-      },
-      count: async ({ where }: { where: { ownerUserId?: string; status?: { in: string[] } } }) =>
-        [...state.topUpCheckoutResolutions.values()].filter(
-          (row) =>
-            (where.ownerUserId === undefined || row.ownerUserId === where.ownerUserId) &&
-            (where.status === undefined || where.status.in.includes(row.status)),
-        ).length,
-    },
     billingRefundAttempt: {
       upsert: async ({
         where,
@@ -3473,127 +1620,14 @@ export function createInMemoryPrisma() {
         );
         return offer ? { ...offer } : null;
       },
-      findFirst: async ({
-        where,
-      }: {
-        where?: { kind?: string; tier?: string | null; checkoutEnabled?: boolean };
-        orderBy?: unknown;
-      } = {}) => {
-        const rows = [...state.billingOffers.values()]
-          .filter(
-            (offer) =>
-              (where?.kind === undefined || offer.kind === where.kind) &&
-              (where?.tier === undefined || (offer.tier ?? null) === where.tier) &&
-              (where?.checkoutEnabled === undefined ||
-                offer.checkoutEnabled === where.checkoutEnabled),
-          )
-          // findCheckoutBillingOffer orders by updatedAt then id, both desc.
-          .sort((left, right) => {
-            const byUpdated = right.updatedAt.getTime() - left.updatedAt.getTime();
-            if (byUpdated !== 0) return byUpdated;
-            return right.id < left.id ? -1 : right.id > left.id ? 1 : 0;
-          });
-        return rows.length === 0 ? null : { ...rows[0] };
-      },
     },
-    aiOperationModel: {
-      findMany: async () =>
-        [...state.aiOperationModels.values()]
-          .map((row) => ({ ...row }))
-          .sort(
-            (a, b) =>
-              a.operation.localeCompare(b.operation) ||
-              a.sortOrder - b.sortOrder ||
-              a.modelId.localeCompare(b.modelId),
-          ),
-      upsert: async ({
-        where,
-        create,
-        update,
-      }: {
-        where: { operation_modelId: { operation: string; modelId: string } };
-        create: Omit<AiOperationModel, "createdAt" | "updatedAt">;
-        update: Partial<Omit<AiOperationModel, "operation" | "modelId">>;
-      }) => {
-        const key = `${where.operation_modelId.operation}\u0000${where.operation_modelId.modelId}`;
-        const existing = state.aiOperationModels.get(key);
-        const record: AiOperationModel = existing
-          ? { ...existing, ...update, updatedAt: now() }
-          : {
-              ...create,
-              usagePercent: create.usagePercent ?? 100,
-              createdAt: now(),
-              updatedAt: now(),
-            };
-        state.aiOperationModels.set(key, record);
-        return { ...record };
-      },
-      deleteMany: async ({ where }: { where: { operation?: string; modelId?: string } }) => {
-        let count = 0;
-        for (const [key, row] of [...state.aiOperationModels]) {
-          if (where.operation !== undefined && where.operation !== row.operation) continue;
-          if (where.modelId !== undefined && where.modelId !== row.modelId) continue;
-          state.aiOperationModels.delete(key);
-          count++;
-        }
-        return { count };
-      },
-    },
-    aiSetting: {
-      findMany: async ({
-        orderBy,
-      }: {
-        select?: unknown;
-        orderBy?: { key?: "asc" | "desc" };
-      } = {}) => {
-        const rows = [...state.aiSettings.values()].map((row) => ({ ...row }));
-        if (orderBy?.key) {
-          rows.sort((a, b) =>
-            orderBy.key === "desc" ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key),
-          );
-        }
-        return rows;
-      },
-      upsert: async ({
-        where,
-        create,
-        update,
-      }: {
-        where: { key: string };
-        create: { key: string; value: string; updatedBy?: string | null };
-        update: { value?: string; updatedBy?: string | null };
-      }) => {
-        const existing = state.aiSettings.get(where.key);
-        const record: AiSetting = existing
-          ? { ...existing, ...update, updatedAt: now() }
-          : {
-              key: create.key,
-              value: create.value,
-              updatedBy: create.updatedBy ?? null,
-              createdAt: now(),
-              updatedAt: now(),
-            };
-        state.aiSettings.set(record.key, record);
-        return { ...record };
-      },
-      deleteMany: async ({ where }: { where: { key?: string } }) => {
-        let count = 0;
-        for (const key of [...state.aiSettings.keys()]) {
-          if (where.key !== undefined && where.key !== key) continue;
-          state.aiSettings.delete(key);
-          count++;
-        }
-        return { count };
-      },
-    },
-    aiStorageCleanup: {
+    storageObjectCleanup: {
       createMany: async ({
         data,
         skipDuplicates,
       }: {
         data: Array<{
           objectKey: string;
-          aiJobId?: string | null;
           leaseToken?: string | null;
           state: string;
           notBefore: Date;
@@ -3602,16 +1636,15 @@ export function createInMemoryPrisma() {
       }) => {
         let count = 0;
         for (const item of data) {
-          if (state.aiStorageCleanups.has(item.objectKey)) {
+          if (state.storageObjectCleanups.has(item.objectKey)) {
             if (skipDuplicates) continue;
-            throw Object.assign(new Error("AI storage cleanup already exists"), {
+            throw Object.assign(new Error("Storage cleanup already exists"), {
               code: "P2002",
             });
           }
           const timestamp = now();
-          state.aiStorageCleanups.set(item.objectKey, {
+          state.storageObjectCleanups.set(item.objectKey, {
             objectKey: item.objectKey,
-            aiJobId: item.aiJobId ?? null,
             leaseToken: item.leaseToken ?? null,
             state: item.state,
             notBefore: item.notBefore,
@@ -3627,27 +1660,25 @@ export function createInMemoryPrisma() {
       }: {
         data: {
           objectKey: string;
-          aiJobId?: string | null;
           leaseToken?: string | null;
           state: string;
           notBefore: Date;
         };
       }) => {
-        if (state.aiStorageCleanups.has(data.objectKey)) {
-          throw Object.assign(new Error("AI storage cleanup already exists"), {
+        if (state.storageObjectCleanups.has(data.objectKey)) {
+          throw Object.assign(new Error("Storage cleanup already exists"), {
             code: "P2002",
           });
         }
-        const record: AiStorageCleanup = {
+        const record: StorageObjectCleanup = {
           objectKey: data.objectKey,
-          aiJobId: data.aiJobId ?? null,
           leaseToken: data.leaseToken ?? null,
           state: data.state,
           notBefore: data.notBefore,
           createdAt: now(),
           updatedAt: now(),
         };
-        state.aiStorageCleanups.set(record.objectKey, record);
+        state.storageObjectCleanups.set(record.objectKey, record);
         return { ...record };
       },
       upsert: async ({
@@ -3658,31 +1689,28 @@ export function createInMemoryPrisma() {
         where: { objectKey: string };
         create: {
           objectKey: string;
-          aiJobId?: string | null;
           leaseToken?: string | null;
           state: string;
           notBefore: Date;
         };
         update: {
-          aiJobId?: string | null;
           leaseToken?: string | null;
           state?: string;
           notBefore?: Date;
         };
       }) => {
-        const existing = state.aiStorageCleanups.get(where.objectKey);
-        const record: AiStorageCleanup = existing
+        const existing = state.storageObjectCleanups.get(where.objectKey);
+        const record: StorageObjectCleanup = existing
           ? { ...existing, ...update, updatedAt: now() }
           : {
               objectKey: create.objectKey,
-              aiJobId: create.aiJobId ?? null,
               leaseToken: create.leaseToken ?? null,
               state: create.state,
               notBefore: create.notBefore,
               createdAt: now(),
               updatedAt: now(),
             };
-        state.aiStorageCleanups.set(record.objectKey, record);
+        state.storageObjectCleanups.set(record.objectKey, record);
         return { ...record };
       },
       updateMany: async ({
@@ -3699,10 +1727,10 @@ export function createInMemoryPrisma() {
             notBefore?: { lte: Date };
           }[];
         };
-        data: Partial<Pick<AiStorageCleanup, "notBefore" | "aiJobId" | "leaseToken" | "state">>;
+        data: Partial<Pick<StorageObjectCleanup, "notBefore" | "leaseToken" | "state">>;
       }) => {
         let count = 0;
-        for (const [objectKey, cleanup] of state.aiStorageCleanups) {
+        for (const [objectKey, cleanup] of state.storageObjectCleanups) {
           if (
             (!where.objectKey ||
               (typeof where.objectKey === "string"
@@ -3720,7 +1748,7 @@ export function createInMemoryPrisma() {
                     cleanup.notBefore.getTime() <= candidate.notBefore.lte.getTime()),
               ))
           ) {
-            state.aiStorageCleanups.set(objectKey, {
+            state.storageObjectCleanups.set(objectKey, {
               ...cleanup,
               ...data,
               updatedAt: now(),
@@ -3735,16 +1763,14 @@ export function createInMemoryPrisma() {
       }: {
         where: {
           objectKey?: string;
-          aiJobId?: string | null;
           state?: string;
           leaseToken?: string | null;
         };
         select?: Record<string, boolean>;
       }) => {
-        const cleanup = [...state.aiStorageCleanups.values()].find(
+        const cleanup = [...state.storageObjectCleanups.values()].find(
           (item) =>
             (!where.objectKey || item.objectKey === where.objectKey) &&
-            (where.aiJobId === undefined || item.aiJobId === where.aiJobId) &&
             (!where.state || item.state === where.state) &&
             (where.leaseToken === undefined || item.leaseToken === where.leaseToken),
         );
@@ -3756,13 +1782,13 @@ export function createInMemoryPrisma() {
         where: { objectKey?: string; leaseToken?: string | null };
       }) => {
         let count = 0;
-        for (const objectKey of state.aiStorageCleanups.keys()) {
-          const cleanup = state.aiStorageCleanups.get(objectKey);
+        for (const objectKey of state.storageObjectCleanups.keys()) {
+          const cleanup = state.storageObjectCleanups.get(objectKey);
           if (
             (!where.objectKey || objectKey === where.objectKey) &&
             (where.leaseToken === undefined || cleanup?.leaseToken === where.leaseToken)
           ) {
-            state.aiStorageCleanups.delete(objectKey);
+            state.storageObjectCleanups.delete(objectKey);
             count++;
           }
         }
@@ -3783,7 +1809,7 @@ export function createInMemoryPrisma() {
         select?: Record<string, boolean>;
       }) => {
         const direction = orderBy?.notBefore === "desc" ? -1 : 1;
-        const records = [...state.aiStorageCleanups.values()]
+        const records = [...state.storageObjectCleanups.values()]
           .filter(
             (cleanup) =>
               (!where.notBefore || cleanup.notBefore.getTime() <= where.notBefore.lte.getTime()) &&
@@ -3795,151 +1821,6 @@ export function createInMemoryPrisma() {
         return (take === undefined ? records : records.slice(0, take)).map((record) => ({
           ...record,
         }));
-      },
-    },
-    aiRemoteJobCleanup: {
-      upsert: async ({
-        where,
-        create,
-        update,
-      }: {
-        where: {
-          provider_providerJobId: {
-            provider: string;
-            providerJobId: string;
-          };
-        };
-        create: {
-          provider: string;
-          providerJobId: string;
-          notBefore: Date;
-        };
-        update: { notBefore: Date };
-      }) => {
-        const key = `${where.provider_providerJobId.provider}:${where.provider_providerJobId.providerJobId}`;
-        const existing = state.aiRemoteJobCleanups.get(key);
-        const record: AiRemoteJobCleanup = existing
-          ? { ...existing, ...update, updatedAt: now() }
-          : {
-              ...create,
-              leaseExpiresAt: null,
-              attempts: 0,
-              lastError: null,
-              createdAt: now(),
-              updatedAt: now(),
-            };
-        state.aiRemoteJobCleanups.set(key, record);
-        return { ...record };
-      },
-      findMany: async ({
-        where,
-        orderBy,
-        take,
-      }: {
-        where: {
-          notBefore: { lte: Date };
-          OR: Array<{ leaseExpiresAt: null } | { leaseExpiresAt: { lte: Date } }>;
-        };
-        orderBy?: { notBefore: "asc" | "desc" };
-        take?: number;
-      }) => {
-        const records = [...state.aiRemoteJobCleanups.values()]
-          .filter(
-            (record) =>
-              record.notBefore.getTime() <= where.notBefore.lte.getTime() &&
-              (record.leaseExpiresAt === null ||
-                record.leaseExpiresAt.getTime() <= where.notBefore.lte.getTime()),
-          )
-          .sort((left, right) => {
-            const direction = orderBy?.notBefore === "desc" ? -1 : 1;
-            return direction * (left.notBefore.getTime() - right.notBefore.getTime());
-          });
-        return (take === undefined ? records : records.slice(0, take)).map((record) => ({
-          ...record,
-        }));
-      },
-      findUnique: async ({
-        where,
-      }: {
-        where: {
-          provider_providerJobId: {
-            provider: string;
-            providerJobId: string;
-          };
-        };
-      }) => {
-        const key = `${where.provider_providerJobId.provider}:${where.provider_providerJobId.providerJobId}`;
-        const record = state.aiRemoteJobCleanups.get(key);
-        return record ? { ...record } : null;
-      },
-      updateMany: async ({
-        where,
-        data,
-      }: {
-        where: {
-          provider: string;
-          providerJobId: string;
-          notBefore?: { lte: Date };
-          leaseExpiresAt?: Date;
-          OR?: Array<{ leaseExpiresAt: null } | { leaseExpiresAt: { lte: Date } }>;
-        };
-        data: {
-          notBefore?: Date;
-          leaseExpiresAt?: Date | null;
-          attempts?: { increment: number };
-          lastError?: string | null;
-        };
-      }) => {
-        const key = `${where.provider}:${where.providerJobId}`;
-        const existing = state.aiRemoteJobCleanups.get(key);
-        const leaseMatches =
-          where.leaseExpiresAt === undefined ||
-          existing?.leaseExpiresAt?.getTime() === where.leaseExpiresAt.getTime();
-        const dueMatches =
-          !where.notBefore ||
-          (existing !== undefined && existing.notBefore.getTime() <= where.notBefore.lte.getTime());
-        const claimable =
-          !where.OR ||
-          (existing !== undefined &&
-            (existing.leaseExpiresAt === null ||
-              existing.leaseExpiresAt.getTime() <=
-                (where.OR.find(
-                  (
-                    condition,
-                  ): condition is {
-                    leaseExpiresAt: { lte: Date };
-                  } => condition.leaseExpiresAt !== null,
-                )?.leaseExpiresAt.lte.getTime() ?? Number.NEGATIVE_INFINITY)));
-        if (!existing || !leaseMatches || !dueMatches || !claimable) {
-          return { count: 0 };
-        }
-        const updated: AiRemoteJobCleanup = {
-          ...existing,
-          ...(data.notBefore ? { notBefore: data.notBefore } : {}),
-          ...(data.leaseExpiresAt !== undefined ? { leaseExpiresAt: data.leaseExpiresAt } : {}),
-          ...(data.lastError !== undefined ? { lastError: data.lastError } : {}),
-          attempts: existing.attempts + (data.attempts?.increment ?? 0),
-          updatedAt: now(),
-        };
-        state.aiRemoteJobCleanups.set(key, updated);
-        return { count: 1 };
-      },
-      deleteMany: async ({
-        where,
-      }: {
-        where: {
-          provider: string;
-          providerJobId: string;
-          leaseExpiresAt: Date;
-        };
-      }) => {
-        const key = `${where.provider}:${where.providerJobId}`;
-        const existing = state.aiRemoteJobCleanups.get(key);
-        if (!existing || existing.leaseExpiresAt?.getTime() !== where.leaseExpiresAt.getTime()) {
-          return { count: 0 };
-        }
-        state.aiRemoteJobCleanups.delete(key);
-        return { count: 1 };
       },
     },
     storageMultipartCleanup: {
@@ -4313,13 +2194,12 @@ export function createInMemoryPrisma() {
       aggregate: async ({
         where,
       }: {
-        where?: { userId?: string; aiJobResult?: null };
+        where?: { userId?: string };
         _sum?: { size?: boolean };
       } = {}) => {
         let total = BigInt(0);
         for (const file of state.files.values()) {
           if (where?.userId && file.userId !== where.userId) continue;
-          if (where?.aiJobResult === null && aiJobResultForFile(file.id)) continue;
           total += BigInt(file.size);
         }
         return { _sum: { size: total } };
@@ -4389,7 +2269,6 @@ export function createInMemoryPrisma() {
             matchesFileWhere(item, where) &&
             (!where.objectKey || item.objectKey === where.objectKey),
         );
-        const aiJobResult = file ? aiJobResultForFile(file.id) : null;
         return file
           ? {
               ...file,
@@ -4397,7 +2276,6 @@ export function createInMemoryPrisma() {
               Profile: [],
               PackageScreenshot: [],
               Release: [],
-              aiJobResult: aiJobResult ? { id: aiJobResult.id } : null,
             }
           : null;
       },
@@ -4440,15 +2318,6 @@ export function createInMemoryPrisma() {
         const file = state.files.get(where.id);
         if (!file) throw new Error("File not found");
         state.files.delete(where.id);
-        for (const [jobId, job] of state.aiJobs) {
-          if (job.resultFileId === where.id) {
-            state.aiJobs.set(jobId, {
-              ...job,
-              resultFileId: null,
-              updatedAt: now(),
-            });
-          }
-        }
         return { ...file };
       },
       deleteMany: async ({ where }: { where: FileWhere }) => {
@@ -4456,15 +2325,6 @@ export function createInMemoryPrisma() {
         for (const [id, file] of state.files) {
           if (matchesFileWhere(file, where)) {
             state.files.delete(id);
-            for (const [jobId, job] of state.aiJobs) {
-              if (job.resultFileId === id) {
-                state.aiJobs.set(jobId, {
-                  ...job,
-                  resultFileId: null,
-                  updatedAt: now(),
-                });
-              }
-            }
             count++;
           }
         }

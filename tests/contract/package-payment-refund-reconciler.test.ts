@@ -21,7 +21,7 @@ vi.mock("@beutl/db", () => ({
 import {
   reconcilePackagePaymentRefundAttempt,
   reconcilePackagePaymentRefunds,
-} from "../../packages/api/src/ai/package-payment-refunds";
+} from "../../packages/api/src/billing/package-payment-refunds";
 
 describe("package payment refund reconciler", () => {
   beforeEach(() => {

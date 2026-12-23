@@ -7,7 +7,7 @@ import {
   type NugetMetadata,
 } from "@beutl/core";
 import type { ReleaseNugetData } from "@beutl/db";
-import { getR2Bucket } from "../ai/r2-provider";
+import { getR2Bucket } from "../storage/r2-provider";
 import { isValidNugetDependencyRange } from "./version-range";
 import { isValidNugetTargetFramework } from "./framework";
 import { isValidNugetLicenseExpression } from "./license-expression";

@@ -1,7 +1,5 @@
-// Plan-agnostic pieces of the Stripe subscription webhook, shared by the AI
-// Pro handler (the webhook route) and the storage plan handler. Moved here
-// verbatim from the route module, which may export only HTTP handlers.
-import { getCanonicalPaymentRefundState } from "@beutl/api/ai/refund-state";
+// Plan-agnostic pieces of the Stripe subscription webhook.
+import { getCanonicalPaymentRefundState } from "@beutl/api/billing/refund-state";
 import { findCustomerByStripeId } from "@beutl/db";
 import type Stripe from "stripe";
 import type { createStripe } from "./config";
@@ -31,7 +29,7 @@ export function subscriptionCreatedAt(subscription: Stripe.Subscription): Date |
   return subscription.created ? new Date(subscription.created * 1000) : null;
 }
 
-export const ACTIVE_DISPUTE_STATUSES = new Set<Stripe.Dispute.Status>([
+const ACTIVE_DISPUTE_STATUSES = new Set<Stripe.Dispute.Status>([
   "needs_response",
   "under_review",
   "lost",
@@ -45,9 +43,9 @@ export function getInvoiceSubscription(
 
 function subscriptionRank(
   subscription: Stripe.Subscription,
-  recognizedProOffer: boolean,
+  recognizedOffer: boolean,
 ): [number, number, number] {
-  const expectedPrice = recognizedProOffer ? 1 : 0;
+  const expectedPrice = recognizedOffer ? 1 : 0;
   const nonTerminal = isTerminalSubscriptionStatus(subscription.status) ? 0 : 1;
   return [expectedPrice, nonTerminal, subscription.created ?? 0];
 }

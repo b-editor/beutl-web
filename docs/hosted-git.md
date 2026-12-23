@@ -6,12 +6,12 @@ and desktop remotes remain in place; no migration is performed.
 
 ## Storage configuration
 
-Git/LFS and ordinary File/AI storage use the same `BEUTL_S3_*` connection
+Git/LFS and ordinary File storage use the same `BEUTL_S3_*` connection
 configuration and private bucket in each environment. Development and production
 keep separate buckets and credentials. Git enablement and token signing are
 configured independently of storage.
 Git/LFS pins object versions, so its bucket must retain referenced versions.
-It can share the environment's existing private File/AI bucket when lifecycle
+It can share the environment's existing private File bucket when lifecycle
 rules expire ordinary objects only, without matching `git/` or `git-lfs/`.
 Backblaze applies every matching lifecycle rule; adding a more specific rule
 does not override a bucket-wide expiration rule. Enable Git through the environment only after its
@@ -47,8 +47,8 @@ the application key. The checked-in Web Wrangler configuration includes the SQLi
 Object binding/migration and leaves the feature disabled. Use Workers Paid for
 the bundle size and bounded Git pack processing.
 
-When sharing a bucket, ordinary File keys are lowercase UUIDs, and AI/upload
-keys use `ai/` and `storage-upload/`. Scope their noncurrent-version expiration
+When sharing a bucket, ordinary File keys are lowercase UUIDs, files that the
+former AI service made use `ai/`, and uploads use `storage-upload/`. Scope their noncurrent-version expiration
 to the UUID first-character prefixes `0`–`9`, `a`–`f` (which also cover `ai/`)
 and `storage-upload/`; remove the equivalent rule with an empty prefix.
 Git prefixes retain versions and can abort unfinished multipart uploads after
@@ -258,7 +258,7 @@ The existing account storage API/UI meter adds ordinary File bytes, current Git
 objects and verified LFS bytes. Pending File uploads and Git/LFS reservations
 also count during admission. Each admission writes the same account row inside
 the retryable transaction so concurrent File and Git requests cannot both admit
-the same remaining capacity. AI output accounting keeps its existing behavior.
+the same remaining capacity.
 
 The same committed bytes are also shown per repository. `GET /api/v3/repos` and
 `GET /api/v3/repos/{id}` return `storage: { historyBytes, mediaBytes }`, where

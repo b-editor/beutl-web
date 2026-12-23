@@ -1,4 +1,4 @@
-import { isActiveProSubscription } from "@beutl/api";
+import { isActiveSubscription } from "@beutl/core";
 import { getSubscription, reconcileSubscriptionEntitlementHold, setDbProvider } from "@beutl/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -6,7 +6,7 @@ const augustStart = new Date("2026-08-01T00:00:00.000Z");
 const septemberStart = new Date("2026-09-01T00:00:00.000Z");
 const octoberStart = new Date("2026-10-01T00:00:00.000Z");
 
-describe("Pro entitlement reversal holds", () => {
+describe("subscription entitlement reversal holds", () => {
   let hold: any = null;
   let currentSubscriptionId: string;
   let currentPeriodStart: Date;
@@ -15,13 +15,16 @@ describe("Pro entitlement reversal holds", () => {
     userId: "user-1",
     stripeSubscriptionId: "sub_1",
     status: "active",
-    planId: "pro",
-    billingOfferId: "offer_pro_test",
+    planId: "storage",
+    tier: "100gb",
+    billingOfferId: "offer_storage_test",
     currentPeriodStart: augustStart,
     currentPeriodEnd: septemberStart,
     cancelAt: null,
     cancelAtPeriodEnd: false,
   };
+
+  const storedSubscription = () => getSubscription({ userId: "user-1", planId: "storage" });
 
   const common = (stripeReversalKind: "refund" | "dispute", stripeReversalId: string) => ({
     userId: "user-1",
@@ -106,7 +109,7 @@ describe("Pro entitlement reversal holds", () => {
   });
 
   it("does not trust an active subscription without a verified billing offer", () => {
-    expect(isActiveProSubscription({ ...subscription, billingOfferId: null })).toBe(false);
+    expect(isActiveSubscription({ ...subscription, billingOfferId: null }, "storage")).toBe(false);
   });
 
   it("suspends access for a full dispute and restores it idempotently when won", async () => {
@@ -119,7 +122,7 @@ describe("Pro entitlement reversal holds", () => {
       stripeEventCreatedAt: new Date("2026-08-11T00:00:00.000Z"),
       stripeCanonicalObservedAt: new Date("2026-08-11T00:00:01.000Z"),
     });
-    expect(isActiveProSubscription(await getSubscription({ userId: "user-1" }))).toBe(false);
+    expect(isActiveSubscription(await storedSubscription(), "storage")).toBe(false);
 
     const won = {
       ...identity,
@@ -131,7 +134,7 @@ describe("Pro entitlement reversal holds", () => {
     };
     await reconcileSubscriptionEntitlementHold(won);
     await reconcileSubscriptionEntitlementHold(won);
-    expect(isActiveProSubscription(await getSubscription({ userId: "user-1" }))).toBe(true);
+    expect(isActiveSubscription(await storedSubscription(), "storage")).toBe(true);
 
     await reconcileSubscriptionEntitlementHold({
       ...identity,
@@ -156,7 +159,7 @@ describe("Pro entitlement reversal holds", () => {
     });
 
     expect(hold).toMatchObject({ reversalAmount: 400, active: false });
-    expect(isActiveProSubscription(await getSubscription({ userId: "user-1" }))).toBe(true);
+    expect(isActiveSubscription(await storedSubscription(), "storage")).toBe(true);
   });
 
   it("limits a full reversal hold to the invoice billing period", async () => {
@@ -168,13 +171,13 @@ describe("Pro entitlement reversal holds", () => {
       stripeEventCreatedAt: new Date("2026-08-11T00:00:00.000Z"),
       stripeCanonicalObservedAt: new Date("2026-08-11T00:00:01.000Z"),
     });
-    expect(isActiveProSubscription(await getSubscription({ userId: "user-1" }))).toBe(false);
+    expect(isActiveSubscription(await storedSubscription(), "storage")).toBe(false);
 
     // invoice.paid advances the locally persisted period. The old full refund
     // remains auditable but no longer blocks the newly paid period.
     currentPeriodStart = septemberStart;
     currentPeriodEnd = octoberStart;
-    expect(isActiveProSubscription(await getSubscription({ userId: "user-1" }))).toBe(true);
+    expect(isActiveSubscription(await storedSubscription(), "storage")).toBe(true);
   });
 
   it("does not let a null-period legacy hold block a bounded subscription", async () => {
@@ -189,7 +192,7 @@ describe("Pro entitlement reversal holds", () => {
       reversalAmount: null,
     };
 
-    expect(isActiveProSubscription(await getSubscription({ userId: "user-1" }))).toBe(true);
+    expect(isActiveSubscription(await storedSubscription(), "storage")).toBe(true);
   });
 
   it("does not carry an old subscription hold onto a replacement subscription", async () => {
@@ -203,7 +206,7 @@ describe("Pro entitlement reversal holds", () => {
     });
     currentSubscriptionId = "sub_2";
 
-    expect(isActiveProSubscription(await getSubscription({ userId: "user-1" }))).toBe(true);
+    expect(isActiveSubscription(await storedSubscription(), "storage")).toBe(true);
   });
 
   it("clears an earlier invoice hold when one payment restoration makes the aggregate partial", async () => {
