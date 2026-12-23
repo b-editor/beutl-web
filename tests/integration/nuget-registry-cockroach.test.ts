@@ -9,7 +9,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { strToU8, zipSync } from "fflate";
 import { normalizeNugetVersion, requiresNugetSemVer2 } from "@beutl/core";
-import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";
 import {
   createDevPackage,
   existsPackageName,

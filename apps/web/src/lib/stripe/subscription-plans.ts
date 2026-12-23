@@ -63,13 +63,6 @@ const STORAGE_PRICE_ENV: Record<string, string> = {
 };
 
 const CONFIGS: Record<SubscriptionPlanId, SubscriptionPlanConfig> = {
-  pro: {
-    ...SUBSCRIPTION_PLANS.pro,
-    priceEnvName: () => "STRIPE_PRO_PRICE_ID",
-    currentPriceId: () => readEnv("STRIPE_PRO_PRICE_ID"),
-    historicalOffers: () =>
-      parseHistoricalOffers(SUBSCRIPTION_PLANS.pro, "STRIPE_PRO_HISTORICAL_OFFERS"),
-  },
   storage: {
     ...SUBSCRIPTION_PLANS.storage,
     priceEnvName: (tier) => STORAGE_PRICE_ENV[tier ?? ""] ?? "STRIPE_STORAGE_PRICE_ID",

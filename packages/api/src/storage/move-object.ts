@@ -1,7 +1,7 @@
 // プロバイダ間でオブジェクトを移す。File 行は objectKey しか持たず、どの
 // ストアに実体があるかは HEAD で確かめる。移動は「コピー → 行き先を計測して
 // 確認 → 元を削除」の順で、確認が取れるまで元には触らない。
-import type { R2BucketLike } from "../ai/r2-provider";
+import type { R2BucketLike } from "./r2-provider";
 import type { StorageProvider, StorageStore } from "./bucket-from-env";
 
 export type ObjectLocation = {

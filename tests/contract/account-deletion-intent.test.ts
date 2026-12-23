@@ -27,9 +27,7 @@ describe("account deletion intent authorization", () => {
   let token: TokenRecord | null;
   let intent: IntentRecord | null;
   let tokenConsumptionCount: number;
-  let topUpRefundRequired: boolean;
-  let remoteCleanup: { provider: string; providerJobId: string } | null;
-  let proCheckoutAttempt: {
+  let checkoutAttempt: {
     userId: string;
     checkoutKey: string;
     billingOfferId: string;
@@ -47,9 +45,7 @@ describe("account deletion intent authorization", () => {
     };
     intent = null;
     tokenConsumptionCount = 0;
-    topUpRefundRequired = false;
-    remoteCleanup = null;
-    proCheckoutAttempt = null;
+    checkoutAttempt = null;
 
     let transactionTail = Promise.resolve();
     const prisma: any = {
@@ -99,35 +95,27 @@ describe("account deletion intent authorization", () => {
         findUnique: async ({ where }: any) =>
           where.userId === "user-1" ? { stripeId: "cus_legacy" } : null,
       },
-      topUpCheckoutAttempt: {
-        findUnique: async () => null,
-        updateMany: async () => {
-          topUpRefundRequired = true;
-          return { count: 1 };
-        },
-        count: async () => 0,
-      },
       subscriptionCheckoutAttempt: {
         findMany: async ({ where }: any) =>
-          proCheckoutAttempt?.userId === where.userId
-            ? [{ planId: "pro", ...proCheckoutAttempt }]
+          checkoutAttempt?.userId === where.userId
+            ? [{ planId: "storage", ...checkoutAttempt }]
             : [],
         findUnique: async ({ where }: any) =>
-          proCheckoutAttempt?.userId === (where.userId_planId?.userId ?? where.userId)
-            ? { planId: "pro", ...proCheckoutAttempt }
+          checkoutAttempt?.userId === (where.userId_planId?.userId ?? where.userId)
+            ? { planId: "storage", ...checkoutAttempt }
             : null,
         updateMany: async ({ where, data }: any) => {
           if (
-            !proCheckoutAttempt ||
-            proCheckoutAttempt.userId !== where.userId ||
+            !checkoutAttempt ||
+            checkoutAttempt.userId !== where.userId ||
             (where.checkoutKey !== undefined &&
-              proCheckoutAttempt.checkoutKey !== where.checkoutKey) ||
+              checkoutAttempt.checkoutKey !== where.checkoutKey) ||
             (where.stripeCheckoutSessionId !== undefined &&
-              proCheckoutAttempt.stripeCheckoutSessionId !== where.stripeCheckoutSessionId)
+              checkoutAttempt.stripeCheckoutSessionId !== where.stripeCheckoutSessionId)
           ) {
             return { count: 0 };
           }
-          proCheckoutAttempt = { ...proCheckoutAttempt, ...data };
+          checkoutAttempt = { ...checkoutAttempt, ...data };
           return { count: 1 };
         },
         count: async () => 0,
@@ -137,13 +125,6 @@ describe("account deletion intent authorization", () => {
         updateMany: async () => ({ count: 0 }),
         count: async () => 0,
       },
-      topUpDuplicateRefundAttempt: { count: async () => 0 },
-      topUpCheckoutResolution: {
-        findMany: async () => [],
-        updateMany: async () => ({ count: 0 }),
-        count: async () => 0,
-      },
-      creditTransaction: { findFirst: async () => null },
       user: { findUnique: async () => ({ id: "user-1" }) },
       package: { findMany: async () => [] },
       stripeCustomerProvisioning: {
@@ -154,23 +135,6 @@ describe("account deletion intent authorization", () => {
         findUnique: async () => null,
         create: async ({ data }: any) => ({ ...data }),
         update: async ({ data }: any) => ({ ...data }),
-      },
-      aiJob: {
-        findMany: async () => [
-          {
-            provider: "openrouter",
-            providerJobId: "provider-video-1",
-          },
-        ],
-      },
-      aiRemoteJobCleanup: {
-        upsert: async ({ create }: any) => {
-          remoteCleanup = {
-            provider: create.provider,
-            providerJobId: create.providerJobId,
-          };
-          return { ...create };
-        },
       },
       $transaction: async (callback: (tx: unknown) => Promise<unknown>) => {
         const previous = transactionTail;
@@ -216,19 +180,14 @@ describe("account deletion intent authorization", () => {
     expect(intent?.expiresAt.getTime()).toBe(
       options.now.getTime() + ACCOUNT_DELETION_INTENT_LIFETIME_MS,
     );
-    expect(topUpRefundRequired).toBe(true);
-    expect(remoteCleanup).toEqual({
-      provider: "openrouter",
-      providerJobId: "provider-video-1",
-    });
   });
 
   it("preserves and rejects a Stripe Session bound while deletion authorization wins", async () => {
     const now = new Date("2026-08-09T00:00:00.000Z");
-    proCheckoutAttempt = {
+    checkoutAttempt = {
       userId: "user-1",
       checkoutKey: "checkout-race",
-      billingOfferId: "offer-pro",
+      billingOfferId: "offer-storage",
       stripeCheckoutSessionId: null,
       expiresAt: new Date("2026-08-10T00:00:00.000Z"),
     };
@@ -241,7 +200,7 @@ describe("account deletion intent authorization", () => {
     const authorizationPromise = authorizeAccountDeletionIntent(authorizationOptions);
     const bindingPromise = bindSubscriptionCheckoutSession({
       userId: "user-1",
-      planId: "pro",
+      planId: "storage",
       checkoutKey: "checkout-race",
       stripeCheckoutSessionId: "cs_raced",
       expiresAt: new Date("2026-08-10T00:00:00.000Z"),
@@ -251,7 +210,7 @@ describe("account deletion intent authorization", () => {
 
     expect(authorization).toMatchObject({ status: "authorized" });
     expect(binding).toBe("account-deletion-authorized");
-    expect(proCheckoutAttempt).toMatchObject({
+    expect(checkoutAttempt).toMatchObject({
       stripeCheckoutSessionId: "cs_raced",
       expiresAt: now,
     });
@@ -259,17 +218,17 @@ describe("account deletion intent authorization", () => {
 
   it("invalidates but preserves a binding that commits just before deletion authorization", async () => {
     const now = new Date("2026-08-09T00:00:00.000Z");
-    proCheckoutAttempt = {
+    checkoutAttempt = {
       userId: "user-1",
       checkoutKey: "checkout-race",
-      billingOfferId: "offer-pro",
+      billingOfferId: "offer-storage",
       stripeCheckoutSessionId: null,
       expiresAt: new Date("2026-08-10T00:00:00.000Z"),
     };
 
     const bindingPromise = bindSubscriptionCheckoutSession({
       userId: "user-1",
-      planId: "pro",
+      planId: "storage",
       checkoutKey: "checkout-race",
       stripeCheckoutSessionId: "cs_raced",
       expiresAt: new Date("2026-08-10T00:00:00.000Z"),
@@ -284,7 +243,7 @@ describe("account deletion intent authorization", () => {
 
     expect(binding).toBe("bound");
     expect(authorization).toMatchObject({ status: "authorized" });
-    expect(proCheckoutAttempt).toMatchObject({
+    expect(checkoutAttempt).toMatchObject({
       stripeCheckoutSessionId: "cs_raced",
       expiresAt: now,
     });

@@ -5,7 +5,6 @@
 // is delivered. Until then the account screens keep reporting an unchanged plan,
 // so a user who just canceled cannot tell that it registered. Reading Stripe
 // directly when the user returns from the portal closes that window.
-import { getSubscriptionPeriod } from "./ai-billing";
 import { getScheduledCancellationTime, isCancellationScheduled } from "./cancellation";
 import { createStripe } from "./config";
 import { isStripeResourceMissingError } from "./errors";
@@ -15,6 +14,7 @@ import {
   type StripeCustomerOwnershipRecord,
 } from "./ownership";
 import { resolveSubscriptionOffer } from "./subscription-billing";
+import { getSubscriptionPeriod } from "./subscription-period";
 import { subscriptionPlanConfig } from "./subscription-plans";
 import { findCustomerByUserId, getSubscription, reconcileSubscriptionObservation } from "@beutl/db";
 import type { SubscriptionPlanId } from "@beutl/core";
@@ -50,7 +50,7 @@ function isOwnedByUser(
 // whether to revalidate.
 export async function syncSubscriptionFromStripe(
   userId: string,
-  planId: SubscriptionPlanId = "pro",
+  planId: SubscriptionPlanId,
 ): Promise<boolean> {
   const plan = subscriptionPlanConfig(planId);
   const stored = await getSubscription({ userId, planId: plan.id });

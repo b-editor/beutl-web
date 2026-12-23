@@ -20,7 +20,6 @@ import {
   startRetryableTransaction,
 } from "@beutl/db";
 import type Stripe from "stripe";
-import { getSubscriptionPeriod } from "./ai-billing";
 import { getScheduledCancellationTime, isCancellationScheduled } from "./cancellation";
 import type { createStripe } from "./config";
 import { isStripeInvalidRequestError, isStripeResourceMissingError } from "./errors";
@@ -35,6 +34,7 @@ import {
   blocksNewSubscriptionCheckout,
   resolveSubscriptionOffer,
 } from "./subscription-billing";
+import { getSubscriptionPeriod } from "./subscription-period";
 import { configuredPriceIds, type SubscriptionPlanConfig } from "./subscription-plans";
 import { syncSubscriptionFromStripe } from "./subscription-sync";
 
@@ -52,7 +52,6 @@ export type PersistedBillingOffer = Pick<
   | "stripeProductId"
   | "unitAmount"
   | "currency"
-  | "creditAmount"
   | "recurringInterval"
   | "recurringIntervalCount"
   | "tier"
@@ -111,7 +110,7 @@ function canonicalizeCheckoutParams(value: unknown): unknown {
   return value;
 }
 
-export async function expireOpenCheckoutSession(
+async function expireOpenCheckoutSession(
   stripe: ReturnType<typeof createStripe>,
   checkoutSession: Stripe.Checkout.Session,
 ): Promise<Stripe.Checkout.Session> {
@@ -144,7 +143,7 @@ export function persistedCheckoutParams(
   try {
     persisted = JSON.parse(paramsJson);
   } catch {
-    throw new Error("Persisted Pro Checkout parameters do not match the current offer");
+    throw new Error("Persisted Checkout parameters do not match the current offer");
   }
   const legacy = { ...current };
   delete legacy.allow_promotion_codes;
@@ -152,7 +151,7 @@ export function persistedCheckoutParams(
   const canonicalCurrent = JSON.stringify(canonicalizeCheckoutParams(current));
   const canonicalLegacy = JSON.stringify(canonicalizeCheckoutParams(legacy));
   if (canonicalPersisted !== canonicalCurrent && canonicalPersisted !== canonicalLegacy) {
-    throw new Error("Persisted Pro Checkout parameters do not match the current offer");
+    throw new Error("Persisted Checkout parameters do not match the current offer");
   }
   return persisted as Stripe.Checkout.SessionCreateParams;
 }

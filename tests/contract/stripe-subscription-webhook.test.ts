@@ -27,13 +27,11 @@ vi.mock("@/lib/stripe/config", () => ({
   }),
 }));
 vi.mock("@beutl/db", () => ({
-  addPurchasedCredits: vi.fn(),
   createUserPackage: vi.fn(),
   deleteSubscriptionCheckoutAttempt: mocks.deleteSubscriptionCheckoutAttempt,
   findCustomerByStripeId: mocks.findCustomerByStripeId,
   findBillingOfferByStripePriceId: mocks.findBillingOfferByStripePriceId,
   getSubscription: mocks.getSubscription,
-  reconcilePurchasedCreditReversal: vi.fn(),
   reconcileSubscriptionObservation: mocks.reconcileSubscriptionObservation,
 }));
 
@@ -47,7 +45,7 @@ function request(): Request {
   });
 }
 
-function proSubscription({
+function storageSubscription({
   id,
   created,
   status = "active",
@@ -56,7 +54,7 @@ function proSubscription({
   metadata = {
     beutlApplication: "beutl-web",
     beutlUserId: "user-1",
-    planId: "pro",
+    planId: "storage",
   },
 }: {
   id: string;
@@ -79,9 +77,9 @@ function proSubscription({
         {
           quantity: 1,
           price: {
-            id: "price_pro",
-            product: "prod_pro",
-            unit_amount: 2_000,
+            id: "price_100",
+            product: "prod_100gb",
+            unit_amount: 500,
             currency: "usd",
             recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
           },
@@ -97,19 +95,18 @@ describe("canonical Stripe subscription webhook fallback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.STRIPE_ENDPOINT_SECRET = "whsec_test";
-    process.env.STRIPE_PRO_PRICE_ID = "price_pro";
-    process.env.STRIPE_PRO_PRODUCT_ID = "prod_pro";
-    process.env.STRIPE_PRO_HISTORICAL_OFFERS = "";
+    process.env.STRIPE_STORAGE_PRICE_ID_100GB = "price_100";
+    process.env.STRIPE_STORAGE_HISTORICAL_OFFERS = "";
     mocks.findBillingOfferByStripePriceId.mockResolvedValue({
-      id: "offer_pro_v1",
-      kind: "pro",
-      stripePriceId: "price_pro",
-      stripeProductId: "prod_pro",
-      unitAmount: 2_000,
+      id: "offer_100gb",
+      kind: "storage",
+      stripePriceId: "price_100",
+      stripeProductId: "prod_100gb",
+      unitAmount: 500,
       currency: "usd",
-      creditAmount: null,
       recurringInterval: "month",
       recurringIntervalCount: 1,
+      tier: "100gb",
       checkoutEnabled: true,
     });
     mocks.constructEvent.mockReturnValue({
@@ -147,7 +144,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
       stripeSubscriptionId: "sub_incoming",
     });
     mocks.retrieveSubscription.mockResolvedValue(
-      proSubscription({
+      storageSubscription({
         id: "sub_incoming",
         created: 1_786_060_800,
         cancelAtPeriodEnd: true,
@@ -176,7 +173,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
       stripeSubscriptionId: "sub_incoming",
     });
     mocks.retrieveSubscription.mockResolvedValue(
-      proSubscription({
+      storageSubscription({
         id: "sub_incoming",
         created: 1_786_060_800,
         cancelAtPeriodEnd: false,
@@ -198,7 +195,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
 
   it("returns 500 when retrieving the stored canonical subscription fails retryably", async () => {
     mocks.retrieveSubscription
-      .mockResolvedValueOnce(proSubscription({ id: "sub_incoming", created: 100 }))
+      .mockResolvedValueOnce(storageSubscription({ id: "sub_incoming", created: 100 }))
       .mockRejectedValueOnce({
         statusCode: 503,
         type: "StripeAPIError",
@@ -212,7 +209,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
 
   it("falls back only when the stored subscription is definitively missing", async () => {
     mocks.retrieveSubscription
-      .mockResolvedValueOnce(proSubscription({ id: "sub_incoming", created: 200 }))
+      .mockResolvedValueOnce(storageSubscription({ id: "sub_incoming", created: 200 }))
       .mockRejectedValueOnce({
         code: "resource_missing",
         statusCode: 404,
@@ -234,8 +231,8 @@ describe("canonical Stripe subscription webhook fallback", () => {
 
   it("does not let an older event replace the current active subscription", async () => {
     mocks.retrieveSubscription
-      .mockResolvedValueOnce(proSubscription({ id: "sub_incoming", created: 100 }))
-      .mockResolvedValueOnce(proSubscription({ id: "sub_current", created: 200 }));
+      .mockResolvedValueOnce(storageSubscription({ id: "sub_incoming", created: 100 }))
+      .mockResolvedValueOnce(storageSubscription({ id: "sub_current", created: 200 }));
 
     const response = await POST(request() as never);
 
@@ -264,7 +261,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
       stripeSubscriptionId: "sub_incoming",
     });
     mocks.retrieveSubscription.mockResolvedValue(
-      proSubscription({ id: "sub_incoming", created: 200, metadata: {} }),
+      storageSubscription({ id: "sub_incoming", created: 200, metadata: {} }),
     );
 
     const response = await POST(request() as never);
@@ -280,7 +277,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
       type: "customer.subscription.deleted",
       data: {
         object: {
-          ...proSubscription({
+          ...storageSubscription({
             id: "sub_incoming",
             created: 100,
             status: "canceled",
@@ -303,7 +300,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
       type: "customer.subscription.deleted",
       data: {
         object: {
-          ...proSubscription({
+          ...storageSubscription({
             id: "sub_deleted",
             created: 100,
             status: "canceled",
@@ -328,7 +325,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
       data: { object: { id: "sub_deleted" } },
     });
     mocks.retrieveSubscription.mockResolvedValue(
-      proSubscription({ id: "sub_deleted", created: 100 }),
+      storageSubscription({ id: "sub_deleted", created: 100 }),
     );
     mocks.findCustomerByStripeId.mockResolvedValue(null);
 
@@ -350,7 +347,7 @@ describe("canonical Stripe subscription webhook fallback", () => {
       stripeSubscriptionId: "sub_old",
     });
     mocks.retrieveSubscription.mockResolvedValue(
-      proSubscription({ id: "sub_old", created: 1_786_060_800 }),
+      storageSubscription({ id: "sub_old", created: 1_786_060_800 }),
     );
     mocks.listCheckoutSessions.mockResolvedValue({
       data: [

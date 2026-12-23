@@ -568,9 +568,8 @@ describe("storage upload completion state machine", () => {
       createdAt: NOW,
       updatedAt: NOW,
     });
-    memory.state.aiStorageCleanups.set(row.objectKey, {
+    memory.state.storageObjectCleanups.set(row.objectKey, {
       objectKey: row.objectKey,
-      aiJobId: null,
       leaseToken: null,
       state: "cleanup",
       notBefore: early,
@@ -599,7 +598,7 @@ describe("storage upload completion state machine", () => {
         ?.notBefore.getTime(),
     ).toBeGreaterThanOrEqual(NOW.getTime() + 15 * 60_000);
     expect(
-      memory.state.aiStorageCleanups.get(row.objectKey)?.notBefore.getTime(),
+      memory.state.storageObjectCleanups.get(row.objectKey)?.notBefore.getTime(),
     ).toBeGreaterThanOrEqual(NOW.getTime() + 15 * 60_000);
     await expect(enqueueUserStorageCleanups({ userId: USER, now: NOW })).resolves.toBeDefined();
   });
@@ -635,12 +634,11 @@ describe("storage upload completion state machine", () => {
       }),
     ).rejects.toThrow("Multipart cleanup is currently leased");
     expect(memory.state.storageUploads.has(row.id)).toBe(true);
-    expect(memory.state.aiStorageCleanups.size).toBe(0);
+    expect(memory.state.storageObjectCleanups.size).toBe(0);
 
     memory.state.storageMultipartCleanups.delete(`${row.objectKey}\0${row.uploadId}`);
-    memory.state.aiStorageCleanups.set(row.objectKey, {
+    memory.state.storageObjectCleanups.set(row.objectKey, {
       objectKey: row.objectKey,
-      aiJobId: null,
       leaseToken: "object-worker",
       state: "processing",
       notBefore: leaseUntil,
@@ -663,8 +661,8 @@ describe("storage upload completion state machine", () => {
     ).rejects.toThrow("Object cleanup is currently leased");
     expect(memory.state.storageUploads.has(row.id)).toBe(true);
     expect(memory.state.storageMultipartCleanups.size).toBe(0);
-    expect(memory.state.aiStorageCleanups.get(row.objectKey)?.leaseToken).toBe("object-worker");
-    memory.state.aiStorageCleanups.delete(row.objectKey);
+    expect(memory.state.storageObjectCleanups.get(row.objectKey)?.leaseToken).toBe("object-worker");
+    memory.state.storageObjectCleanups.delete(row.objectKey);
     const deleteMany = vi
       .spyOn(memory.prisma.storageUpload, "deleteMany")
       .mockResolvedValue({ count: 0 });
@@ -685,7 +683,7 @@ describe("storage upload completion state machine", () => {
     expect(deleteMany).toHaveBeenCalled();
     expect(memory.state.storageUploads.has(row.id)).toBe(true);
     expect(memory.state.storageMultipartCleanups.size).toBe(0);
-    expect(memory.state.aiStorageCleanups.size).toBe(0);
+    expect(memory.state.storageObjectCleanups.size).toBe(0);
   });
 
   it("does not resurrect terminal or intervention multipart outboxes", async () => {

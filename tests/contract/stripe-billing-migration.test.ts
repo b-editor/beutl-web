@@ -38,10 +38,6 @@ const canonicalRefundMigrationUrl = new URL(
   "../../packages/db/prisma/migrations/20260811131000_track_canonical_refunds_and_pro_compensation/migration.sql",
   import.meta.url,
 );
-const billingMigrationGuideUrl = new URL(
-  "../../docs/stripe-ai-billing-migration.md",
-  import.meta.url,
-);
 
 describe("Stripe AI billing migration", () => {
   it("keeps the already-applied package payment migration byte-for-byte unchanged", async () => {
@@ -165,10 +161,7 @@ describe("Stripe AI billing migration", () => {
   });
 
   it("aborts offer versioning until every bound legacy Pro Checkout is reconciled", async () => {
-    const [sql, guide] = await Promise.all([
-      readFile(versionedOfferMigrationUrl, "utf8"),
-      readFile(billingMigrationGuideUrl, "utf8"),
-    ]);
+    const sql = await readFile(versionedOfferMigrationUrl, "utf8");
     const guard = sql.indexOf('CREATE TABLE "_BoundLegacyProCheckoutAttemptPreflight"');
     const guardCheck = sql.indexOf('CHECK ("stripeCheckoutSessionId" IS NULL)', guard);
     const boundInsert = sql.indexOf('WHERE "stripeCheckoutSessionId" IS NOT NULL', guard);
@@ -184,11 +177,6 @@ describe("Stripe AI billing migration", () => {
     expect(boundInsert).toBeLessThan(offerMutation);
     expect(safeCleanup).toBeGreaterThan(offerMutation);
     expect(sql).not.toMatch(/DELETE FROM "ProCheckoutAttempt"\s*;/);
-    expect(guide).toContain('WHERE "stripeCheckoutSessionId" IS NOT NULL');
-    expect(guide).toContain("fully refund every paid PaymentIntent");
-    expect(guide).toContain(
-      "Delete the corresponding `ProCheckoutAttempt` row only after that terminal",
-    );
   });
 
   it("adds leased top-up refund processing in a later migration", async () => {

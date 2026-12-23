@@ -1,13 +1,8 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import {
-  activateBillingOffer,
-  findCheckoutBillingOffer,
-  setDbProvider,
-  type BillingOfferTerms,
-} from "@beutl/db";
+import { activateBillingOffer, setDbProvider, type BillingOfferTerms } from "@beutl/db";
 
 // Storage sells one offer per tier, so the "one enabled offer per kind" rule
-// becomes "one per (kind, tier)" and must never disable a Pro offer.
+// becomes "one per (kind, tier)".
 describe("storage billing offers", () => {
   const offers = new Map<string, any>();
   let nextId = 1;
@@ -30,13 +25,6 @@ describe("storage billing offers", () => {
           (offer) =>
             offer.kind === where.kind && (where.tier === undefined || offer.tier === where.tier),
         ),
-      findFirst: async ({ where }: any) =>
-        [...offers.values()].find(
-          (offer) =>
-            offer.kind === where.kind &&
-            offer.checkoutEnabled === where.checkoutEnabled &&
-            (where.tier === undefined || offer.tier === where.tier),
-        ) ?? null,
       upsert: async ({ where, create, update }: any) => {
         const existing = [...offers.values()].find(
           (offer) => offer.stripePriceId === where.stripePriceId,
@@ -88,53 +76,30 @@ describe("storage billing offers", () => {
     stripeProductId: `prod_${tier}`,
     unitAmount: 500,
     currency: "usd",
-    creditAmount: null,
     recurringInterval: "month",
     recurringIntervalCount: 1,
     tier,
     ...overrides,
   });
 
-  const proTerms = (stripePriceId: string): BillingOfferTerms => ({
-    kind: "pro",
-    stripePriceId,
-    stripeProductId: "prod_pro",
-    unitAmount: 2_000,
-    currency: "usd",
-    creditAmount: null,
-    recurringInterval: "month",
-    recurringIntervalCount: 1,
-  });
+  // The Price each tier is sold at right now.
+  const onSale = () =>
+    Object.fromEntries(
+      [...offers.values()]
+        .filter((offer) => offer.checkoutEnabled)
+        .map((offer) => [offer.tier, offer.stripePriceId]),
+    );
 
   it("keeps one enabled offer per tier", async () => {
     await activateBillingOffer({ terms: storageTerms("price_100_v1", "100gb") });
     await activateBillingOffer({ terms: storageTerms("price_200_v1", "200gb") });
-    expect(
-      (await findCheckoutBillingOffer({ kind: "storage", tier: "100gb" }))?.stripePriceId,
-    ).toBe("price_100_v1");
-    expect(
-      (await findCheckoutBillingOffer({ kind: "storage", tier: "200gb" }))?.stripePriceId,
-    ).toBe("price_200_v1");
+    expect(onSale()).toEqual({ "100gb": "price_100_v1", "200gb": "price_200_v1" });
 
     await activateBillingOffer({
       terms: storageTerms("price_100_v2", "100gb", { unitAmount: 600 }),
     });
-    expect(
-      (await findCheckoutBillingOffer({ kind: "storage", tier: "100gb" }))?.stripePriceId,
-    ).toBe("price_100_v2");
-    expect(
-      (await findCheckoutBillingOffer({ kind: "storage", tier: "200gb" }))?.stripePriceId,
-    ).toBe("price_200_v1");
-  });
-
-  it("never disables a Pro offer when a storage offer rotates", async () => {
-    await activateBillingOffer({ terms: proTerms("price_pro") });
-    await activateBillingOffer({ terms: storageTerms("price_1tb", "1tb") });
-    expect((await findCheckoutBillingOffer({ kind: "pro" }))?.stripePriceId).toBe("price_pro");
-    await activateBillingOffer({ terms: proTerms("price_pro_v2") });
-    expect((await findCheckoutBillingOffer({ kind: "storage", tier: "1tb" }))?.stripePriceId).toBe(
-      "price_1tb",
-    );
+    expect(onSale()).toEqual({ "100gb": "price_100_v2", "200gb": "price_200_v1" });
+    expect(offers.size).toBe(3);
   });
 
   it("rejects malformed storage terms", async () => {
@@ -142,22 +107,16 @@ describe("storage billing offers", () => {
       /known tier/,
     );
     await expect(
-      activateBillingOffer({ terms: storageTerms("p2", "100gb", { creditAmount: 5 }) }),
+      activateBillingOffer({ terms: storageTerms("p2", "100gb", { unitAmount: 0 }) }),
     ).rejects.toThrow();
     await expect(
       activateBillingOffer({ terms: storageTerms("p3", "100gb", { recurringInterval: "year" }) }),
     ).rejects.toThrow();
     await expect(
-      activateBillingOffer({ terms: { ...proTerms("p4"), tier: "100gb" } }),
-    ).rejects.toThrow(/has no tiers/);
-  });
-
-  it("re-activates an existing Pro row whose terms omit the tier", async () => {
-    await activateBillingOffer({ terms: proTerms("price_pro") });
-    await expect(activateBillingOffer({ terms: proTerms("price_pro") })).resolves.toMatchObject({
-      stripePriceId: "price_pro",
-      checkoutEnabled: true,
-    });
+      activateBillingOffer({
+        terms: { ...storageTerms("p4", "100gb"), kind: "pro" } as unknown as BillingOfferTerms,
+      }),
+    ).rejects.toThrow(/Unknown billing offer kind/);
   });
 
   it("refuses a storage price re-recorded under another tier", async () => {

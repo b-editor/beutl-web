@@ -1,10 +1,7 @@
 import { getTranslation } from "@beutl/i18n";
 import { requireAdmin } from "@/lib/auth-guard";
-import { getStorageMultipartInterventions, getStorageUploadInterventions } from "../../ai/queries";
-import {
-  StorageMultipartInterventions,
-  StorageUploadInterventions,
-} from "../../ai/storage-interventions";
+import { listStorageMultipartInterventions, listStorageUploadInterventions } from "@beutl/db";
+import { StorageMultipartInterventions, StorageUploadInterventions } from "./storage-interventions";
 import { HelpPopover } from "@/components/admin/help-popover";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +11,8 @@ export default async function Page(props: PageProps<"/[lang]/admin/storage/inter
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);
   const [storageInterventions, storageUploadInterventions] = await Promise.all([
-    getStorageMultipartInterventions(),
-    getStorageUploadInterventions(),
+    listStorageMultipartInterventions(),
+    listStorageUploadInterventions(),
   ]);
 
   return (
@@ -26,9 +23,9 @@ export default async function Page(props: PageProps<"/[lang]/admin/storage/inter
 
       <section className="flex flex-col gap-3 rounded-lg border bg-card p-4">
         <div className="flex items-center gap-1">
-          <h2 className="text-lg font-semibold">{t("admin:ai.interventions.multipart.title")}</h2>
-          <HelpPopover lang={lang} title={t("admin:ai.interventions.multipart.title")}>
-            {t("admin:ai.interventions.multipart.description")}
+          <h2 className="text-lg font-semibold">{t("admin:interventions.multipart.title")}</h2>
+          <HelpPopover lang={lang} title={t("admin:interventions.multipart.title")}>
+            {t("admin:interventions.multipart.description")}
           </HelpPopover>
         </div>
         <StorageMultipartInterventions
@@ -42,9 +39,9 @@ export default async function Page(props: PageProps<"/[lang]/admin/storage/inter
 
       <section className="flex flex-col gap-3 rounded-lg border bg-card p-4">
         <div className="flex items-center gap-1">
-          <h2 className="text-lg font-semibold">{t("admin:ai.interventions.upload.title")}</h2>
-          <HelpPopover lang={lang} title={t("admin:ai.interventions.upload.title")}>
-            {t("admin:ai.interventions.upload.description")}
+          <h2 className="text-lg font-semibold">{t("admin:interventions.upload.title")}</h2>
+          <HelpPopover lang={lang} title={t("admin:interventions.upload.title")}>
+            {t("admin:interventions.upload.description")}
           </HelpPopover>
         </div>
         <StorageUploadInterventions

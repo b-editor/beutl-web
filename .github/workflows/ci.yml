@@ -240,11 +240,6 @@ jobs:
             echo "::error::Refusing to deploy $GITHUB_SHA because main is now at $current_main_sha."
             exit 1
           fi
-      - name: Deploy private image Worker
-        run: vp run deploy:image-worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Deploy NuGet API Worker
         shell: bash
         run: |

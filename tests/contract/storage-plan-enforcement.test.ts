@@ -254,7 +254,7 @@ describe("storage plan enforcement on uploads", () => {
     // deletion rather than probed again on every run.
     expect(memory.state.files.size).toBe(0);
     expect(memory.state.storageUploads.has(row.id)).toBe(false);
-    expect(memory.state.aiStorageCleanups.get(row.objectKey)).toMatchObject({
+    expect(memory.state.storageObjectCleanups.get(row.objectKey)).toMatchObject({
       state: "cleanup",
     });
     expect(await reconcileUnknownStorageUploadCompletions()).toMatchObject({

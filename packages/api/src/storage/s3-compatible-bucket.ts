@@ -3,7 +3,7 @@
 // 本文はハッシュせず UNSIGNED-PAYLOAD で送るので、パートのストリームを
 // メモリに載せずにそのまま流せる。
 import { AwsClient } from "aws4fetch";
-import type { R2BucketLike, StorageStreamOptions } from "../ai/r2-provider";
+import type { R2BucketLike, StorageStreamOptions } from "./r2-provider";
 
 export type S3CompatibleBucketOptions = {
   /** `https://host[:port][/prefix]` 形式のエンドポイント。 */

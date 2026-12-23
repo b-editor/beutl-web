@@ -5,14 +5,8 @@ import { authOrSignIn } from "@/lib/auth-guard";
 import { buildBillingHistory } from "@/lib/billing-history";
 import { syncSubscriptionFromStripe } from "@/lib/stripe/subscription-sync";
 import { SUBSCRIPTION_PLAN_IDS } from "@beutl/core";
-import { reconcileAiCheckoutSuccess } from "./actions";
 import { reconcileStorageCheckoutSuccess } from "./storage-actions";
-import {
-  AiUsageSection,
-  PaymentHistorySection,
-  PaymentMethodSection,
-  PlanSection,
-} from "./components";
+import { PaymentHistorySection, PaymentMethodSection, PlanSection } from "./components";
 import { retrieveBillingPage } from "./queries";
 
 export default async function Page(props: PageProps<"/[lang]/dashboard/account/billing">) {
@@ -40,15 +34,9 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/b
   }
 
   let checkoutSuccess = false;
-  if (
-    (searchParams.checkout === "success" || searchParams.checkout === "storage-success") &&
-    typeof searchParams.session_id === "string"
-  ) {
+  if (searchParams.checkout === "storage-success" && typeof searchParams.session_id === "string") {
     try {
-      checkoutSuccess =
-        searchParams.checkout === "storage-success"
-          ? await reconcileStorageCheckoutSuccess(searchParams.session_id)
-          : await reconcileAiCheckoutSuccess(searchParams.session_id);
+      checkoutSuccess = await reconcileStorageCheckoutSuccess(searchParams.session_id);
     } catch (error) {
       console.error("Could not reconcile the checkout", error);
       stripeUnavailable = true;
@@ -67,14 +55,11 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/b
 
   const { t } = await getTranslation(lang);
   const {
-    subscriptions,
-    offers,
-    aiUsage,
+    subscription,
     storageQuota,
     storageTierPrices,
     hasStripeCustomer,
     payments,
-    creditPurchases,
     packagesById,
     subscriptionPayments,
     documentByPaymentIntentId,
@@ -83,7 +68,6 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/b
   const history = buildBillingHistory({
     subscriptionPayments,
     payments,
-    creditPurchases,
     packagesById,
     documentByPaymentIntentId,
     t,
@@ -100,7 +84,7 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/b
       {checkoutSuccess && (
         <Alert>
           <CheckCircle2 className="h-4 w-4" />
-          <AlertDescription>{t("account:aiPlan.checkoutSuccess")}</AlertDescription>
+          <AlertDescription>{t("account:billing.checkoutSuccess")}</AlertDescription>
         </Alert>
       )}
       {tierNotice === "changed" && (
@@ -133,12 +117,10 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/b
       <PlanSection
         lang={lang}
         t={t}
-        subscriptions={subscriptions}
-        offers={offers}
+        subscription={subscription}
         storageQuota={storageQuota}
         storageTierPrices={storageTierPrices}
       />
-      <AiUsageSection lang={lang} t={t} usage={aiUsage} />
       <PaymentMethodSection t={t} hasStripeCustomer={hasStripeCustomer} />
       <PaymentHistorySection lang={lang} t={t} entries={history} />
     </div>

@@ -11,17 +11,12 @@ const mocks = vi.hoisted(() => ({
   paymentRetrieve: vi.fn(),
   scheduleRefund: vi.fn(),
   claimDetached: vi.fn(),
-  claimDetachedPro: vi.fn(),
-  completeDetachedPro: vi.fn(),
-  completeDetachedTopUp: vi.fn(),
+  claimDetachedSubscription: vi.fn(),
+  completeDetachedSubscription: vi.fn(),
   bindDetachedAtomic: vi.fn(),
   terminalDetached: vi.fn(),
   rescheduleDetached: vi.fn(),
   interventionDetached: vi.fn(),
-  detachedTopUps: vi.fn(),
-  clearDetachedTopUp: vi.fn(),
-  topUpIntervention: vi.fn(),
-  setTopUpSession: vi.fn(),
   deleteAttempt: vi.fn(),
   claimInterventions: vi.fn(),
   markIntervention: vi.fn(),
@@ -47,17 +42,12 @@ vi.mock("@beutl/db", () => ({
   deleteSubscriptionCheckoutAttemptBySessionId: mocks.deleteAttempt,
   deletePackageCheckoutAttemptBySessionId: mocks.deleteAttempt,
   claimDetachedPackageCheckoutAttempt: mocks.claimDetached,
-  claimDetachedSubscriptionCheckoutAttempts: mocks.claimDetachedPro,
-  completeDetachedSubscriptionCheckoutRecovery: mocks.completeDetachedPro,
-  completeDetachedTopUpCheckoutRecovery: mocks.completeDetachedTopUp,
+  claimDetachedSubscriptionCheckoutAttempts: mocks.claimDetachedSubscription,
+  completeDetachedSubscriptionCheckoutRecovery: mocks.completeDetachedSubscription,
   markDetachedPackageCheckoutRecoveryTerminal: mocks.terminalDetached,
   bindDetachedPackageCheckoutRecoveryAndScheduleCleanup: mocks.bindDetachedAtomic,
   rescheduleDetachedPackageCheckoutRecovery: mocks.rescheduleDetached,
   markDetachedPackageCheckoutRecoveryIntervention: mocks.interventionDetached,
-  claimUnboundTopUpCheckoutRecoveries: mocks.detachedTopUps,
-  clearDetachedTopUpCheckoutRecovery: mocks.clearDetachedTopUp,
-  markDetachedTopUpCheckoutRecoveryIntervention: mocks.topUpIntervention,
-  setTopUpCheckoutSession: mocks.setTopUpSession,
   claimPackageCheckoutInterventions: mocks.claimInterventions,
   markPackageCheckoutAttemptIntervention: mocks.markIntervention,
   resolvePackageCheckoutAttemptIntervention: mocks.resolveIntervention,
@@ -70,15 +60,14 @@ vi.mock("@beutl/db", () => ({
   findPackagePaymentReference: mocks.findPackagePaymentReference,
   reschedulePackageCheckoutIntervention: mocks.rescheduleIntervention,
 }));
-import { reconcileStripeCheckoutCleanups } from "../../packages/api/src/ai/stripe-checkout-cleanups";
+import { reconcileStripeCheckoutCleanups } from "../../packages/api/src/billing/stripe-checkout-cleanups";
 
 describe("Stripe Checkout cleanup reconciler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.claimDetached.mockResolvedValue([]);
     mocks.claimInterventions.mockResolvedValue([]);
-    mocks.claimDetachedPro.mockResolvedValue([]);
-    mocks.detachedTopUps.mockResolvedValue([]);
+    mocks.claimDetachedSubscription.mockResolvedValue([]);
     mocks.listDue.mockResolvedValue([
       {
         id: "c1",

@@ -157,7 +157,7 @@ describe("shared File and hosted Git storage admission", () => {
     };
     memory.state.gitRepositories.set(repoId, repo as never);
     const prisma = memory.prisma as any;
-    prisma.aiStorageCleanup.deleteMany = async () => ({ count: 1 });
+    prisma.storageObjectCleanup.deleteMany = async () => ({ count: 1 });
     prisma.gitRepository.findFirst = async () => repo;
     prisma.gitLfsStorage.findUnique = async ({ where }: any) =>
       memory.state.gitLfsStorage.get(`${where.repoId_oid.repoId}:${where.repoId_oid.oid}`) ?? null;

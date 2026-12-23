@@ -8,14 +8,13 @@ import { Button } from "@beutl/ui/ui/button";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@beutl/ui/ui/table";
 import { requireAdmin } from "@/lib/auth-guard";
-import { AiPlanSection } from "./ai-plan";
 import { StoragePlanSection } from "./storage-plan";
 import { SubscriptionGrantSection } from "./subscription-grants";
 import { SecuritySection } from "./security";
 import { Badge } from "@beutl/ui/ui/badge";
 import { stripeDashboardUrl } from "@/lib/stripe-dashboard";
 
-// 残高と利用状況は台帳の現在値を示す必要がある。
+// 契約と使用量は現在値を示す必要がある。
 export const dynamic = "force-dynamic";
 
 export default async function Page(props: PageProps<"/[lang]/admin/users/[id]">) {
@@ -113,13 +112,6 @@ export default async function Page(props: PageProps<"/[lang]/admin/users/[id]">)
           <Button
             variant="outline"
             size="sm"
-            render={<Link href={`/${lang}/admin/ai/jobs?userId=${encodeURIComponent(user.id)}`} />}
-          >
-            {t("admin:users.links.aiJobs")}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
             render={<Link href={`/${lang}/admin/packages?owner=${encodeURIComponent(user.id)}`} />}
           >
             {t("admin:users.links.packages")}
@@ -129,7 +121,6 @@ export default async function Page(props: PageProps<"/[lang]/admin/users/[id]">)
 
       <SecuritySection lang={lang} userId={user.id} isSelf={user.id === session.user.id} />
 
-      <AiPlanSection lang={lang} userId={user.id} />
       <StoragePlanSection lang={lang} userId={user.id} />
       <SubscriptionGrantSection lang={lang} userId={user.id} />
 

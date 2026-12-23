@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   authorizeAccountDeletionIntent,
-  consumeUsage,
   reconcileSubscriptionEntitlementHold,
   reconcileSubscriptionObservation,
   setDbProvider,
@@ -79,68 +78,19 @@ describe("database transactions", () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it("retries a database-only AI usage reservation after a commit conflict", async () => {
-    const account = {
-      userId: "user-1",
-      monthlyUsageUsed: 0,
-      purchasedCredits: 100,
-      purchasedCreditDebt: 0,
-      usagePeriodStart: new Date("2026-08-01T00:00:00.000Z"),
-      usagePeriodEnd: new Date("2026-09-01T00:00:00.000Z"),
-    };
-    const tx = {
-      creditAccount: {
-        upsert: vi.fn().mockResolvedValue(account),
-        update: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
-          ...account,
-          ...data,
-        })),
-      },
-      creditTransaction: {
-        findFirst: vi.fn().mockResolvedValue(null),
-        create: vi.fn().mockResolvedValue({ id: "usage-1" }),
-      },
-    };
-    const conflict = Object.assign(new Error("write conflict"), {
-      code: "P2034",
-    });
-    const transaction = vi
-      .fn()
-      .mockImplementationOnce(async (callback: (value: typeof tx) => Promise<unknown>) => {
-        await callback(tx);
-        throw conflict;
-      })
-      .mockImplementation(async (callback: (value: typeof tx) => Promise<unknown>) => callback(tx));
-    setDbProvider(async () => ({ $transaction: transaction }) as never);
-
-    const result = await consumeUsage({
-      userId: "user-1",
-      amount: 50,
-      monthlyUsageLimit: 500,
-      usagePeriod: {
-        start: account.usagePeriodStart,
-        end: account.usagePeriodEnd,
-      },
-      aiJobId: "job-1",
-    });
-
-    expect(result.monthlyUsageUsed).toBe(50);
-    expect(transaction).toHaveBeenCalledTimes(2);
-    expect(tx.creditTransaction.create).toHaveBeenCalledTimes(2);
-  });
-
   it("retries each subscription CAS transaction after a commit conflict", async () => {
     const oldEventTime = new Date("2026-08-11T00:00:00.000Z");
     const stored = {
       userId: "user-1",
       stripeSubscriptionId: "sub_1",
       status: "active",
-      planId: "pro",
+      planId: "storage",
+      tier: "100gb",
       currentPeriodStart: new Date("2026-08-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-09-01T00:00:00.000Z"),
       cancelAtPeriodEnd: false,
       cancelAt: null,
-      billingOfferId: "offer_pro_1",
+      billingOfferId: "offer_storage_1",
       stripeEventId: "evt_old",
       stripeEventCreatedAt: oldEventTime,
       stripeCanonicalObservedAt: oldEventTime,
@@ -168,12 +118,13 @@ describe("database transactions", () => {
       userId: "user-1",
       stripeSubscriptionId: "sub_1",
       status: "active",
-      planId: "pro",
+      planId: "storage",
+      tier: "100gb",
       currentPeriodStart: stored.currentPeriodStart,
       currentPeriodEnd: stored.currentPeriodEnd,
       cancelAtPeriodEnd: true,
       cancelAt: new Date("2026-08-20T00:00:00.000Z"),
-      billingOfferId: "offer_pro_1",
+      billingOfferId: "offer_storage_1",
       stripeSubscriptionCreatedAt: new Date("2026-08-01T00:00:00.000Z"),
       stripeEventId: "evt_new",
       stripeEventCreatedAt: new Date("2026-08-11T00:01:00.000Z"),
@@ -304,24 +255,6 @@ describe("database transactions", () => {
         updateMany: vi.fn().mockResolvedValue({ count: 0 }),
         count: vi.fn().mockResolvedValue(0),
       },
-      topUpCheckoutAttempt: {
-        findUnique: vi.fn().mockResolvedValue(null),
-        count: vi.fn().mockResolvedValue(0),
-        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
-      },
-      topUpDuplicateRefundAttempt: { count: vi.fn().mockResolvedValue(0) },
-      topUpCheckoutResolution: {
-        findMany: vi.fn().mockResolvedValue([]),
-        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
-        count: vi.fn().mockResolvedValue(0),
-      },
-      creditTransaction: { findFirst: vi.fn().mockResolvedValue(null) },
-      aiJob: {
-        findMany: vi.fn().mockResolvedValue([]),
-      },
-      aiRemoteJobCleanup: {
-        upsert: vi.fn().mockResolvedValue({}),
-      },
     };
     const conflict = Object.assign(new Error("write conflict"), {
       code: "P2034",
@@ -345,7 +278,5 @@ describe("database transactions", () => {
     expect(transaction).toHaveBeenCalledTimes(2);
     expect(tx.confirmationToken.deleteMany).toHaveBeenCalledTimes(2);
     expect(tx.subscriptionCheckoutAttempt.updateMany).toHaveBeenCalledTimes(2);
-    expect(tx.topUpCheckoutAttempt.updateMany).toHaveBeenCalledTimes(4);
-    expect(tx.aiJob.findMany).toHaveBeenCalledTimes(2);
   });
 });

@@ -73,7 +73,7 @@ describe("storage folder ancestor lookup", () => {
     expect(query).toHaveBeenCalledTimes(1);
   });
 
-  it("summarizes a deep tree with a fixed number of queries and excludes foreign branches and AI files", async () => {
+  it("summarizes a deep tree with a fixed number of queries and excludes foreign branches", async () => {
     for (let i = 0; i < 256; i++) folder(`folder-${i}`, i ? `folder-${i - 1}` : null);
     folder("foreign", "folder-0", "other");
     folder("hidden", "foreign");
@@ -82,10 +82,8 @@ describe("storage folder ancestor lookup", () => {
       ["leaf-file", "folder-255", "owner"],
       ["foreign-file", "folder-0", "other"],
       ["hidden-file", "hidden", "owner"],
-      ["ai-result", "folder-255", "owner"],
     ])
       memory.state.files.set(id, { id, folderId, userId } as never);
-    memory.state.aiJobs.set("job", { id: "job", resultFileId: "ai-result" } as never);
     const query = vi.spyOn(memory.prisma, "$queryRaw");
     const children = vi.spyOn(memory.prisma.storageFolder, "findMany");
     const files = vi.spyOn(memory.prisma.file, "count");

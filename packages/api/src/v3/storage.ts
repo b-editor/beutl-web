@@ -18,7 +18,7 @@ import { getUserId } from "../api/auth";
 import { apiErrorResponse, apiOnErrorHandler } from "../api/error";
 import { getStorageEntitlement } from "../storage-entitlements";
 import { getContentUrl } from "../content-url";
-import { getR2Bucket } from "../ai/r2-provider";
+import { getR2Bucket } from "../storage/r2-provider";
 import {
   StorageOperationError,
   storageIdSchema,
@@ -210,7 +210,7 @@ const app = new Hono<{ Variables: { storageUserId: string } }>()
     const id = parseStorageInput(storageIdSchema, c.req.param("id"));
     const db = await getDb();
     const file = await db.file.findFirst({
-      where: { id, userId: c.get("storageUserId"), aiJobResult: null },
+      where: { id, userId: c.get("storageUserId") },
       select: STORAGE_ENTRY_FILE_SELECT,
     });
     if (!file) throw new StorageOperationError("storageFileNotFound");
@@ -232,7 +232,7 @@ const app = new Hono<{ Variables: { storageUserId: string } }>()
     const id = parseStorageInput(storageIdSchema, c.req.param("id"));
     const db = await getDb();
     const file = await db.file.findFirst({
-      where: { id, userId: c.get("storageUserId"), aiJobResult: null },
+      where: { id, userId: c.get("storageUserId") },
       select: { name: true, objectKey: true },
     });
     if (!file) throw new StorageOperationError("storageFileNotFound");

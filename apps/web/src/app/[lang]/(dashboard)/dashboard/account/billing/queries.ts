@@ -1,28 +1,23 @@
 import "server-only";
 
-import { getEntitlementSummary } from "@beutl/api/ai/entitlements";
 import {
   STORAGE_TIER_IDS,
+  activeSubscriptionTierOf,
   effectiveSubscriptionEnd,
-  isActiveSubscription,
   isStorageTierId,
   type StorageTierId,
-  type SubscriptionPlanId,
 } from "@beutl/core";
 import {
   findCustomerByUserId,
   findPackagesForBillingHistory,
-  getCreditPurchasesByUserId,
   getDb,
   getSubscription,
   getUserPaymentHistory,
   resolveStorageQuota,
 } from "@beutl/db";
-import { getAiPlanPresentation, type AiPlanStatusPresentation } from "@/lib/ai-plan-presentation";
-import type { BillingProduct } from "@/lib/billing-product";
 import {
   getSubscriptionPresentation,
-  type SubscriptionPresentation,
+  type SubscriptionStatusPresentation,
 } from "@/lib/subscription-presentation";
 import { retrieveBillingDocuments, type BillingDocuments } from "@/lib/stripe/billing-documents";
 import { createStripe } from "@/lib/stripe/config";
@@ -33,23 +28,17 @@ import {
 import { subscriptionPlanConfig } from "@/lib/stripe/subscription-plans";
 
 // granted は管理者の付与。請求も Stripe での管理も無い。
-export type BillingSubscriptionStatus = AiPlanStatusPresentation | "granted";
+export type BillingSubscriptionStatus = SubscriptionStatusPresentation | "granted";
 
 export type BillingSubscriptionEntry = {
-  product: BillingProduct;
-  // ストレージ契約だけ持つ。
+  // 契約しているティア。今その権利が効いているか (past_due や返金の保留) は
+  // 問わない。実際に使える容量は storageQuota が別に返す。
   tier: StorageTierId | null;
   status: BillingSubscriptionStatus;
   // 表示すべきでないときは null。付与 (granted) では付与の終了で、null は無期限。
   currentPeriodEnd: string | null;
   showCancellationNotice: boolean;
 };
-
-// まだ契約していない商品。契約中のものは含まない。ストレージは加入できる
-// ティアを並べる。
-export type BillingOfferEntry =
-  | { product: "aiPro" }
-  | { product: "storage"; tiers: readonly StorageTierId[] };
 
 // 月額。null は価格を取得できなかったティア (env 未設定や Stripe 不達)。
 export type StorageTierPrices = Record<StorageTierId, SubscriptionPriceDescription | null>;
@@ -98,32 +87,23 @@ async function retrieveBillingDocumentsIfReachable({
 
 type StoredSubscription = NonNullable<Awaited<ReturnType<typeof getSubscription>>>;
 
-// Stripe の契約だけから組んだ見え方。付与が権利を与えている間は、権利の有無も
-// Stripe の契約だけで決める (付与の分を足すと、支払いに失敗した契約が有効に見える)。
-function stripeOnlyPresentation(
-  subscription: StoredSubscription,
-  planId: SubscriptionPlanId,
-): { presentation: SubscriptionPresentation; end: Date | null } {
-  const end = effectiveSubscriptionEnd(subscription);
-  return {
-    end,
-    presentation: getSubscriptionPresentation({
-      entitled: isActiveSubscription(subscription, planId),
-      subscriptionStatus: subscription.status,
-      cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-      currentPeriodEnd: end ? end.toISOString() : null,
-    }),
-  };
-}
-
+// Stripe の契約の見え方。管理するものが無い契約 (解約済みなど) は null。権利の
+// 有無もこの契約だけで決める (付与の分を足すと、支払いに失敗した契約が有効に
+// 見える)。
 function stripeSubscriptionEntry(
-  product: BillingProduct,
-  tier: StorageTierId | null,
-  { presentation, end }: { presentation: SubscriptionPresentation; end: Date | null },
-): BillingSubscriptionEntry {
+  subscription: StoredSubscription | null,
+): BillingSubscriptionEntry | null {
+  if (!subscription) return null;
+  const end = effectiveSubscriptionEnd(subscription);
+  const presentation = getSubscriptionPresentation({
+    entitled: activeSubscriptionTierOf(subscription, "storage") !== null,
+    subscriptionStatus: subscription.status,
+    cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+    currentPeriodEnd: end ? end.toISOString() : null,
+  });
+  if (!presentation.canManageSubscription) return null;
   return {
-    product,
-    tier,
+    tier: isStorageTierId(subscription.tier) ? subscription.tier : null,
     status: presentation.status,
     currentPeriodEnd: presentation.showCurrentPeriodEnd && end ? end.toISOString() : null,
     showCancellationNotice: presentation.showCancellationNotice,
@@ -133,117 +113,47 @@ function stripeSubscriptionEntry(
 export async function retrieveBillingPage(userId: string) {
   // Explicitly share the render-scoped PrismaClient across all billing reads.
   const prisma = await getDb();
-  const [entitlements, customer, payments, creditPurchases, storageQuota] = await Promise.all([
-    getEntitlementSummary(userId, { prisma }),
+  const [customer, payments, storageQuota] = await Promise.all([
     findCustomerByUserId({ userId, prisma }),
     getUserPaymentHistory({ userId, prisma }),
-    getCreditPurchasesByUserId({ userId, prisma }),
     resolveStorageQuota({ userId, prisma }),
   ]);
-  const storageSubscription = storageQuota.subscription;
-  const [
-    packagesById,
-    billingDocuments,
-    storageTierPrices,
-    aiStripeBehindGrant,
-    storageStripeBehindGrant,
-  ] = await Promise.all([
-    findPackagesForBillingHistory({
-      packageIds: payments.map((payment) => payment.packageId),
-      prisma,
-    }),
-    retrieveBillingDocumentsIfReachable({
-      stripeCustomerId: customer?.stripeId ?? null,
-      userId,
-    }),
-    retrieveStorageTierPrices(),
-    // 付与が権利を与えていても、Stripe の契約が残っていることがある (付与の後に
-    // 古い画面から加入し、その支払いに失敗したなど)。直すべき契約を付与で隠さない
-    // よう、付与が効いているときだけその陰の Stripe の契約を読む。
-    entitlements.grant ? getSubscription({ userId, planId: "pro", prisma }) : null,
-    storageSubscription?.source === "grant"
-      ? getSubscription({ userId, planId: "storage", prisma })
-      : null,
-  ]);
+  const entitled = storageQuota.subscription;
+  const [packagesById, billingDocuments, storageTierPrices, stripeSubscription] = await Promise.all(
+    [
+      findPackagesForBillingHistory({
+        packageIds: payments.map((payment) => payment.packageId),
+        prisma,
+      }),
+      retrieveBillingDocumentsIfReachable({
+        stripeCustomerId: customer?.stripeId ?? null,
+        userId,
+      }),
+      retrieveStorageTierPrices(),
+      // 付与が権利を与えていても、Stripe の契約が残っていることがある (付与の後に
+      // 古い画面から加入し、その支払いに失敗したなど)。直すべき契約を付与で隠さない
+      // よう、付与が効いているときだけその陰の Stripe の契約を読む。
+      entitled?.source === "grant"
+        ? getSubscription({ userId, planId: "storage", prisma })
+        : entitled,
+    ],
+  );
 
-  const presentation = getAiPlanPresentation(entitlements);
-  const aiStripe = aiStripeBehindGrant ? stripeOnlyPresentation(aiStripeBehindGrant, "pro") : null;
-  const storageStripe = storageStripeBehindGrant
-    ? stripeOnlyPresentation(storageStripeBehindGrant, "storage")
-    : null;
-  const storageEnd = storageSubscription ? effectiveSubscriptionEnd(storageSubscription) : null;
-  const storagePresentation = getSubscriptionPresentation({
-    entitled: storageQuota.tier !== null,
-    subscriptionStatus: storageSubscription?.status ?? null,
-    cancelAtPeriodEnd: storageSubscription?.cancelAtPeriodEnd === true,
-    currentPeriodEnd: storageEnd ? storageEnd.toISOString() : null,
-  });
-  // 契約中の商品と加入できる商品を配列で返す。商品ごとに片方にだけ入る。
-  const subscriptions: BillingSubscriptionEntry[] = [];
-  const offers: BillingOfferEntry[] = [];
-  // 付与が権利を与えているのは Stripe の契約が与えていない間だけ。その陰に管理の
-  // 要る Stripe の契約があればそちらを出し (支払いの確認や解約ができるように)、
-  // 無ければ付与を出す。どちらの場合も加入の案内は出さない (付与が終われば出る)。
-  if (aiStripe?.presentation.canManageSubscription) {
-    subscriptions.push(stripeSubscriptionEntry("aiPro", null, aiStripe));
-  } else if (entitlements.grant) {
-    subscriptions.push({
-      product: "aiPro",
-      tier: null,
-      status: "granted",
-      currentPeriodEnd: entitlements.grant.endsAt,
-      showCancellationNotice: false,
-    });
-  } else if (presentation.canManageSubscription) {
-    subscriptions.push({
-      product: "aiPro",
-      tier: null,
-      status: presentation.status,
-      currentPeriodEnd: presentation.showCurrentPeriodEnd ? entitlements.currentPeriodEnd : null,
-      showCancellationNotice: presentation.showCancellationNotice,
-    });
-  } else {
-    offers.push({ product: "aiPro" });
-  }
-  if (storageStripeBehindGrant && storageStripe?.presentation.canManageSubscription) {
-    subscriptions.push(
-      stripeSubscriptionEntry(
-        "storage",
-        isStorageTierId(storageStripeBehindGrant.tier) ? storageStripeBehindGrant.tier : null,
-        storageStripe,
-      ),
-    );
-  } else if (storageSubscription?.source === "grant") {
-    subscriptions.push({
-      product: "storage",
-      tier: isStorageTierId(storageSubscription.tier) ? storageSubscription.tier : null,
-      status: "granted",
-      currentPeriodEnd: storageSubscription.grant.endsAt?.toISOString() ?? null,
-      showCancellationNotice: false,
-    });
-  } else if (storagePresentation.canManageSubscription && storageSubscription) {
-    subscriptions.push({
-      product: "storage",
-      // The tier the customer subscribed to, whether or not it is granting
-      // anything right now (past_due, a refund hold). The effective quota is
-      // reported separately in storageQuota.
-      tier: isStorageTierId(storageSubscription.tier) ? storageSubscription.tier : null,
-      status: storagePresentation.status,
-      currentPeriodEnd:
-        storagePresentation.showCurrentPeriodEnd && storageEnd ? storageEnd.toISOString() : null,
-      showCancellationNotice: storagePresentation.showCancellationNotice,
-    });
-  } else {
-    offers.push({ product: "storage", tiers: STORAGE_TIER_IDS });
-  }
+  // 管理の要る Stripe の契約があればそれを出し (支払いの確認や解約ができるように)、
+  // 無ければ付与を出す。どちらも無ければ null で、加入の案内を出す。
+  const subscription: BillingSubscriptionEntry | null =
+    stripeSubscriptionEntry(stripeSubscription) ??
+    (entitled?.source === "grant"
+      ? {
+          tier: isStorageTierId(entitled.tier) ? entitled.tier : null,
+          status: "granted",
+          currentPeriodEnd: entitled.grant.endsAt?.toISOString() ?? null,
+          showCancellationNotice: false,
+        }
+      : null);
 
   return {
-    subscriptions,
-    offers,
-    aiUsage: {
-      canUseAi: entitlements.canUseAi,
-      ...entitlements.balance,
-    },
+    subscription,
     storageQuota: {
       tier: storageQuota.tier,
       quotaBytes: storageQuota.quotaBytes,
@@ -252,7 +162,6 @@ export async function retrieveBillingPage(userId: string) {
     // 支払い方法がまだ 1 つも無いことの目安。顧客が無ければ確実に無い。
     hasStripeCustomer: customer !== null,
     payments,
-    creditPurchases,
     packagesById,
     subscriptionPayments: billingDocuments.documents.subscriptionPayments,
     documentByPaymentIntentId: billingDocuments.documents.documentByPaymentIntentId,

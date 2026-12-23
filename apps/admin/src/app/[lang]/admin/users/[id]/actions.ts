@@ -4,7 +4,6 @@ import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import {
   type ActionResult,
   isAdmin,
-  normalizeUsageUnits,
   addUtcMonths,
   isActiveSubscription,
   isSubscriptionPlanId,
@@ -12,47 +11,28 @@ import {
   SUBSCRIPTION_GRANT_REASON_MAX_LENGTH,
 } from "@beutl/core";
 import { closeStripeCustomerForAdminAccountDeletion } from "@beutl/api/account-deletion-stripe";
-import { isActiveProSubscription } from "@beutl/api/ai/entitlements";
-import { loadAiSettings } from "@beutl/api/ai/settings";
-import { PRO_PLAN } from "@beutl/api/ai/pricing";
 import { createStripeClient } from "@beutl/api/stripe-client";
-import { resolveLegacyPackageCheckoutMultiple } from "@beutl/api/ai/stripe-checkout-cleanups";
+import { resolveLegacyPackageCheckoutMultiple } from "@beutl/api/billing/stripe-checkout-cleanups";
 import { adminAction } from "@/lib/auth-guard";
 
 import {
-  adjustPurchasedCreditsByAdmin,
+  claimPackageCheckoutInterventionById,
   createSubscriptionGrant,
-  CreditAdjustmentRejectedError,
   deleteUserById,
   drainUserStorageFiles,
   enqueueUserStorageCleanups,
   existsUserById,
-  findAdminCreditAdjustment,
   findAccountDeletionIntentByUserId,
   findCustomerByUserId,
-  getEntitlementSubscription,
   listSubscriptionsByUserId,
-  isUniqueConstraintViolation,
   prepareAccountDeletionOutboxes,
+  reschedulePackageCheckoutIntervention,
   reserveAdminAccountDeletion,
-  setMonthlyUsageUsedByAdmin,
   startRetryableTransaction,
-  resumeTopUpCheckoutIntervention,
   revokeAllUserSessions,
   revokeSubscriptionGrant,
-  terminalizeTopUpCheckoutIntervention,
 } from "@beutl/db";
-
-// How a plan is called in a message to an administrator.
-function subscriptionPlanLabel(planId: string): string {
-  return { pro: "AI Pro", storage: "storage" }[planId] ?? planId;
-}
 import { revalidatePath } from "next/cache";
-
-import {
-  claimPackageCheckoutInterventionById,
-  reschedulePackageCheckoutIntervention,
-} from "@beutl/db";
 
 export async function resolvePackageCheckoutMultiple(input: unknown): Promise<ActionResult> {
   return await adminAction(async (session) => {
@@ -118,101 +98,6 @@ export async function resolvePackageCheckoutMultiple(input: unknown): Promise<Ac
   });
 }
 
-function parseTopUpInterventionInput(input: unknown) {
-  if (!input || typeof input !== "object") return null;
-  const value = input as Record<string, unknown>;
-  if (
-    typeof value.topUpAttemptId !== "string" ||
-    typeof value.ownerUserId !== "string" ||
-    typeof value.stripeCustomerId !== "string" ||
-    typeof value.billingOfferId !== "string" ||
-    typeof value.expectedRevision !== "number" ||
-    !Number.isSafeInteger(value.expectedRevision) ||
-    typeof value.expectedInterventionAt !== "string"
-  )
-    return null;
-  const expectedInterventionAt = new Date(value.expectedInterventionAt);
-  if (!Number.isFinite(expectedInterventionAt.getTime())) return null;
-  return {
-    topUpAttemptId: value.topUpAttemptId,
-    ownerUserId: value.ownerUserId,
-    stripeCustomerId: value.stripeCustomerId,
-    billingOfferId: value.billingOfferId,
-    expectedRevision: value.expectedRevision,
-    expectedInterventionAt,
-  };
-}
-
-export async function resumeTopUpCheckoutRecovery(input: unknown): Promise<ActionResult> {
-  return await adminAction(async (session) => {
-    const parsed = parseTopUpInterventionInput(input);
-    if (!parsed) return { success: false, message: "Invalid resolver input" };
-    const result = await startRetryableTransaction(async (tx) => {
-      const transition = await resumeTopUpCheckoutIntervention({ ...parsed, prisma: tx });
-      if (transition.status === "conflict" || transition.status === "unsafe") return transition;
-      await addAuditLog({
-        userId: session.user.id,
-        action: auditLogActions.admin.topUpCheckoutInterventionResumed,
-        details: `attemptId: ${parsed.topUpAttemptId}, revision: ${parsed.expectedRevision}->${transition.revision}`,
-        prisma: tx,
-      });
-      return transition;
-    });
-    return result.status === "resumed"
-      ? { success: true, message: "Top-up recovery resumed" }
-      : {
-          success: false,
-          message:
-            result.status === "unsafe" ? result.reason : "Resolution changed; reload and retry",
-        };
-  });
-}
-
-export async function terminalizeTopUpCheckoutRecovery(input: unknown): Promise<ActionResult> {
-  return await adminAction(async (session) => {
-    const parsed = parseTopUpInterventionInput(input);
-    if (!parsed) return { success: false, message: "Invalid resolver input" };
-    const value = input as Record<string, unknown>;
-    if (
-      typeof value.operatorReason !== "string" ||
-      value.operatorReason.trim().length < 10 ||
-      typeof value.operatorEvidence !== "string" ||
-      value.operatorEvidence.trim().length < 10
-    ) {
-      return { success: false, message: "A detailed operator reason and evidence are required" };
-    }
-    const result = await startRetryableTransaction(async (tx) => {
-      const transition = await terminalizeTopUpCheckoutIntervention({
-        ...parsed,
-        operatorUserId: session.user.id,
-        operatorReason: value.operatorReason as string,
-        operatorEvidence: value.operatorEvidence as string,
-        prisma: tx,
-      });
-      if (transition.status === "conflict") return transition;
-      if (transition.status === "unsafe") return transition;
-      await addAuditLog({
-        userId: session.user.id,
-        action: auditLogActions.admin.topUpCheckoutInterventionTerminalized,
-        details: `attemptId: ${parsed.topUpAttemptId}, revision: ${parsed.expectedRevision}->${transition.revision}`,
-        prisma: tx,
-      });
-      return transition;
-    });
-    return result.status === "terminalized"
-      ? { success: true, message: "Top-up recovery terminalized" }
-      : {
-          success: false,
-          message:
-            result.status === "unsafe" ? result.reason : "Resolution changed; reload and retry",
-        };
-  });
-}
-
-// A typo of one order of magnitude must not hand out a fortune. Larger
-// corrections are still possible by repeating the adjustment.
-const MAX_CREDIT_ADJUSTMENT = 100_000;
-
 export async function deleteUser({ userId }: { userId: string }): Promise<ActionResult> {
   return await adminAction(async (session) => {
     // Server Action の引数は型注釈が実行時に消えるため、値を検証してから永続化する。
@@ -237,7 +122,7 @@ export async function deleteUser({ userId }: { userId: string }): Promise<Action
     if (reservation.status !== "reserved") {
       const message =
         reservation.reason === "subscription"
-          ? `Cancel this user's ${subscriptionPlanLabel(reservation.planId)} subscription before deleting the account`
+          ? `Cancel this user's ${reservation.planId} subscription before deleting the account`
           : {
               "already-authorized": "Account deletion is already in progress",
               checkout:
@@ -309,8 +194,8 @@ export async function deleteUser({ userId }: { userId: string }): Promise<Action
         return { status: "blocked" as const, reason: "customer" as const };
       }
       // 本人が消すときと同じ後始末を、同じトランザクションで。行が消えたあとに
-      // 外の持ちものを指す手掛かりは残らないので、消す前に控えを取る——R2 の
-      // オブジェクトと、走っている provider の job がそれ。
+      // 外の持ちものを指す手掛かりは残らないので、R2 のオブジェクトの控えを消す前に
+      // 取る。
       const prepared = await prepareAccountDeletionOutboxes({ userId, prisma: tx });
       if (prepared.unboundCheckoutRecoveries > 0) {
         return { status: "blocked" as const, reason: "checkout" as const };
@@ -331,7 +216,7 @@ export async function deleteUser({ userId }: { userId: string }): Promise<Action
     if (result.status === "blocked") {
       const message =
         result.reason === "subscription"
-          ? `Cancel this user's ${subscriptionPlanLabel(result.planId)} subscription before deleting the account`
+          ? `Cancel this user's ${result.planId} subscription before deleting the account`
           : {
               checkout:
                 "Resolve this user's pending subscription checkout before deleting the account",
@@ -344,199 +229,6 @@ export async function deleteUser({ userId }: { userId: string }): Promise<Action
     // middleware が既定ロケールを rewrite するため、リクエストのパスから描画時のロケールを特定できない。
     // ルートパターンを指定して、全ロケールのキャッシュをまとめて破棄する。
     revalidatePath("/[lang]/admin/users", "page");
-    revalidatePath("/[lang]/admin/users/[id]", "page");
-
-    return { success: true };
-  });
-}
-
-// 追加クレジットの手動増減。付与は購入と同じく債務の返済を優先し、
-// 回収は残高を超えると拒否する (手動操作で債務を作らない)。
-export async function adjustAiCredits({
-  userId,
-  creditDelta,
-  adjustmentKey,
-}: {
-  userId: string;
-  creditDelta: number;
-  // 一回の操作を表すキー。確定の二度押しや Server Action の再送が同じ付与を
-  // 二回適用しないよう、画面が確認ダイアログを開いた時点で発行する。
-  adjustmentKey: string;
-}): Promise<ActionResult> {
-  return await adminAction(async (session) => {
-    // Server Action の引数は型注釈が実行時に消えるため、値域をここで検証する。
-    if (typeof userId !== "string" || userId.length === 0) {
-      return { success: false, message: "Invalid user id" };
-    }
-    if (
-      typeof creditDelta !== "number" ||
-      !Number.isSafeInteger(creditDelta) ||
-      creditDelta === 0 ||
-      Math.abs(creditDelta) > MAX_CREDIT_ADJUSTMENT
-    ) {
-      return { success: false, message: "Invalid credit amount" };
-    }
-    if (typeof adjustmentKey !== "string" || !/^[0-9a-f-]{36}$/u.test(adjustmentKey)) {
-      return { success: false, message: "Invalid adjustment key" };
-    }
-
-    try {
-      const result = await startRetryableTransaction(async (tx) => {
-        // 削除済みユーザーに対する調整は台帳へ孤立した行を残すだけなので、
-        // 先に存在を確かめる。
-        if (!(await existsUserById({ id: userId, prisma: tx }))) {
-          return { success: false as const, message: "User not found" };
-        }
-        // 同じキーの再送は台帳を動かさない。監査ログは価値を動かした操作の
-        // 記録なので、再送のたびに追記すると一度の付与が複数回に見える。
-        const alreadyApplied = await findAdminCreditAdjustment({
-          adjustmentKey,
-          prisma: tx,
-        });
-        const account = await adjustPurchasedCreditsByAdmin({
-          userId,
-          creditDelta,
-          adjustmentKey,
-          prisma: tx,
-        });
-        if (!alreadyApplied) {
-          await addAuditLog({
-            userId: session.user.id,
-            action: auditLogActions.admin.aiCreditsAdjusted,
-            details: `userId: ${userId}, creditDelta: ${creditDelta}, purchasedCredits: ${account.purchasedCredits}, purchasedCreditDebt: ${account.purchasedCreditDebt}`,
-            prisma: tx,
-          });
-        }
-        return { success: true as const };
-      });
-      if (!result.success) {
-        return result;
-      }
-    } catch (e) {
-      if (e instanceof CreditAdjustmentRejectedError) {
-        return { success: false, message: e.message };
-      }
-      // 同じキーの送信が二つ重なると、adminAdjustmentKey の一意インデックスが
-      // 後から挿入する側を弾く。付与自体は勝った側が適用済みなので、失敗として
-      // 返すと操作者が入力し直して二重に付与してしまう。
-      if (!isUniqueConstraintViolation(e)) {
-        throw e;
-      }
-      // ただし「弾かれた」ことは「同じ調整が適用された」ことを意味しない。
-      // 勝った側の内容を読み直して確かめる。金額や対象が違えば別の決定であり、
-      // 一意制約に当たったという理由だけで成功と答えてはいけない。
-      try {
-        await startRetryableTransaction(
-          async (tx) =>
-            await adjustPurchasedCreditsByAdmin({
-              userId,
-              creditDelta,
-              adjustmentKey,
-              prisma: tx,
-            }),
-        );
-      } catch (verification) {
-        if (verification instanceof CreditAdjustmentRejectedError) {
-          return { success: false, message: verification.message };
-        }
-        throw verification;
-      }
-    }
-    revalidatePath("/[lang]/admin/users/[id]", "page");
-
-    return { success: true };
-  });
-}
-
-// 月間割当の消費量を絶対値で設定する。割当は Pro 契約の請求期間に紐づくため、
-// 契約が有効なユーザーだけを対象にする。
-export async function setAiMonthlyUsage({
-  userId,
-  monthlyUsageUsed,
-  expectedMonthlyUsageUsed,
-}: {
-  userId: string;
-  monthlyUsageUsed: number;
-  // 画面が表示していた値。適用の直前に消費が動いていたら、絶対値の書き込みが
-  // それを黙って打ち消すため、その場合は拒否して読み直させる。
-  expectedMonthlyUsageUsed: number;
-}): Promise<ActionResult> {
-  return await adminAction(async (session) => {
-    if (typeof userId !== "string" || userId.length === 0) {
-      return { success: false, message: "Invalid user id" };
-    }
-    const normalizedMonthlyUsageUsed =
-      typeof monthlyUsageUsed === "number" ? normalizeUsageUnits(monthlyUsageUsed) : null;
-    if (
-      normalizedMonthlyUsageUsed === null ||
-      normalizedMonthlyUsageUsed !== monthlyUsageUsed ||
-      normalizedMonthlyUsageUsed < 0
-    ) {
-      return { success: false, message: "Invalid usage amount" };
-    }
-    const normalizedExpectedUsage =
-      typeof expectedMonthlyUsageUsed === "number"
-        ? normalizeUsageUnits(expectedMonthlyUsageUsed)
-        : null;
-    if (
-      normalizedExpectedUsage === null ||
-      normalizedExpectedUsage !== expectedMonthlyUsageUsed ||
-      normalizedExpectedUsage < 0
-    ) {
-      return { success: false, message: "Invalid expected usage amount" };
-    }
-
-    try {
-      const result = await startRetryableTransaction(async (tx) => {
-        // 割当の期間は権利を与えている側に従う (付与なら付与の月ごとの区切り)。
-        const subscription = await getEntitlementSubscription({
-          userId,
-          planId: PRO_PLAN.id,
-          prisma: tx,
-        });
-        if (!subscription || !isActiveProSubscription(subscription)) {
-          return {
-            success: false as const,
-            message: "The user has no active AI plan",
-          };
-        }
-        const settings = await loadAiSettings({ prisma: tx });
-        const monthlyUsageLimit = settings.getMonthlyUsageLimit();
-        if (normalizedMonthlyUsageUsed > monthlyUsageLimit) {
-          return {
-            success: false as const,
-            message: `The monthly allowance is ${monthlyUsageLimit} units`,
-          };
-        }
-
-        await setMonthlyUsageUsedByAdmin({
-          userId,
-          monthlyUsageUsed: normalizedMonthlyUsageUsed,
-          monthlyUsageLimit,
-          usagePeriod: {
-            start: subscription.currentPeriodStart,
-            end: subscription.currentPeriodEnd,
-          },
-          expectedMonthlyUsageUsed: normalizedExpectedUsage,
-          prisma: tx,
-        });
-        await addAuditLog({
-          userId: session.user.id,
-          action: auditLogActions.admin.aiMonthlyUsageAdjusted,
-          details: `userId: ${userId}, monthlyUsageUsed: ${normalizedMonthlyUsageUsed}, monthlyUsageLimit: ${monthlyUsageLimit}`,
-          prisma: tx,
-        });
-        return { success: true as const };
-      });
-      if (!result.success) {
-        return result;
-      }
-    } catch (e) {
-      if (e instanceof CreditAdjustmentRejectedError) {
-        return { success: false, message: e.message };
-      }
-      throw e;
-    }
     revalidatePath("/[lang]/admin/users/[id]", "page");
 
     return { success: true };
@@ -573,8 +265,8 @@ export async function revokeUserSessions({ userId }: { userId: string }): Promis
   });
 }
 
-// 管理画面の期間の選択肢。months は付与の開始から数えるので、AI の月間割当の区切りと
-// 終了がちょうど揃う。until は画面が選んだ日の終わりを時刻に直して送る。
+// 管理画面の期間の選択肢。months は付与の開始から数える。until は画面が選んだ日の
+// 終わりを時刻に直して送る。
 type SubscriptionGrantTermInput =
   | { kind: "months"; months: number }
   | { kind: "until"; endsAt: string }
@@ -678,8 +370,8 @@ export async function grantSubscription({
         "invalid-plan": "Invalid plan",
         "invalid-tier": "Invalid tier for this plan",
         "invalid-term": "Invalid grant period",
-        "grant-exists": `This user already has a ${subscriptionPlanLabel(planId)} grant in effect. Revoke it before granting again`,
-        "subscription-open": `This user has a ${subscriptionPlanLabel(planId)} subscription in Stripe. Cancel it before granting the plan`,
+        "grant-exists": `This user already has a ${planId} grant in effect. Revoke it before granting again`,
+        "subscription-open": `This user has a ${planId} subscription in Stripe. Cancel it before granting the plan`,
       }[result.reason];
       return { success: false, message };
     }

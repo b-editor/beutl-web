@@ -59,12 +59,7 @@ export default async function Page(props: PageProps<"/[lang]/admin">) {
 
   const queues = [
     {
-      label: t("admin:ai.interventions.topUp.title"),
-      value: interventions.topUp,
-      href: `/${lang}/admin/payments`,
-    },
-    {
-      label: t("admin:ai.interventions.packagePayment.title"),
+      label: t("admin:interventions.packagePayment.title"),
       value: interventions.packagePaymentRefund,
       href: `/${lang}/admin/payments`,
     },

@@ -5,7 +5,7 @@ import { createRateLimitCounters } from "../stubs/rate-limit-counters";
 const auth = vi.hoisted(() => ({ getUserId: vi.fn() }));
 vi.mock("../../packages/api/src/api/auth", () => auth);
 
-import { setR2BucketProvider } from "../../packages/api/src/ai/r2-provider";
+import { setR2BucketProvider } from "../../packages/api/src/storage/r2-provider";
 import files from "../../packages/api/src/remote/files";
 
 const MIB = 1024 * 1024;

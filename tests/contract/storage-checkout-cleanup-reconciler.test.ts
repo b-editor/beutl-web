@@ -35,15 +35,10 @@ vi.mock("@beutl/db", () => ({
   markDetachedSubscriptionCheckoutRecoveryIntervention: mocks.interventionDetachedStorage,
   markDetachedSubscriptionCheckoutRecoveryTerminal: mocks.terminalDetachedStorage,
   rescheduleDetachedSubscriptionCheckoutRecovery: mocks.rescheduleDetachedStorage,
-  completeDetachedTopUpCheckoutRecovery: vi.fn(),
   markDetachedPackageCheckoutRecoveryTerminal: vi.fn(),
   bindDetachedPackageCheckoutRecoveryAndScheduleCleanup: vi.fn(),
   rescheduleDetachedPackageCheckoutRecovery: vi.fn(),
   markDetachedPackageCheckoutRecoveryIntervention: vi.fn(),
-  claimUnboundTopUpCheckoutRecoveries: vi.fn().mockResolvedValue([]),
-  clearDetachedTopUpCheckoutRecovery: vi.fn(),
-  markDetachedTopUpCheckoutRecoveryIntervention: vi.fn(),
-  setTopUpCheckoutSession: vi.fn(),
   claimPackageCheckoutInterventions: vi.fn().mockResolvedValue([]),
   markPackageCheckoutAttemptIntervention: vi.fn(),
   resolvePackageCheckoutAttemptIntervention: vi.fn(),
@@ -56,7 +51,7 @@ vi.mock("@beutl/db", () => ({
   findPackagePaymentReference: vi.fn(),
   reschedulePackageCheckoutIntervention: vi.fn(),
 }));
-import { reconcileStripeCheckoutCleanups } from "../../packages/api/src/ai/stripe-checkout-cleanups";
+import { reconcileStripeCheckoutCleanups } from "../../packages/api/src/billing/stripe-checkout-cleanups";
 
 const NOW = new Date("2026-09-07T00:00:00Z");
 const storageOffer = {
@@ -158,7 +153,7 @@ describe("storage checkout cleanup", () => {
     const row = {
       id: "c2",
       sessionId: "cs_storage",
-      kind: "pro",
+      kind: "storage",
       userId: "u1",
       customerId: "cus_1",
       billingOfferId: "offer_100gb",
@@ -167,10 +162,13 @@ describe("storage checkout cleanup", () => {
     };
     mocks.listDue.mockResolvedValue([row]);
     mocks.claim.mockResolvedValue({ ...row, attempts: 2 });
+    const session = completedStorageSession();
     const client = {
       checkout: {
         sessions: {
-          retrieve: vi.fn().mockResolvedValue(completedStorageSession()),
+          retrieve: vi
+            .fn()
+            .mockResolvedValue({ ...session, metadata: { ...session.metadata, planId: "pro" } }),
           expire: vi.fn(),
         },
       },

@@ -48,14 +48,10 @@ const DIRECTIVES = [
   // script-src は contentSecurityPolicy() で差し込む (上の注記を参照)。
   "style-src 'self' 'unsafe-inline'",
   // markdown の img とプロバイダのアバターに https: を残す (理由は冒頭)。
-  // blob: は AI 面のローカルファイルのプレビュー (URL.createObjectURL) 用。
-  "img-src 'self' https: data: blob:",
+  "img-src 'self' https: data:",
   // next/font/google はビルド時にフォントを自己ホストする。
   "font-src 'self'",
-  // blob: は動画/音声のプレビューと、モデルの入力制限を判定するメタデータ取得
-  // (ai-video-duration.ts / audio-extract.ts が video 要素に createObjectURL を
-  // 渡す) 用。無いと有効な入力が「読み取れないもの」として投稿が拒否される。
-  "media-src 'self' blob:",
+  "media-src 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

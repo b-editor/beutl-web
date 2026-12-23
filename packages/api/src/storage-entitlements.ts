@@ -1,7 +1,5 @@
 // What the desktop app is told about storage: the plan in force, the quota it
-// grants, and how much of it is used. Composed next to the AI entitlements in
-// the v3 route rather than inside getEntitlements, which also runs on every AI
-// job start and has no business summing files there.
+// grants, and how much of it is used.
 import { effectiveSubscriptionEnd, type StorageTierId } from "@beutl/core";
 import {
   countFilesByUserId,
@@ -16,7 +14,7 @@ export type StorageEntitlementResponse = {
   // null は無料枠。
   plan: StorageTierId | null;
   quotaBytes: number;
-  // 完成したファイルの合計。AI の生成結果は数えない (Web の表示と同じ値)。
+  // 完成したファイルの合計 (Web の表示と同じ値)。
   usedBytes: number;
   fileCount: number;
   fileCountLimit: number;

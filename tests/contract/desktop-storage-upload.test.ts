@@ -144,16 +144,12 @@ describe.each([false, true])(
     });
 
     it("bounds API parts and completion payloads at the Worker boundary", () => {
-      expect(
-        apiRequestBodyLimit(
-          "PUT",
-          "/api/v3/storage/uploads/id/parts/1",
-          "application/octet-stream",
-        ),
-      ).toBe(STORAGE_UPLOAD_MAX_PART_BYTES);
-      expect(
-        apiRequestBodyLimit("POST", "/api/v3/storage/uploads/id/complete", "application/json"),
-      ).toBe(STORAGE_UPLOAD_FINISH_BODY_BYTES);
+      expect(apiRequestBodyLimit("PUT", "/api/v3/storage/uploads/id/parts/1")).toBe(
+        STORAGE_UPLOAD_MAX_PART_BYTES,
+      );
+      expect(apiRequestBodyLimit("POST", "/api/v3/storage/uploads/id/complete")).toBe(
+        STORAGE_UPLOAD_FINISH_BODY_BYTES,
+      );
       const request = new Request("https://example.test/api/v3/storage/uploads/id/parts/1", {
         method: "PUT",
         headers: { "content-length": String(STORAGE_UPLOAD_MAX_PART_BYTES + 1) },

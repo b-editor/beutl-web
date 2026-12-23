@@ -8,7 +8,6 @@ import {
   subscriptionStateOfGrant,
 } from "@beutl/core";
 import {
-  consumeUsage,
   createSubscriptionGrant,
   getEntitlementSubscription,
   listSubscriptionGrantsByUserId,
@@ -17,7 +16,6 @@ import {
   setDbProvider,
   startRetryableTransaction,
 } from "@beutl/db";
-import { getEntitlementSummary } from "@beutl/api";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const USER_ID = "grant-user";
@@ -108,7 +106,7 @@ describe("subscription grant periods", () => {
       cancelAtPeriodEnd: true,
     });
     expect(isActiveSubscription(state, "storage", now)).toBe(true);
-    expect(isActiveSubscription(state, "pro", now)).toBe(false);
+    expect(isActiveSubscription({ ...state!, planId: "another" }, "storage", now)).toBe(false);
     // A Stripe row without a known Price still grants nothing.
     expect(isActiveSubscription({ ...state!, source: undefined }, "storage", now)).toBe(false);
   });
@@ -123,14 +121,14 @@ describe("subscription grants", () => {
     setDbProvider(async () => memory.prisma as never);
   });
 
-  function storeSubscription(planId: "pro" | "storage", overrides: Record<string, unknown> = {}) {
-    memory.state.subscriptions.set(`${USER_ID}:${planId}`, {
+  function storeSubscription(overrides: Record<string, unknown> = {}) {
+    memory.state.subscriptions.set(`${USER_ID}:storage`, {
       userId: USER_ID,
-      stripeSubscriptionId: `sub_${planId}`,
+      stripeSubscriptionId: "sub_storage",
       status: "active",
-      planId,
-      tier: planId === "storage" ? "100gb" : null,
-      billingOfferId: `offer_${planId}`,
+      planId: "storage",
+      tier: "100gb",
+      billingOfferId: "offer_storage",
       currentPeriodStart: new Date(Date.now() - DAY),
       currentPeriodEnd: new Date(Date.now() + 29 * DAY),
       cancelAtPeriodEnd: false,
@@ -146,8 +144,8 @@ describe("subscription grants", () => {
   }
 
   async function grant({
-    planId = "pro",
-    tier = null,
+    planId = "storage",
+    tier = "100gb",
     startsAt = new Date(),
     endsAt = null,
     userId = USER_ID,
@@ -197,7 +195,7 @@ describe("subscription grants", () => {
       status: "rejected",
       reason: "invalid-tier",
     });
-    await expect(grant({ planId: "pro", tier: "1tb" })).resolves.toEqual({
+    await expect(grant({ planId: "storage", tier: "5tb" })).resolves.toEqual({
       status: "rejected",
       reason: "invalid-tier",
     });
@@ -223,26 +221,27 @@ describe("subscription grants", () => {
       status: "rejected",
       reason: "grant-exists",
     });
-    // Another plan is a separate entitlement.
-    await expect(grant({ planId: "storage", tier: "100gb" })).resolves.toMatchObject({
-      status: "created",
+    // Another tier is the same plan, so the first grant has to be revoked.
+    await expect(grant({ tier: "1tb" })).resolves.toEqual({
+      status: "rejected",
+      reason: "grant-exists",
     });
   });
 
   it("does not grant a plan the user still has a Stripe subscription for", async () => {
-    storeSubscription("pro");
+    storeSubscription();
     await expect(grant()).resolves.toEqual({
       status: "rejected",
       reason: "subscription-open",
     });
     // A failed payment still leaves the subscription to be fixed or canceled.
-    storeSubscription("pro", { status: "past_due" });
+    storeSubscription({ status: "past_due" });
     await expect(grant()).resolves.toEqual({
       status: "rejected",
       reason: "subscription-open",
     });
     // Once it is over, a grant can take its place.
-    storeSubscription("pro", {
+    storeSubscription({
       cancelAtPeriodEnd: true,
       cancelAt: new Date(Date.now() - 1_000),
     });
@@ -288,7 +287,7 @@ describe("subscription grants", () => {
     });
     if (ended.status !== "created") throw new Error("not created");
     await expect(
-      getEntitlementSubscription({ userId: USER_ID, planId: "pro" }),
+      getEntitlementSubscription({ userId: USER_ID, planId: "storage" }),
     ).resolves.toBeNull();
     // Nothing is left to revoke, and a new grant may start.
     await expect(
@@ -312,7 +311,7 @@ describe("subscription grants", () => {
     });
     // Not entitling yet, but a new grant would overlap it.
     await expect(
-      getEntitlementSubscription({ userId: USER_ID, planId: "pro" }),
+      getEntitlementSubscription({ userId: USER_ID, planId: "storage" }),
     ).resolves.toBeNull();
     await expect(grant()).resolves.toEqual({
       status: "rejected",
@@ -338,10 +337,7 @@ describe("subscription grants", () => {
       ...overrides,
     });
     // The oldest grant is still in effect; newer ones were granted and revoked.
-    memory.state.subscriptionGrants.set(
-      "old-pro",
-      row("old-pro", at(-30), { planId: "pro", tier: null }),
-    );
+    memory.state.subscriptionGrants.set("oldest", row("oldest", at(-30), { tier: "1tb" }));
     for (const day of [-3, -2, -1]) {
       const id = `revoked-${day}`;
       memory.state.subscriptionGrants.set(
@@ -351,7 +347,7 @@ describe("subscription grants", () => {
     }
 
     const grants = await listSubscriptionGrantsByUserId({ userId: USER_ID, limit: 2 });
-    expect(grants.map((item) => item.id)).toEqual(["revoked--1", "revoked--2", "old-pro"]);
+    expect(grants.map((item) => item.id)).toEqual(["revoked--1", "revoked--2", "oldest"]);
   });
 
   it("refuses to revoke another user's grant", async () => {
@@ -373,7 +369,7 @@ describe("subscription grants", () => {
   describe("entitlement", () => {
     it("prefers an active Stripe subscription over a grant", async () => {
       await grant({ planId: "storage", tier: "1tb" });
-      storeSubscription("storage");
+      storeSubscription();
 
       const subscription = await getEntitlementSubscription({
         userId: USER_ID,
@@ -387,7 +383,7 @@ describe("subscription grants", () => {
 
     it("falls back to the grant while the Stripe subscription grants nothing", async () => {
       await grant({ planId: "storage", tier: "1tb" });
-      storeSubscription("storage", { status: "past_due" });
+      storeSubscription({ status: "past_due" });
 
       const quota = await resolveStorageQuota({ userId: USER_ID });
       expect(quota.tier).toBe("1tb");
@@ -395,12 +391,12 @@ describe("subscription grants", () => {
     });
 
     it("returns the Stripe row for display when no grant is in effect", async () => {
-      storeSubscription("pro", { status: "canceled" });
+      storeSubscription({ status: "canceled" });
       await expect(
-        getEntitlementSubscription({ userId: USER_ID, planId: "pro" }),
+        getEntitlementSubscription({ userId: USER_ID, planId: "storage" }),
       ).resolves.toMatchObject({ source: "stripe", status: "canceled" });
       await expect(
-        getEntitlementSubscription({ userId: "nobody", planId: "pro" }),
+        getEntitlementSubscription({ userId: "nobody", planId: "storage" }),
       ).resolves.toBeNull();
     });
 
@@ -436,58 +432,6 @@ describe("subscription grants", () => {
       await expect(
         resolveStorageQuota({ userId: USER_ID, now: new Date(Date.now() + 2 * DAY) }),
       ).resolves.toMatchObject({ tier: null });
-    });
-
-    it("reports AI Pro from a grant, with its allowance period", async () => {
-      const startsAt = new Date(Date.now() - 3 * DAY);
-      const endsAt = new Date(Date.now() + 90 * DAY);
-      await grant({ startsAt, endsAt });
-
-      const summary = await getEntitlementSummary(USER_ID);
-      expect(summary).toMatchObject({
-        plan: "pro",
-        canUseAi: true,
-        subscriptionStatus: "active",
-        currentPeriodStart: startsAt.toISOString(),
-        currentPeriodEnd: addUtcMonths(startsAt, 1).toISOString(),
-        cancelAtPeriodEnd: false,
-        grant: { endsAt: endsAt.toISOString() },
-      });
-
-      // Usage recorded against the grant's period counts toward this month.
-      await consumeUsage({
-        userId: USER_ID,
-        amount: 50,
-        monthlyUsageLimit: 500,
-        usagePeriod: { start: startsAt, end: addUtcMonths(startsAt, 1) },
-        aiJobId: "job-granted",
-      });
-      const after = await getEntitlementSummary(USER_ID);
-      expect(after.balance.monthlyUsage.usedPercent).toBeGreaterThan(0);
-    });
-
-    it("reports no plan once an indefinite grant is revoked", async () => {
-      const created = await grant();
-      if (created.status !== "created") throw new Error("not created");
-      await expect(getEntitlementSummary(USER_ID)).resolves.toMatchObject({
-        plan: "pro",
-        grant: { endsAt: null },
-      });
-
-      await startRetryableTransaction(
-        async (tx) =>
-          await revokeSubscriptionGrant({
-            grantId: created.grant.id,
-            userId: USER_ID,
-            revokedByUserId: ADMIN_ID,
-            prisma: tx,
-          }),
-      );
-      await expect(getEntitlementSummary(USER_ID)).resolves.toMatchObject({
-        plan: null,
-        canUseAi: false,
-        grant: null,
-      });
     });
   });
 });

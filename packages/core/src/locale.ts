@@ -39,9 +39,3 @@ export function formatDateTime(value: Date | string, lang: string, timeZone: str
     timeZone,
   }).format(toDate(value));
 }
-
-export function formatCount(value: number, lang: string): string {
-  return new Intl.NumberFormat(toLocaleTag(lang), {
-    maximumFractionDigits: 6,
-  }).format(value);
-}

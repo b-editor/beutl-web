@@ -7,13 +7,9 @@ import {
   DEDICATED_STORAGE_TRANSACTION,
   DEDICATED_STORAGE_WRITE_LEASE_MILLISECONDS,
   createFileAndSettleStorageWrite,
-  deleteAiStorageCleanup,
   deleteFileWithStorageCleanup,
-  findStorageFileByIdAndUserId,
-  findStorageUploadByIdAndUserId,
-  getAiJobResultFile,
-  registerAiStorageCleanup,
-  storageFolderBelongsToUser,
+  deleteStorageCleanup,
+  registerStorageCleanup,
   recordDedicatedStorageWriteUnknown,
   recordDedicatedStorageWriteUnknownByLeaseToken,
   recordLateDedicatedStorageWriteResult,
@@ -24,9 +20,7 @@ import {
   startRetryableTransaction,
   sumFileSizeByUserId,
 } from "@beutl/db";
-import { getR2Bucket } from "../ai/r2-provider";
-import { readAiOutputBytes } from "../ai/storage";
-import { sha256Hex } from "../ai/request-integrity";
+import { getR2Bucket } from "./r2-provider";
 
 export type StorageUploadFile = Pick<File, "name" | "type" | "size"> & {
   stream(): ReadableStream<Uint8Array>;
@@ -102,20 +96,6 @@ async function sourceBody(
   ).FixedLengthStream;
   return Fixed ? counted.pipeThrough(new Fixed(source.size)) : counted;
 }
-
-export type AiResultStorageCopyOutcome =
-  | { kind: "created"; record: { id: string; name: string; folderId: string | null } }
-  | { kind: "overQuota" }
-  | { kind: "tooManyFiles" }
-  // An earlier attempt under the same key has not settled yet.
-  | { kind: "inProgress" }
-  // Every attempt this save is allowed has failed.
-  | { kind: "exhausted" }
-  // The chosen folder is not one of the user's, or no longer exists.
-  | { kind: "folderNotFound" }
-  // No finished media result under this job for this user: the job is gone,
-  // still running, failed, or its result is a transcript rather than a file.
-  | { kind: "unavailable" };
 
 /** Shared quota, ownership and retry-safe storage writes for Web and API callers. */
 export function createStorageOperations(execution?: {
@@ -194,7 +174,7 @@ export function createStorageOperations(execution?: {
     try {
       if (!bucket.delete) throw new Error("The configured bucket cannot delete objects");
       await bucket.delete(record.objectKey);
-      await deleteAiStorageCleanup({ objectKey: record.objectKey }).catch((cleanupError) =>
+      await deleteStorageCleanup({ objectKey: record.objectKey }).catch((cleanupError) =>
         console.error("Failed to acknowledge storage cleanup", record.objectKey, cleanupError),
       );
     } catch (error) {
@@ -238,9 +218,8 @@ export function createStorageOperations(execution?: {
 
     const array = await file.arrayBuffer();
     const objectKey = crypto.randomUUID();
-    await registerAiStorageCleanup({
+    await registerStorageCleanup({
       objectKey,
-      aiJobId: null,
       state: "writing",
       notBefore: new Date(Date.now() + 15 * 60_000),
     });
@@ -263,15 +242,14 @@ export function createStorageOperations(execution?: {
         visibility: visibility,
         sha256: hashHex,
       });
-      await deleteAiStorageCleanup({ objectKey }).catch((cleanupError) =>
+      await deleteStorageCleanup({ objectKey }).catch((cleanupError) =>
         console.error("Failed to clear storage write outbox", objectKey, cleanupError),
       );
       return record;
     } catch (error) {
       try {
-        await registerAiStorageCleanup({
+        await registerStorageCleanup({
           objectKey,
-          aiJobId: null,
           state: "cleanup",
           notBefore: new Date(),
         });
@@ -322,142 +300,19 @@ export function createStorageOperations(execution?: {
     return await createReservedStorageFile({
       source: sourceOfFile(file),
       userId,
-      visibility: "DEDICATED",
       quota,
       publish,
     });
   }
 
-  // How many times one save may be attempted before it is given up on. Each
-  // failed attempt leaves a released reservation row behind under its own name.
-  const AI_RESULT_COPY_ATTEMPTS = 8;
-
-  /** Keep a finished AI image or video in the user's storage.
-   *
-   * The result already sits in the bucket as the job's File, but that File is
-   * outside the storage listing and its quota (a paid result cannot be refused
-   * for lack of space). Keeping it means a second object under a fresh key and
-   * an ordinary PRIVATE File in the chosen folder of the storage, reserved
-   * against the quota like any upload. The job keeps its own result, so deleting
-   * the job later does not take the copy with it, and vice versa.
-   *
-   * One save is one copy: the client names each save with a key, and the
-   * reservation is made under a name derived from it, so a retry after a lost
-   * response finds the settled reservation and gets the same receipt back
-   * instead of a second file charged against the quota again. */
-  async function copyAiResultToStorage({
-    jobId,
-    userId,
-    folderId = null,
-    saveKey,
-  }: {
-    jobId: string;
-    userId: string;
-    folderId?: string | null;
-    saveKey: string;
-  }): Promise<AiResultStorageCopyOutcome> {
-    const result = await getAiJobResultFile({ jobId, userId });
-    // Transcripts and translations are stored as JSON documents the screens turn
-    // into subtitle files; there is no file to keep as it is.
-    if (!result || result.mimeType === "application/json") {
-      return { kind: "unavailable" };
-    }
-    // Asked before anything is reserved or written: a folder that is not the
-    // user's is a refusal, not a file that quietly lands in the root.
-    if (folderId !== null && !(await storageFolderBelongsToUser({ folderId, userId }))) {
-      return { kind: "folderNotFound" };
-    }
-    // Every attempt of this save has a name derived from the key and its
-    // number, so a retry meets the same names: a settled attempt is the
-    // receipt, an attempt in flight is a refusal, and a failed (released) one
-    // leaves its name taken. A retry of a retry thus finds what the retry did;
-    // a random name for the successor would not be found again. All the names
-    // are looked at, not just up to the first free one: the cleanup collects
-    // released reservations, so an earlier attempt's name can be free again
-    // while a later attempt's receipt still stands. The user is part of the
-    // name, so a key guessed from someone else's save can only ever meet that
-    // person's own reservations.
-    let reservationId: string | null = null;
-    for (let attempt = 0; attempt < AI_RESULT_COPY_ATTEMPTS; attempt++) {
-      const id = `ai-result-copy:${await sha256Hex(`${userId}\n${jobId}\n${saveKey}\n${attempt}`)}`;
-      const previous = await findStorageUploadByIdAndUserId({ id, userId });
-      if (!previous) {
-        reservationId ??= id;
-        continue;
-      }
-      if (previous.completedFileId) {
-        const copy = await findStorageFileByIdAndUserId({
-          id: previous.completedFileId,
-          userId,
-        });
-        // The receipt of the save that already landed. A copy deleted since is
-        // not something to redo behind the user's back.
-        return copy
-          ? { kind: "created", record: { id: copy.id, name: copy.name, folderId: copy.folderId } }
-          : { kind: "unavailable" };
-      }
-      if (!previous.abandonedAt) return { kind: "inProgress" };
-    }
-    if (reservationId === null) return { kind: "exhausted" };
-    const size = Number(result.size);
-    const outcome = await createReservedStorageFile({
-      source: {
-        name: result.name,
-        mimeType: result.mimeType,
-        size,
-        async stream() {
-          const bucket = getR2Bucket();
-          const object = await bucket.get?.(result.objectKey);
-          if (!object) throw new Error("AI result source was not found");
-          if (object.size !== undefined && object.size !== size) {
-            await object.body?.cancel();
-            throw new Error("AI result source size changed");
-          }
-          if (object.body) return object.body;
-          const bytes = await readAiOutputBytes({
-            objectKey: result.objectKey,
-            maximumBytes: size,
-          });
-          return new ReadableStream({
-            start(controller) {
-              controller.enqueue(new Uint8Array(bytes));
-              controller.close();
-            },
-          });
-        },
-      },
-      userId,
-      visibility: "PRIVATE",
-      folderId,
-      reservationId,
-    });
-    if (outcome.kind !== "created") return outcome;
-    return {
-      kind: "created",
-      record: {
-        id: outcome.record.id,
-        name: outcome.record.name,
-        folderId: outcome.record.folderId ?? null,
-      },
-    };
-  }
-
   async function createReservedStorageFile({
     source,
     userId,
-    visibility,
-    folderId = null,
-    reservationId = crypto.randomUUID(),
     quota,
     publish,
   }: {
     source: StorageWriteSource;
     userId: string;
-    visibility: "DEDICATED" | "PRIVATE";
-    folderId?: string | null;
-    // The reservation's name. A caller that derives it from its own idempotency
-    // key can find the reservation again after a lost response.
-    reservationId?: string;
     quota?: { quotaBytes: bigint; fileCountLimit: number };
     publish?: (
       tx: PrismaTransaction,
@@ -469,7 +324,7 @@ export function createStorageOperations(execution?: {
     const objectKey = crypto.randomUUID();
     const reservationInput = {
       userId,
-      id: reservationId,
+      id: crypto.randomUUID(),
       objectKey,
       name: filename,
       mimeType: source.mimeType || "application/octet-stream",
@@ -694,8 +549,6 @@ export function createStorageOperations(execution?: {
         sha256: hashHex,
         leaseToken,
         publish,
-        visibility,
-        folderId,
       });
       if (outcome.kind === "overQuota" || outcome.kind === "tooManyFiles") {
         // The plan lapsed between the reservation and this commit. The object
@@ -731,8 +584,6 @@ export function createStorageOperations(execution?: {
           sha256: hashHex,
           leaseToken,
           publish,
-          visibility,
-          folderId,
         }).catch((commitError) => {
           console.error(
             "Failed to recover a dedicated storage reservation",
@@ -770,6 +621,5 @@ export function createStorageOperations(execution?: {
     calcTotalFileSize,
     createStorageFile,
     createDedicatedStorageFile,
-    copyAiResultToStorage,
   };
 }

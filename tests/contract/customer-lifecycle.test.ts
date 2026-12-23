@@ -31,7 +31,6 @@ const mocks = vi.hoisted(() => ({
   scheduleBillingRefundAttempt: vi.fn(),
   scheduleStripeCustomerProvisioningCleanup: vi.fn(),
   settleStripeCustomerProvisioning: vi.fn(),
-  setTopUpCheckoutSession: vi.fn(),
   startRetryableTransaction: vi.fn(),
   updateCustomer: vi.fn(),
   updateStripeCustomerProvisioningKey: vi.fn(),
@@ -56,7 +55,6 @@ vi.mock("@beutl/db", () => ({
   scheduleBillingRefundAttempt: mocks.scheduleBillingRefundAttempt,
   scheduleStripeCustomerProvisioningCleanup: mocks.scheduleStripeCustomerProvisioningCleanup,
   settleStripeCustomerProvisioning: mocks.settleStripeCustomerProvisioning,
-  setTopUpCheckoutSession: mocks.setTopUpCheckoutSession,
   updateStripeCustomerProvisioningKey: mocks.updateStripeCustomerProvisioningKey,
   startRetryableTransaction: mocks.startRetryableTransaction,
 }));
@@ -132,20 +130,20 @@ function mapping(
   return { userId, stripeId, ownership };
 }
 
-const proOffer = {
-  id: "offer_pro_v1",
-  kind: "pro",
-  stripePriceId: "price_pro",
-  stripeProductId: "prod_pro",
+const storageOffer = {
+  id: "offer_storage_v1",
+  kind: "storage",
+  stripePriceId: "price_storage",
+  stripeProductId: "prod_storage",
   unitAmount: 2_000,
   currency: "usd",
-  creditAmount: null,
   recurringInterval: "month",
   recurringIntervalCount: 1,
+  tier: "100gb",
   checkoutEnabled: true,
 };
 
-function proCheckoutSession(status: "open" | "complete" | "expired") {
+function storageCheckoutSession(status: "open" | "complete" | "expired") {
   return {
     id: "cs_bound",
     status,
@@ -155,24 +153,24 @@ function proCheckoutSession(status: "open" | "complete" | "expired") {
     invoice: status === "complete" ? "in_bound" : null,
     metadata: {
       ...ownerMetadata(),
-      planId: "pro",
-      billingOfferId: "offer_pro_v1",
+      planId: "storage",
+      billingOfferId: "offer_storage_v1",
     },
     line_items: {
-      data: [{ quantity: 1, price: "price_pro" }],
+      data: [{ quantity: 1, price: "price_storage" }],
     },
   };
 }
 
-function proSubscription() {
+function storageSubscription() {
   return {
     id: "sub_bound",
     customer: "cus_existing",
     status: "active",
     metadata: {
       ...ownerMetadata(),
-      planId: "pro",
-      billingOfferId: "offer_pro_v1",
+      planId: "storage",
+      billingOfferId: "offer_storage_v1",
     },
     latest_invoice: "in_bound",
     items: {
@@ -180,8 +178,8 @@ function proSubscription() {
         {
           quantity: 1,
           price: {
-            id: "price_pro",
-            product: "prod_pro",
+            id: "price_storage",
+            product: "prod_storage",
             unit_amount: 2_000,
             currency: "usd",
             recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
@@ -197,17 +195,14 @@ describe("application-owned Stripe customer lifecycle", () => {
     vi.resetAllMocks();
     mocks.findAccountDeletionIntentByUserId.mockResolvedValue(null);
     mocks.inspectAccountDeletionBillingBlockers.mockResolvedValue({
-      proCheckout: 0,
+      subscriptionCheckout: 0,
       buyerPackageCheckout: 0,
       sellerPackageCheckout: 0,
-      topUpCheckout: 0,
-      topUpRefund: 0,
-      topUpResolution: 0,
     });
     mocks.countUnboundAccountDeletionCheckoutAttempts.mockResolvedValue(0);
     mocks.countActiveStripeCustomerProvisioning.mockResolvedValue(0);
     mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([]);
-    mocks.findBillingOfferById.mockResolvedValue(proOffer);
+    mocks.findBillingOfferById.mockResolvedValue(storageOffer);
     mocks.cancelSubscription.mockResolvedValue({
       id: "sub_canceled",
       status: "canceled",
@@ -220,7 +215,6 @@ describe("application-owned Stripe customer lifecycle", () => {
     mocks.recordStripeCustomerProvisioningRemote.mockResolvedValue({ count: 1 });
     mocks.scheduleStripeCustomerProvisioningCleanup.mockResolvedValue({ count: 1 });
     mocks.settleStripeCustomerProvisioning.mockResolvedValue({ count: 1 });
-    mocks.setTopUpCheckoutSession.mockResolvedValue(true);
     mocks.updateStripeCustomerProvisioningKey.mockResolvedValue({ count: 1 });
     mocks.createVerifiedCustomerMappingIfAbsent.mockResolvedValue({
       userId: "user-1",
@@ -255,7 +249,7 @@ describe("application-owned Stripe customer lifecycle", () => {
     });
     mocks.markStripeCustomerOwnershipVerified.mockResolvedValue({ count: 1 });
     mocks.recordBillingRefundCancellation.mockResolvedValue(true);
-    mocks.retrieveSubscription.mockResolvedValue(proSubscription());
+    mocks.retrieveSubscription.mockResolvedValue(storageSubscription());
     mocks.scheduleBillingRefundAttempt.mockResolvedValue({ id: "refund-1" });
     mocks.startRetryableTransaction.mockImplementation(
       async (callback: (prisma: object) => Promise<unknown>) =>
@@ -581,52 +575,6 @@ describe("application-owned Stripe customer lifecycle", () => {
     expect(mocks.updateCustomer).not.toHaveBeenCalled();
   });
 
-  it("expires top-up Sessions without misclassifying them as Pro cleanup", async () => {
-    mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
-    mocks.findStripeCustomerOwnershipByStripeId.mockResolvedValue(legacyOwnership("cus_existing"));
-    mocks.retrieveCustomer.mockResolvedValue({
-      id: "cus_existing",
-      deleted: false,
-      metadata: ownerMetadata(),
-    });
-    let checkoutOpen = true;
-    mocks.listCheckoutSessions.mockImplementation(async ({ status }: any) => ({
-      data:
-        status === "open" && checkoutOpen
-          ? [
-              {
-                id: "cs_topup",
-                metadata: {
-                  ...ownerMetadata(),
-                  billingOfferId: "offer_topup",
-                  topUpAttemptId: "topup-1",
-                },
-              },
-            ]
-          : [],
-      has_more: false,
-    }));
-    mocks.expireCheckoutSession.mockImplementation(async () => {
-      checkoutOpen = false;
-      return { status: "expired" };
-    });
-    mocks.setTopUpCheckoutSession.mockResolvedValue("already-bound");
-    await expect(
-      closeStripeCustomerForAccountDeletion({
-        userId: "user-1",
-        stripeCustomerId: "cus_existing",
-        deletionAuthorizedAt: new Date("2026-08-25T00:00:00Z"),
-      }),
-    ).resolves.toMatchObject({ status: "closed" });
-    expect(mocks.setTopUpCheckoutSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        attemptId: "topup-1",
-        stripeCheckoutSessionId: "cs_topup",
-      }),
-    );
-    expect(mocks.expireCheckoutSession).toHaveBeenCalledWith("cs_topup");
-  });
-
   it.each([
     ["paymentIntent", "missing"],
     ["charge", "missing"],
@@ -644,7 +592,7 @@ describe("application-owned Stripe customer lifecycle", () => {
       mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
       const metadata =
         kind === "subscription"
-          ? { ...ownerMetadata(), billingOfferId: "offer_pro_v1", planId: "pro" }
+          ? { ...ownerMetadata(), billingOfferId: "offer_storage_v1", planId: "storage" }
           : { ...ownerMetadata(), beutlPurchaseKind: "package", packageId: "package-1" };
       mocks.listCheckoutSessions.mockImplementation(async ({ status }: any) => ({
         data:
@@ -722,14 +670,14 @@ describe("application-owned Stripe customer lifecycle", () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
     mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
       {
-        planId: "pro",
-        billingOfferId: "offer_pro_v1",
+        planId: "storage",
+        billingOfferId: "offer_storage_v1",
         stripeCheckoutSessionId: "cs_bound",
       },
     ]);
     mocks.checkoutRetrieve
-      .mockResolvedValueOnce(proCheckoutSession("open"))
-      .mockResolvedValueOnce(proCheckoutSession("complete"));
+      .mockResolvedValueOnce(storageCheckoutSession("open"))
+      .mockResolvedValueOnce(storageCheckoutSession("complete"));
     mocks.expireCheckoutSession.mockRejectedValue(new Error("Checkout Session is no longer open"));
     mocks.invoicePaymentList.mockResolvedValue({
       data: [
@@ -767,7 +715,7 @@ describe("application-owned Stripe customer lifecycle", () => {
     });
     expect(mocks.expireCheckoutSession).toHaveBeenCalledWith("cs_bound");
     expect(mocks.scheduleBillingRefundAttempt).toHaveBeenCalledWith({
-      disposition: "superseded-pro-checkout",
+      disposition: "superseded-storage-checkout",
       sourceKey: "cs_bound:pi_bound",
       stripeCustomerId: "cus_existing",
       stripeCheckoutSessionId: "cs_bound",
@@ -805,12 +753,12 @@ describe("application-owned Stripe customer lifecycle", () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
     mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
       {
-        planId: "pro",
-        billingOfferId: "offer_pro_v1",
+        planId: "storage",
+        billingOfferId: "offer_storage_v1",
         stripeCheckoutSessionId: "cs_bound",
       },
     ]);
-    mocks.checkoutRetrieve.mockResolvedValue(proCheckoutSession("complete"));
+    mocks.checkoutRetrieve.mockResolvedValue(storageCheckoutSession("complete"));
     mocks.invoicePaymentList.mockResolvedValue({
       data: [
         {
@@ -840,12 +788,12 @@ describe("application-owned Stripe customer lifecycle", () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
     mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
       {
-        planId: "pro",
-        billingOfferId: "offer_pro_v1",
+        planId: "storage",
+        billingOfferId: "offer_storage_v1",
         stripeCheckoutSessionId: "cs_bound",
       },
     ]);
-    mocks.checkoutRetrieve.mockResolvedValue(proCheckoutSession("complete"));
+    mocks.checkoutRetrieve.mockResolvedValue(storageCheckoutSession("complete"));
     mocks.invoicePaymentList.mockResolvedValue({
       data: [
         {
@@ -880,12 +828,12 @@ describe("application-owned Stripe customer lifecycle", () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
     mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
       {
-        planId: "pro",
-        billingOfferId: "offer_pro_v1",
+        planId: "storage",
+        billingOfferId: "offer_storage_v1",
         stripeCheckoutSessionId: "cs_bound",
       },
     ]);
-    mocks.checkoutRetrieve.mockResolvedValue(proCheckoutSession("complete"));
+    mocks.checkoutRetrieve.mockResolvedValue(storageCheckoutSession("complete"));
     mocks.invoicePaymentList.mockResolvedValue({
       data: [
         {
@@ -916,17 +864,17 @@ describe("application-owned Stripe customer lifecycle", () => {
     mocks.findCustomerByUserId.mockResolvedValue(mapping("cus_existing"));
     mocks.findBoundSubscriptionCheckoutAttemptsForAccountDeletion.mockResolvedValue([
       {
-        planId: "pro",
-        billingOfferId: "offer_pro_v1",
+        planId: "storage",
+        billingOfferId: "offer_storage_v1",
         stripeCheckoutSessionId: "cs_bound",
       },
     ]);
     mocks.checkoutRetrieve.mockResolvedValue({
-      ...proCheckoutSession("complete"),
+      ...storageCheckoutSession("complete"),
       metadata: {
         ...ownerMetadata("another-user"),
-        planId: "pro",
-        billingOfferId: "offer_pro_v1",
+        planId: "storage",
+        billingOfferId: "offer_storage_v1",
       },
     });
 

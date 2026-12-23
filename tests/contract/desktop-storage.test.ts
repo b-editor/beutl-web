@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { sign } from "hono/jwt";
 import { setDbProvider } from "@beutl/db";
 import { api } from "@beutl/api/app";
-import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const USER = "desktop-storage-user";
@@ -459,7 +459,7 @@ describe("storage resource API", () => {
       expect(await response.json()).toHaveProperty("error_code", "storageFolderNotFound");
     }
     expect(memory.state.storageFolders.has("foreign")).toBe(true);
-    expect(memory.state.aiStorageCleanups.size).toBe(0);
+    expect(memory.state.storageObjectCleanups.size).toBe(0);
   });
 
   it.each(["created file", "moved file", "created folder", "moved folder"])(
@@ -492,7 +492,7 @@ describe("storage resource API", () => {
       if (arrival.endsWith("folder")) {
         expect(memory.state.storageFolders.get("incoming-folder")?.parentId).toBe("parent");
       }
-      expect(memory.state.aiStorageCleanups.size).toBe(0);
+      expect(memory.state.storageObjectCleanups.size).toBe(0);
     },
   );
 
@@ -531,22 +531,9 @@ describe("storage resource API", () => {
           ? memory.state.files.get("incoming")?.folderId
           : memory.state.storageFolders.get("incoming")?.parentId,
       ).toBe("parent");
-      expect(memory.state.aiStorageCleanups.size).toBe(0);
+      expect(memory.state.storageObjectCleanups.size).toBe(0);
     },
   );
-
-  it("keeps files omitted from the listing attached during nonrecursive deletion", async () => {
-    folder("parent");
-    file("ai-result", { folderId: "parent" });
-    memory.state.aiJobs.set("job", { id: "job", resultFileId: "ai-result" } as never);
-
-    const response = await request("/folders/parent", "DELETE");
-
-    expect(response.status).toBe(409);
-    expect(memory.state.storageFolders.has("parent")).toBe(true);
-    expect(memory.state.files.get("ai-result")?.folderId).toBe("parent");
-    expect(memory.state.aiStorageCleanups.size).toBe(0);
-  });
 
   it("requires recursive intent for nonempty folders and uses the durable deletion path", async () => {
     folder("parent");
@@ -561,6 +548,6 @@ describe("storage resource API", () => {
     expect(await deleted.json()).toMatchObject({ deletedFiles: 1, deletedFolders: 2 });
     expect(memory.state.files.has("nested")).toBe(false);
     expect(memory.state.storageFolders.has("child")).toBe(false);
-    expect(memory.state.aiStorageCleanups.has("private-key/nested")).toBe(true);
+    expect(memory.state.storageObjectCleanups.has("private-key/nested")).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 import { nugetFileUrl } from "@beutl/api/nuget/tickets";
 import { byteRangeHeaders, parseByteRange, resolveContentAccess } from "@beutl/core";
 import { tryGetUserIdFromRequest } from "@beutl/api/api/auth";
-import { getR2Bucket } from "@beutl/api/ai/r2-provider";
+import { getR2Bucket } from "@beutl/api/storage/r2-provider";
 
 import { existsUserPaymentHistory, findFileForContentAccess } from "@beutl/db";
 

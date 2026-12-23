@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createRequire } from "node:module";
 import { getTranslation } from "@beutl/i18n";
-import { formatTimestamp } from "../../apps/admin/src/lib/format";
 import { getDashboardGreeting } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/greeting";
 
 // Use the same React runtime as the app, not a second root-level dependency.
@@ -10,25 +9,6 @@ const { createElement } = appRequire("react");
 const { renderToStaticMarkup } = appRequire("react-dom/server");
 
 describe.each(["ja", "en"])("dashboard display text in %s", (lang) => {
-  it("renders the usage report timestamp without HTML entities", async () => {
-    const { t } = await getTranslation(lang);
-    const timestamp = formatTimestamp(new Date("2026-09-15T05:54:00.000Z"), lang);
-    const label = t("admin:ai.usage.since", { timestamp });
-
-    expect(label).toBe(lang === "ja" ? `${timestamp} 以降` : `Since ${timestamp}`);
-    expect(label).not.toContain("&#x2F;");
-  });
-
-  it.each(["OpenRouter", "Vercel AI Gateway"])(
-    "names %s in its model-page link",
-    async (provider) => {
-      const { t } = await getTranslation(lang);
-      expect(t("admin:ai.models.openProvider", { provider })).toBe(
-        lang === "ja" ? `${provider} で開く` : `Open on ${provider}`,
-      );
-    },
-  );
-
   it.each([null, undefined, "", "   ", "\t\n", "　"])(
     "uses a name-free greeting for %j",
     async (name) => {

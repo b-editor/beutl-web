@@ -51,16 +51,9 @@ describeWithCockroach(
           "folderId" STRING REFERENCES "StorageFolder" ("id") ON DELETE SET NULL
         )
       `);
-      await prisma.$executeRawUnsafe(`
-        CREATE TABLE "AiJob" (
-          "id" STRING PRIMARY KEY,
-          "resultFileId" STRING UNIQUE REFERENCES "File" ("id") ON DELETE SET NULL
-        )
-      `);
       setDbProvider(async () => prisma);
     });
     beforeEach(async () => {
-      await prisma.$executeRaw`DELETE FROM "AiJob"`;
       await prisma.$executeRaw`DELETE FROM "File"`;
       await prisma.storageFolder.deleteMany({});
     });
@@ -123,7 +116,7 @@ describeWithCockroach(
       expect(children).not.toHaveBeenCalled();
     });
 
-    it("excludes foreign descendants, foreign files and AI outputs from summaries", async () => {
+    it("excludes foreign descendants and foreign files from summaries", async () => {
       await prisma.storageFolder.createMany({
         data: [
           { id: "root", name: "Root", userId: "owner" },
@@ -134,8 +127,7 @@ describeWithCockroach(
       });
       await prisma.$executeRaw`INSERT INTO "File" ("id", "userId", "folderId") VALUES
         ('owned', 'owner', 'child'), ('foreign-file', 'other', 'child'),
-        ('ai-result', 'owner', 'child'), ('hidden-file', 'owner', 'hidden')`;
-      await prisma.$executeRaw`INSERT INTO "AiJob" ("id", "resultFileId") VALUES ('job', 'ai-result')`;
+        ('hidden-file', 'owner', 'hidden')`;
       expect(await storageFolderSummary("owner", "root")).toMatchObject({
         folderCount: 1,
         fileCount: 1,

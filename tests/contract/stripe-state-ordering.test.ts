@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  reconcilePurchasedCreditReversal,
-  reconcileSubscriptionObservation,
-  setDbProvider,
-} from "@beutl/db";
+import { reconcileSubscriptionObservation, setDbProvider } from "@beutl/db";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 function deferred() {
@@ -39,7 +35,8 @@ describe("monotonic Stripe state persistence", () => {
       userId: "user-1",
       stripeSubscriptionId: "sub_1",
       status: "active",
-      planId: "pro",
+      planId: "storage",
+      tier: "100gb",
       currentPeriodStart: new Date("2026-07-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-08-01T00:00:00.000Z"),
       stripeEventId: "evt_baseline",
@@ -87,7 +84,8 @@ describe("monotonic Stripe state persistence", () => {
       userId: "user-1",
       stripeSubscriptionId: "sub_1",
       status: "past_due",
-      planId: "pro",
+      planId: "storage",
+      tier: "100gb",
       currentPeriodStart: new Date("2026-08-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-09-01T00:00:00.000Z"),
       cancelAtPeriodEnd: false,
@@ -101,7 +99,8 @@ describe("monotonic Stripe state persistence", () => {
       userId: "user-1",
       stripeSubscriptionId: "sub_1",
       status: "active",
-      planId: "pro",
+      planId: "storage",
+      tier: "100gb",
       currentPeriodStart: new Date("2026-09-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-10-01T00:00:00.000Z"),
       cancelAtPeriodEnd: false,
@@ -130,7 +129,8 @@ describe("monotonic Stripe state persistence", () => {
     const common = {
       userId: "user-1",
       stripeSubscriptionId: "sub_1",
-      planId: "pro",
+      planId: "storage",
+      tier: "100gb",
       currentPeriodStart: new Date("2026-08-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-09-01T00:00:00.000Z"),
       cancelAtPeriodEnd: false,
@@ -158,7 +158,7 @@ describe("monotonic Stripe state persistence", () => {
       stripeCanonicalObservedAt: new Date("2026-08-01T00:00:01.300Z"),
     });
 
-    expect(memory.state.subscriptions.get("user-1:pro")).toMatchObject({
+    expect(memory.state.subscriptions.get("user-1:storage")).toMatchObject({
       status: "active",
       stripeEventId: "evt_a_active_recovery",
       stripeEventCreatedAt: eventTime,
@@ -171,7 +171,8 @@ describe("monotonic Stripe state persistence", () => {
     const common = {
       userId: "user-1",
       stripeSubscriptionId: "sub_1",
-      planId: "pro",
+      planId: "storage",
+      tier: "100gb",
       currentPeriodStart: new Date("2026-08-01T00:00:00.000Z"),
       currentPeriodEnd: new Date("2026-09-01T00:00:00.000Z"),
       cancelAtPeriodEnd: false,
@@ -194,109 +195,9 @@ describe("monotonic Stripe state persistence", () => {
       stripeCanonicalObservedAt: new Date("2026-08-01T00:00:02.100Z"),
     });
 
-    expect(memory.state.subscriptions.get("user-1:pro")).toMatchObject({
+    expect(memory.state.subscriptions.get("user-1:storage")).toMatchObject({
       status: "canceled",
       stripeEventId: "evt_terminal",
     });
   });
-
-  it.each([
-    ["refund", "pending", "failed"],
-    ["dispute", "needs_response", "won"],
-  ] as const)(
-    "keeps a terminal %s canonical state when an equal-time pending observation resumes",
-    async (reversalKind, pendingStatus, terminalStatus) => {
-      const bothRead = createBarrier(2);
-      const terminalWritten = deferred();
-      let initialReads = 0;
-      let state = {
-        id: "reversal-row",
-        stripePaymentId: "pi_1",
-        stripeReversalKind: reversalKind,
-        stripeReversalId: "reversal_1",
-        stripeAmount: 1_000,
-        stripeCurrency: "usd",
-        status: pendingStatus,
-        active: true,
-        progressionRank: 10,
-        stripeEventId: "evt_baseline",
-        stripeEventCreatedAt: new Date("2026-08-01T00:00:00.000Z"),
-        revision: 1,
-        createdAt: new Date("2026-08-01T00:00:00.000Z"),
-        updatedAt: new Date("2026-08-01T00:00:00.000Z"),
-      };
-
-      const prisma: any = {
-        stripeCreditReversal: {
-          upsert: async () => {
-            const snapshot = { ...state };
-            if (initialReads++ < 2) {
-              await bothRead();
-            }
-            return snapshot;
-          },
-          updateMany: async ({ where, data }: any) => {
-            if (data.status === pendingStatus) {
-              await terminalWritten.promise;
-            }
-            const matches =
-              state.id === where.id &&
-              state.revision === where.revision &&
-              state.progressionRank === where.progressionRank &&
-              state.stripeEventId === where.stripeEventId &&
-              sameDate(state.stripeEventCreatedAt, where.stripeEventCreatedAt);
-            if (!matches) return { count: 0 };
-            state = { ...state, ...data, updatedAt: new Date() };
-            if (data.status === terminalStatus) {
-              terminalWritten.resolve();
-            }
-            return { count: 1 };
-          },
-          findUnique: async () => ({ ...state }),
-        },
-        creditTransaction: {
-          findUnique: async () => null,
-        },
-        $transaction: async (callback: (tx: unknown) => Promise<unknown>) => await callback(prisma),
-      };
-      setDbProvider(async () => prisma as never);
-      const eventTime = new Date("2026-08-01T00:00:01.000Z");
-
-      const stalledPending = reconcilePurchasedCreditReversal({
-        stripePaymentId: "pi_1",
-        stripePayment: { amount: 1_000, currency: "usd" },
-        reversalKind,
-        reversalId: "reversal_1",
-        reversalAmount: 1_000,
-        reversalCurrency: "usd",
-        status: pendingStatus,
-        active: true,
-        stripeEventId: "evt_z_pending",
-        stripeEventCreatedAt: eventTime,
-      });
-      const terminal = reconcilePurchasedCreditReversal({
-        stripePaymentId: "pi_1",
-        stripePayment: { amount: 1_000, currency: "usd" },
-        reversalKind,
-        reversalId: "reversal_1",
-        reversalAmount: 1_000,
-        reversalCurrency: "usd",
-        status: terminalStatus,
-        active: false,
-        stripeEventId: "evt_a_terminal",
-        stripeEventCreatedAt: eventTime,
-      });
-
-      await Promise.all([stalledPending, terminal]);
-
-      expect(state).toMatchObject({
-        status: terminalStatus,
-        active: false,
-        progressionRank: 100,
-        stripeEventId: "evt_a_terminal",
-        stripeEventCreatedAt: eventTime,
-        revision: 2,
-      });
-    },
-  );
 });

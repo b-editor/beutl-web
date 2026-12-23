@@ -1,6 +1,6 @@
 // @beutl/core: Next.js/Cloudflare に依存しない純粋ロジックの共有パッケージ。
 // デスクトップ API (v1/v2/v3) と Web UI の両方から参照される。
-export { errorCodes, isApiErrorCode } from "./api-error-codes";
+export { errorCodes } from "./api-error-codes";
 export type { ApiErrorCode } from "./api-error-codes";
 export { selectPricing } from "./pricing";
 export {
@@ -8,8 +8,8 @@ export {
   isStripeInvalidRequestError,
   isStripeResourceMissingError,
 } from "./stripe-errors";
-export { formatAmount, formatFractionalAmount, isZeroDecimalCurrency } from "./currency-formatter";
-export { toLocaleTag, formatDate, formatDateTime, formatCount } from "./locale";
+export { formatAmount, isZeroDecimalCurrency } from "./currency-formatter";
+export { toLocaleTag, formatDate, formatDateTime } from "./locale";
 export { getRelativeTimeDifference } from "./relative-time";
 export { isValidNuGetVersionRange } from "./nuget-version-range";
 export { trustedClientAddress } from "./client-address";
@@ -143,71 +143,8 @@ export type { NupkgFile, NupkgOptions } from "./nupkg";
 export { createNupkgStream } from "./nupkg-stream";
 export type { NupkgStreamFile } from "./nupkg-stream";
 export { blobStream } from "./blob-stream";
-export {
-  AI_DEFAULT_OPERATION_MODELS,
-  AI_OPERATIONS,
-  AI_PLAN_MONTHLY_USAGE_LIMIT_KEY,
-  AI_PROVIDER_USD_PER_USAGE_UNIT_KEY,
-  AI_SETTINGS,
-  AI_IMAGE_EDIT_TASKS,
-  DEFAULT_MONTHLY_USAGE_LIMIT,
-  DEFAULT_PROVIDER_USD_PER_USAGE_UNIT,
-  MAX_MODEL_ID_LENGTH,
-  MIN_PRICE_UNITS,
-  MAX_PRICE_UNITS,
-  MIN_MODEL_USAGE_PERCENT,
-  MAX_MODEL_USAGE_PERCENT,
-  MIN_MONTHLY_USAGE_LIMIT,
-  MAX_MONTHLY_USAGE_LIMIT,
-  MIN_PROVIDER_USD_PER_USAGE_UNIT,
-  MAX_PROVIDER_USD_PER_USAGE_UNIT,
-  isAiModelId,
-  isAiSettingKey,
-  validateAiSettingValue,
-} from "./ai-settings";
-export type {
-  AiImageEditTask,
-  AiOperation,
-  AiSettingDefinition,
-  AiSettingKind,
-  AiSettingValidationError,
-  AiSettingValidationResult,
-} from "./ai-settings";
-export {
-  AI_PRICING_CATALOG,
-  aiBillingUnitOf,
-  aiMinimumChargeOf,
-  aiMinimumQuantityOf,
-} from "./ai-pricing-catalog";
-export * from "./ai-capabilities";
-export * from "./ai-model-options";
 export * from "./request-body-limit";
-export type { AiBillingUnit, AiModelChargeCapabilities } from "./ai-pricing-catalog";
-export {
-  addDecimalAmounts,
-  multiplyDecimalAmounts,
-  parseNonNegativeDecimalFraction,
-} from "./decimal-arithmetic";
-export {
-  derivePlanUnitValue,
-  deriveTopUpUnitValue,
-  describeAllowanceEquivalent,
-  describeAllowanceEquivalents,
-  operationAmount,
-  usageUnitsForProviderCost,
-  USD_MICROS_PER_DOLLAR,
-  USAGE_UNIT_MICROS_PER_UNIT,
-  MAX_USAGE_UNITS,
-  normalizeUsageUnits,
-  ceilUsageUnits,
-} from "./ai-allowance";
-export type { AiAllowanceEquivalent, AiAllowanceQuantityKind, AiUnitValue } from "./ai-allowance";
-export {
-  allowsStripePromotionCodes,
-  isValidStripeCheckoutAmount,
-  isValidStripeCheckoutSessionAmount,
-  isZeroCostStripeCheckoutSessionAmount,
-} from "./stripe-checkout";
+export { allowsStripePromotionCodes } from "./stripe-checkout";
 export * from "./storage-management";
 export * from "./git-repositories";
 export * from "./byte-range";

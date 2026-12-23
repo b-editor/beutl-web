@@ -56,7 +56,7 @@ function providerFor(
             return { count: args.data.length };
           },
         },
-        aiStorageCleanup: {
+        storageObjectCleanup: {
           findMany: async () => {
             call(written);
             return [];
@@ -98,11 +98,11 @@ describe("account storage cleanup preparation", () => {
       updated: [],
       batches: 0,
     };
-    providerFor(["ai/image/job-1/output", "packages/user-1/archive"], [], written);
+    providerFor(["storage/user-1/file-1", "packages/user-1/archive"], [], written);
 
     await expect(enqueueUserStorageCleanups({ userId: "user-1", now })).resolves.toBe(2);
 
-    expect(written.created).toEqual(["ai/image/job-1/output", "packages/user-1/archive"]);
+    expect(written.created).toEqual(["storage/user-1/file-1", "packages/user-1/archive"]);
     expect(written.updated).toEqual([]);
   });
 
@@ -224,7 +224,7 @@ describe("account storage cleanup preparation", () => {
               return { count: data.length };
             },
           },
-          aiStorageCleanup: {
+          storageObjectCleanup: {
             findMany: async () => [],
             createMany: async ({ data }: { data: Array<{ objectKey: string }> }) => {
               objectCleanups.push(...data.map((item) => item.objectKey));
@@ -296,7 +296,7 @@ describe("account storage cleanup preparation", () => {
               return { count: 0 };
             },
           },
-          aiStorageCleanup: {
+          storageObjectCleanup: {
             findMany: async () => [],
             createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
             updateMany: async () => ({ count: 0 }),
@@ -311,12 +311,11 @@ describe("account storage cleanup preparation", () => {
   });
 
   it("blocks an unfinished upload from mutating an active cleanup lease", async () => {
-    const objectKey = "ai/image/job-1/output";
+    const objectKey = "storage/user-1/file-1";
     const lease = new Date(now.getTime() + 5 * 60 * 1000);
     const updates: { where: unknown; data: unknown }[] = [];
     const existing = {
       objectKey,
-      aiJobId: "job-1",
       state: "cleanup",
       notBefore: lease,
     };
@@ -344,7 +343,7 @@ describe("account storage cleanup preparation", () => {
           storageMultipartCleanup: {
             createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
           },
-          aiStorageCleanup: {
+          storageObjectCleanup: {
             findMany: async () => [
               {
                 ...existing,
@@ -357,12 +356,10 @@ describe("account storage cleanup preparation", () => {
               const where = args.where;
               const matchesLease = existing.notBefore <= now || existing.state === "writing";
               if (matchesLease) {
-                existing.aiJobId = args.data.aiJobId;
                 existing.state = args.data.state;
                 existing.notBefore = args.data.notBefore;
               }
               if (where.NOT?.notBefore && existing.notBefore > now) {
-                existing.aiJobId = args.data.aiJobId;
                 existing.state = args.data.state;
               }
               return { count: 1 };
@@ -380,11 +377,10 @@ describe("account storage cleanup preparation", () => {
   });
 
   it("does not overwrite an expired cleanup lease owned by a cleaner", async () => {
-    const objectKey = "ai/image/job-expired/output";
+    const objectKey = "storage/user-1/file-expired";
     const expired = new Date(now.getTime() - 1_000);
     const existing = {
       objectKey,
-      aiJobId: "job-old",
       state: "cleanup",
       leaseToken: "expired-token",
       notBefore: expired,
@@ -414,7 +410,7 @@ describe("account storage cleanup preparation", () => {
           storageMultipartCleanup: {
             createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
           },
-          aiStorageCleanup: {
+          storageObjectCleanup: {
             findMany: async () => [existing],
             createMany: async () => ({ count: 1 }),
             updateMany: async () => {

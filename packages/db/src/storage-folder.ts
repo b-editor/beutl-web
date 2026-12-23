@@ -33,41 +33,6 @@ async function folderBelongsToUser(
   return (await tx.storageFolder.count({ where: { id: folderId, userId } })) === 1;
 }
 
-// The name of one of this user's folders, for telling them where a file went;
-// null when the folder is gone.
-export async function findStorageFolderNameByIdAndUserId({
-  folderId,
-  userId,
-  prisma,
-}: {
-  folderId: string;
-  userId: string;
-  prisma?: PrismaTransaction;
-}): Promise<string | null> {
-  const db = prisma ?? (await getDb());
-  const folder = await db.storageFolder.findFirst({
-    where: { id: folderId, userId },
-    select: { name: true },
-  });
-  return folder?.name ?? null;
-}
-
-// Whether a folder the client named is one of this user's. A write that lands
-// a file in a folder asks before reserving anything, and again inside its own
-// transaction, because the folder may go away in between.
-export async function storageFolderBelongsToUser({
-  folderId,
-  userId,
-  prisma,
-}: {
-  folderId: string;
-  userId: string;
-  prisma?: PrismaTransaction;
-}): Promise<boolean> {
-  const db = prisma ?? (await getDb());
-  return await folderBelongsToUser(db, folderId, userId);
-}
-
 export async function createStorageFolder({
   userId,
   name,
@@ -144,8 +109,7 @@ export async function deleteEmptyStorageFolder({
       if (!(await folderBelongsToUser(tx, folderId, userId))) {
         return { kind: "notFound" as const };
       }
-      // Check every relationship affected by the cascades, including files
-      // excluded from the storage listing (for example, AI results).
+      // Check every relationship affected by the cascades.
       const child = await tx.storageFolder.findFirst({
         where: { parentId: folderId },
         select: { id: true },
@@ -194,7 +158,7 @@ export async function deleteStorageFolderTree({
     }
     const folderIds = await folderSubtree(tx, folderId, userId);
     const inUse = await tx.file.count({
-      where: { folderId: { in: folderIds }, userId, aiJobResult: null, ...FILE_IN_USE_WHERE },
+      where: { folderId: { in: folderIds }, userId, ...FILE_IN_USE_WHERE },
     });
     if (inUse > 0) return { kind: "inUse" as const };
     return { kind: "ready" as const };
@@ -215,7 +179,7 @@ export async function deleteStorageFolderTree({
       }
       const folderIds = await folderSubtree(tx, folderId, userId);
       const batch: { id: string }[] = await tx.file.findMany({
-        where: { folderId: { in: folderIds }, userId, aiJobResult: null },
+        where: { folderId: { in: folderIds }, userId },
         select: { id: true },
         orderBy: { id: "asc" },
         take: STORAGE_FOLDER_DELETE_BATCH,

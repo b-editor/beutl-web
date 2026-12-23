@@ -35,12 +35,9 @@ describe("contentSecurityPolicy", () => {
     );
     expect(directive(csp, "style-src")).toBe("style-src 'self' 'unsafe-inline'");
     // markdown 本文の任意 img URL とプロバイダのアバターを https: で許容する。
-    // blob: は AI 面のローカルファイルのプレビュー (URL.createObjectURL) 用。
-    expect(directive(csp, "img-src")).toBe("img-src 'self' https: data: blob:");
+    expect(directive(csp, "img-src")).toBe("img-src 'self' https: data:");
     expect(directive(csp, "font-src")).toBe("font-src 'self'");
-    // blob: は動画/音声のプレビューとメタデータ取得 (ai-video-duration.ts が
-    // video 要素に createObjectURL を渡す) 用。
-    expect(directive(csp, "media-src")).toBe("media-src 'self' blob:");
+    expect(directive(csp, "media-src")).toBe("media-src 'self'");
     expect(directive(csp, "connect-src")).toBe("connect-src 'self' https://cloudflareinsights.com");
     expect(directive(csp, "object-src")).toBe("object-src 'none'");
     expect(directive(csp, "frame-ancestors")).toBe("frame-ancestors 'none'");
@@ -156,7 +153,7 @@ describe("wiring", () => {
   it("wraps the web proxy, keeping the api and _next exclusions", async () => {
     const proxy = await readFile(new URL("../../apps/web/src/proxy.ts", import.meta.url), "utf8");
     expect(proxy).toContain("export function proxy(request: NextRequest)");
-    expect(proxy).toContain("applySecurityHeaders(oversized ?? localeMiddleware(request), {");
+    expect(proxy).toContain("applySecurityHeaders(localeMiddleware(request), {");
     expect(proxy).toContain("STORAGE_ORIGIN: storageOrigin()");
     expect(proxy).toContain(String.raw`"/((?!_next|api/|\\.well-known/).*)"`);
   });
@@ -168,7 +165,7 @@ describe("wiring", () => {
     expect(proxy).toContain('"/((?!_next|api/).*)"');
   });
 
-  it.each(["web", "admin", "image-worker", "nuget-server"])(
+  it.each(["web", "admin", "nuget-server"])(
     "keeps the %s Worker off workers.dev, which a deploy would otherwise turn back on",
     async (app) => {
       const config = await readFile(

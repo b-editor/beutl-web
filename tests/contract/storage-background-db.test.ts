@@ -122,7 +122,7 @@ describe("storage cleanup after the Web response closes", () => {
         creationLeaseToken: null,
         creationLeaseUntil: null,
       });
-      expect(memory.state.aiStorageCleanups.get(upload.objectKey)).toMatchObject({
+      expect(memory.state.storageObjectCleanups.get(upload.objectKey)).toMatchObject({
         state: "cleanup",
         notBefore: new Date(),
       });

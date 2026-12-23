@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { zipSync, strToU8 } from "fflate";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { setDbProvider } from "@beutl/db";
-import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";
 import app from "../../packages/api/src/nuget/app";
 import { parseNuspec } from "../../packages/api/src/nuget/archive";
 import {
@@ -60,7 +60,6 @@ const file = () => ({
   Package: [],
   Profile: [],
   PackageScreenshot: [],
-  aiJobResult: null,
   Release: [
     {
       published: true,

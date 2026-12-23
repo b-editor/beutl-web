@@ -384,7 +384,7 @@ describe("new billing migrations", () => {
 
   it("keeps the unknown-probe rolling cutover contract in the runbook", async () => {
     const docs = await readFile(
-      new URL("../../docs/stripe-ai-billing-migration.md", import.meta.url),
+      new URL("../../docs/billing-storage-migrations.md", import.meta.url),
       "utf8",
     );
     expect(docs).toContain("20260829010000_add_unknown_probe_lease");

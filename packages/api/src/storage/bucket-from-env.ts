@@ -2,7 +2,7 @@
 // バインディング (BEUTL_R2_BUCKET)。BEUTL_STORAGE_PROVIDER=s3 なら S3 互換
 // ストレージへ SigV4 署名付き HTTP でアクセスする。Web (OpenNext) と API
 // Worker の両方がここを通るので、設定の読み方はこの 1 か所に閉じる。
-import type { R2BucketLike } from "../ai/r2-provider";
+import type { R2BucketLike } from "./r2-provider";
 import { createLayeredBucket } from "./layered-bucket";
 import { createS3CompatibleBucket, type S3CompatibleBucketOptions } from "./s3-compatible-bucket";
 

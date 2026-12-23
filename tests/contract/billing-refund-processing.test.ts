@@ -4,7 +4,7 @@ import {
   BILLING_REFUND_BASE_RETRY_MS,
   BILLING_REFUND_MAX_ATTEMPTS,
   processBillingRefunds,
-} from "../../packages/api/src/ai/billing-refunds";
+} from "../../packages/api/src/billing/billing-refunds";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 const now = new Date("2026-08-11T15:00:00.000Z");

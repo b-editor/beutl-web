@@ -1,17 +1,13 @@
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import { getScheduledCancellationTime, isCancellationScheduled } from "./cancellation";
 import {
-  fulfillOrRefundTopUpPayment,
-  getSubscriptionPeriod,
-  resolveTopUpPayment,
-} from "./ai-billing";
-import {
   resolvePersistedSubscriptionOffer,
   resolveSubscriptionOffer,
   subscriptionPlanFromStripe,
   type SubscriptionOfferRecord,
 } from "./subscription-billing";
-import { subscriptionPlanConfig, type SubscriptionPlanConfig } from "./subscription-plans";
+import { getSubscriptionPeriod } from "./subscription-period";
+import { subscriptionPlanConfigOf, type SubscriptionPlanConfig } from "./subscription-plans";
 import type { createStripe } from "./config";
 import { isStripeResourceMissingError } from "./errors";
 import { resolveInvoiceServicePeriod } from "./invoice-period";
@@ -20,20 +16,16 @@ import {
   resolvePackagePayment,
   resolvePackagePaymentOwner,
 } from "./package-payment";
-import { getCanonicalPaymentRefundState } from "@beutl/api/ai/refund-state";
-import { observeBillingRefundForPaymentIntent } from "@beutl/api/ai/billing-refunds";
+import { observeBillingRefundForPaymentIntent } from "@beutl/api/billing/billing-refunds";
 import {
   deleteSubscriptionCheckoutAttempt,
-  findCreditPurchaseByStripePaymentId,
   findCustomerByStripeId,
   findPackagePaymentReference,
   getSubscription,
   listSubscriptionsByUserId,
   PACKAGE_PAYMENT_EVENT_RANK,
-  reconcilePurchasedCreditReversal,
   reconcileSubscriptionEntitlementHold,
   reconcileSubscriptionObservation,
-  recordTopUpRefund,
   recordPackagePaymentSucceeded,
   restorePackagePayment,
   revokePackagePayment,
@@ -42,7 +34,6 @@ import {
 } from "@beutl/db";
 import type Stripe from "stripe";
 import {
-  ACTIVE_DISPUTE_STATUSES,
   compareSubscriptionRank,
   getInvoiceSubscription,
   isOwnedSubscription,
@@ -65,12 +56,22 @@ type StoredSubscription = Omit<
   "entitlementHeld"
 >;
 
-// Which plan a Stripe subscription belongs to, from its metadata. A
-// subscription that names no known plan is examined as AI Pro, which is how
-// every subscription was read before plans existed; its offer then fails to
-// resolve unless the metadata says "pro".
-function planFor(subscription: Pick<Stripe.Subscription, "metadata">): SubscriptionPlanConfig {
-  return subscriptionPlanFromStripe(subscription) ?? subscriptionPlanConfig("pro");
+// Which plan a Stripe subscription belongs to, from its metadata. Null for a
+// subscription of no plan that is sold now, such as one of the former AI Pro
+// plan: its events are acknowledged, because a retry would not change that.
+function planFor(
+  subscription: Pick<Stripe.Subscription, "id" | "metadata">,
+  event: StripeEventObservation,
+): SubscriptionPlanConfig | null {
+  const plan = subscriptionPlanFromStripe(subscription);
+  if (!plan) {
+    console.warn("Acknowledging a Stripe event for a subscription of no known plan", {
+      eventId: event.id,
+      stripeSubscriptionId: subscription.id,
+      planId: subscription.metadata?.planId ?? null,
+    });
+  }
+  return plan;
 }
 
 function getExpandableId(value: string | { id: string } | null | undefined): string | null {
@@ -78,75 +79,6 @@ function getExpandableId(value: string | { id: string } | null | undefined): str
     return value;
   }
   return value?.id ?? null;
-}
-
-async function reconcileCanonicalRefund(
-  stripe: StripeClient,
-  eventRefund: Stripe.Refund,
-  event: StripeEventObservation,
-): Promise<boolean> {
-  const refund = await stripe.refunds.retrieve(eventRefund.id);
-  const paymentIntentId = getExpandableId(refund.payment_intent);
-  if (!paymentIntentId) {
-    return false;
-  }
-
-  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-  const [purchase, resolution] = await Promise.all([
-    findCreditPurchaseByStripePaymentId({
-      stripePaymentId: paymentIntent.id,
-    }),
-    resolveTopUpPayment(paymentIntent),
-  ]);
-  if (!purchase && !resolution) return false;
-  if (
-    purchase &&
-    ((purchase.stripePaymentAmount != null &&
-      purchase.stripePaymentAmount !== paymentIntent.amount_received) ||
-      (purchase.stripeCurrency != null &&
-        purchase.stripeCurrency !== paymentIntent.currency.toLowerCase()))
-  ) {
-    throw new Error(`AI top-up ${paymentIntent.id} conflicts with its persisted purchase`);
-  }
-  if (resolution?.status === "invalid" && !purchase) return true;
-
-  const canonicalRefundState = await getCanonicalPaymentRefundState({
-    stripe,
-    stripePaymentIntentId: paymentIntentId,
-  });
-  const canonicalPaymentIntent = canonicalRefundState.paymentIntent;
-
-  const status = refund.status ?? "unknown";
-  await reconcilePurchasedCreditReversal({
-    stripePaymentId: canonicalPaymentIntent.id,
-    stripePayment: {
-      amount: canonicalPaymentIntent.amount_received,
-      currency: canonicalPaymentIntent.currency,
-    },
-    reversalKind: "refund",
-    reversalId: refund.id,
-    reversalAmount: refund.amount,
-    reversalCurrency: refund.currency,
-    status,
-    // Reserve the value as soon as a refund exists. Explicit failed/canceled
-    // states restore it after Stripe confirms that funds were not returned.
-    active: status !== "failed" && status !== "canceled",
-    stripeEventId: event.id,
-    stripeEventCreatedAt: stripeEventCreatedAt(event),
-  });
-  if (resolution?.attempt) {
-    await recordTopUpRefund({
-      attemptId: resolution.attempt.id,
-      stripePaymentIntentId: canonicalPaymentIntent.id,
-      refundId: refund.id,
-      refundStatus: status,
-      refundTargetAmount: canonicalRefundState.targetAmount,
-      refundSucceededAmount: canonicalRefundState.succeededAmount,
-      refundPendingAmount: canonicalRefundState.pendingAmount,
-      refundCurrency: canonicalRefundState.currency,
-    });
-  }
-  return true;
 }
 
 async function reconcileDurableBillingRefund(
@@ -161,54 +93,6 @@ async function reconcileDurableBillingRefund(
     stripePaymentIntentId,
     observedAt: new Date(),
   });
-}
-
-async function reconcileCanonicalDispute(
-  stripe: StripeClient,
-  eventDispute: Stripe.Dispute,
-  event: StripeEventObservation,
-): Promise<boolean> {
-  const dispute = await stripe.disputes.retrieve(eventDispute.id);
-  const paymentIntentId = getExpandableId(dispute.payment_intent);
-  if (!paymentIntentId) {
-    return false;
-  }
-
-  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-  const [purchase, resolution] = await Promise.all([
-    findCreditPurchaseByStripePaymentId({
-      stripePaymentId: paymentIntent.id,
-    }),
-    resolveTopUpPayment(paymentIntent),
-  ]);
-  if (!purchase && !resolution) return false;
-  if (
-    purchase &&
-    ((purchase.stripePaymentAmount != null &&
-      purchase.stripePaymentAmount !== paymentIntent.amount_received) ||
-      (purchase.stripeCurrency != null &&
-        purchase.stripeCurrency !== paymentIntent.currency.toLowerCase()))
-  ) {
-    throw new Error(`AI top-up ${paymentIntent.id} conflicts with its persisted purchase`);
-  }
-  if (resolution?.status === "invalid" && !purchase) return true;
-
-  await reconcilePurchasedCreditReversal({
-    stripePaymentId: paymentIntent.id,
-    stripePayment: {
-      amount: paymentIntent.amount_received,
-      currency: paymentIntent.currency,
-    },
-    reversalKind: "dispute",
-    reversalId: dispute.id,
-    reversalAmount: dispute.amount,
-    reversalCurrency: dispute.currency,
-    status: dispute.status,
-    active: ACTIVE_DISPUTE_STATUSES.has(dispute.status),
-    stripeEventId: event.id,
-    stripeEventCreatedAt: stripeEventCreatedAt(event),
-  });
-  return true;
 }
 
 async function resolveCanonicalSubscription(
@@ -393,7 +277,8 @@ async function resolveSubscriptionPayment(
   owned: OwnedSubscriptionInvoicePayment,
 ) {
   const { invoice, subscription, customerId, customer } = owned;
-  const plan = planFor(subscription);
+  const plan = planFor(subscription, event);
+  if (!plan) return null;
   const billingOffer = await resolveSubscriptionOffer(plan, stripe, subscription, {
     ownershipVerified: true,
   });
@@ -440,7 +325,7 @@ async function resolveSubscriptionPayment(
   };
 }
 
-async function reconcileProEntitlementHold({
+async function reconcileReversalEntitlementHold({
   stripe,
   stripePaymentIntentId,
   reversalKind,
@@ -484,7 +369,7 @@ async function reconcileProEntitlementHold({
   return true;
 }
 
-async function reconcileProRefund(
+async function reconcileSubscriptionRefund(
   stripe: StripeClient,
   eventRefund: Stripe.Refund,
   event: Stripe.Event,
@@ -493,7 +378,7 @@ async function reconcileProRefund(
   const paymentIntentId = getExpandableId(refund.payment_intent);
   if (!paymentIntentId) return false;
   const status = refund.status ?? "unknown";
-  return await reconcileProEntitlementHold({
+  return await reconcileReversalEntitlementHold({
     stripe,
     stripePaymentIntentId: paymentIntentId,
     reversalKind: "refund",
@@ -504,7 +389,7 @@ async function reconcileProRefund(
   });
 }
 
-async function reconcileProDispute(
+async function reconcileSubscriptionDispute(
   stripe: StripeClient,
   eventDispute: Stripe.Dispute,
   event: Stripe.Event,
@@ -512,7 +397,7 @@ async function reconcileProDispute(
   const dispute = await stripe.disputes.retrieve(eventDispute.id);
   const paymentIntentId = getExpandableId(dispute.payment_intent);
   if (!paymentIntentId) return false;
-  return await reconcileProEntitlementHold({
+  return await reconcileReversalEntitlementHold({
     stripe,
     stripePaymentIntentId: paymentIntentId,
     reversalKind: "dispute",
@@ -665,10 +550,7 @@ async function handleRefundedCharge(
   if (!paymentIntentId) {
     return;
   }
-  if (await reconcileCanonicalRefund(stripe, refund, event)) {
-    return;
-  }
-  if (await reconcileProRefund(stripe, refund, event)) {
+  if (await reconcileSubscriptionRefund(stripe, refund, event)) {
     return;
   }
   await revokeRefundedPayment({
@@ -735,11 +617,11 @@ async function reconcileSubscriptionAfterReversal(
       continue;
     }
 
+    const plan =
+      subscriptionPlanFromStripe(subscription) ?? subscriptionPlanConfigOf(stored.planId);
+    if (!plan) continue;
     await persistSubscriptionObservation({
-      plan: subscriptionPlanConfig(
-        subscriptionPlanFromStripe(subscription)?.id ??
-          (stored.planId === "storage" ? "storage" : "pro"),
-      ),
+      plan,
       subscription,
       userId: customer.userId,
       event,
@@ -971,7 +853,8 @@ export async function handleStripeEvent(
         });
         break;
       }
-      const plan = planFor(retrievedSubscription);
+      const plan = planFor(retrievedSubscription, event);
+      if (!plan) break;
       const { subscription, canonicalObservedAt, billingOffer } =
         await resolveCanonicalSubscription(
           stripe,
@@ -1063,7 +946,8 @@ export async function handleStripeEvent(
         });
         break;
       }
-      const plan = planFor(subscription);
+      const plan = planFor(subscription, event);
+      if (!plan) break;
       const storedSubscription = await getSubscription({
         userId: customer.userId,
         planId: plan.id,
@@ -1121,7 +1005,8 @@ export async function handleStripeEvent(
         });
         break;
       }
-      const plan = planFor(retrievedSubscription);
+      const plan = planFor(retrievedSubscription, event);
+      if (!plan) break;
       const { subscription, canonicalObservedAt, billingOffer } =
         await resolveCanonicalSubscription(
           stripe,
@@ -1146,8 +1031,7 @@ export async function handleStripeEvent(
         break;
       }
 
-      // A paid renewal advances the Stripe billing period. The included
-      // allowance resets lazily when this period changes; no credits are granted.
+      // A paid renewal advances the Stripe billing period.
       const ownedBillingOffer =
         billingOffer ??
         (await resolveSubscriptionOffer(plan, stripe, subscription, {
@@ -1184,11 +1068,9 @@ export async function handleStripeEvent(
     case "refund.updated":
     case "refund.failed": {
       const refund = event.data.object as Stripe.Refund;
-      const handledAsAiTopUp = await reconcileCanonicalRefund(stripe, refund, event);
-      const handledAsDurableBillingRefund =
-        !handledAsAiTopUp && (await reconcileDurableBillingRefund(stripe, refund));
-      const handledAsPro = !handledAsAiTopUp && (await reconcileProRefund(stripe, refund, event));
-      if (!handledAsAiTopUp && !handledAsDurableBillingRefund && !handledAsPro) {
+      const handledAsDurableBillingRefund = await reconcileDurableBillingRefund(stripe, refund);
+      const handledAsSubscription = await reconcileSubscriptionRefund(stripe, refund, event);
+      if (!handledAsDurableBillingRefund && !handledAsSubscription) {
         await handleRefund(stripe, refund, event);
       }
       await reconcileSubscriptionAfterReversal(
@@ -1204,28 +1086,13 @@ export async function handleStripeEvent(
     case "charge.dispute.funds_withdrawn":
     case "charge.dispute.funds_reinstated": {
       const dispute = event.data.object as Stripe.Dispute;
-      const handledAsAiTopUp = await reconcileCanonicalDispute(stripe, dispute, event);
-      const handledAsPro = !handledAsAiTopUp && (await reconcileProDispute(stripe, dispute, event));
-      if (!handledAsAiTopUp && !handledAsPro) {
+      if (!(await reconcileSubscriptionDispute(stripe, dispute, event))) {
         await handleDispute(stripe, dispute, event);
       }
       break;
     }
     case "payment_intent.succeeded": {
       const paymentIntent = event.data.object as Stripe.PaymentIntent;
-
-      if (paymentIntent.metadata?.creditAmount) {
-        const result = await fulfillOrRefundTopUpPayment(stripe, paymentIntent);
-        if (result.status === "fulfilled") {
-          await addAuditLog({
-            userId: result.userId,
-            action: "ai.creditPurchase",
-            details: `paymentIntentId: ${paymentIntent.id}, amount: ${result.creditAmount}`,
-          });
-        }
-        return;
-      }
-
       await handlePaymentSucceeded(stripe, paymentIntent, event);
       break;
     }

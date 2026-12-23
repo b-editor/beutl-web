@@ -40,6 +40,13 @@ function isRetryableWriteConflict(error: unknown): boolean {
   return false;
 }
 
+// Exported so a caller that supplies its own transaction — where a rejected
+// insert has already aborted everything and nothing can be read back here —
+// can still recognize that the write it lost was applied by the winner.
+export function isUniqueConstraintViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
+}
+
 export const startTransaction = async <T>(callback: (tx: PrismaTransaction) => Promise<T>) => {
   const db = await getDb();
   return await db.$transaction(callback);

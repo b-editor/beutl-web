@@ -35,35 +35,22 @@ function sourceFiles(directory: string): string[] {
 describe("Cloudflare Worker memory footprint", () => {
   it("loads shared API services without constructing HTTP routers", async () => {
     const services = await import("@beutl/api");
-    const { prepareImageGeneration } = await import("@beutl/api/ai/image-generation");
-
-    expect(prepareImageGeneration).toBeTypeOf("function");
-    expect((await import("@beutl/api/ai/image-editing")).prepareImageEdit).toBeTypeOf("function");
-    expect((await import("@beutl/api/ai/translation")).prepareTranslation).toBeTypeOf("function");
-    expect((await import("@beutl/api/ai/transcription")).prepareTranscription).toBeTypeOf(
-      "function",
-    );
-
-    expect(
-      services.parseReplayableAiJobInput("image", {
-        prompt: "A landscape",
-        aspectRatio: "1:1",
-      }).success,
-    ).toBe(true);
-    expect(services.getEntitlements).toBeTypeOf("function");
-    expect(services.readBoundedResponseText).toBeTypeOf("function");
+    expect(services.getStorageEntitlement).toBeTypeOf("function");
+    expect(services.reconcileStorageCleanups).toBeTypeOf("function");
   });
 
   it("keeps the OpenNext R2 registry independent from the API barrel", () => {
     const apiPackage = packageJson("packages/api/package.json");
     const prisma = source("apps/web/src/prisma.ts");
-    const provider = source("packages/api/src/ai/r2-provider.ts");
+    const provider = source("packages/api/src/storage/r2-provider.ts");
 
-    expect(apiPackage.exports?.["./ai/r2-provider"]).toBe("./src/ai/r2-provider.ts");
+    expect(apiPackage.exports?.["./storage/r2-provider"]).toBe("./src/storage/r2-provider.ts");
     expect(apiPackage.exports?.["./storage/bucket-from-env"]).toBe(
       "./src/storage/bucket-from-env.ts",
     );
-    expect(prisma).toContain('import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";');
+    expect(prisma).toContain(
+      'import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";',
+    );
     expect(prisma).toContain(
       'import { resolveStorageBucket } from "@beutl/api/storage/bucket-from-env";',
     );
@@ -124,12 +111,5 @@ describe("Cloudflare Worker memory footprint", () => {
         /from "@beutl\/api(?:\/(?:app|runtime))?"/u,
       );
     }
-  });
-
-  it("does not initialize video provider schemas for non-video entitlement reads", () => {
-    const entitlements = source("packages/api/src/ai/entitlements.ts");
-
-    expect(entitlements).not.toContain('from "./video-model-capabilities"');
-    expect(entitlements).not.toContain('import("./video-model-capabilities")');
   });
 });

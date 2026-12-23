@@ -7,15 +7,9 @@ vi.mock("@beutl/api", () => {
 vi.mock("@beutl/db", () => {
   throw new Error("Response readers must not load database services");
 });
-vi.mock("../../packages/api/src/ai/openrouter", () => {
-  throw new Error("Response readers must not load the OpenRouter client");
-});
-vi.mock("../../packages/api/src/ai/providers/vercel-gateway", () => {
-  throw new Error("Response readers must not load the Gateway client");
-});
 
 describe("bounded response reading", () => {
-  it("loads Admin telemetry readers without AI or database dependencies", async () => {
+  it("loads Admin telemetry readers without the API barrel or database dependencies", async () => {
     const errors = await import("../../apps/admin/src/lib/desktop-errors-server");
     const usage = await import("../../apps/admin/src/lib/desktop-usage-server");
     expect(errors.fetchDesktopErrors).toBeTypeOf("function");

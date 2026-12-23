@@ -1,5 +1,5 @@
-// サブスクリプションのチェックアウト試行。ユーザー × プランで 1 行。AI Pro も
-// ストレージも同じ手続きで、cleanup の kind にはプラン ID が入る。
+// サブスクリプションのチェックアウト試行。ユーザー × プランで 1 行。どのプランも
+// 同じ手続きで、cleanup の kind にはプラン ID が入る。
 import { getDb } from "./provider";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 import { scheduleStripeCheckoutCleanup } from "./stripe-checkout-cleanup";

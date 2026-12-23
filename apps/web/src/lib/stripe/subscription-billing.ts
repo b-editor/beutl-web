@@ -65,7 +65,6 @@ function subscriptionTermsFromPrice(
     stripeProductId,
     unitAmount: price.unit_amount,
     currency: price.currency,
-    creditAmount: null,
     recurringInterval: "month",
     recurringIntervalCount: 1,
     tier,

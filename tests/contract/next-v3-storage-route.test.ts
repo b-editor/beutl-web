@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { sign } from "hono/jwt";
 import { setDbProvider } from "@beutl/db";
-import { setR2BucketProvider } from "@beutl/api/ai/r2-provider";
+import { setR2BucketProvider } from "@beutl/api/storage/r2-provider";
 import * as route from "../../apps/web/src/app/api/v3/[[...route]]/route";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 

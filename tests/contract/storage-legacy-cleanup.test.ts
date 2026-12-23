@@ -25,13 +25,12 @@ beforeAll(async () => {
 });
 
 import {
-  claimAiStorageCleanupForDeletion,
+  claimStorageCleanupForDeletion,
   createDedicatedStorageReservation,
   DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS,
-  deleteAiStorageCleanup,
+  deleteStorageCleanup,
   deleteFileWithStorageCleanup,
   deleteUserFilesWithStorageCleanup,
-  findStorageCleanupForMutation,
   freezeStorageUploadForAccountDeletion,
   deleteReleaseWithStorageCleanup,
   deleteDevPackage,
@@ -41,7 +40,7 @@ import {
   runWithSharedDb,
   setDbProvider,
 } from "@beutl/db";
-import { reconcileAiStorageCleanups, setR2BucketProvider } from "@beutl/api";
+import { reconcileStorageCleanups, setR2BucketProvider } from "@beutl/api";
 import { createInMemoryPrisma } from "../stubs/in-memory-prisma";
 
 describe("legacy storage cleanup contracts", () => {
@@ -86,8 +85,8 @@ describe("legacy storage cleanup contracts", () => {
     bucket.put.mockImplementation(async () => {
       order.push("put");
     });
-    const originalCreate = memory.prisma.aiStorageCleanup.create;
-    memory.prisma.aiStorageCleanup.create = async (args: never) => {
+    const originalCreate = memory.prisma.storageObjectCleanup.create;
+    memory.prisma.storageObjectCleanup.create = async (args: never) => {
       order.push("outbox");
       return originalCreate(args);
     };
@@ -97,7 +96,7 @@ describe("legacy storage cleanup contracts", () => {
     const record = await createStorageFile({ file, userId: "u", visibility: "PRIVATE" });
     expect(order.slice(0, 2)).toEqual(["outbox", "put"]);
     expect(memory.state.files.has(record.id)).toBe(true);
-    expect(memory.state.aiStorageCleanups.has(record.objectKey)).toBe(false);
+    expect(memory.state.storageObjectCleanups.has(record.objectKey)).toBe(false);
   });
 
   it("leaves the writing outbox when File insertion fails", async () => {
@@ -110,12 +109,12 @@ describe("legacy storage cleanup contracts", () => {
     await expect(createStorageFile({ file, userId: "u", visibility: "PRIVATE" })).rejects.toThrow(
       "db unavailable",
     );
-    expect(memory.state.aiStorageCleanups.size).toBe(1);
-    expect([...memory.state.aiStorageCleanups.values()][0].state).toBe("cleanup");
+    expect(memory.state.storageObjectCleanups.size).toBe(1);
+    expect([...memory.state.storageObjectCleanups.values()][0].state).toBe("cleanup");
   });
 
   it("does not put an object when the durable write outbox cannot be registered", async () => {
-    memory.prisma.aiStorageCleanup.create = vi.fn(async () => {
+    memory.prisma.storageObjectCleanup.create = vi.fn(async () => {
       throw new Error("outbox unavailable");
     }) as never;
     const file = new File([new Uint8Array([1])], "untracked.bin", {
@@ -190,7 +189,7 @@ describe("legacy storage cleanup contracts", () => {
       creationLeaseUntil: null,
       creationLeaseToken: null,
     });
-    expect(memory.state.aiStorageCleanups.size).toBe(0);
+    expect(memory.state.storageObjectCleanups.size).toBe(0);
   });
 
   it("stores a 1 MiB developer image on one scoped client", async () => {
@@ -221,7 +220,7 @@ describe("legacy storage cleanup contracts", () => {
       size: BigInt(bytes.length),
       visibility: "DEDICATED",
     });
-    expect(memory.state.aiStorageCleanups.size).toBe(0);
+    expect(memory.state.storageObjectCleanups.size).toBe(0);
   });
 
   it("recovers a lost dedicated File-commit response without a duplicate put", async () => {
@@ -328,7 +327,9 @@ describe("legacy storage cleanup contracts", () => {
     expect([...memory.state.files.values()].some((file) => file.name === "rollback.bin")).toBe(
       false,
     );
-    expect([...memory.state.aiStorageCleanups.values()].some((row) => row.objectKey)).toBe(true);
+    expect([...memory.state.storageObjectCleanups.values()].some((row) => row.objectKey)).toBe(
+      true,
+    );
   });
 
   it("keeps icon replacement and screenshot deletion pointer-first and durable", async () => {
@@ -375,7 +376,7 @@ describe("legacy storage cleanup contracts", () => {
           return { count: 1 };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         create: async () => {
           calls.push("outbox");
         },
@@ -417,13 +418,13 @@ describe("legacy storage cleanup contracts", () => {
         },
       },
       file: {
-        findFirst: async () => ({ id: "file", objectKey: "obj", userId: "u", aiJobResult: null }),
+        findFirst: async () => ({ id: "file", objectKey: "obj", userId: "u" }),
         deleteMany: async () => {
           calls.push("file-delete");
           return { count: 1 };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         create: async () => {
           calls.push("outbox-create");
         },
@@ -444,14 +445,12 @@ describe("legacy storage cleanup contracts", () => {
       file: {
         findFirst: async () => {
           findCount++;
-          if (findCount === 1)
-            return { id: "file", objectKey: "obj", userId: "u", aiJobResult: null };
+          if (findCount === 1) return { id: "file", objectKey: "obj", userId: "u" };
           return {
             Package: [{ id: "other-package" }],
             PackageScreenshot: [],
             Profile: [],
             Release: [],
-            aiJobResult: null,
             storageUploadReceipt: null,
           };
         },
@@ -460,7 +459,7 @@ describe("legacy storage cleanup contracts", () => {
           return { count: 1 };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         create: async () => {
           calls.push("outbox-create");
         },
@@ -490,7 +489,6 @@ describe("legacy storage cleanup contracts", () => {
       PackageScreenshot: [],
       Profile: [],
       Release: [],
-      aiJobResult: null,
     };
     const tx = {
       file: {
@@ -514,7 +512,7 @@ describe("legacy storage cleanup contracts", () => {
           return { count: where.id.in.length };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         createMany: async ({
           data,
         }: {
@@ -568,7 +566,6 @@ describe("legacy storage cleanup contracts", () => {
               PackageScreenshot: [],
               Profile: [],
               Release: [],
-              aiJobResult: null,
             },
           ];
         },
@@ -577,7 +574,7 @@ describe("legacy storage cleanup contracts", () => {
           return { count: 1 };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         createMany: async () => {
           calls.push("outbox-create");
           return { count: 1 };
@@ -623,7 +620,6 @@ describe("legacy storage cleanup contracts", () => {
         PackageScreenshot: [],
         Profile: [],
         Release: [],
-        aiJobResult: null,
       };
       const handlers: Record<string, Record<string, (args: never) => Promise<unknown>>> = {
         package: {
@@ -653,7 +649,7 @@ describe("legacy storage cleanup contracts", () => {
             count: where.id.in.length,
           }),
         },
-        aiStorageCleanup: {
+        storageObjectCleanup: {
           createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
           updateMany: async ({ where }: { where: { objectKey: { in: string[] } } }) => ({
             count: where.objectKey.in.length,
@@ -704,7 +700,6 @@ describe("legacy storage cleanup contracts", () => {
               userId: "u",
               objectKey: "objects/legacy",
               visibility: "PUBLIC",
-              aiJobResult: null,
             };
           }
           return {
@@ -712,7 +707,6 @@ describe("legacy storage cleanup contracts", () => {
             PackageScreenshot: [],
             Profile: [],
             Release: [],
-            aiJobResult: null,
           };
         },
         deleteMany: async () => {
@@ -720,7 +714,7 @@ describe("legacy storage cleanup contracts", () => {
           return { count: 1 };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         create: async () => {
           calls.push("outbox-create");
         },
@@ -746,7 +740,6 @@ describe("legacy storage cleanup contracts", () => {
             PackageScreenshot: [],
             Profile: [],
             Release: [],
-            aiJobResult: null,
           },
           {
             id: "shared",
@@ -755,7 +748,6 @@ describe("legacy storage cleanup contracts", () => {
             PackageScreenshot: [],
             Profile: [],
             Release: [{ id: "release" }],
-            aiJobResult: null,
           },
         ],
         findFirst: async () => {
@@ -814,14 +806,13 @@ describe("legacy storage cleanup contracts", () => {
         findFirst: async () => {
           fileRead++;
           if (fileRead === 1) {
-            return { id: "file", objectKey: "obj", userId: "u", aiJobResult: null };
+            return { id: "file", objectKey: "obj", userId: "u" };
           }
           return {
             Package: [],
             PackageScreenshot: [],
             Profile: [],
             Release: [],
-            aiJobResult: null,
           };
         },
         deleteMany: async () => {
@@ -829,7 +820,7 @@ describe("legacy storage cleanup contracts", () => {
           return { count: 1 };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         create: async () => {
           calls.push("outbox-create");
         },
@@ -866,14 +857,13 @@ describe("legacy storage cleanup contracts", () => {
         findFirst: async () => {
           fileRead++;
           if (fileRead === 1) {
-            return { id: "file", objectKey: "obj", userId: "u", aiJobResult: null };
+            return { id: "file", objectKey: "obj", userId: "u" };
           }
           return {
             Package: [{ id: "other-package" }],
             PackageScreenshot: [],
             Profile: [],
             Release: [],
-            aiJobResult: null,
           };
         },
         deleteMany: async () => {
@@ -881,7 +871,7 @@ describe("legacy storage cleanup contracts", () => {
           return { count: 1 };
         },
       },
-      aiStorageCleanup: {
+      storageObjectCleanup: {
         create: async () => {
           calls.push("outbox-create");
         },
@@ -991,7 +981,7 @@ describe("legacy storage cleanup contracts", () => {
     });
     expect(reservation.kind).toBe("reserved");
     const future = new Date(Date.now() + 16 * 60_000);
-    await expect(reconcileAiStorageCleanups(future)).resolves.toMatchObject({
+    await expect(reconcileStorageCleanups(future)).resolves.toMatchObject({
       deleted: 0,
       errors: 0,
     });
@@ -1004,7 +994,7 @@ describe("legacy storage cleanup contracts", () => {
       now: new Date(),
     });
     await expect(
-      reconcileAiStorageCleanups(new Date(Date.now() + 16 * 60_000)),
+      reconcileStorageCleanups(new Date(Date.now() + 16 * 60_000)),
     ).resolves.toMatchObject({ deleted: 1, errors: 0 });
     expect(bucket.delete).toHaveBeenCalledWith("objects/slow");
   });
@@ -1080,9 +1070,9 @@ describe("legacy storage cleanup contracts", () => {
     resolvePut();
     await Promise.all(background);
     expect(
-      memory.state.aiStorageCleanups.get(unknown.objectKey)?.notBefore.getTime(),
+      memory.state.storageObjectCleanups.get(unknown.objectKey)?.notBefore.getTime(),
     ).toBeLessThanOrEqual(Date.now());
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
+    await expect(reconcileStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
     expect(bucket.delete).toHaveBeenCalledWith(unknown.objectKey);
   });
 
@@ -1228,16 +1218,16 @@ describe("legacy storage cleanup contracts", () => {
         expected: { ...expired, abandonedAt: null } as never,
       }),
     ).resolves.toBe(true);
-    const cleanup = memory.state.aiStorageCleanups.get("objects/host-loss")!;
+    const cleanup = memory.state.storageObjectCleanups.get("objects/host-loss")!;
     expect(cleanup.notBefore.getTime()).toBeGreaterThanOrEqual(
       Date.now() + DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS,
     );
     // The User cascade removes the reservation, but the user-independent outbox
     // remains. A provider object that appears during the grace is still deleted.
     memory.state.storageUploads.delete("host-loss");
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ inspected: 0 });
+    await expect(reconcileStorageCleanups(new Date())).resolves.toMatchObject({ inspected: 0 });
     vi.setSystemTime(cleanup.notBefore);
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
+    await expect(reconcileStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
     expect(bucket.delete).toHaveBeenCalledWith("objects/host-loss");
   });
 
@@ -1261,13 +1251,13 @@ describe("legacy storage cleanup contracts", () => {
       completionLeaseUntil: null,
       completionLeaseToken: null,
     });
-    const cleanup = memory.state.aiStorageCleanups.get(row.objectKey)!;
+    const cleanup = memory.state.storageObjectCleanups.get(row.objectKey)!;
     vi.setSystemTime(new Date(cleanup.notBefore.getTime() + 1));
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 0 });
+    await expect(reconcileStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 0 });
     expect(memory.state.storageUploads.get(row.id)?.abandonedAt).not.toBeNull();
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
+    await expect(reconcileStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
     expect(memory.state.storageUploads.has(row.id)).toBe(false);
-    expect(memory.state.aiStorageCleanups.has(row.objectKey)).toBe(false);
+    expect(memory.state.storageObjectCleanups.has(row.objectKey)).toBe(false);
   });
 
   it("does not delete a live object after File commit response loss", async () => {
@@ -1288,14 +1278,14 @@ describe("legacy storage cleanup contracts", () => {
       }),
     ).rejects.toThrow("commit response lost");
     expect(memory.state.files.size).toBe(1);
-    expect(memory.state.aiStorageCleanups.size).toBe(1);
+    expect(memory.state.storageObjectCleanups.size).toBe(1);
 
     memory.prisma.$transaction = transaction;
     await expect(
-      reconcileAiStorageCleanups(new Date(Date.now() + 16 * 60_000)),
+      reconcileStorageCleanups(new Date(Date.now() + 16 * 60_000)),
     ).resolves.toMatchObject({ deleted: 0, errors: 0 });
     expect(bucket.delete).not.toHaveBeenCalled();
-    expect(memory.state.aiStorageCleanups.size).toBe(0);
+    expect(memory.state.storageObjectCleanups.size).toBe(0);
     expect(memory.state.files.size).toBe(1);
   });
 
@@ -1316,7 +1306,7 @@ describe("legacy storage cleanup contracts", () => {
     const result = await deleteStorageFile({ fileId: id });
     expect(result.id).toBe(id);
     expect(memory.state.files.has(id)).toBe(false);
-    expect(memory.state.aiStorageCleanups.has("objects/file-1")).toBe(false);
+    expect(memory.state.storageObjectCleanups.has("objects/file-1")).toBe(false);
     expect(bucket.delete).toHaveBeenCalledWith("objects/file-1");
   });
 
@@ -1363,14 +1353,14 @@ describe("legacy storage cleanup contracts", () => {
     bucket.delete.mockRejectedValueOnce(new Error("R2 unavailable"));
     await expect(deleteStorageFile({ fileId: id })).resolves.toMatchObject({ id });
     expect(memory.state.files.has(id)).toBe(false);
-    expect(memory.state.aiStorageCleanups.has("objects/file-2")).toBe(true);
+    expect(memory.state.storageObjectCleanups.has("objects/file-2")).toBe(true);
 
     bucket.delete.mockResolvedValue(undefined);
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({
+    await expect(reconcileStorageCleanups(new Date())).resolves.toMatchObject({
       deleted: 1,
       errors: 0,
     });
-    expect(memory.state.aiStorageCleanups.has("objects/file-2")).toBe(false);
+    expect(memory.state.storageObjectCleanups.has("objects/file-2")).toBe(false);
   });
 
   it("keeps delete cleanup durable when the database commit response is lost", async () => {
@@ -1396,11 +1386,11 @@ describe("legacy storage cleanup contracts", () => {
       "delete commit response lost",
     );
     expect(memory.state.files.has(id)).toBe(false);
-    expect(memory.state.aiStorageCleanups.has("objects/delete-response-loss")).toBe(true);
+    expect(memory.state.storageObjectCleanups.has("objects/delete-response-loss")).toBe(true);
     expect(bucket.delete).not.toHaveBeenCalled();
 
     memory.prisma.$transaction = transaction;
-    await expect(reconcileAiStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
+    await expect(reconcileStorageCleanups(new Date())).resolves.toMatchObject({ deleted: 1 });
     expect(bucket.delete).toHaveBeenCalledWith("objects/delete-response-loss");
   });
 
@@ -1418,11 +1408,11 @@ describe("legacy storage cleanup contracts", () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    await memory.prisma.aiStorageCleanup.create({
-      data: { objectKey: key, aiJobId: null, state: "cleanup", notBefore: new Date() },
+    await memory.prisma.storageObjectCleanup.create({
+      data: { objectKey: key, state: "cleanup", notBefore: new Date() },
     } as never);
-    const row = await memory.prisma.aiStorageCleanup.findFirst({ where: { objectKey: key } });
-    const claim = await claimAiStorageCleanupForDeletion({
+    const row = await memory.prisma.storageObjectCleanup.findFirst({ where: { objectKey: key } });
+    const claim = await claimStorageCleanupForDeletion({
       objectKey: key,
       state: row!.state,
       notBefore: row!.notBefore,
@@ -1430,7 +1420,7 @@ describe("legacy storage cleanup contracts", () => {
       leaseToken: row!.leaseToken,
     });
     expect(claim).toMatchObject({ claimed: true, shouldDeleteObject: false });
-    expect(memory.state.aiStorageCleanups.has(key)).toBe(false);
+    expect(memory.state.storageObjectCleanups.has(key)).toBe(false);
     expect(bucket.delete).not.toHaveBeenCalled();
   });
 
@@ -1458,16 +1448,18 @@ describe("legacy storage cleanup contracts", () => {
 
   it("keeps an acknowledged cleanup CAS-safe when a stale acknowledgement races a new writer", async () => {
     const key = "objects/cas";
-    await memory.prisma.aiStorageCleanup.create({
-      data: { objectKey: key, aiJobId: null, state: "cleanup", notBefore: new Date() },
+    await memory.prisma.storageObjectCleanup.create({
+      data: { objectKey: key, state: "cleanup", notBefore: new Date() },
     } as never);
-    const snapshot = await memory.prisma.aiStorageCleanup.findFirst({ where: { objectKey: key } });
-    await memory.prisma.aiStorageCleanup.updateMany({
+    const snapshot = await memory.prisma.storageObjectCleanup.findFirst({
+      where: { objectKey: key },
+    });
+    await memory.prisma.storageObjectCleanup.updateMany({
       where: { objectKey: key, leaseToken: null },
       data: { leaseToken: "new-owner" },
     } as never);
-    await expect(deleteAiStorageCleanup({ objectKey: key })).rejects.toThrow();
-    expect(memory.state.aiStorageCleanups.get(key)?.leaseToken).toBe("new-owner");
+    await expect(deleteStorageCleanup({ objectKey: key })).rejects.toThrow();
+    expect(memory.state.storageObjectCleanups.get(key)?.leaseToken).toBe("new-owner");
     expect(snapshot).toBeTruthy();
   });
 });

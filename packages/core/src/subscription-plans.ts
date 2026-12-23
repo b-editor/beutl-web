@@ -3,12 +3,12 @@
 // (BillingOffer.kind、ティアの集合、チェックアウトの識別子) をここで一元化する。
 // Stripe の Price ID のような環境依存の値は持たない (apps/web 側の設定が持つ)。
 //
-// ティアは「同じプランの中の容量・割当の段階」。AI Pro はまだティアを持たないので
-// 空の配列で、その契約の tier は null になる。増やすときはここに列挙するだけで、
+// ティアは「同じプランの中の容量・割当の段階」。ティアを持たないプランは空の
+// 配列で、その契約の tier は null になる。プランを増やすときはここに列挙するだけで、
 // offer の検証・チェックアウト・観測の保存は同じ経路を通る。
 import { STORAGE_TIER_IDS } from "./storage-plan";
 
-export const SUBSCRIPTION_PLAN_IDS = ["pro", "storage"] as const;
+export const SUBSCRIPTION_PLAN_IDS = ["storage"] as const;
 export type SubscriptionPlanId = (typeof SUBSCRIPTION_PLAN_IDS)[number];
 
 export type SubscriptionPlanDefinition = {
@@ -25,14 +25,6 @@ export type SubscriptionPlanDefinition = {
 };
 
 export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanDefinition> = {
-  pro: {
-    id: "pro",
-    offerKind: "pro",
-    tierIds: [],
-    checkoutIdempotencyPrefix: "ai-pro-checkout",
-    supersededDisposition: "superseded-pro-checkout",
-    checkoutSuccessParam: "success",
-  },
   storage: {
     id: "storage",
     offerKind: "storage",

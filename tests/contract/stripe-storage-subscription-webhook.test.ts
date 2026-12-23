@@ -32,7 +32,6 @@ vi.mock("@/lib/stripe/config", () => ({
 vi.mock("@beutl/db", () => ({
   activateBillingOffer: mocks.activateBillingOffer,
   registerHistoricalBillingOffer: mocks.registerHistoricalBillingOffer,
-  addPurchasedCredits: vi.fn(),
   createUserPackage: vi.fn(),
   deleteSubscriptionCheckoutAttempt: mocks.deleteSubscriptionCheckoutAttempt,
   findCustomerByStripeId: mocks.findCustomerByStripeId,
@@ -40,7 +39,6 @@ vi.mock("@beutl/db", () => ({
   getSubscription: mocks.getSubscription,
   listSubscriptionsByUserId: vi.fn().mockResolvedValue([]),
   reconcileSubscriptionObservation: mocks.reconcileSubscriptionObservation,
-  reconcilePurchasedCreditReversal: vi.fn(),
 }));
 
 import { POST } from "../../apps/web/src/app/api/stripe/webhook/route";
@@ -69,7 +67,6 @@ function offerFor(priceId: string) {
     stripeProductId: `prod_${tier}`,
     unitAmount: 500,
     currency: "usd",
-    creditAmount: null,
     recurringInterval: "month",
     recurringIntervalCount: 1,
     tier: tier,
@@ -139,8 +136,6 @@ describe("subscription webhook for the storage plan", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.STRIPE_ENDPOINT_SECRET = "whsec_test";
-    process.env.STRIPE_PRO_PRICE_ID = "price_pro";
-    process.env.STRIPE_PRO_HISTORICAL_OFFERS = "";
     process.env.STRIPE_STORAGE_PRICE_ID_100GB = "price_100";
     process.env.STRIPE_STORAGE_PRICE_ID_200GB = "price_200";
     process.env.STRIPE_STORAGE_PRICE_ID_1TB = "price_1tb";
@@ -177,50 +172,33 @@ describe("subscription webhook for the storage plan", () => {
       }),
     );
     expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledTimes(1);
-    // The Pro row of the user is never read for a storage event.
-    expect(mocks.getSubscription).not.toHaveBeenCalledWith(
-      expect.objectContaining({ planId: "pro" }),
-    );
   });
 
-  it("records a Pro subscription under the Pro plan without a tier", async () => {
-    const pro = {
-      ...subscription({ id: "sub_pro", priceId: "price_pro", planId: "pro" }),
-      metadata: { ...OWNER, planId: "pro" },
-    };
-    pro.items.data[0].price = {
-      id: "price_pro",
-      product: "prod_pro",
-      unit_amount: 2_000,
-      currency: "usd",
-      recurring: { interval: "month", interval_count: 1, usage_type: "licensed" },
-    };
-    mocks.findBillingOfferByStripePriceId.mockResolvedValue({
-      id: "offer_pro",
-      kind: "pro",
-      stripePriceId: "price_pro",
-      stripeProductId: "prod_pro",
-      unitAmount: 2_000,
-      currency: "usd",
-      creditAmount: null,
-      recurringInterval: "month",
-      recurringIntervalCount: 1,
-      checkoutEnabled: true,
-    });
-    mocks.retrieveSubscription.mockResolvedValue(pro);
+  it.each(["customer.subscription.updated", "customer.subscription.deleted", "invoice.paid"])(
+    "acknowledges %s for a plan that is no longer sold",
+    async (type) => {
+      // The AI Pro plan was sold on the same Stripe account. Its events still
+      // arrive, and an error would only make Stripe deliver them again.
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const pro = subscription({ id: "sub_pro", priceId: "price_pro", planId: "pro" });
+      mocks.retrieveSubscription.mockResolvedValue(pro);
 
-    await deliver("customer.subscription.updated", pro);
+      const response = await deliver(
+        type,
+        type === "invoice.paid"
+          ? { id: "in_pro", parent: { subscription_details: { subscription: "sub_pro" } } }
+          : pro,
+      );
 
-    expect(mocks.reconcileSubscriptionObservation).toHaveBeenCalledWith(
-      expect.objectContaining({ planId: "pro", tier: null, billingOfferId: "offer_pro" }),
-    );
-    expect(mocks.reconcileSubscriptionObservation).not.toHaveBeenCalledWith(
-      expect.objectContaining({ planId: "storage" }),
-    );
-    expect(mocks.getSubscription).not.toHaveBeenCalledWith(
-      expect.objectContaining({ planId: "storage" }),
-    );
-  });
+      expect(response.status).toBe(200);
+      expect(mocks.reconcileSubscriptionObservation).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("no known plan"),
+        expect.objectContaining({ stripeSubscriptionId: "sub_pro", planId: "pro" }),
+      );
+      warn.mockRestore();
+    },
+  );
 
   it("follows a tier change to the new Price", async () => {
     mocks.getSubscription.mockResolvedValue({

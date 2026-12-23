@@ -2,7 +2,7 @@
 // ようにする層。新しいオブジェクトは primary にだけ書き、primary に無いものは
 // fallback を見に行く。キーは UUID 由来で両者に重複しないので、どちらで見つかった
 // かに曖昧さは無い。削除は両方に出す (どちらも無いキーの削除は成功扱いなので安全)。
-import type { R2BucketLike } from "../ai/r2-provider";
+import type { R2BucketLike } from "./r2-provider";
 import { isTerminalMultipartAbortError } from "./multipart-errors";
 
 type MultipartHandle = ReturnType<NonNullable<R2BucketLike["resumeMultipartUpload"]>>;

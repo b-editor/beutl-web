@@ -55,11 +55,6 @@
       "binding": "GRAFANA_LOKI_TOKEN",
       "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
       "secret_name": "GRAFANA_LOKI_TOKEN"
-    },
-    {
-      "binding": "VERCEL_AI_GATEWAY_API_KEY",
-      "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05",
-      "secret_name": "VERCEL_AI_GATEWAY_API_KEY"
     }
     // Optional: enable only when using temporary S3 credentials.
     // { "binding": "BEUTL_S3_SESSION_TOKEN", "store_id": "de6d4a1dd7db4471aef97c1e0db1ee05", "secret_name": "BEUTL_S3_SESSION_TOKEN" },

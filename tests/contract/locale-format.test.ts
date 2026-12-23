@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { formatCount, formatDate, formatDateTime, toLocaleTag } from "@beutl/core";
+import { formatDate, formatDateTime, toLocaleTag } from "@beutl/core";
 
 describe("locale formatting", () => {
   it("adds a region to ja and en and passes other languages through", () => {
@@ -34,12 +34,5 @@ describe("locale formatting", () => {
     const formatted = formatDateTime("2026-08-10T23:30:00.000Z", "en");
     expect(formatted).toContain("Aug 10, 2026");
     expect(formatted).toContain("11:30");
-  });
-
-  it("groups counts by locale", () => {
-    expect(formatCount(1234567, "ja")).toBe("1,234,567");
-    expect(formatCount(1234567, "en")).toBe("1,234,567");
-    expect(formatCount(0, "ja")).toBe("0");
-    expect(formatCount(0.00005, "en")).toBe("0.00005");
   });
 });

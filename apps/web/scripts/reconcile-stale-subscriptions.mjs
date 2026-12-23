@@ -2,8 +2,8 @@
 //
 // A refund issued together with a cancellation can leave the local row on its
 // last non-terminal status when the matching subscription webhook is missed. The
-// row then reports an active plan until its stored period elapses, which keeps AI
-// features enabled for someone who no longer has a subscription.
+// row then reports an active plan until its stored period elapses, which keeps
+// the plan's storage for someone who no longer has a subscription.
 //
 // Runs read-only by default; pass --apply to write.
 import { pathToFileURL } from "node:url";

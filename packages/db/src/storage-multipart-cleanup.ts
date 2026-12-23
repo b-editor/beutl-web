@@ -299,12 +299,12 @@ export async function terminalizeStorageMultipartIntervention({
       where: { objectKey, status: { in: ["pending", "processing", "retry", "intervention"] } },
     });
     if (remaining === 0) {
-      const objectCleanup = await tx.aiStorageCleanup.findFirst({
+      const objectCleanup = await tx.storageObjectCleanup.findFirst({
         where: { objectKey },
         select: { leaseToken: true, notBefore: true },
       });
       if (objectCleanup)
-        await tx.aiStorageCleanup.updateMany({
+        await tx.storageObjectCleanup.updateMany({
           where: {
             objectKey,
             leaseToken: objectCleanup.leaseToken,
@@ -353,7 +353,7 @@ export async function finalizeStorageMultipartCleanup({
     });
     if (!claim) return false;
 
-    const objectCleanup = await tx.aiStorageCleanup.findFirst({
+    const objectCleanup = await tx.storageObjectCleanup.findFirst({
       where: { objectKey },
       select: { leaseToken: true, notBefore: true },
     });
@@ -374,7 +374,7 @@ export async function finalizeStorageMultipartCleanup({
     if (remaining > 0 || !objectCleanup) return true;
 
     const graceUntil = new Date(now.getTime() + STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS);
-    const postponed = await tx.aiStorageCleanup.updateMany({
+    const postponed = await tx.storageObjectCleanup.updateMany({
       where: {
         objectKey,
         leaseToken: objectCleanup.leaseToken,

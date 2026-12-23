@@ -5,8 +5,7 @@ import { Badge } from "@beutl/ui/ui/badge";
 import { Progress } from "@beutl/ui/ui/progress";
 import { formatNumber, formatTimestamp } from "@/lib/format";
 
-// ストレージプランの契約と使用量。AI Pro とは別の契約なので別の節に出す。
-// 容量の判定はユーザー向けと同じ resolveStorageQuota を読む。
+// ストレージプランの契約と使用量。容量の判定はユーザー向けと同じ resolveStorageQuota を読む。
 export async function StoragePlanSection({ lang, userId }: { lang: string; userId: string }) {
   const { t } = await getTranslation(lang);
   const prisma = await getDb();

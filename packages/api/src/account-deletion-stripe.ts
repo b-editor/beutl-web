@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { createStripeClient } from "./stripe-client";
-import { scheduleStripeCheckoutCleanup, setTopUpCheckoutSession } from "@beutl/db";
+import { scheduleStripeCheckoutCleanup } from "@beutl/db";
 import { isStripeResourceMissingError, subscriptionPlanOf } from "@beutl/core";
 
 export type AdminStripeClosureResult =
@@ -63,23 +63,11 @@ export async function closeStripeCustomerForAdminAccountDeletion({
         return { status: "owner-mismatch", customerId: stripeCustomerId };
       const isPackage =
         session.metadata?.beutlPurchaseKind === "package" && Boolean(session.metadata.packageId);
-      const isTopUp = Boolean(session.metadata?.topUpAttemptId);
       // A subscription Session names its plan; the cleanup kind is that plan.
-      const subscriptionPlan =
-        !isTopUp && Boolean(session.metadata?.billingOfferId)
-          ? (subscriptionPlanOf(session.metadata?.planId ?? "pro")?.id ?? null)
-          : null;
-      if (isTopUp) {
-        if (
-          !session.metadata?.topUpAttemptId ||
-          (await setTopUpCheckoutSession({
-            attemptId: session.metadata.topUpAttemptId,
-            stripeCheckoutSessionId: session.id,
-            expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : new Date(),
-          })) === "not-stored"
-        )
-          return { status: "owner-mismatch", customerId: stripeCustomerId };
-      } else if (isPackage)
+      const subscriptionPlan = session.metadata?.billingOfferId
+        ? (subscriptionPlanOf(session.metadata.planId)?.id ?? null)
+        : null;
+      if (isPackage)
         await scheduleStripeCheckoutCleanup({
           sessionId: session.id,
           userId,
@@ -126,12 +114,10 @@ export async function closeStripeCustomerForAdminAccountDeletion({
         return { status: "owner-mismatch", customerId: stripeCustomerId };
       const isPackage =
         session.metadata?.beutlPurchaseKind === "package" && Boolean(session.metadata.packageId);
-      const isTopUp = Boolean(session.metadata?.topUpAttemptId);
-      const subscriptionPlan =
-        !isTopUp && Boolean(session.metadata?.billingOfferId)
-          ? (subscriptionPlanOf(session.metadata?.planId ?? "pro")?.id ?? null)
-          : null;
-      if (isTopUp || isPackage) {
+      const subscriptionPlan = session.metadata?.billingOfferId
+        ? (subscriptionPlanOf(session.metadata.planId)?.id ?? null)
+        : null;
+      if (isPackage) {
         const paymentIntentId =
           typeof session.payment_intent === "string"
             ? session.payment_intent
@@ -158,25 +144,14 @@ export async function closeStripeCustomerForAdminAccountDeletion({
         }
         if (!charge) return { status: "owner-mismatch", customerId: stripeCustomerId };
         if (charge.created * 1000 < deletionAuthorizedAt.getTime()) continue;
-        if (isTopUp) {
-          if (
-            !session.metadata?.topUpAttemptId ||
-            (await setTopUpCheckoutSession({
-              attemptId: session.metadata.topUpAttemptId,
-              stripeCheckoutSessionId: session.id,
-              expiresAt: session.expires_at ? new Date(session.expires_at * 1000) : new Date(),
-            })) === "not-stored"
-          )
-            return { status: "owner-mismatch", customerId: stripeCustomerId };
-        } else
-          await scheduleStripeCheckoutCleanup({
-            sessionId: session.id,
-            userId,
-            kind: "package",
-            customerId: stripeCustomerId,
-            packageId: session.metadata?.packageId,
-            billingOfferId: null,
-          });
+        await scheduleStripeCheckoutCleanup({
+          sessionId: session.id,
+          userId,
+          kind: "package",
+          customerId: stripeCustomerId,
+          packageId: session.metadata?.packageId,
+          billingOfferId: null,
+        });
       } else if (subscriptionPlan) {
         const subscriptionId =
           typeof session.subscription === "string"

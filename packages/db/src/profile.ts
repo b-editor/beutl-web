@@ -1,7 +1,6 @@
 import { getDb } from "./provider";
 import type { Prisma } from "@prisma/client";
-import type { PrismaTransaction } from "./transaction";
-import { isUniqueConstraintViolation } from "./credit-account";
+import { isUniqueConstraintViolation, type PrismaTransaction } from "./transaction";
 
 export class ProfileUserNameTakenError extends Error {
   constructor() {

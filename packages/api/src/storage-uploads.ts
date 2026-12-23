@@ -22,7 +22,7 @@ import {
   STORAGE_MULTIPART_SETTLEMENT_GRACE_MILLISECONDS,
   sumFileSizeByUserId,
 } from "@beutl/db";
-import { getR2Bucket } from "./ai/storage";
+import { getR2Bucket } from "./storage/r2-provider";
 import { isTerminalMultipartAbortError } from "./storage/multipart-errors";
 import { sha256OfStoredObject } from "./storage/uploads";
 

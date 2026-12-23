@@ -6,7 +6,7 @@ interface GitRepositoryNamespace {
   get(id: unknown): { fetch(request: Request): Promise<Response> };
 }
 
-/** Worker bindings used by Hosted Git. Storage shares the File/AI BEUTL_S3_* settings. */
+/** Worker bindings used by Hosted Git. Storage shares the File BEUTL_S3_* settings. */
 export interface GitEnvironment extends GitS3Environment {
   BEUTL_GIT_ENABLED?: string;
   BEUTL_GIT_REPOSITORIES?: GitRepositoryNamespace;

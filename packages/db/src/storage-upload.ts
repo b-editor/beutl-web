@@ -191,12 +191,12 @@ export async function createDedicatedStorageReservation({
     const creationLeaseToken = crypto.randomUUID();
     const creationLeaseUntil = new Date(Date.now() + DEDICATED_STORAGE_WRITE_LEASE_MILLISECONDS);
     const [stored, reserved, files, activeUploads] = await Promise.all([
-      tx.file.aggregate({ where: { userId, aiJobResult: null }, _sum: { size: true } } as never),
+      tx.file.aggregate({ where: { userId }, _sum: { size: true } } as never),
       tx.storageUpload.aggregate({
         where: { userId, completedFileId: null },
         _sum: { size: true },
       } as never),
-      tx.file.count({ where: { userId, aiJobResult: null } } as never),
+      tx.file.count({ where: { userId } } as never),
       tx.storageUpload.count({
         where: { userId, completedFileId: null, abandonedAt: null },
       } as never),
@@ -230,10 +230,9 @@ export async function createDedicatedStorageReservation({
     // Keep a physical cleanup receipt alongside the quota row. If the process
     // dies after R2 accepts the put but before File commit, the reconciler can
     // remove the object and the stale reservation can be collected safely.
-    await tx.aiStorageCleanup.create({
+    await tx.storageObjectCleanup.create({
       data: {
         objectKey,
-        aiJobId: null,
         leaseToken: null,
         state: "writing",
         notBefore: new Date(Date.now() + 15 * 60_000),
@@ -414,8 +413,6 @@ export async function commitDedicatedStorageReservation({
   sha256,
   leaseToken,
   publish,
-  visibility = "DEDICATED",
-  folderId = null,
   prisma,
 }: {
   id: string;
@@ -428,14 +425,6 @@ export async function commitDedicatedStorageReservation({
     tx: PrismaTransaction,
     file: { id: string; objectKey: string; size: bigint },
   ) => Promise<void>;
-  // Where in the user's storage the file lands. A folder deleted since the
-  // caller chose it puts the file in the root, as deleting a folder does to
-  // the files already in it.
-  folderId?: string | null;
-  // Developer artifacts are DEDICATED: owned by a package or release rather
-  // than listed in the user's storage. A copy the user asked to keep in their
-  // storage is an ordinary PRIVATE file, reserved and committed the same way.
-  visibility?: "DEDICATED" | "PRIVATE";
   prisma?: PrismaTransaction;
 }) {
   const run = async (tx: PrismaTransaction) => {
@@ -444,7 +433,7 @@ export async function commitDedicatedStorageReservation({
     } as never);
     if (!reservation) {
       const existing = await tx.file.findFirst({
-        where: { userId, objectKey, aiJobResult: null },
+        where: { userId, objectKey },
       } as never);
       if (existing && publish) await publish(tx, existing);
       return existing
@@ -485,9 +474,6 @@ export async function commitDedicatedStorageReservation({
     if (files >= quota.fileCountLimit) {
       return { kind: "tooManyFiles" as const };
     }
-    const folderStillOwned =
-      folderId !== null &&
-      (await tx.storageFolder.count({ where: { id: folderId, userId } })) === 1;
     const created = await tx.file.create({
       data: {
         id: fileId,
@@ -496,8 +482,9 @@ export async function commitDedicatedStorageReservation({
         size: reservation.size,
         mimeType: storedMimeType(reservation.mimeType),
         userId: reservation.userId,
-        visibility,
-        folderId: folderStillOwned ? folderId : null,
+        // Developer artifacts are owned by a package or release rather than
+        // listed in the user's storage.
+        visibility: "DEDICATED",
         ...(sha256 ? { sha256 } : {}),
       },
     } as never);
@@ -526,7 +513,7 @@ export async function commitDedicatedStorageReservation({
     } as never);
     if (consumed.count !== 1)
       throw new Error("Dedicated storage reservation changed before commit");
-    await tx.aiStorageCleanup.deleteMany({
+    await tx.storageObjectCleanup.deleteMany({
       where: { objectKey, state: "writing", leaseToken: null },
     } as never);
     return { kind: "created" as const, record: created };
@@ -576,11 +563,11 @@ export async function releaseDedicatedStorageReservation({
       },
     } as never);
     if (updated.count === 0) return false;
-    await tx.aiStorageCleanup.createMany({
-      data: [{ objectKey, aiJobId: null, leaseToken: null, state: "cleanup", notBefore: now }],
+    await tx.storageObjectCleanup.createMany({
+      data: [{ objectKey, leaseToken: null, state: "cleanup", notBefore: now }],
       skipDuplicates: true,
     } as never);
-    await tx.aiStorageCleanup.updateMany({
+    await tx.storageObjectCleanup.updateMany({
       where: { objectKey, leaseToken: null },
       data: { state: "cleanup", notBefore: now },
     } as never);
@@ -606,7 +593,7 @@ export async function recordLateDedicatedStorageWriteResult({
 }) {
   const run = async (tx: PrismaTransaction) => {
     const liveFile = await tx.file.findFirst({
-      where: { userId, objectKey, aiJobResult: null },
+      where: { userId, objectKey },
       select: { id: true },
     } as never);
     if (liveFile) return { kind: "settled" as const };
@@ -630,11 +617,10 @@ export async function recordLateDedicatedStorageWriteResult({
         creationLeaseToken: null,
       },
     } as never);
-    await tx.aiStorageCleanup.createMany({
+    await tx.storageObjectCleanup.createMany({
       data: [
         {
           objectKey,
-          aiJobId: null,
           leaseToken: null,
           state: "cleanup",
           notBefore: now,
@@ -642,9 +628,9 @@ export async function recordLateDedicatedStorageWriteResult({
       ],
       skipDuplicates: true,
     } as never);
-    const updated = await tx.aiStorageCleanup.updateMany({
+    const updated = await tx.storageObjectCleanup.updateMany({
       where: { objectKey, leaseToken: null },
-      data: { aiJobId: null, state: "cleanup", notBefore: now },
+      data: { state: "cleanup", notBefore: now },
     } as never);
     if (updated.count !== 1) {
       throw new Error(`Dedicated late-write cleanup ${objectKey} is already leased`);
@@ -1460,7 +1446,7 @@ export async function terminalizeStorageUploadIntervention({
         )
           throw new Error("Multipart cleanup changed during terminalization");
       }
-      const existing = await tx.aiStorageCleanup.findFirst({
+      const existing = await tx.storageObjectCleanup.findFirst({
         where: { objectKey: row.objectKey },
         select: { leaseToken: true, notBefore: true },
       });
@@ -1468,7 +1454,7 @@ export async function terminalizeStorageUploadIntervention({
         if (existing.leaseToken && existing.notBefore.getTime() > now.getTime()) {
           throw new Error("Object cleanup is currently leased");
         }
-        const adjustedObject = await tx.aiStorageCleanup.updateMany({
+        const adjustedObject = await tx.storageObjectCleanup.updateMany({
           where: {
             objectKey: row.objectKey,
             leaseToken: existing.leaseToken,
@@ -1486,11 +1472,10 @@ export async function terminalizeStorageUploadIntervention({
         if (adjustedObject.count !== 1)
           throw new Error("Object cleanup changed during terminalization");
       } else {
-        const createdObject = await tx.aiStorageCleanup.createMany({
+        const createdObject = await tx.storageObjectCleanup.createMany({
           data: [
             {
               objectKey: row.objectKey,
-              aiJobId: null,
               leaseToken: null,
               state: "cleanup",
               notBefore: delayedUntil,
@@ -1498,7 +1483,7 @@ export async function terminalizeStorageUploadIntervention({
           ],
           skipDuplicates: true,
         });
-        const persisted = await tx.aiStorageCleanup.findFirst({
+        const persisted = await tx.storageObjectCleanup.findFirst({
           where: { objectKey: row.objectKey },
         });
         if (
@@ -1509,7 +1494,7 @@ export async function terminalizeStorageUploadIntervention({
         )
           throw new Error("Object cleanup changed during terminalization");
       }
-      const persistedObjectCleanup = await tx.aiStorageCleanup.findFirst({
+      const persistedObjectCleanup = await tx.storageObjectCleanup.findFirst({
         where: { objectKey: row.objectKey },
       });
       if (
@@ -1519,11 +1504,10 @@ export async function terminalizeStorageUploadIntervention({
         throw new Error("Object cleanup was not durably persisted");
     } else {
       const delayedUntil = new Date(now.getTime() + 15 * 60_000);
-      const createdObject = await tx.aiStorageCleanup.createMany({
+      const createdObject = await tx.storageObjectCleanup.createMany({
         data: [
           {
             objectKey: row.objectKey,
-            aiJobId: null,
             leaseToken: null,
             state: "cleanup",
             notBefore: delayedUntil,
@@ -1531,7 +1515,7 @@ export async function terminalizeStorageUploadIntervention({
         ],
         skipDuplicates: true,
       });
-      const persisted = await tx.aiStorageCleanup.findFirst({
+      const persisted = await tx.storageObjectCleanup.findFirst({
         where: { objectKey: row.objectKey },
       });
       if (
@@ -1681,11 +1665,10 @@ async function scheduleDelayedObjectCleanup(
   tx: PrismaTransaction,
   { objectKey, now, notBefore }: { objectKey: string; now: Date; notBefore: Date },
 ): Promise<boolean> {
-  await tx.aiStorageCleanup.createMany({
+  await tx.storageObjectCleanup.createMany({
     data: [
       {
         objectKey,
-        aiJobId: null,
         leaseToken: null,
         state: "cleanup",
         notBefore,
@@ -1693,7 +1676,7 @@ async function scheduleDelayedObjectCleanup(
     ],
     skipDuplicates: true,
   });
-  const cleanup = await tx.aiStorageCleanup.findFirst({
+  const cleanup = await tx.storageObjectCleanup.findFirst({
     where: { objectKey },
     select: {
       objectKey: true,
@@ -1710,14 +1693,13 @@ async function scheduleDelayedObjectCleanup(
 
   const delayedUntil =
     cleanup.notBefore.getTime() > notBefore.getTime() ? cleanup.notBefore : notBefore;
-  const delayed = await tx.aiStorageCleanup.updateMany({
+  const delayed = await tx.storageObjectCleanup.updateMany({
     where: {
       objectKey,
       leaseToken: cleanup.leaseToken,
       notBefore: cleanup.notBefore,
     },
     data: {
-      aiJobId: null,
       leaseToken: null,
       state: "cleanup",
       notBefore: delayedUntil,
@@ -2137,7 +2119,7 @@ export async function freezeStorageUploadForAccountDeletion({
     if (frozen.count !== 1) return false;
     if (expected.reservationKind === "dedicated") {
       const delayedUntil = new Date(now.getTime() + DEDICATED_STORAGE_LATE_PUT_GRACE_MILLISECONDS);
-      const existing = await tx.aiStorageCleanup.findFirst({
+      const existing = await tx.storageObjectCleanup.findFirst({
         where: { objectKey: expected.objectKey },
         select: { leaseToken: true, notBefore: true },
       } as never);
@@ -2145,14 +2127,13 @@ export async function freezeStorageUploadForAccountDeletion({
         throw new Error("Dedicated storage cleanup is currently leased");
       }
       if (existing) {
-        const adjusted = await tx.aiStorageCleanup.updateMany({
+        const adjusted = await tx.storageObjectCleanup.updateMany({
           where: {
             objectKey: expected.objectKey,
             leaseToken: null,
             notBefore: existing.notBefore,
           },
           data: {
-            aiJobId: null,
             state: "cleanup",
             notBefore:
               existing.notBefore.getTime() > delayedUntil.getTime()
@@ -2164,10 +2145,9 @@ export async function freezeStorageUploadForAccountDeletion({
           throw new Error("Dedicated storage cleanup changed during freeze");
         }
       } else {
-        await tx.aiStorageCleanup.create({
+        await tx.storageObjectCleanup.create({
           data: {
             objectKey: expected.objectKey,
-            aiJobId: null,
             leaseToken: null,
             state: "cleanup",
             notBefore: delayedUntil,

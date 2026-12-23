@@ -41,7 +41,7 @@ describe("subscription observations for a tiered plan", () => {
   it("creates the row and records the tier", async () => {
     const result = await reconcileSubscriptionObservation(observation() as never);
     // Creation reports the row; `applied` is reserved for updates that beat
-    // the stored watermark, exactly as for the Pro table.
+    // the stored watermark.
     expect(result.subscription?.stripeSubscriptionId).toBe("sub_storage");
     const stored = await getSubscription({ userId: USER_ID, planId: "storage" });
     expect(stored).toMatchObject({
@@ -50,8 +50,6 @@ describe("subscription observations for a tiered plan", () => {
       planId: "storage",
       entitlementHeld: false,
     });
-    // The Pro row of the same user is untouched: plans are separate rows.
-    expect(memory.state.subscriptions.has(`${USER_ID}:pro`)).toBe(false);
     expect(memory.state.subscriptions.size).toBe(1);
   });
 
@@ -142,15 +140,15 @@ describe("subscription observations for a tiered plan", () => {
       (await getSubscription({ userId: USER_ID, planId: "storage", prisma: held as never }))
         ?.entitlementHeld,
     ).toBe(true);
-    const proHeld = {
+    const otherHeld = {
       ...memory.prisma,
       subscriptionEntitlementHold: {
         findFirst: async ({ where }: { where: { stripeSubscriptionId: string } }) =>
-          where.stripeSubscriptionId === "sub_pro" ? { id: "hold" } : null,
+          where.stripeSubscriptionId === "sub_other" ? { id: "hold" } : null,
       },
     };
     expect(
-      (await getSubscription({ userId: USER_ID, planId: "storage", prisma: proHeld as never }))
+      (await getSubscription({ userId: USER_ID, planId: "storage", prisma: otherHeld as never }))
         ?.entitlementHeld,
     ).toBe(false);
   });

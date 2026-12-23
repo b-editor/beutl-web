@@ -87,7 +87,7 @@ export async function OAuthConsentPage({ oauthQuery, lang }: { oauthQuery: strin
                     {t("auth:deviceAuthorization.permissions")}
                   </summary>
                   <ul className="mt-2 list-disc space-y-1 pl-4 text-muted-foreground">
-                    {["profile", "content", "projects", "ai"].map((key) => (
+                    {["profile", "content", "projects"].map((key) => (
                       <li key={key}>{t(`auth:deviceAuthorization.${key}`)}</li>
                     ))}
                   </ul>

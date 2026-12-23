@@ -136,59 +136,6 @@ async function legacySessionMatchesObservableParams(
   );
 }
 
-export async function discoverTopUpCheckoutAttempt({
-  stripe,
-  customerId,
-  userId,
-  attemptId,
-  billingOfferId,
-  createdAt,
-}: {
-  stripe: Pick<Stripe, "checkout">;
-  customerId: string;
-  userId: string;
-  attemptId: string;
-  billingOfferId: string;
-  createdAt?: Date;
-}): Promise<PackageCheckoutDiscovery> {
-  const matches = new Map<string, Stripe.Checkout.Session>();
-  for (const status of ["open", "complete", "expired"] as const) {
-    let startingAfter: string | undefined;
-    for (;;) {
-      const page = await stripe.checkout.sessions.list({
-        customer: customerId,
-        status,
-        limit: 100,
-        ...(createdAt
-          ? { created: { gte: Math.max(0, Math.floor(createdAt.getTime() / 1000) - 300) } }
-          : {}),
-        ...(startingAfter ? { starting_after: startingAfter } : {}),
-      });
-      for (const session of page.data) {
-        const sessionCustomer = customerIdOf(session);
-        if (
-          sessionCustomer === customerId &&
-          session.metadata?.beutlApplication === "beutl-web" &&
-          session.metadata?.beutlUserId === userId &&
-          session.metadata?.topUpAttemptId === attemptId &&
-          session.metadata?.billingOfferId === billingOfferId
-        )
-          matches.set(session.id, session);
-      }
-      if (!page.has_more) break;
-      const last = page.data.at(-1);
-      if (!last) throw new Error(`Stripe returned an empty ${status} Checkout page with has_more`);
-      startingAfter = last.id;
-    }
-  }
-  const sessions = [...matches.values()];
-  return sessions.length === 0
-    ? { status: "none" }
-    : sessions.length === 1
-      ? { status: "single", session: sessions[0] }
-      : { status: "multiple", sessions };
-}
-
 function customerIdOf(session: Stripe.Checkout.Session): string | null {
   return typeof session.customer === "string" ? session.customer : (session.customer?.id ?? null);
 }

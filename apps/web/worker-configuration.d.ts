@@ -8,7 +8,6 @@ declare namespace Cloudflare {
 		BEUTL_R2_BUCKET: R2Bucket;
 		IMAGES: ImagesBinding;
 		BEUTL_IMAGE_FREE_TRANSFORMS_ENABLED?: string;
-		AI_IMAGE_WORKER: Fetcher /* beutl-ai-images */;
 		BEUTL_DATABASE_HYPERDRIVE: Hyperdrive;
 		BEUTL_GIT_REPOSITORIES: DurableObjectNamespace;
 		BEUTL_PREVIEW_SESSIONS: DurableObjectNamespace;

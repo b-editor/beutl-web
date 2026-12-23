@@ -1,6 +1,6 @@
 import { byteRangeHeaders, parseByteRange, resolveContentAccess } from "@beutl/core";
 import { existsUserPaymentHistory, findFileForContentAccess, getDb } from "@beutl/db";
-import { getR2Bucket } from "../ai/r2-provider";
+import { getR2Bucket } from "../storage/r2-provider";
 import { tryGetUserIdFromRequest } from "../api/auth";
 import { authenticateNuget } from "./tokens";
 import { verifyDownloadTicket } from "./tickets";

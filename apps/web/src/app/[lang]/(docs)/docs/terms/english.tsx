@@ -13,18 +13,18 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         Terms of Service
       </h1>
       <p className="mt-4 text-sm text-muted-foreground">
-        Established and last revised: September 6, 2026
+        Established: September 6, 2026; last revised: December 24, 2026
       </p>
       <p className="leading-7 not-first:mt-6">
         These Terms of Service (the &quot;Terms&quot;) set out the conditions for using the Beutl
-        account, Store, cloud storage, paid AI features, APIs, and other online services
-        (collectively, the &quot;Service&quot;) provided by the person or entity that operates Beutl
-        (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;).
+        account, Store, cloud storage, APIs, and other online services (collectively, the
+        &quot;Service&quot;) provided by the person or entity that operates Beutl (&quot;we&quot;,
+        &quot;us&quot;, or &quot;our&quot;).
       </p>
       <p className="leading-7 not-first:mt-6">
         Anyone who uses the Service (a &quot;User&quot;) must review and agree to these Terms before
         using it. By creating an account, signing in to the Service, acquiring or purchasing a
-        product, publishing content, or initiating an AI operation, you agree to these Terms.
+        product, or publishing content, you agree to these Terms.
       </p>
 
       <h2 className={sectionClass}>1. Scope and additional terms</h2>
@@ -91,14 +91,10 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
           Publication, acquisition, and purchase of extensions, materials, templates, and similar
           packages
         </li>
-        <li>
-          AI features such as image generation and editing, audio transcription, subtitle
-          translation, and video generation
-        </li>
         <li>Related history, billing, support, and administration features</li>
       </ul>
 
-      <h2 className={sectionClass}>5. Paid services, payments, and AI allowances</h2>
+      <h2 className={sectionClass}>5. Paid services and payments</h2>
       <ol className={orderedListClass}>
         <li>
           The price, currency, billing interval, entitlement or allowance, and other conditions of a
@@ -117,21 +113,8 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
           on that page.
         </li>
         <li>
-          The monthly AI allowance resets when the billing period renews, and unused allowance does
-          not carry over. The balance and conditions of separately purchased credits are governed by
-          the purchase and billing pages.
-        </li>
-        <li>
-          Starting an AI operation reserves or consumes the allowance or credits indicated for that
-          operation. If we can confirm that a failed operation did not run, the reserved amount is
-          restored. If a network interruption or similar event makes the outcome at an external AI
-          provider uncertain, the amount may remain reserved until the outcome is resolved in order
-          to prevent duplicate execution.
-        </li>
-        <li>
           If a refund, payment reversal, or dispute occurs, we may revoke the corresponding product
-          entitlement or credits. If credits that have already been consumed correspond to a
-          refunded or reversed payment, the shortfall may be deducted from credits purchased later.
+          entitlement.
         </li>
         <li>
           Due to the nature of digital products, purchases are not returnable or refundable for
@@ -212,33 +195,7 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>8. AI features</h2>
-      <ol className={orderedListClass}>
-        <li>
-          Prompts, images, audio, subtitles, and other input submitted to an AI feature are sent to
-          the routing operator (OpenRouter or Vercel AI Gateway) and to the business operating the
-          selected model. Do not submit confidential information, authentication information,
-          legally sensitive personal information, or another person&apos;s personal information
-          unless you have a lawful basis and a genuine need to do so.
-        </li>
-        <li>
-          AI output may be inaccurate, incomplete, inappropriate, or similar to output provided to
-          someone else. We do not warrant its originality, accuracy, legality, fitness for a
-          particular purpose, or non-infringement of third-party rights. You are responsible for
-          reviewing output and obtaining any required rights before using or publishing it.
-        </li>
-        <li>
-          We do not claim ownership of AI input or output. Whether rights arise in output, and who
-          owns those rights, depends on applicable law, the input, and relevant third-party terms.
-        </li>
-        <li>
-          Do not treat AI output as a substitute for professional medical, legal, financial, safety,
-          or other advice. Do not make a decision that materially affects a person&apos;s rights or
-          safety solely on AI output without appropriate human review.
-        </li>
-      </ol>
-
-      <h2 className={sectionClass}>9. Prohibited conduct</h2>
+      <h2 className={sectionClass}>8. Prohibited conduct</h2>
       <p className="leading-7 not-first:mt-6">
         You must not engage in any of the following conduct when using the Service:
       </p>
@@ -273,7 +230,7 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         <li>Assisting, inducing, or attempting any of the preceding acts</li>
       </ul>
 
-      <h2 className={sectionClass}>10. Investigation, removal, and restrictions</h2>
+      <h2 className={sectionClass}>9. Investigation, removal, and restrictions</h2>
       <ol className={orderedListClass}>
         <li>
           When reasonably necessary to comply with law or these Terms, protect third-party rights,
@@ -288,13 +245,13 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>11. Third-party services and packages</h2>
+      <h2 className={sectionClass}>10. Third-party services and packages</h2>
       <ol className={orderedListClass}>
         <li>
           The Service relies on third-party services for payments, authentication, email, cloud
-          infrastructure, AI processing, and other functions. Those services are governed by their
-          respective terms, and an outage, specification change, or discontinuation may make part of
-          the Service unavailable.
+          infrastructure, and other functions. Those services are governed by their respective
+          terms, and an outage, specification change, or discontinuation may make part of the
+          Service unavailable.
         </li>
         <li>
           A package supplied by a Publisher is not necessarily created by us. Although we work to
@@ -303,7 +260,7 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>12. Changes, interruptions, and discontinuation</h2>
+      <h2 className={sectionClass}>11. Changes, interruptions, and discontinuation</h2>
       <ol className={orderedListClass}>
         <li>
           We may change or temporarily interrupt all or part of the Service for maintenance,
@@ -319,17 +276,16 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>13. Account termination</h2>
+      <h2 className={sectionClass}>12. Account termination</h2>
       <ol className={orderedListClass}>
         <li>
           You may delete your account through the designated process in account settings. If a
-          payment, refund, AI operation, or storage operation is in progress, deletion may be
-          deferred until that operation can be completed or canceled safely.
+          payment, refund, or storage operation is in progress, deletion may be deferred until that
+          operation can be completed or canceled safely.
         </li>
         <li>
-          After account deletion, you may lose access to cloud files, AI history, published
-          packages, your library, and redownload rights. Save any data you need before deleting the
-          account.
+          After account deletion, you may lose access to cloud files, published packages, your
+          library, and redownload rights. Save any data you need before deleting the account.
         </li>
         <li>
           A license for a free or one-time-purchase package lawfully downloaded before account
@@ -342,26 +298,25 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>14. No warranties</h2>
+      <h2 className={sectionClass}>13. No warranties</h2>
       <ol className={orderedListClass}>
         <li>
           The Service is provided as available. To the fullest extent permitted by law, we make no
           express or implied warranty that the Service will always be available without
           interruption, will operate in every environment, will be free from defects or
-          vulnerabilities, will preserve or restore every item of data, or that the Service, AI
-          output, or published content will be accurate, complete, secure, lawful, or fit for a
-          particular purpose.
+          vulnerabilities, will preserve or restore every item of data, or that the Service or
+          published content will be accurate, complete, secure, lawful, or fit for a particular
+          purpose.
         </li>
         <li>
           We do not warrant that using or being unable to use the Service will cause no loss, or
           that any resulting loss will be compensated. You are responsible for backing up important
-          files and work and for using the Service, AI output, and packages at your own judgment and
-          risk.
+          files and work and for using the Service and packages at your own judgment and risk.
         </li>
         <li>This section does not exclude liability that we must bear under applicable law.</li>
       </ol>
 
-      <h2 className={sectionClass}>15. Our liability</h2>
+      <h2 className={sectionClass}>14. Our liability</h2>
       <ol className={orderedListClass}>
         <li>
           We are not liable for loss caused by a User&apos;s conduct or environment, a Publisher or
@@ -384,24 +339,23 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>16. User responsibility</h2>
+      <h2 className={sectionClass}>15. User responsibility</h2>
       <p className="leading-7 not-first:mt-6">
         If a breach of these Terms or infringement of third-party rights caused by a matter
         attributable to a User causes actual loss to us, that User is responsible for the direct and
         ordinary loss.
       </p>
 
-      <h2 className={sectionClass}>17. Privacy</h2>
+      <h2 className={sectionClass}>16. Privacy</h2>
       <p className="leading-7 not-first:mt-6">
         We handle information about Users in accordance with the{" "}
         <Link className={linkClass} href={`/${lang}/docs/privacy`}>
           Privacy Policy
         </Link>
-        . Review that policy before using AI features because AI input is sent to external AI
-        providers.
+        .
       </p>
 
-      <h2 className={sectionClass}>18. Changes to these Terms</h2>
+      <h2 className={sectionClass}>17. Changes to these Terms</h2>
       <ol className={orderedListClass}>
         <li>
           We may amend these Terms under Article 548-4 of the Civil Code when an amendment benefits
@@ -420,7 +374,7 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>19. Notices and contact</h2>
+      <h2 className={sectionClass}>18. Notices and contact</h2>
       <ol className={orderedListClass}>
         <li>
           We may notify Users by publishing a notice through the Service, sending it to a registered
@@ -432,7 +386,7 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>20. Assignment and severability</h2>
+      <h2 className={sectionClass}>19. Assignment and severability</h2>
       <ol className={orderedListClass}>
         <li>
           A User may not assign their status or any right or obligation under these Terms to a third
@@ -444,7 +398,7 @@ export function EnglishTermsPage({ lang }: { lang: string }) {
         </li>
       </ol>
 
-      <h2 className={sectionClass}>21. Governing law and disputes</h2>
+      <h2 className={sectionClass}>20. Governing law and disputes</h2>
       <ol className={orderedListClass}>
         <li>These Terms and the Service are governed by Japanese law.</li>
         <li>

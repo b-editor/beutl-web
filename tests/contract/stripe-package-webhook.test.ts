@@ -20,8 +20,8 @@ const mocks = vi.hoisted(() => ({
   revokePackagePayment: vi.fn(),
 }));
 
-vi.mock("@beutl/api/ai/billing-refunds", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@beutl/api/ai/billing-refunds")>()),
+vi.mock("@beutl/api/billing/billing-refunds", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@beutl/api/billing/billing-refunds")>()),
   observeBillingRefundForPaymentIntent: mocks.observeBillingRefundForPaymentIntent,
 }));
 

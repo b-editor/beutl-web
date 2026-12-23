@@ -12,9 +12,6 @@ allowBuilds:
   # Verify their platform binaries, and download one if it is missing.
   esbuild: true
   workerd: true
-  # Fetches the OpenRouter model list on every install only to warn when its
-  # generated types are stale.
-  "@openrouter/sdk": false
 
 # pnpm adds a version here when it installs one younger than minimumReleaseAge
 # (one day by default); a frozen install rejects that version otherwise. Delete

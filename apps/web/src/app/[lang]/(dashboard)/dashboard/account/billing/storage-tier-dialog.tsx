@@ -39,13 +39,11 @@ import type { StorageTierPrices } from "./queries";
 export function StorageTierDialog({
   lang,
   currentTier,
-  tiers = STORAGE_TIER_IDS,
   prices,
 }: {
   lang: string;
   // null when the user has no storage subscription yet.
   currentTier: StorageTierId | null;
-  tiers?: readonly StorageTierId[];
   prices: StorageTierPrices;
 }) {
   const { t } = useTranslation(lang);
@@ -89,7 +87,7 @@ export function StorageTierDialog({
             aria-label={t("account:storagePlan.selectTierTitle")}
             className="flex flex-col gap-2"
           >
-            {tiers.map((tier) => {
+            {STORAGE_TIER_IDS.map((tier) => {
               const isCurrent = tier === currentTier;
               const isSelected = tier === selected;
               const price = prices[tier];
