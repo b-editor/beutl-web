@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 import { dashboardRedirects } from "./next.redirects.mjs";
 
 const nextConfig: NextConfig = {
+  // title、canonical、hreflang などを、どの User-Agent にも <head> の中で返す。
+  // 既定では一部のクローラー (Bingbot、Twitterbot など) だけがこの扱いで、Googlebot や
+  // AI のクローラーには本文のあとから <body> の中に流れ、スクリプトを実行しても <head> へ
+  // は移らない。Google は <head> の外にある canonical と hreflang を無視する。
+  // generateMetadata はどれもページ本体と同じデータしか待たないので、応答は遅くならない。
+  htmlLimitedBots: /.*/,
   async redirects() {
     return dashboardRedirects();
   },

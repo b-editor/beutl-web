@@ -88,10 +88,44 @@ try {
   }
   // Only the Web Worker is minified with ASCII output; the Admin Worker keeps
   // default Vite output so comments and non-ASCII literals remain.
-  if (rawConfig.name === "beutl-web") await assertOneByteBundle();
+  if (rawConfig.name === "beutl-web") {
+    await assertMetadataInHead();
+    await assertOneByteBundle();
+  }
 } finally {
   await worker?.stop();
   await rm(persistTo, { recursive: true, force: true });
+}
+
+/**
+ * Google ignores canonical and hreflang links outside <head>. For user agents
+ * that `htmlLimitedBots` does not match, the framework streams what
+ * generateMetadata returns into <body> instead, and by default Googlebot is one
+ * of them.
+ */
+async function assertMetadataInHead() {
+  const path = "/en/docs/terms";
+  const response = await worker.fetch(path, {
+    redirect: "manual",
+    headers: {
+      "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    },
+    signal: AbortSignal.timeout(30_000),
+  });
+  const html = await response.text();
+  assert.equal(response.status, 200, `${path}: ${html.slice(0, 1500)}`);
+  const head = html.slice(0, html.indexOf("</head>"));
+  for (const tag of [
+    "<title>",
+    '<meta name="description"',
+    '<meta property="og:title"',
+    '<link rel="canonical"',
+    '<link rel="alternate" hreflang="ja"',
+    '<link rel="alternate" hreflang="x-default"',
+  ]) {
+    assert.ok(head.toLowerCase().includes(tag), `${path}: ${tag} is not inside <head>`);
+  }
+  console.log(`Worker rendered the metadata of ${path} inside <head> for Googlebot.`);
 }
 
 /**
