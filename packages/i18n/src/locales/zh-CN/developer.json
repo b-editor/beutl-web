@@ -177,6 +177,7 @@
   "nuget": {
     "title": "SDK",
     "description": "通过 PackageReference 引用的库和 SDK。",
+    "metaDescription": "Beutl 的 NuGet 包 {{name}} 的安装方法、依赖项和已发布的版本。",
     "audience": "包的适用对象",
     "userPackages": "用户包",
     "userDescription": "安装在 Beutl 中的扩展、素材和模板。",

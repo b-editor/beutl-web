@@ -1,38 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishPrivacyPage } from "./english";
-import { absoluteCanonical, seoAlternatesFor } from "@/lib/seo";
+import { LEGAL_PAGE_LANGUAGES, publicPageMetadata } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/privacy">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  const title = lang !== "ja" ? "Privacy Policy | Beutl" : "プライバシーポリシー | Beutl";
-  const description =
-    lang !== "ja"
-      ? "How Beutl handles information about its users."
-      : "Beutlにおける利用者情報の取扱いを説明します。";
-  const seo = seoAlternatesFor(lang, "/docs/privacy", ["ja", "en"]);
-  const alternates = seo?.alternates;
-  return {
-    title,
-    description,
-    alternates,
-    openGraph: {
-      // 子の openGraph は親を置き換えるため、URLと画像もここで解決する。
-      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
-      title,
-      description,
-      images: [
-        {
-          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
-          width: 2400,
-          height: 1260,
-          alt: "Beutl",
-        },
-      ],
-    },
-  };
+  return publicPageMetadata({
+    lang,
+    path: "/docs/privacy",
+    languages: LEGAL_PAGE_LANGUAGES,
+    title: lang !== "ja" ? "Privacy Policy | Beutl" : "プライバシーポリシー | Beutl",
+    description:
+      lang !== "ja"
+        ? "How Beutl handles information about its users."
+        : "Beutlにおける利用者情報の取扱いを説明します。",
+  });
 }
 
 const sectionClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";

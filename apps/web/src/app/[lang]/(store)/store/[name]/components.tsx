@@ -169,7 +169,7 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 className="w-16 h-16 max-w-fit rounded-md"
-                alt="Package icon"
+                alt=""
                 {...contentImageSources(pkg.iconFileUrl, "icon")}
                 width={64}
                 height={64}
@@ -271,7 +271,7 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     className="rounded h-80 aspect-auto"
-                    alt="Screenshot"
+                    alt={`${pkg.displayName || pkg.name} - ${t("store:screenshots")} ${index + 1}/${pkg.PackageScreenshot.length}`}
                     {...contentImageSources(item.url, "screenshot")}
                     loading={index === 0 ? "eager" : "lazy"}
                     decoding="async"

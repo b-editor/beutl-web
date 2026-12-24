@@ -116,10 +116,16 @@ with the CI job:
    production and locally. Layout stability and lab main-thread
    blocking are not problems today; the CI thresholds keep them
    that way.
-3. **SEO scores 92 everywhere** because Lighthouse reports a missing
-   meta description even though the served HTML contains one
-   (verified with curl, production and local). Needs separate
-   investigation into why the audit cannot see it.
+3. **SEO scored 92 everywhere** because the title, description,
+   canonical and hreflang tags were inside `<body>`. For every user
+   agent that `htmlLimitedBots` does not match, the framework streams
+   what `generateMetadata` returns after the page, and Lighthouse only
+   looks in `<head>`. Googlebot was in the same group, and Google
+   ignores canonical and hreflang links outside `<head>`. Fixed on
+   2026-12-24: `next.config.ts` matches every user agent, `/en` and
+   `/ja` score 100, and `check:runtime` fails if the tags leave
+   `<head>`. The first byte of `/ja` from the local Worker took the same
+   27 ms with and without the setting.
 4. **Accessibility:** `/en` scores 96; the `link-name` audit flags
    the account icon link in the header navigation, which has no
    accessible name. Sign-in scores 91.
@@ -133,7 +139,7 @@ with the CI job:
    audits the pull-request merge commit, which includes later
    `main` changes that disallow `/*/account/` in `robots.txt` and
    `noindex` the auth flow (#413, #414), so the `is-crawlable` audit
-   fails for `/en/account/sign-in` by design (SEO 58 in CI). That is
-   not a regression and not a local/CI discrepancy in this job; the
-   sign-in page should never be indexed, so do not gate on its SEO
-   score.
+   fails for `/en/account/sign-in` by design (SEO 58 in CI, 66 since
+   finding 3 was fixed). That is not a regression and not a local/CI
+   discrepancy in this job; the sign-in page should never be indexed,
+   so do not gate on its SEO score.

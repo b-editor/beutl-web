@@ -118,3 +118,12 @@ export type NugetMetadata = {
   packageTypes: { name: string; version: string }[];
   repository: { type: string; url: string; branch: string; commit: string };
 };
+
+/**
+ * 作者が書いた説明。`dotnet pack` は <Description> の無いプロジェクトに
+ * "Package Description" と入れるので、それは説明が無いものとして扱う。
+ */
+export function authoredNugetDescription(metadata: Pick<NugetMetadata, "description">): string {
+  const description = metadata.description.trim();
+  return description === "Package Description" ? "" : description;
+}

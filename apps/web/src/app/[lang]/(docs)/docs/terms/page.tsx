@@ -1,38 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnglishTermsPage } from "./english";
-import { absoluteCanonical, seoAlternatesFor } from "@/lib/seo";
+import { LEGAL_PAGE_LANGUAGES, publicPageMetadata } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/terms">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  const title = lang !== "ja" ? "Terms of Service | Beutl" : "利用規約 | Beutl";
-  const description =
-    lang !== "ja"
-      ? "Terms that apply to Beutl online services."
-      : "Beutlのオンラインサービスに適用される利用規約です。";
-  const seo = seoAlternatesFor(lang, "/docs/terms", ["ja", "en"]);
-  const alternates = seo?.alternates;
-  return {
-    title,
-    description,
-    alternates,
-    openGraph: {
-      // 子の openGraph は親を置き換えるため、URLと画像もここで解決する。
-      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
-      title,
-      description,
-      images: [
-        {
-          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
-          width: 2400,
-          height: 1260,
-          alt: "Beutl",
-        },
-      ],
-    },
-  };
+  return publicPageMetadata({
+    lang,
+    path: "/docs/terms",
+    languages: LEGAL_PAGE_LANGUAGES,
+    title: lang !== "ja" ? "Terms of Service | Beutl" : "利用規約 | Beutl",
+    description:
+      lang !== "ja"
+        ? "Terms that apply to Beutl online services."
+        : "Beutlのオンラインサービスに適用される利用規約です。",
+  });
 }
 
 const sectionClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";

@@ -1,4 +1,3 @@
-import { defaultOgImages } from "@/lib/default-og-image";
 import { getTranslation } from "@beutl/i18n";
 import type { Metadata } from "next";
 import { Badge } from "@beutl/ui/ui/badge";
@@ -15,6 +14,7 @@ import {
 import type { PackageTypeFilter } from "@beutl/core";
 import { retrievePackages } from "@/lib/store-utils";
 import { contentImageSources } from "@/lib/content-image";
+import { publicPageMetadata, SDK_LISTING_PATH } from "@/lib/seo";
 import Link from "next/link";
 import { DevelopmentPackages } from "./development-packages";
 
@@ -30,13 +30,22 @@ const TYPE_FILTER_LABEL_KEYS: Record<PackageTypeFilter | "development", string> 
 export async function generateMetadata(props: PageProps<"/[lang]/store">): Promise<Metadata> {
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);
-  const title = `${t("store:searchForPackages")} | Beutl`;
-  const description = t("store:storeDescription");
-  return {
-    title,
-    description,
-    openGraph: { title, description, images: defaultOgImages(lang) },
-  };
+  // SDK の一覧は中身がまったく別なので、独立したページとして扱う。そのほかの絞り込みと
+  // 検索は、同じ一覧の一部を出すだけなので /store に寄せる。
+  if ((await props.searchParams).type === "development") {
+    return publicPageMetadata({
+      lang,
+      path: SDK_LISTING_PATH,
+      title: `${t("developer:nuget.title")} | Beutl`,
+      description: t("developer:nuget.description"),
+    });
+  }
+  return publicPageMetadata({
+    lang,
+    path: "/store",
+    title: `${t("store:storeTitle")} | Beutl`,
+    description: t("store:storeDescription"),
+  });
 }
 
 export default async function Page(props: PageProps<"/[lang]/store">) {
@@ -121,16 +130,16 @@ export default async function Page(props: PageProps<"/[lang]/store">) {
                       <div>
                         <div className="flex w-full">
                           <div className="flex-3">
-                            <h3 className="text-xl font-semibold">
+                            <h2 className="text-xl font-semibold">
                               {item.displayName || item.name}
-                            </h3>
+                            </h2>
                             <span className="text-muted-foreground">{item.userName}</span>
                           </div>
                           {item.iconFileUrl && (
                             /* eslint-disable-next-line @next/next/no-img-element */
                             <img
                               className="flex-1 w-16 h-16 max-w-16 max-h-16 rounded-md"
-                              alt="Package icon"
+                              alt=""
                               {...contentImageSources(item.iconFileUrl, "icon")}
                               width={64}
                               height={64}

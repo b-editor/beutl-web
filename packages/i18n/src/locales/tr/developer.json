@@ -178,6 +178,7 @@
   "nuget": {
     "title": "SDK",
     "description": "PackageReference ile başvurulan kitaplıklar ve SDK'lar.",
+    "metaDescription": "Beutl için {{name}} NuGet paketinin kurulumu, bağımlılıkları ve yayımlanmış sürümleri.",
     "audience": "Paket hedef kitlesi",
     "userPackages": "Kullanıcı paketleri",
     "userDescription": "Beutl'da kurulan eklentiler, malzemeler ve şablonlar.",

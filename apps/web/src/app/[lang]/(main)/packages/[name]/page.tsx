@@ -1,4 +1,3 @@
-import { defaultOgImages } from "@/lib/default-og-image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -12,6 +11,7 @@ import {
   sortNugetReleases,
 } from "@beutl/api/nuget/catalog";
 import {
+  authoredNugetDescription,
   InvalidNugetIdentityError,
   NUGET_ORIGIN,
   nugetPackageUrl,
@@ -23,7 +23,9 @@ import { Button } from "@beutl/ui/ui/button";
 import { Badge } from "@beutl/ui/ui/badge";
 import { Markdown } from "@beutl/ui/ui/markdown";
 import { firstSearchParam } from "@/lib/search-params";
-import { JsonLd, absoluteUrl, breadcrumbJsonLd } from "@/components/json-ld";
+import { JsonLd, breadcrumbJsonLd } from "@/components/json-ld";
+import { publicPageMetadata, SDK_LISTING_PATH } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site-origin";
 
 const safeUrl = (value: string) => (/^https?:\/\//iu.test(value) ? value : null);
 
@@ -76,16 +78,16 @@ export async function generateMetadata(
   const detail = await getNugetDetail(name, version);
   if (!detail) return {};
   const title = detail.metadata.title || detail.pkg.name;
-  const description = truncateForDescription(detail.metadata.description);
-  return {
-    title: `${title} | Beutl`,
-    description,
-    openGraph: {
-      title,
-      description,
-      images: defaultOgImages(lang),
-    },
-  };
+  const { t } = await getTranslation(lang);
+  return publicPageMetadata({
+    lang,
+    path: `/packages/${encodeURIComponent(detail.pkg.name)}`,
+    title: `${title} | Beutl SDK`,
+    socialTitle: title,
+    description:
+      truncateForDescription(authoredNugetDescription(detail.metadata)) ||
+      t("developer:nuget.metaDescription", { name: detail.pkg.name }),
+  });
 }
 
 export default async function Page({ params, searchParams }: PageProps<"/[lang]/packages/[name]">) {
@@ -111,6 +113,7 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
     ["Package Manager", `Install-Package ${pkg.name} -Version ${installVersion}`],
     ["PackageReference", `<PackageReference Include="${pkg.name}" Version="${installVersion}" />`],
   ];
+  const description = authoredNugetDescription(m);
   const packagePath = `/${lang}/packages/${encodeURIComponent(pkg.name)}`;
   const structuredData = {
     "@context": "https://schema.org",
@@ -119,10 +122,14 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
         "@type": "SoftwareApplication",
         name: m.title || pkg.name,
         url: absoluteUrl(packagePath),
-        description: m.description,
+        ...(description ? { description } : {}),
         applicationCategory: "DeveloperApplication",
+        operatingSystem: "Windows, macOS, Linux",
         softwareVersion: release.version,
-        ...(m.authors ? { author: { "@type": "Person", name: m.authors } } : {}),
+        // <Authors> の無いプロジェクトでは、dotnet pack がアセンブリ名を入れる。
+        ...(m.authors && m.authors !== pkg.name
+          ? { author: { "@type": "Person", name: m.authors } }
+          : {}),
         offers: {
           "@type": "Offer",
           url: absoluteUrl(packagePath),
@@ -132,7 +139,7 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
       },
       breadcrumbJsonLd([
         { name: "Beutl", path: `/${lang}` },
-        { name: t("developer:nuget.title"), path: `/${lang}/store?type=development` },
+        { name: t("developer:nuget.title"), path: `/${lang}${SDK_LISTING_PATH}` },
         { name: pkg.name, path: packagePath },
       ]),
     ],
@@ -174,7 +181,7 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
       </div>
       <div className="grid lg:grid-cols-[minmax(0,1fr)_280px] gap-8">
         <div className="min-w-0 space-y-8">
-          <p className="leading-relaxed whitespace-pre-wrap">{m.description}</p>
+          {description && <p className="leading-relaxed whitespace-pre-wrap">{description}</p>}
           <section className="rounded-xl border p-5 space-y-5">
             <h2 className="text-lg font-semibold">{t("developer:nuget.install")}</h2>
             {snippets.map(([label, code]) => (

@@ -1,8 +1,7 @@
-import { defaultOgImages } from "@/lib/default-og-image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { getTranslation } from "@beutl/i18n";
+import { availableLanguages, getTranslation } from "@beutl/i18n";
 import { cn } from "@beutl/core";
 import EasingDemo, { type EasingName } from "@/components/easing-demo";
 import EffectsDemo from "@/components/effects-demo";
@@ -16,7 +15,9 @@ import ShowcaseSection from "@/components/landing/showcase-section";
 import { detectPlatform } from "@/lib/app-download";
 import { retrieveLatestAppReleaseForLanding } from "@/lib/app-release";
 import { retrieveLatestPackagesForLanding } from "@/lib/store-utils";
-import { JsonLd, absoluteUrl, siteOrigin } from "@/components/json-ld";
+import { JsonLd } from "@/components/json-ld";
+import { publicPageMetadata } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site-origin";
 import { socialLinks } from "@/components/site-links";
 import {
   AudioMock,
@@ -34,13 +35,12 @@ import { Chip, FeatureSection, LP_BUTTON_GHOST } from "@/components/landing/lp-p
 export async function generateMetadata(props: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await props.params;
   const { t } = await getTranslation(lang);
-  const title = t("main:homeTitle");
-  const description = t("main:description");
-  return {
-    title,
-    description,
-    openGraph: { title, description, images: defaultOgImages(lang) },
-  };
+  return publicPageMetadata({
+    lang,
+    path: "/",
+    title: t("main:homeTitle"),
+    description: t("main:description"),
+  });
 }
 
 const LANDING_PACKAGE_COUNT = 2;
@@ -106,30 +106,34 @@ export default async function Home(props: PageProps<"/[lang]">) {
     },
   };
 
-  const origin = siteOrigin();
+  // 組織とサイトは言語ごとに分かれない。検索結果のサイト名はドメイン直下を指す WebSite
+  // から決まるので、/ja や /en ではなく、どの言語でも同じルートの URL を書く。
+  const siteUrl = absoluteUrl("/");
+  const organizationId = absoluteUrl("/#organization");
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Organization",
-        "@id": `${origin}/#organization`,
+        "@id": organizationId,
         name: "Beutl",
-        url: `${origin}/${lang}`,
+        url: siteUrl,
         logo: absoluteUrl("/img/logo_mark.png"),
         sameAs: socialLinks.map((link) => link.href),
       },
       {
         "@type": "WebSite",
-        "@id": `${origin}/#website`,
-        url: `${origin}/${lang}`,
+        "@id": absoluteUrl("/#website"),
+        url: siteUrl,
         name: "Beutl",
-        inLanguage: lang,
-        publisher: { "@id": `${origin}/#organization` },
+        inLanguage: availableLanguages,
+        publisher: { "@id": organizationId },
       },
       {
         "@type": "SoftwareApplication",
         name: "Beutl",
-        url: `${origin}/${lang}`,
+        alternateName: "ビュートル",
+        url: absoluteUrl(`/${lang}`),
         applicationCategory: "MultimediaApplication",
         operatingSystem: "Windows, macOS, Linux",
         description: t("main:description"),
@@ -141,7 +145,7 @@ export default async function Home(props: PageProps<"/[lang]">) {
         },
         downloadUrl: `${RELEASES_HREF}/latest`,
         screenshot: absoluteUrl("/img/showcase-poster.png"),
-        author: { "@id": `${origin}/#organization` },
+        author: { "@id": organizationId },
       },
     ],
   };

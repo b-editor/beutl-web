@@ -405,8 +405,8 @@ model Package {
 }
 
 // 原文 (Package.description / shortDescription) は言語を持たない開発者の
-// 入力そのままで、翻訳だけを言語ごとの行にする。行が無い言語は原文を表示
-// するため、「原文と同じ内容を ja 行にもう一度書く」必要はない。
+// 入力そのままで、翻訳だけを言語ごとの行にする。行が無い言語は英語の行、それも
+// 無ければ原文を表示する。日本語で書いた原文を ja 行にもう一度書く必要はない。
 model PackageTranslation {
   packageId        String
   lang             String
@@ -863,7 +863,8 @@ model Release {
   @@unique([packageId, nugetVersion])
 }
 
-// Release.description (リリースノート) の翻訳。行が無い言語は原文を表示する。
+// Release.description (リリースノート) の翻訳。行が無い言語の扱いは
+// PackageTranslation と同じ。
 model ReleaseTranslation {
   releaseId   String
   lang        String

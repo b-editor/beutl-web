@@ -179,6 +179,7 @@
   "nuget": {
     "title": "SDK",
     "description": "Bibliotecas e SDKs referenciados com PackageReference.",
+    "metaDescription": "Como instalar o pacote NuGet {{name}} para o Beutl, com suas dependências e versões publicadas.",
     "audience": "Público do pacote",
     "userPackages": "Pacotes de usuário",
     "userDescription": "Extensões, materiais e modelos instalados no Beutl.",

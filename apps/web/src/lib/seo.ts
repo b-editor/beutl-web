@@ -1,19 +1,39 @@
 import "server-only";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { availableLanguages, defaultLanguage, isAvailableLanguage } from "@beutl/i18n";
-
-/**
- * Public origin for absolute SEO URLs. Same precedence as the OGP metadata
- * base: explicit override, then the production worker var, then production.
- */
-export function seoOrigin(): string {
-  const raw =
-    process.env.METADATA_BASE_URL || process.env.PUBLIC_ORIGIN || "https://beutl.beditor.net";
-  return raw.replace(/\/$/u, "");
-}
+import {
+  availableLanguages,
+  defaultLanguage,
+  fallbackLanguage,
+  isAvailableLanguage,
+} from "@beutl/i18n";
+import { defaultOgImages } from "./default-og-image";
+import { absoluteUrl } from "./site-origin";
 
 type SeoAlternates = NonNullable<Metadata["alternates"]>;
+
+/** 本文が日本語と英語しか無い法務ページの言語。 */
+export const LEGAL_PAGE_LANGUAGES = ["ja", "en"] as const;
+
+/** ストアの SDK 一覧。 */
+export const SDK_LISTING_PATH = "/store?type=development";
+
+// `og:locale` は言語タグではなく `ll_CC` 形式を要求する。
+const OG_LOCALES: Record<string, string> = {
+  ja: "ja_JP",
+  en: "en_US",
+  "zh-CN": "zh_CN",
+  ko: "ko_KR",
+  es: "es_ES",
+  de: "de_DE",
+  fr: "fr_FR",
+  it: "it_IT",
+  pl: "pl_PL",
+  "pt-BR": "pt_BR",
+  ru: "ru_RU",
+  tr: "tr_TR",
+  vi: "vi_VN",
+};
 
 function stripLangPrefix(pathname: string): string {
   const segments = pathname.split("/").filter(Boolean);
@@ -37,11 +57,39 @@ function isNonPublicPath(pathWithoutLang: string): boolean {
   );
 }
 
+/** `path` は言語の接頭辞を含まない。 */
+export function localizedPath(lang: string, path: string): string {
+  return path === "/" ? `/${lang}` : `/${lang}${path}`;
+}
+
+/** 本文の無い言語の代わりに見せる言語版。 */
+function substituteLanguage(languages: readonly string[]): string {
+  return (
+    [fallbackLanguage, defaultLanguage].find((code) => languages.includes(code)) ?? languages[0]
+  );
+}
+
 /**
- * Canonical + hreflang alternates for `lang` on the given request pathname
- * (the unrewritten one from the `x-pathname` header). `languages` defaults
- * to every UI language; pages translated into only some languages (the
- * legal docs exist in ja/en) should pass that subset.
+ * hreflang ごとのパス。ページとサイトマップの両方がこれを使う。
+ *
+ * x-default は対応していない言語の閲覧者に案内するページなので、既定言語の日本語では
+ * なく英語にする。
+ */
+export function hreflangPaths(
+  path: string,
+  languages: readonly string[] = availableLanguages,
+): Record<string, string> {
+  return {
+    ...Object.fromEntries(languages.map((code) => [code, localizedPath(code, path)])),
+    "x-default": localizedPath(substituteLanguage(languages), path),
+  };
+}
+
+/**
+ * Canonical + hreflang alternates for `lang` on the given pathname, with or
+ * without a language prefix. `languages` defaults to every UI language; pages
+ * translated into only some languages (the legal docs exist in ja/en) should
+ * pass that subset.
  */
 export function seoAlternatesFor(
   lang: string,
@@ -52,33 +100,68 @@ export function seoAlternatesFor(
   const path = stripLangPrefix(pathname);
   if (isNonPublicPath(path)) return undefined;
 
-  const localized = (code: string) => (path === "/" ? `/${code}` : `/${code}${path}`);
   // `lang` が対象言語の部分集合に無い場合 (ja/enしか本文が無い法務ページを
   // /fr/... で開いたケース) は、そのURL自体を canonical にせず、実際に
   // 本文を持つ言語版へ寄せる。hreflang の集合に無い canonical を指すと
   // 検索エンジン側で無効化されるため。
-  const canonicalLang = languages.includes(lang)
-    ? lang
-    : languages.includes("en")
-      ? "en"
-      : languages.includes(defaultLanguage)
-        ? defaultLanguage
-        : languages[0];
-  const canonical = localized(canonicalLang);
-  const languageMap: Record<string, string> = Object.fromEntries(
-    languages.map((code) => [code, localized(code)]),
+  const canonical = localizedPath(
+    languages.includes(lang) ? lang : substituteLanguage(languages),
+    path,
   );
-  languageMap["x-default"] = localized(defaultLanguage);
-
   return {
     canonical,
-    alternates: { canonical, languages: languageMap },
+    alternates: { canonical, languages: hreflangPaths(path, languages) },
   };
 }
 
-/** Absolute canonical URL for use as `openGraph.url`. */
-export function absoluteCanonical(canonicalPath: string): string {
-  return `${seoOrigin()}${canonicalPath}`;
+type OpenGraphImages = NonNullable<Metadata["openGraph"]>["images"];
+
+/**
+ * 公開ページのメタデータ一式。
+ *
+ * 子の openGraph は親を丸ごと置き換えるため、タイトルだけを書いたページからは
+ * og:url や og:site_name が消える。ページごとに書かず、必ずここで揃える。
+ *
+ * `path` には登録されている綴りを渡す。パッケージ名や公開者名は大文字と小文字を
+ * 区別せずに引けるので、リクエストの URL から作ると綴り違いの URL がそれぞれ
+ * 自分を正規の URL だと名乗ってしまう。
+ */
+export function publicPageMetadata({
+  lang,
+  path,
+  title,
+  socialTitle = title,
+  description,
+  images,
+  languages = availableLanguages,
+}: {
+  lang: string;
+  path: string;
+  title: string;
+  /** SNS のカードに出すタイトル。サイト名は別に表示されるので省ける。 */
+  socialTitle?: string;
+  description: string;
+  images?: OpenGraphImages;
+  languages?: readonly string[];
+}): Metadata {
+  const seo = seoAlternatesFor(lang, path, languages);
+  const contentLanguage = languages.includes(lang) ? lang : substituteLanguage(languages);
+  return {
+    title,
+    description,
+    alternates: seo?.alternates,
+    // twitter は定義しない。未定義なら openGraph から title / description / image が
+    // 補われ、summary_large_image のカードになる。
+    openGraph: {
+      ...(seo ? { url: absoluteUrl(seo.canonical) } : {}),
+      type: "website",
+      siteName: "Beutl",
+      locale: OG_LOCALES[contentLanguage],
+      title: socialTitle,
+      description,
+      images: images ?? defaultOgImages(contentLanguage),
+    },
+  };
 }
 
 /**

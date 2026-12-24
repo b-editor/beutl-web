@@ -177,6 +177,7 @@
   "nuget": {
     "title": "SDK",
     "description": "PackageReference로 참조하는 라이브러리와 SDK입니다.",
+    "metaDescription": "Beutl용 NuGet 패키지 {{name}}의 설치 방법, 종속성, 게시된 버전을 안내합니다.",
     "audience": "패키지 대상",
     "userPackages": "사용자 패키지",
     "userDescription": "Beutl에 설치되는 확장 기능, 소재, 템플릿입니다.",

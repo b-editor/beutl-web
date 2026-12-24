@@ -4,14 +4,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { compareNugetVersions, getPackageType, isZeroDecimalCurrency } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
-import { JsonLd, absoluteUrl, breadcrumbJsonLd } from "@/components/json-ld";
+import { JsonLd, breadcrumbJsonLd } from "@/components/json-ld";
 import { auth } from "@/lib/better-auth";
 import { guessCurrency } from "@/lib/currency";
 import { selectPricing } from "@beutl/core";
 import { packageOwned, packagePaied, retrievePackage, retrievePrices } from "@/lib/store-utils";
 import { headers } from "next/headers";
 import { firstSearchParam } from "@/lib/search-params";
-import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
+import { publicPageMetadata } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site-origin";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
 
@@ -23,40 +24,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!pkg) {
     return {};
   }
-  const title = pkg.displayName || name;
-  // 子の openGraph は親を置き換えるため、画像もここで解決する。
-  // スクリーンショット優先、次点でアイコン、最後に言語別デフォルト。
-  const screenshot = pkg.PackageScreenshot?.[0]?.url;
-  const image = screenshot ?? pkg.iconFileUrl;
-  const images = image
-    ? [{ url: absoluteUrl(image), alt: title }]
-    : [
-        {
-          url: absoluteUrl(`/img/ogp-${lang === "ja" ? "ja" : "en"}.png`),
-          width: 2400,
-          height: 1260,
-          alt: "Beutl",
-        },
-      ];
-  const seo = seoAlternatesFor(lang, await currentSeoPathname());
-  return {
-    title,
+  const title = pkg.displayName || pkg.name;
+  // スクリーンショット優先、次点でアイコン、どちらも無ければ言語別の既定の画像。
+  const image = pkg.PackageScreenshot?.[0]?.url ?? pkg.iconFileUrl;
+  return publicPageMetadata({
+    lang,
+    path: `/store/${encodeURIComponent(pkg.name)}`,
+    title: `${title} | Beutl`,
+    socialTitle: title,
     description: pkg.shortDescription,
-    alternates: seo?.alternates,
-    openGraph: {
-      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
-      type: "website",
-      title,
-      description: pkg.shortDescription,
-      images,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description: pkg.shortDescription,
-      images,
-    },
-  };
+    images: image ? [{ url: absoluteUrl(image), alt: title }] : undefined,
+  });
 }
 
 export default async function Page(props: Props) {
@@ -93,7 +71,7 @@ export default async function Page(props: Props) {
   const packageUrl = `/${lang}/store/${encodeURIComponent(pkg.name)}`;
   const publisherName = pkg.user.Profile?.userName;
   const screenshot = pkg.PackageScreenshot?.[0]?.url;
-  const categoryByType = {
+  const subCategoryByType = {
     extension: "Extension",
     material: "Material",
     template: "Template",
@@ -107,7 +85,10 @@ export default async function Page(props: Props) {
         name: pkg.displayName || pkg.name,
         url: absoluteUrl(packageUrl),
         description: pkg.shortDescription,
-        applicationCategory: categoryByType[getPackageType(pkg.tags)],
+        // applicationCategory は検索エンジンが決めた一覧の中の値しか受け付けない。
+        applicationCategory: "MultimediaApplication",
+        applicationSubCategory: subCategoryByType[getPackageType(pkg.tags)],
+        operatingSystem: "Windows, macOS, Linux",
         ...(pkg.Release[0]?.version ? { softwareVersion: pkg.Release[0].version } : {}),
         ...(screenshot ? { screenshot: absoluteUrl(screenshot) } : {}),
         ...(publisherName

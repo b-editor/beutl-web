@@ -177,6 +177,7 @@
   "nuget": {
     "title": "SDK",
     "description": "Các thư viện và SDK được tham chiếu bằng PackageReference.",
+    "metaDescription": "Cách cài đặt gói NuGet {{name}} cho Beutl, cùng các phụ thuộc và phiên bản đã phát hành.",
     "audience": "Đối tượng của gói",
     "userPackages": "Gói của người dùng",
     "userDescription": "Tiện ích mở rộng, tài nguyên và mẫu được cài đặt trong Beutl.",

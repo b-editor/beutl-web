@@ -1,44 +1,47 @@
 import { Card, CardContent } from "@beutl/ui/ui/card";
-import { retrievePublishedPackages } from "./actions";
+import { retrievePublisher } from "./actions";
 import { cache } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Badge } from "@beutl/ui/ui/badge";
 import { Separator } from "@beutl/ui/ui/separator";
 import { formatAmount, visiblePackageTags } from "@beutl/core";
-import { getTranslation } from "@beutl/i18n";
+import { getTranslation, type Translator } from "@beutl/i18n";
 import { contentImageSources } from "@/lib/content-image";
-import { JsonLd, absoluteUrl, breadcrumbJsonLd } from "@/components/json-ld";
-import { absoluteCanonical, currentSeoPathname, seoAlternatesFor } from "@/lib/seo";
+import { JsonLd, breadcrumbJsonLd } from "@/components/json-ld";
+import { publicPageMetadata } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site-origin";
 
-const getPublishedPackages = cache((name: string, lang: string) =>
-  retrievePublishedPackages(name, lang),
-);
+const getPublisher = cache((name: string, lang: string) => retrievePublisher(name, lang));
+
+// 差し込んだ名前は React と JSON-LD がそれぞれエスケープするので、i18next 側の
+// エスケープは切る。両方で行うと "&amp;" がそのまま画面に出る。
+const RAW = { interpolation: { escapeValue: false } } as const;
+
+function publisherHeading(t: Translator, displayName: string): string {
+  return t("store:packagesCreatedByName", { name: displayName, ...RAW });
+}
 
 export async function generateMetadata(
   props: PageProps<"/[lang]/publishers/[name]">,
 ): Promise<Metadata> {
   const { lang, name } = await props.params;
-  const { displayName, items: packages } = await getPublishedPackages(name, lang);
+  const publisher = await getPublisher(name, lang);
+  if (!publisher) return {};
   const { t } = await getTranslation(lang);
-  // メタデータはReactが属性をエスケープするため、i18next側の二重エスケープを切る。
-  const raw = { interpolation: { escapeValue: false } } as const;
-  const title = t("store:packagesCreatedByName", { name: displayName, ...raw });
-  const description = t("store:publisherPackagesDescription", {
-    name: displayName,
-    count: packages.length,
-    ...raw,
+  const heading = publisherHeading(t, publisher.displayName);
+  return publicPageMetadata({
+    lang,
+    path: `/publishers/${encodeURIComponent(publisher.userName)}`,
+    title: `${heading} | Beutl`,
+    socialTitle: heading,
+    description: t("store:publisherPackagesDescription", {
+      name: publisher.displayName,
+      count: publisher.items.length,
+      ...RAW,
+    }),
   });
-  const seo = seoAlternatesFor(lang, await currentSeoPathname());
-  return {
-    title,
-    description,
-    alternates: seo?.alternates,
-    openGraph: {
-      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
-      title,
-      description,
-    },
-  };
 }
 
 export default async function Page(props: PageProps<"/[lang]/publishers/[name]">) {
@@ -46,16 +49,19 @@ export default async function Page(props: PageProps<"/[lang]/publishers/[name]">
 
   const { lang, name } = params;
 
-  const { items: packages, displayName } = await getPublishedPackages(name, lang);
+  const publisher = await getPublisher(name, lang);
+  if (!publisher) notFound();
+  const { items: packages, displayName, userName } = publisher;
   const { t } = await getTranslation(lang);
 
-  const publisherPath = `/${lang}/publishers/${encodeURIComponent(name)}`;
+  const heading = publisherHeading(t, displayName);
+  const publisherPath = `/${lang}/publishers/${encodeURIComponent(userName)}`;
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "ItemList",
-        name: t("store:packagesCreatedByName", { name: displayName }),
+        name: heading,
         url: absoluteUrl(publisherPath),
         numberOfItems: packages.length,
         itemListElement: packages.map((item, index) => ({
@@ -76,16 +82,14 @@ export default async function Page(props: PageProps<"/[lang]/publishers/[name]">
   return (
     <div className="container max-w-6xl mx-auto px-2">
       <JsonLd data={structuredData} />
-      <h1 className="text-3xl font-semibold mx-4 py-6">
-        {t("store:packagesCreatedByName", { name: displayName })}
-      </h1>
+      <h1 className="text-3xl font-semibold mx-4 py-6">{heading}</h1>
       <div className="flex flex-wrap">
         {packages.map((item) => {
           const tags = visiblePackageTags(item.tags);
 
           return (
-            <a
-              href={`/store/${item.name}`}
+            <Link
+              href={`/${lang}/store/${item.name}`}
               className="text-start p-2 basis-full sm:basis-1/2 md:basis-1/3"
               key={item.id}
             >
@@ -101,7 +105,7 @@ export default async function Page(props: PageProps<"/[lang]/publishers/[name]">
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           className="flex-1 w-16 h-16 max-w-16 max-h-16 rounded-md"
-                          alt="Package icon"
+                          alt=""
                           {...contentImageSources(item.iconFileUrl, "icon")}
                           width={64}
                           height={64}
@@ -132,7 +136,7 @@ export default async function Page(props: PageProps<"/[lang]/publishers/[name]">
                   </div>
                 </CardContent>
               </Card>
-            </a>
+            </Link>
           );
         })}
       </div>

@@ -3,6 +3,7 @@
   "free": "免费",
   "packagesCreatedByName": "{{name}} 创建的包",
   "publisherPackagesDescription": "{{name}} 创建的公开软件包（{{count}} 个）。",
+  "storeTitle": "扩展、模板和素材",
   "storeDescription": "浏览并获取 Beutl 软件包：扩展、素材、模板等。",
   "paymentCompleted": "付款已完成",
   "orderThankYou": "感谢您的订购。付款已成功完成。请打开桌面应用进行安装。",

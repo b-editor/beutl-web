@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PackageOpen } from "lucide-react";
 import { searchNugetPackages, sortNugetReleases, catalogMetadata } from "@beutl/api/nuget/catalog";
-import { NUGET_ORIGIN } from "@beutl/core";
+import { authoredNugetDescription, NUGET_ORIGIN } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
 import { Button } from "@beutl/ui/ui/button";
 import { Badge } from "@beutl/ui/ui/badge";
@@ -69,9 +69,11 @@ export async function DevelopmentPackages({
                     <Badge variant="secondary">{latest.version}</Badge>
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">
-                  {metadata.description}
-                </p>
+                {authoredNugetDescription(metadata) && (
+                  <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed">
+                    {authoredNugetDescription(metadata)}
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span>{metadata.authors}</span>
                   <span>

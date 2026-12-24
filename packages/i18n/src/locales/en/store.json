@@ -3,6 +3,7 @@
   "free": "Free",
   "packagesCreatedByName": "Packages created by {{name}}",
   "publisherPackagesDescription": "Public packages ({{count}}) created by {{name}}.",
+  "storeTitle": "Extensions, Templates, and Materials",
   "storeDescription": "Browse and get packages for Beutl: extensions, materials, templates, and more.",
   "paymentCompleted": "Payment completed",
   "orderThankYou": "Thank you for your order. Payment has been successfully completed. Please open the desktop app to install.",
