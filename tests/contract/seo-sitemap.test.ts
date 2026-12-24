@@ -3,7 +3,7 @@ import { setDbProvider } from "@beutl/db";
 import sitemap, { dynamic } from "@/app/sitemap";
 
 const updatedAt = new Date("2026-01-02T03:04:05.000Z");
-const releasedAt = new Date("2026-02-03T04:05:06.000Z");
+const publishedAt = new Date("2026-02-03T04:05:06.000Z");
 
 function stubDb() {
   setDbProvider(
@@ -12,15 +12,20 @@ function stubDb() {
         package: {
           findMany: async (args: { where: { audience?: string } }) =>
             args.where.audience === "DEVELOPMENT"
-              ? [{ name: "Beutl.Dev.Sample", updatedAt, Release: [{ createdAt: releasedAt }] }]
+              ? [{ name: "Beutl.Dev.Sample", updatedAt }]
               : [
                   {
                     name: "Beutl.Captions.Basic",
                     updatedAt,
                     user: { Profile: { userName: "alice" } },
-                    Release: [],
                   },
                 ],
+        },
+        publishedPackageVersion: {
+          groupBy: async () => [
+            { name: "beutl.dev.sample", _max: { createdAt: publishedAt } },
+            { name: "beutl.captions.basic", _max: { createdAt: new Date("2025-12-01") } },
+          ],
         },
       }) as never,
   );
@@ -45,9 +50,9 @@ describe("sitemap", () => {
 
     const pkg = entries.find((e) => e.url.endsWith("/en/store/Beutl.Captions.Basic"));
     expect(pkg?.lastModified).toBe(updatedAt);
-    // Publishing a release leaves Package.updatedAt alone, so the newer of the two counts.
+    // Publishing a release can leave Package.updatedAt alone, so the later of the two counts.
     expect(entries.find((e) => e.url.endsWith("/en/packages/Beutl.Dev.Sample"))?.lastModified).toBe(
-      releasedAt,
+      publishedAt,
     );
     // Readers of an unsupported language get English, not the default language.
     expect(pkg?.alternates?.languages?.["x-default"]).toBe(

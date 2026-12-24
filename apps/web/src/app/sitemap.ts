@@ -39,20 +39,6 @@ function localizedEntries(
   }));
 }
 
-// リリースを公開しても Package.updatedAt は変わらないことがある。Release.updatedAt は
-// ダウンロードのたびに変わるので、更新日には使えない。
-const latestRelease = {
-  where: { published: true },
-  orderBy: { createdAt: "desc" },
-  take: 1,
-  select: { createdAt: true },
-} as const;
-
-function lastModified(pkg: { updatedAt: Date; Release: { createdAt: Date }[] }): Date {
-  const released = pkg.Release[0]?.createdAt;
-  return released && released > pkg.updatedAt ? released : pkg.updatedAt;
-}
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const legalPage = {
     languages: LEGAL_PAGE_LANGUAGES,
@@ -71,14 +57,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const db = await getDb();
-    const [userPackages, developmentPackages] = await Promise.all([
+    const [userPackages, developmentPackages, publications] = await Promise.all([
       db.package.findMany({
         where: { published: true, audience: "USER" },
         select: {
           name: true,
           updatedAt: true,
           user: { select: { Profile: { select: { userName: true } } } },
-          Release: latestRelease,
         },
       }),
       // 詳細ページは公開中のリリースが無いと404になるため、条件を揃える。
@@ -95,9 +80,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             },
           },
         },
-        select: { name: true, updatedAt: true, Release: latestRelease },
+        select: { name: true, updatedAt: true },
       }),
+      // 版ごとの公開日時。リリースを公開しても Package.updatedAt は変わらないことがあり、
+      // Release の日時は下書きを作った日時と、ダウンロードのたびに変わる日時しか無い。
+      db.publishedPackageVersion.groupBy({ by: ["name"], _max: { createdAt: true } }),
     ]);
+    const publishedAt = new Map(publications.map((row) => [row.name, row._max.createdAt]));
+    const lastModified = (pkg: { name: string; updatedAt: Date }) => {
+      // こちらの表は名前を小文字で持つ。
+      const published = publishedAt.get(pkg.name.toLowerCase());
+      return published && published > pkg.updatedAt ? published : pkg.updatedAt;
+    };
 
     for (const pkg of userPackages) {
       entries.push(

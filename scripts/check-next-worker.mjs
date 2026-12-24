@@ -114,7 +114,9 @@ async function assertMetadataInHead() {
   });
   const html = await response.text();
   assert.equal(response.status, 200, `${path}: ${html.slice(0, 1500)}`);
-  const head = html.slice(0, html.indexOf("</head>"));
+  const headEnd = html.indexOf("</head>");
+  assert.ok(headEnd > 0, `${path}: no </head> in the response`);
+  const head = html.slice(0, headEnd);
   for (const tag of [
     "<title>",
     '<meta name="description"',
