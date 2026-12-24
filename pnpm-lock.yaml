@@ -115,8 +115,8 @@ importers:
         specifier: ^7.10.1
         version: 7.10.1(prisma@7.10.1(@types/node@24.19.4)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2))(typescript@7.0.2)
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
       '@vinext/cloudflare':
         specifier: ^1.5.1
         version: 1.5.1(@cloudflare/vite-plugin@1.72.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.0)(yaml@2.9.1))(workerd@1.20261207.1)(wrangler@4.172.1(@types/node@24.19.4)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.0)(yaml@2.9.1))(vitest@5.1.2)))(vinext@1.4.8(0ba2de0266e181bc9f0ed0c992cc420c))
@@ -258,8 +258,8 @@ importers:
         specifier: ^9.3.1
         version: 9.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
       '@vinext/cloudflare':
         specifier: ^1.5.1
         version: 1.5.1(@cloudflare/vite-plugin@1.72.2(@types/node@24.19.4)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.0)(yaml@2.9.1))(workerd@1.20261207.1)(wrangler@4.172.1(@types/node@24.19.4)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.0)(yaml@2.9.1))(vitest@5.1.2)))(vinext@1.4.8(0ba2de0266e181bc9f0ed0c992cc420c))
@@ -531,11 +531,11 @@ importers:
         specifier: ^3.2.12
         version: 3.2.12(next@16.5.1(@opentelemetry/api@1.9.0)(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
       '@ui-sdk/react':
         specifier: 0.1.0-beta.24
-        version: 0.1.0-beta.24(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.24(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 0.1.0-beta.24(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.26(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -2469,8 +2469,8 @@ packages:
     resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
     hasBin: true
 
-  '@ui-sdk/core@0.1.0-beta.24':
-    resolution: {integrity: sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ==}
+  '@ui-sdk/core@0.1.0-beta.26':
+    resolution: {integrity: sha512-VP0AQxU2PBtFuVSXFUew4p80KVy0HuQY9rDKTgqO6C3ipRDeVSEsG7gX/nT3pJmm0Lb0ecXF6aJnURHsvcUuqw==}
 
   '@ui-sdk/react@0.1.0-beta.24':
     resolution: {integrity: sha512-6vYEgrOlZV+pj9JD4+f2WSAgLlq1ILoX6COdzfB0dawks/mnlcOUWGRVlWJd2mFVYkf5YMfMA841D6rrrCPHcA==}
@@ -6528,11 +6528,11 @@ snapshots:
     dependencies:
       '@typescript/old': typescript@6.0.3
 
-  '@ui-sdk/core@0.1.0-beta.24(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)': {}
+  '@ui-sdk/core@0.1.0-beta.26(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)': {}
 
-  '@ui-sdk/react@0.1.0-beta.24(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.24(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@ui-sdk/react@0.1.0-beta.24(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.26(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.24(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
+      '@ui-sdk/core': 0.1.0-beta.26(patch_hash=e7fbb3eeb639d1f3c36562071ecec3d05e3b6a5090bb93e2082baf42b9c0a6de)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     optionalDependencies:
