@@ -1,8 +1,9 @@
+import { translationLanguages } from "@beutl/core";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 
 // Package / Release の説明文の翻訳行。原文は Package.description などの
 // 既存列に残したまま、言語ごとの上書きだけをここへ書く。空文字は「その言語の
-// 翻訳は無い」と同じ意味なので、行ごと消して原文フォールバックに戻す。
+// 翻訳は無い」と同じ意味なので、行ごと消して英語か原文の表示に戻す。
 //
 // フィールドの undefined は「この呼び出しでは触らない」を意味する。短い説明と
 // 説明は別のフォームから別々に保存されるので、片方だけを編集しても、もう
@@ -119,13 +120,13 @@ export async function upsertReleaseTranslations({
 }
 
 /**
- * 言語を絞って翻訳行を取り込む select。表示・検索のどちらも、必要とする
- * 言語の行さえあれば原文へ落とせる。
+ * 表示言語とその代わりの言語に絞って翻訳行を取り込む select。どちらの行も
+ * 無ければ、表示側が原文へ落とす。
  */
 export function packageTranslationSelect(lang: string) {
   return {
     PackageTranslation: {
-      where: { lang },
+      where: { lang: { in: translationLanguages(lang) } },
       select: {
         lang: true,
         displayName: true,
@@ -139,7 +140,7 @@ export function packageTranslationSelect(lang: string) {
 export function releaseTranslationSelect(lang: string) {
   return {
     ReleaseTranslation: {
-      where: { lang },
+      where: { lang: { in: translationLanguages(lang) } },
       select: { lang: true, description: true },
     },
   } as const;

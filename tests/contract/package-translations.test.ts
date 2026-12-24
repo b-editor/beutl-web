@@ -24,7 +24,12 @@ vi.mock(
   }),
 );
 
-import { setDbProvider, upsertPackageTranslations, upsertReleaseTranslations } from "@beutl/db";
+import {
+  packageTranslationSelect,
+  setDbProvider,
+  upsertPackageTranslations,
+  upsertReleaseTranslations,
+} from "@beutl/db";
 import {
   localizedDisplayName,
   localizedPackageText,
@@ -70,7 +75,7 @@ describe("read-time resolution", () => {
     ],
   };
 
-  it("uses the row for the requested language and keeps the original elsewhere", () => {
+  it("uses the row for the requested language, then English, then the original", () => {
     expect(localizedPackageText(pkg, "ja")).toEqual({
       displayName: "翻訳名",
       shortDescription: "翻訳の概要",
@@ -82,11 +87,36 @@ describe("read-time resolution", () => {
       shortDescription: "Original summary",
       description: "English-only description",
     });
+    // fr の行は無いので英語の行を使い、英語の行にも無いフィールドは原文のまま。
     expect(localizedPackageText(pkg, "fr")).toEqual({
       displayName: "Original name",
       shortDescription: "Original summary",
-      description: "Original description",
+      description: "English-only description",
     });
+  });
+
+  it("puts English in place of the original only for languages other than ja and en", () => {
+    const translated = {
+      displayName: "原文の名前",
+      shortDescription: "",
+      PackageTranslation: [
+        { lang: "en", displayName: "English name" },
+        { lang: "de", displayName: "Deutscher Name" },
+      ],
+    };
+    expect(localizedDisplayName(translated, "de")).toBe("Deutscher Name");
+    expect(localizedDisplayName(translated, "ko")).toBe("English name");
+    expect(localizedDisplayName(translated, "ja")).toBe("原文の名前");
+    // 言語を選んでいない画面 (開発者のプレビューなど) は原文を見る。
+    expect(localizedDisplayName(translated, "")).toBe("原文の名前");
+  });
+
+  it("reads the rows it may fall back to", () => {
+    const languagesRead = (lang: string) =>
+      packageTranslationSelect(lang).PackageTranslation.where.lang.in;
+    expect(languagesRead("ja")).toEqual(["ja"]);
+    expect(languagesRead("en")).toEqual(["en"]);
+    expect(languagesRead("de")).toEqual(["de", "en"]);
   });
 
   it("falls back to the original when a translation row is missing or blank", () => {

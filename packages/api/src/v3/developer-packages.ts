@@ -84,7 +84,8 @@ const expected = (what: string) => ({
 });
 const text = (max: number) =>
   z.string(expected("a string")).max(max, { error: `must be at most ${max} characters` });
-// A translation's text: null or "" removes that language's text, which then falls back to the original.
+// A translation's text: null or "" removes that language's text, which then falls back to English
+// and to the original.
 const translationText = (max: number) => text(max).nullable().optional();
 const language = z
   .string(expected("a string"))

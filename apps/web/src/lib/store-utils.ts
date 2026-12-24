@@ -13,7 +13,12 @@ import {
 } from "@beutl/core";
 import type { PackageTypeFilter } from "@beutl/core";
 import { guessCurrency } from "./currency";
-import { existsUserPaymentHistory, retrieveLatestPublishedPackages } from "@beutl/db";
+import {
+  existsUserPaymentHistory,
+  packageTranslationSelect,
+  releaseTranslationSelect,
+  retrieveLatestPublishedPackages,
+} from "@beutl/db";
 
 export async function packageOwned(pkgId: string, userId: string) {
   const db = await getDb();
@@ -62,15 +67,7 @@ export async function retrievePackage(name: string, lang: string) {
       published: true,
       webSite: true,
       tags: true,
-      PackageTranslation: {
-        where: { lang },
-        select: {
-          lang: true,
-          displayName: true,
-          shortDescription: true,
-          description: true,
-        },
-      },
+      ...packageTranslationSelect(lang),
       user: {
         select: {
           Profile: {
@@ -107,10 +104,7 @@ export async function retrievePackage(name: string, lang: string) {
           description: true,
           targetVersion: true,
           id: true,
-          ReleaseTranslation: {
-            where: { lang },
-            select: { lang: true, description: true },
-          },
+          ...releaseTranslationSelect(lang),
         },
         where: {
           published: true,
@@ -290,15 +284,7 @@ export async function retrievePackages(
       tags: true,
       iconFileId: true,
       userId: true,
-      PackageTranslation: {
-        where: { lang },
-        select: {
-          lang: true,
-          displayName: true,
-          shortDescription: true,
-          description: true,
-        },
-      },
+      ...packageTranslationSelect(lang),
       user: {
         select: {
           Profile: {
