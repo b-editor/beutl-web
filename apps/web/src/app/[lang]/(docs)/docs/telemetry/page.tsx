@@ -1,37 +1,21 @@
 import type { Metadata } from "next";
 import { EnglishTelemetryPage } from "./english";
-import { absoluteCanonical, seoAlternatesFor } from "@/lib/seo";
+import { LEGAL_PAGE_LANGUAGES, publicPageMetadata } from "@/lib/seo";
 
 type Props = PageProps<"/[lang]/docs/telemetry">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { lang } = await props.params;
-  const title = lang !== "ja" ? "Telemetry Policy | Beutl" : "テレメトリーポリシー | Beutl";
-  const description =
-    lang !== "ja"
-      ? "Telemetry collected by the Beutl desktop application."
-      : "Beutlデスクトップアプリのテレメトリーについて説明します。";
-  const seo = seoAlternatesFor(lang, "/docs/telemetry", ["ja", "en"]);
-  const alternates = seo?.alternates;
-  return {
-    title,
-    description,
-    alternates,
-    openGraph: {
-      // 子の openGraph は親を置き換えるため、URLと画像もここで解決する。
-      ...(seo ? { url: absoluteCanonical(seo.canonical) } : {}),
-      title,
-      description,
-      images: [
-        {
-          url: `/img/ogp-${lang === "ja" ? "ja" : "en"}.png`,
-          width: 2400,
-          height: 1260,
-          alt: "Beutl",
-        },
-      ],
-    },
-  };
+  return publicPageMetadata({
+    lang,
+    path: "/docs/telemetry",
+    languages: LEGAL_PAGE_LANGUAGES,
+    title: lang !== "ja" ? "Telemetry Policy | Beutl" : "テレメトリーポリシー | Beutl",
+    description:
+      lang !== "ja"
+        ? "Telemetry collected by the Beutl desktop application."
+        : "Beutlデスクトップアプリのテレメトリーについて説明します。",
+  });
 }
 
 const headingClass = "mt-10 scroll-m-20 text-2xl font-semibold tracking-tight";

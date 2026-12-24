@@ -1,4 +1,7 @@
 export const defaultLanguage = "ja";
+// 日本語以外で訳が無いときに、代わりに見せる言語。対応していない言語の閲覧者を検索
+// エンジンが案内する先 (hreflang の x-default) にも使う。
+export const fallbackLanguage = "en";
 // Beutl のデスクトップ UI と同じ言語。ja と en 以外は管理画面 (admin) の訳を持たず、
 // 訳のないキーは英語で表示する。
 export const availableLanguages = [
@@ -64,7 +67,11 @@ export function getOptions(lng = defaultLanguage) {
     defaultNS: "translation",
     // ja と en はすべてのキーを持つ。ほかの言語で訳のないキーは、既定言語の日本語では
     // なく英語で出す。
-    fallbackLng: { ja: [], en: [defaultLanguage], default: ["en", defaultLanguage] },
+    fallbackLng: {
+      ja: [],
+      en: [defaultLanguage],
+      default: [fallbackLanguage, defaultLanguage],
+    },
     fallbackNS: namespaces[0],
     ns: namespaces,
     supportedLngs: availableLanguages,

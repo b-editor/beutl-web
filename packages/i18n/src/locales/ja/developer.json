@@ -178,6 +178,7 @@
   "nuget": {
     "title": "SDK",
     "description": "PackageReference で参照するライブラリや SDK です。",
+    "metaDescription": "Beutl向けNuGetパッケージ「{{name}}」のインストール方法、依存関係、公開中のバージョンを掲載しています。",
     "audience": "パッケージの用途",
     "userPackages": "ユーザー用パッケージ",
     "userDescription": "Beutl にインストールする拡張機能・素材・テンプレートです。",

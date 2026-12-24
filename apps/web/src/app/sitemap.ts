@@ -1,21 +1,16 @@
 import type { MetadataRoute } from "next";
 import { getDb } from "@beutl/db";
-import { availableLanguages, defaultLanguage } from "@beutl/i18n";
+import { availableLanguages } from "@beutl/i18n";
+import { hreflangPaths, LEGAL_PAGE_LANGUAGES, localizedPath, SDK_LISTING_PATH } from "@/lib/seo";
+import { absoluteUrl } from "@/lib/site-origin";
 
 // vinext のメタデータルートは /sitemap.xml に解決される。ロケールrewriteを
 // 受けないよう、localeMiddleware 側でこのパスを除外している。
 
-// Same precedence as the metadata base: explicit override, then the
-// production worker var, then the production origin.
-function siteOrigin(): string {
-  const raw =
-    process.env.METADATA_BASE_URL || process.env.PUBLIC_ORIGIN || "https://beutl.beditor.net";
-  return raw.replace(/\/$/u, "");
-}
-
-function url(path: string): string {
-  return `${siteOrigin()}${path}`;
-}
+// 指定しないと、デプロイ後の最初の1回の結果が次のデプロイまで (最長30日) KV から
+// 返り続け、そのあいだに公開したパッケージが載らない。DB に届かなかったときの
+// 静的ページだけの結果も、同じように残ってしまう。
+export const dynamic = "force-dynamic";
 
 type LocalizedEntryOptions = {
   languages?: readonly string[];
@@ -27,51 +22,51 @@ type LocalizedEntryOptions = {
 /** One <url> per language for a lang-less path, cross-linked via alternates. */
 function localizedEntries(
   path: string,
-  options: LocalizedEntryOptions = {},
+  { languages = availableLanguages, ...entry }: LocalizedEntryOptions = {},
 ): MetadataRoute.Sitemap {
-  const languages = options.languages ?? availableLanguages;
-  const localized = (code: string) => (path === "/" ? `/${code}` : `/${code}${path}`);
   const alternates = {
-    languages: {
-      ...Object.fromEntries(languages.map((code) => [code, url(localized(code))])),
-      "x-default": url(localized(defaultLanguage)),
-    },
+    languages: Object.fromEntries(
+      Object.entries(hreflangPaths(path, languages)).map(([code, localized]) => [
+        code,
+        absoluteUrl(localized),
+      ]),
+    ),
   };
   return languages.map((code) => ({
-    url: url(localized(code)),
-    lastModified: options.lastModified,
-    changeFrequency: options.changeFrequency,
-    priority: options.priority,
+    ...entry,
+    url: absoluteUrl(localizedPath(code, path)),
     alternates,
   }));
 }
 
-const DOC_LANGUAGES = ["ja", "en"] as const;
+// リリースを公開しても Package.updatedAt は変わらないことがある。Release.updatedAt は
+// ダウンロードのたびに変わるので、更新日には使えない。
+const latestRelease = {
+  where: { published: true },
+  orderBy: { createdAt: "desc" },
+  take: 1,
+  select: { createdAt: true },
+} as const;
+
+function lastModified(pkg: { updatedAt: Date; Release: { createdAt: Date }[] }): Date {
+  const released = pkg.Release[0]?.createdAt;
+  return released && released > pkg.updatedAt ? released : pkg.updatedAt;
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const legalPage = {
+    languages: LEGAL_PAGE_LANGUAGES,
+    changeFrequency: "yearly",
+    priority: 0.3,
+  } as const;
   const entries: MetadataRoute.Sitemap = [
     ...localizedEntries("/", { changeFrequency: "weekly", priority: 1 }),
     ...localizedEntries("/store", { changeFrequency: "daily", priority: 0.9 }),
-    ...localizedEntries("/docs/privacy", {
-      languages: DOC_LANGUAGES,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    }),
-    ...localizedEntries("/docs/terms", {
-      languages: DOC_LANGUAGES,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    }),
-    ...localizedEntries("/docs/telemetry", {
-      languages: DOC_LANGUAGES,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    }),
-    ...localizedEntries("/docs/specified-commercial-transactions-act", {
-      languages: DOC_LANGUAGES,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    }),
+    ...localizedEntries(SDK_LISTING_PATH, { changeFrequency: "weekly", priority: 0.6 }),
+    ...localizedEntries("/docs/privacy", legalPage),
+    ...localizedEntries("/docs/terms", legalPage),
+    ...localizedEntries("/docs/telemetry", legalPage),
+    ...localizedEntries("/docs/specified-commercial-transactions-act", legalPage),
   ];
 
   try {
@@ -83,6 +78,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           name: true,
           updatedAt: true,
           user: { select: { Profile: { select: { userName: true } } } },
+          Release: latestRelease,
         },
       }),
       // 詳細ページは公開中のリリースが無いと404になるため、条件を揃える。
@@ -99,14 +95,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             },
           },
         },
-        select: { name: true, updatedAt: true },
+        select: { name: true, updatedAt: true, Release: latestRelease },
       }),
     ]);
 
     for (const pkg of userPackages) {
       entries.push(
         ...localizedEntries(`/store/${encodeURIComponent(pkg.name)}`, {
-          lastModified: pkg.updatedAt,
+          lastModified: lastModified(pkg),
           changeFrequency: "weekly",
           priority: 0.8,
         }),
@@ -130,7 +126,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const pkg of developmentPackages) {
       entries.push(
         ...localizedEntries(`/packages/${encodeURIComponent(pkg.name)}`, {
-          lastModified: pkg.updatedAt,
+          lastModified: lastModified(pkg),
           changeFrequency: "weekly",
           priority: 0.7,
         }),

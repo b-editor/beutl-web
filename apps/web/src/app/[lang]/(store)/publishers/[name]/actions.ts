@@ -19,21 +19,22 @@ type ListedPackage = {
   };
 };
 
-export async function retrievePublishedPackages(
-  userName: string,
+/** 公開中のパッケージが無い公開者 (存在しない名前を含む) は null。 */
+export async function retrievePublisher(
+  name: string,
   lang: string,
-): Promise<{ items: ListedPackage[]; displayName: string }> {
+): Promise<{ items: ListedPackage[]; userName: string; displayName: string } | null> {
   const currency = await guessCurrency();
-  const profile = getProfileDisplayNameByUserName({
-    userName,
-  });
-  const tmp = await retrievePublishedPackagesByUserName({
-    userName,
-    currency,
-    lang,
-  });
-  const items = Promise.all(
-    tmp.map(async (pkg) => {
+  const [profile, packages] = await Promise.all([
+    getProfileDisplayNameByUserName({ userName: name }),
+    retrievePublishedPackagesByUserName({ userName: name, currency, lang }),
+  ]);
+  // 名前は大文字と小文字を区別せずに引けるので、登録されている綴りを返す。
+  const userName = packages[0]?.user.Profile?.userName;
+  if (!userName) return null;
+
+  return {
+    items: packages.map((pkg) => {
       const url = pkg.iconFile && contentPath(pkg.iconFile.id);
 
       return {
@@ -47,10 +48,7 @@ export async function retrievePublishedPackages(
         price: selectPricing(pkg.packagePricing, currency),
       };
     }),
-  );
-
-  return {
-    items: await items,
-    displayName: (await profile)?.displayName || userName,
+    userName,
+    displayName: profile?.displayName || userName,
   };
 }
