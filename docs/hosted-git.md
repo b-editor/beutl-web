@@ -175,7 +175,9 @@ action then checks the stored size and checksum, pins the B2 version and commits
 the account reservation. B2 limits a single PUT to 5 GB, so larger objects need
 the desktop's `beutl-tus` transfer. B2 has no conditional PUT, so repeating a PUT
 before its URL expires can leave identical extra versions until the next version
-sweep. File locking is not offered: `info/lfs/locks/verify` answers 501, which
+sweep. For the same reason, an upload that is discarded while such a URL is valid
+keeps its reservation until an hour after the URL expires, and the object cannot
+be uploaded again before then. File locking is not offered: `info/lfs/locks/verify` answers 501, which
 makes Git LFS stop checking locks on later pushes.
 
 The desktop negotiates the `beutl-tus` transfer. Its upload action is a

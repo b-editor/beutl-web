@@ -61,9 +61,13 @@ export const catalogReleaseSelect = {
   createdAt: true,
 } satisfies Prisma.ReleaseSelect;
 export type CatalogRelease = Prisma.ReleaseGetPayload<{ select: typeof catalogReleaseSelect }>;
-type CatalogPackage = Prisma.PackageGetPayload<{
-  include: { Release: { select: typeof catalogReleaseSelect } };
-}>;
+// A search loads every version of each package on the page, so these rows carry no metadata: a
+// publisher could otherwise fill the memory of the Worker with one package.
+const searchReleaseSelect = {
+  id: true,
+  version: true,
+  downloads: true,
+} satisfies Prisma.ReleaseSelect;
 type ArchiveRelease = Pick<
   NugetRelease,
   | "id"
@@ -197,6 +201,22 @@ export async function classifyNugetReleases(where: Prisma.ReleaseWhereInput, sem
   return excluded;
 }
 
+/**
+ * The versions as the manifests write them, with their casing and build metadata, by release ID.
+ * The database extracts them, because the metadata of every version of a package is too large to
+ * load for a list of versions.
+ */
+export async function manifestVersions(packageIds: string[]): Promise<Map<string, string>> {
+  if (!packageIds.length) return new Map();
+  const rows = await (
+    await getDb()
+  ).$queryRaw<{ id: string; version: string }[]>(Prisma.sql`
+    SELECT r."id", r."nugetMetadata"->>'version' AS "version" FROM "Release" r
+    WHERE r."packageId" IN (${Prisma.join(packageIds)}) AND r."nugetMetadata"->>'version' IS NOT NULL
+  `);
+  return new Map(rows.map((row) => [row.id, row.version]));
+}
+
 async function matchingPackagePage(
   query: string,
   skip: number,
@@ -280,18 +300,9 @@ export async function searchNugetPackages({
     audience,
     Release: { some: releaseWhere },
   };
-  const include = { Release: { where: releaseWhere, select: catalogReleaseSelect } };
+  const include = { Release: { where: releaseWhere, select: searchReleaseSelect } };
   const offset = Math.max(0, skip),
     limit = Math.max(0, Math.min(100, take));
-  const readable = async (pkg: CatalogPackage) => {
-    const releases = [];
-    for (const release of pkg.Release) {
-      const metadata = release.nugetMetadata && (await catalogMetadata(pkg, release, semVer2));
-      if (metadata) releases.push({ ...release, nugetMetadata: metadata });
-    }
-    pkg.Release = releases;
-    return releases.length > 0;
-  };
   const page = term
     ? await matchingPackagePage(term, offset, limit, prerelease, semVer2, audience, idOnly)
     : null;
@@ -306,10 +317,31 @@ export async function searchNugetPackages({
       include,
     }),
   ]);
-  if (filterReadable) {
-    const filtered = [];
-    for (const pkg of packages) if (await readable(pkg)) filtered.push(pkg);
-    return { totalHits, packages: filtered };
-  }
-  return { totalHits, packages };
+  const listed = packages.map((pkg) => ({
+    ...pkg,
+    Release: sortNugetReleases(
+      pkg.Release.filter((release) => semVer2 || !requiresNugetSemVer2(release.version)),
+    ),
+  }));
+  const [latest, versions] = await Promise.all([
+    db.release.findMany({
+      where: { id: { in: listed.flatMap((pkg) => pkg.Release[0]?.id ?? []) } },
+      select: { id: true, nugetMetadata: true },
+    }),
+    manifestVersions(listed.map((pkg) => pkg.id)),
+  ]);
+  const metadata = new Map(latest.map((release) => [release.id, release.nugetMetadata]));
+  const described = listed.map((pkg) => ({
+    ...pkg,
+    Release: pkg.Release.map((release) => ({
+      ...release,
+      manifestVersion: versions.get(release.id) ?? release.version,
+    })),
+    /** Of the latest version, which is the first of `Release`. */
+    metadata: (metadata.get(pkg.Release[0]?.id ?? "") ?? null) as NugetMetadata | null,
+  }));
+  return {
+    totalHits,
+    packages: filterReadable ? described.filter((pkg) => pkg.metadata) : described,
+  };
 }

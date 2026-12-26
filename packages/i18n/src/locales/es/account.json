@@ -49,7 +49,8 @@
     "passkeyRegistered": "Llave de acceso registrada",
     "passkeyRegisterFailed": "No se pudo registrar la llave de acceso",
     "accountRemoved": "Cuenta eliminada",
-    "cannotRemoveAccount": "No se puede eliminar esta cuenta porque te quedarías sin método de inicio de sesión. Verifica tu dirección de correo electrónico o agrega otro método de inicio de sesión."
+    "cannotRemoveAccount": "No se puede eliminar esta cuenta porque te quedarías sin método de inicio de sesión. Verifica tu dirección de correo electrónico o agrega otro método de inicio de sesión.",
+    "signInAgain": "Por tu seguridad, cierra sesión, vuelve a iniciarla e inténtalo de nuevo."
   },
   "data": {
     "title": "Datos personales",

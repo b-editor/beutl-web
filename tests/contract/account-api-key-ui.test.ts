@@ -4,11 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { act } from "../../apps/web/node_modules/react";
 import { createRoot, type Root } from "../../apps/web/node_modules/react-dom/client";
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), copy: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  create: vi.fn(),
+  copy: vi.fn(),
+  confirm: vi.fn(),
+  passkeys: vi.fn(async (): Promise<object[]> => []),
+}));
+vi.mock("@/lib/passkey-confirmation", () => ({ confirmWithPasskey: mocks.confirm }));
 vi.mock("@/lib/auth-guard", () => ({ authOrSignIn: async () => ({ user: { id: "owner" } }) }));
 vi.mock("@beutl/db", () => ({
   retrieveAccountsWithIdToken: async () => [],
-  getPasskeysByUserId: async () => [],
+  getPasskeysByUserId: mocks.passkeys,
   listNativeDevices: async () => [],
   listRemoteDevices: async () => [],
   listSettingsSyncDocuments: async () => [],
@@ -63,6 +69,34 @@ describe("API key dialog registry source", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
+  it.each([true, false])(
+    "asks an account that has a passkey to confirm before the key is created: %s",
+    async (confirmed) => {
+      mocks.passkeys.mockResolvedValueOnce([
+        { id: "id", credentialID: "key", aaguid: null, createdAt: new Date(), usedAt: null },
+      ]);
+      mocks.confirm.mockResolvedValue(confirmed);
+      const page = await Page({
+        params: Promise.resolve({ lang: "en" }),
+        searchParams: Promise.resolve({}),
+      });
+      await act(() => root.render(page));
+      await act(() => container.querySelectorAll<HTMLButtonElement>("#api-keys button")[1].click());
+      const name = document.querySelector<HTMLInputElement>("#api-key-name")!;
+      await act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "CI");
+        name.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(() =>
+        document
+          .querySelector("#create-api-key")!
+          .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+      );
+      expect(mocks.confirm).toHaveBeenCalledExactlyOnceWith("owner");
+      expect(mocks.create).toHaveBeenCalledTimes(confirmed ? 1 : 0);
+      expect(document.querySelector("#api-key-nuget-source") !== null).toBe(confirmed);
+    },
+  );
   for (const lang of ["ja", "en"]) {
     it.each(["https://staging.nuget.example/", "http://localhost:8787", ""])(
       `shows and copies the runtime source (${lang}): %s`,

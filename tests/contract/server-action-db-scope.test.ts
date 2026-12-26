@@ -47,6 +47,18 @@ describe("Server Action database clients outside a React render", () => {
     expect(createClient).toHaveBeenCalledTimes(1);
   });
 
+  it("bounds the tags that every store listing returns", async () => {
+    const many = Array.from({ length: 50 }, (_, i) => `tag-${i}`);
+    for (const tags of [[...many, "one-more"], ["x".repeat(101)], [1], "lyrics"])
+      expect(await updateTag({ packageId: "package", tags: tags as string[] })).toMatchObject({
+        success: false,
+      });
+    // The markers of the package kind do not count as tags.
+    expect(
+      await updateTag({ packageId: "package", tags: ["beutl-material", ...many] }),
+    ).toMatchObject({ success: true });
+  });
+
   it("deduplicates concurrent client acquisition inside an action", async () => {
     const clients = await authenticated(async () => Promise.all([getDb(), getDb(), getDb()]));
     expect(Array.isArray(clients)).toBe(true);

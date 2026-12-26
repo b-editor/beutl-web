@@ -137,7 +137,9 @@ describe("native-auth consent action", () => {
     store = createSessionPrisma();
     store.putNativeAppAuth(validRow());
     setDbProvider(async () => store.prisma as never);
-    session.getSession.mockReset().mockResolvedValue({ user: { id: "consenter" } });
+    session.getSession
+      .mockReset()
+      .mockResolvedValue({ user: { id: "consenter" }, session: { id: "session" } });
   });
 
   afterEach(() => {
@@ -156,6 +158,27 @@ describe("native-auth consent action", () => {
       userId: "consenter",
       code: expect.any(String),
     });
+  });
+
+  it.each([
+    ["never", null, "failed"],
+    ["six minutes ago", 6, "failed"],
+    ["just now", 0, "ok"],
+  ])("needs a recent passkey confirmation; last one: %s", async (_, minutes, status) => {
+    store.setPasskeyCount(1);
+    await store.prisma.session.create({
+      data: {
+        id: "session",
+        token: "token",
+        userId: "consenter",
+        expiresAt: new Date(Date.now() + 60_000),
+        passkeyVerifiedAt: minutes === null ? null : new Date(Date.now() - minutes * 60_000),
+      },
+    });
+    expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toMatchObject({
+      status,
+    });
+    expect(store.allNativeAppAuth()[0].code !== null).toBe(status === "ok");
   });
 
   it.each([null, { user: { id: "different-account" } }])(

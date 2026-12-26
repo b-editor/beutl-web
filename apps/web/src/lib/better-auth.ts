@@ -1,6 +1,11 @@
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
-import { nativeOAuthAfter, nativeOAuthBefore, nativeOAuthPlugins } from "./native-oauth";
+import {
+  nativeOAuthAfter,
+  nativeOAuthBefore,
+  nativeOAuthPlugins,
+  passkeyRegistrationBefore,
+} from "./native-oauth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { passkey } from "@better-auth/passkey";
 import { customSession, magicLink } from "better-auth/plugins";
@@ -9,6 +14,7 @@ import { profileDisplayName } from "@beutl/core";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import {
   onUserCreated,
+  refuseRemovedSignInMethod,
   UNUSED_ACCOUNT_ENDPOINTS,
   validateOAuthUserInfo,
 } from "@beutl/next/auth-hooks";
@@ -110,6 +116,7 @@ export async function createAuthWithPrisma() {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         await authEmailRateLimitHook(ctx);
+        await passkeyRegistrationBefore(ctx);
         await nativeOAuthBefore(ctx);
       }),
       after: nativeOAuthAfter,
@@ -173,6 +180,7 @@ export async function createAuthWithPrisma() {
       },
       account: {
         create: {
+          before: refuseRemovedSignInMethod,
           after: async (account) => {
             await addAuditLog({
               userId: account.userId,

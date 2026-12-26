@@ -7,6 +7,7 @@ import { getDb } from "@beutl/db";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import {
   onUserCreated,
+  refuseRemovedSignInMethod,
   UNUSED_ACCOUNT_ENDPOINTS,
   validateOAuthUserInfo,
 } from "@beutl/next/auth-hooks";
@@ -53,7 +54,13 @@ async function createAuthWithPrisma() {
         disableSignUp: true,
       },
     },
-    disabledPaths: UNUSED_ACCOUNT_ENDPOINTS,
+    // パスキーの登録は Web だけに置く。ここで開けておくと、共有しているセッションで
+    // Web 側の再確認を通らずに登録できてしまう。
+    disabledPaths: [
+      ...UNUSED_ACCOUNT_ENDPOINTS,
+      "/passkey/generate-register-options",
+      "/passkey/verify-registration",
+    ],
     plugins: [
       passkey({
         rpID: process.env.BETTER_AUTH_RP_ID || "localhost",
@@ -163,6 +170,7 @@ async function createAuthWithPrisma() {
       },
       account: {
         create: {
+          before: refuseRemovedSignInMethod,
           after: async (account) => {
             await addAuditLog({
               userId: account.userId,

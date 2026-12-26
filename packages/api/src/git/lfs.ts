@@ -17,6 +17,8 @@ export const MIN_TUS_PART_BYTES = 5 * 1024 ** 2;
 export const UPLOAD_LIFETIME_MS = 24 * 60 * 60 * 1000;
 // Git LFS asks for a new batch when an action expires before its transfer starts.
 const UPLOAD_URL_LIFETIME_MS = 60 * 60_000;
+/** A PUT that began before its URL expired can still be running after it. */
+const LATE_PUT_MS = 60 * 60_000;
 /** An upload batch rewrites `touchedAt` only when it is at least this old. */
 export const LFS_TOUCH_PRECISION_MS = 60 * 60_000;
 export interface GitDurableStorage {
@@ -48,6 +50,10 @@ export interface LfsRecord {
   lease?: { id: string; until: number; offset: number; length: number };
   /** Parts are numbered by offset and may arrive out of order; see LfsPart. */
   parallel?: boolean;
+  /** B2 accepts a PUT of the object until its last presigned URL expires. */
+  uploadUrlUntil?: number;
+  /** The upload was wrong; the record only holds the reservation until no URL can fill it. */
+  discarded?: boolean;
 }
 /**
  * A stored B2 part. In a parallel upload it also keeps the SHA-256 state its
@@ -123,6 +129,44 @@ export async function cleanupLfs(
     ]);
   };
   await (withCountLock ? withCountLock(updateCount) : updateCount());
+}
+
+/**
+ * Ends an upload whose bytes were wrong. While a presigned URL is valid, the object can still be
+ * stored, so the record and its reservation stay until then; the sweep that ends expired uploads
+ * deletes what arrived and releases them.
+ */
+export async function discardLfs(
+  storage: GitDurableStorage,
+  bucket: GitObjectBucket,
+  accounting: GitStorageAccounting | undefined,
+  repoId: string,
+  oid: string,
+  record: LfsRecord,
+  withCountLock?: <T>(work: () => Promise<T>) => Promise<T>,
+): Promise<void> {
+  const expiresAt = (record.uploadUrlUntil ?? 0) + LATE_PUT_MS;
+  if (record.verified || expiresAt <= Date.now())
+    return cleanupLfs(storage, bucket, accounting, repoId, oid, record, withCountLock);
+  await storage.put<LfsRecord>(`lfs:${oid}`, {
+    size: record.size,
+    expiresAt,
+    verified: false,
+    // No receipt of the discarded upload may continue it.
+    resourceId: crypto.randomUUID(),
+    offset: 0,
+    partCount: 0,
+    uploadUrlUntil: record.uploadUrlUntil,
+    discarded: true,
+  });
+  await scheduleGitMaintenance(storage, expiresAt + 1000);
+  await accounting?.extendLfs(repoId, oid, expiresAt);
+  const key = lfsKey(repoId, oid);
+  if (record.uploadId) await bucket.resumeMultipartUpload(key, record.uploadId).abort();
+  await bucket.cleanupMultipartUploads?.(key, [], Infinity);
+  await bucket.delete(key);
+  const parts = await storage.list({ prefix: partPrefix(oid) });
+  if (parts.size) await storage.delete([...parts.keys()]);
 }
 
 export async function handleLfsBatch(
@@ -244,6 +288,12 @@ export async function handleLfsBatch(
         writes.set(oid, { ...record, touchedAt: now });
       return { oid, size };
     }
+    if (record?.discarded)
+      return {
+        oid,
+        size,
+        error: { code: 409, message: "The last upload was wrong. Try again in a few hours." },
+      };
     // Objects already stored need no transfer, whatever their size.
     if (size > (transfer === "basic" ? MAX_BASIC_LFS_OBJECT_BYTES : MAX_LFS_OBJECT_BYTES))
       return {
@@ -317,6 +367,23 @@ export async function handleLfsBatch(
   const presignBucket = needsPresign ? await getBucket() : undefined;
   if (needsPresign && !presignBucket?.presignUpload)
     throw new Error("Object storage cannot presign LFS uploads");
+  if (needsPresign) {
+    // Record how long B2 will accept the object before any URL leaves this Worker.
+    const oidsToPresign = new Set(
+      requested.flatMap(({ oid }, index) => (!ready[index] && records.has(oid) ? [oid] : [])),
+    );
+    for (const oid of oidsToPresign) {
+      const remember = async () => {
+        const current = await storage.get<LfsRecord>(`lfs:${oid}`);
+        if (!current || current.verified || current.discarded) return;
+        await storage.put<LfsRecord>(`lfs:${oid}`, {
+          ...current,
+          uploadUrlUntil: Date.now() + UPLOAD_URL_LIFETIME_MS,
+        });
+      };
+      await (options?.runForOid ? options.runForOid(oid, remember) : remember());
+    }
+  }
 
   const objects = await Promise.all(
     requested.map(async ({ oid, size }, index) => {

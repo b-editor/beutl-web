@@ -81,6 +81,7 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
     usedAt: passkey.usedAt ?? passkey.createdAt,
   })) as ComponentProps<typeof PasskeysList>["authenticators"];
 
+  const passkeyUserId = passkeysList.length > 0 ? session.user.id : undefined;
   const { t } = await getTranslation(lang);
   const apiKeys = await retrieveApiKeys();
   const devices = await listNativeDevices(session.user.id);
@@ -103,7 +104,7 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
       <div className="mt-4 rounded-lg border text-card-foreground">
         <h3 className="font-bold text-md m-6 mb-4">{t("account:security.addSignInMethod")}</h3>
         <Separator />
-        <Form className="py-4 px-6" lang={lang} />
+        <Form className="py-4 px-6" lang={lang} passkeyUserId={passkeyUserId} />
       </div>
 
       <div className="mt-4 rounded-lg border text-card-foreground">
@@ -120,6 +121,7 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
         lang={lang}
         initialResult={apiKeys}
         initialRepositoryId={repository}
+        passkeyUserId={passkeyUserId}
         nugetSource={`${nugetOrigin}/v3/index.json`}
       />
     </div>

@@ -71,6 +71,11 @@ describeWithCockroach("publisher and native authorization identities on Cockroac
       "id" STRING PRIMARY KEY, "sessionId" STRING NOT NULL, "continueUrl" STRING NOT NULL,
       "userId" STRING REFERENCES "User" ("id"), "code" STRING, "codeExpires" TIMESTAMP(3)
     )`);
+    await client.query(`CREATE TABLE "AuditLog" (
+      "id" STRING PRIMARY KEY, "userId" STRING REFERENCES "User" ("id"), "action" STRING NOT NULL,
+      "details" STRING, "ipAddress" STRING, "userAgent" STRING, "port" STRING,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT current_timestamp()
+    )`);
     await client.query(`CREATE TABLE "RefreshTokenFamily" (
       "id" STRING PRIMARY KEY, "userId" STRING NOT NULL REFERENCES "User" ("id"),
       "expiresAt" TIMESTAMP(3) NOT NULL, "revokedAt" TIMESTAMP(3),

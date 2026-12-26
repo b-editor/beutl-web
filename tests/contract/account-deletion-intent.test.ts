@@ -27,6 +27,7 @@ describe("account deletion intent authorization", () => {
   let token: TokenRecord | null;
   let intent: IntentRecord | null;
   let tokenConsumptionCount: number;
+  let accountEmail: string;
   let checkoutAttempt: {
     userId: string;
     checkoutKey: string;
@@ -45,6 +46,7 @@ describe("account deletion intent authorization", () => {
     };
     intent = null;
     tokenConsumptionCount = 0;
+    accountEmail = "owner@example.com";
     checkoutAttempt = null;
 
     let transactionTail = Promise.resolve();
@@ -72,7 +74,7 @@ describe("account deletion intent authorization", () => {
         findUnique: async ({ where }: any) => {
           const key = where.identifier_token;
           return token?.identifier === key.identifier && token.token === key.token
-            ? { ...token }
+            ? { ...token, user: { email: accountEmail } }
             : null;
         },
         deleteMany: async ({ where }: any) => {
@@ -180,6 +182,19 @@ describe("account deletion intent authorization", () => {
     expect(intent?.expiresAt.getTime()).toBe(
       options.now.getTime() + ACCOUNT_DELETION_INTENT_LIFETIME_MS,
     );
+  });
+
+  it("refuses a link sent to an address that the account no longer uses", async () => {
+    accountEmail = "new@example.com";
+    await expect(
+      authorizeAccountDeletionIntent({
+        identifier: "owner@example.com",
+        tokenHash: "hashed-token",
+        now: new Date("2026-08-09T00:00:00.000Z"),
+      }),
+    ).resolves.toEqual({ status: "invalid" });
+    expect(tokenConsumptionCount).toBe(0);
+    expect(intent).toBeNull();
   });
 
   it("preserves and rejects a Stripe Session bound while deletion authorization wins", async () => {

@@ -8,7 +8,12 @@ import { revalidatePath } from "next/cache";
 import { ConfirmationTokenPurpose } from "@prisma/client";
 import { getTranslation, type Zod } from "@beutl/i18n";
 import { getLanguage } from "@beutl/next/language";
-import { existsUserByEmail, updateUserEmail } from "@beutl/db";
+import {
+  deleteManyConfirmationTokens,
+  deleteOtherSessions,
+  existsUserByEmail,
+  updateUserEmail,
+} from "@beutl/db";
 import { isAuthEmailRateLimitError, limitAuthEmailSend } from "@beutl/next/auth-email-rate-limit";
 import { updateCustomerEmailIfExist } from "@/lib/stripe/customer";
 import { startTransaction } from "@beutl/db";
@@ -180,6 +185,16 @@ export async function updateEmail(token: string, identifier: string) {
       expectedEmail: tokenData.sourceEmail!,
       prisma: p,
     });
+    // Whoever still reads the old mailbox may have signed in with it, or hold a deletion link.
+    await deleteOtherSessions({
+      userId: tokenData.userId,
+      keepSessionId: session.session.id,
+      prisma: p,
+    });
+    await deleteManyConfirmationTokens(
+      { userId: tokenData.userId, purpose: ConfirmationTokenPurpose.ACCOUNT_DELETE },
+      p,
+    );
     return true;
   }).catch((e) => {
     console.error("Failed to update email", e);

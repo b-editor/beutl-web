@@ -9,7 +9,11 @@ import {
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { verifyDpopProof } from "better-auth/oauth2";
-import { endReplayedNativeGrant, findReplayedNativeGrant, getDb } from "@beutl/db";
+import {
+  endReplayedNativeGrant,
+  findReplayedNativeGrant,
+  hasRecentPasskeyConfirmation,
+} from "@beutl/db";
 import {
   isNativeClientId,
   NATIVE_SCOPES,
@@ -141,6 +145,27 @@ export const nativeOAuthAfter = createAuthMiddleware(async (ctx) => {
     warnTokenRejected(ctx.body, returned.statusCode, returned.body);
 });
 
+async function requirePasskeyConfirmation(userId: string, sessionId: string) {
+  if (await hasRecentPasskeyConfirmation({ userId, sessionId })) return;
+  throw new APIError("FORBIDDEN", {
+    code: "PASSKEY_VERIFICATION_REQUIRED",
+    message: "Confirm with your passkey",
+  });
+}
+
+// A passkey added with a stolen session would pass every later passkey confirmation, so an
+// account that has passkeys must confirm with one of them before it gets another.
+export const passkeyRegistrationBefore = createAuthMiddleware(async (ctx) => {
+  if (
+    ctx.path !== "/passkey/generate-register-options" &&
+    ctx.path !== "/passkey/verify-registration"
+  )
+    return;
+  // The endpoint itself refuses a request without a session.
+  const session = await getAuthoritativeSessionFromCtx(ctx);
+  if (session) await requirePasskeyConfirmation(session.user.id, session.session.id);
+});
+
 export const nativeOAuthBefore = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/oauth2/token") {
     return endReplayedDeviceGrant(ctx.body, ctx.request, ctx.method);
@@ -164,18 +189,7 @@ export const nativeOAuthBefore = createAuthMiddleware(async (ctx) => {
   if (ctx.path !== "/oauth2/consent" || ctx.body?.accept !== true) return;
   const session = await getAuthoritativeSessionFromCtx(ctx);
   if (!session) throw new APIError("UNAUTHORIZED");
-  const prisma = await getDb();
-  if (!(await prisma.passkey.count({ where: { userId: session.user.id } }))) return;
-  const persisted = await prisma.session.findUnique({ where: { id: session.session.id } });
-  if (
-    !persisted?.passkeyVerifiedAt ||
-    Date.now() - persisted.passkeyVerifiedAt.getTime() > 5 * 60_000
-  ) {
-    throw new APIError("FORBIDDEN", {
-      code: "PASSKEY_VERIFICATION_REQUIRED",
-      message: "Confirm with your passkey",
-    });
-  }
+  await requirePasskeyConfirmation(session.user.id, session.session.id);
 });
 
 export async function readNativeOAuthQuery(query: string, secret: string) {

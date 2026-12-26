@@ -1,3 +1,4 @@
+import { getDb } from "./provider";
 import { startRetryableTransaction, type PrismaTransaction } from "./transaction";
 import { Prisma } from "@prisma/client";
 
@@ -68,6 +69,7 @@ type RefreshTokenFamily = {
 
 type RotateNativeRefreshTokenResult = {
   userId: string;
+  refreshTokenFamilyId: string;
   refreshToken: string;
   refreshTokenExpiresAt: Date;
 };
@@ -239,6 +241,7 @@ async function reuseReplacementOrRevokeFamily(
     ) {
       return {
         userId: replacement.userId,
+        refreshTokenFamilyId: family.id,
         refreshToken: replacement.token,
         refreshTokenExpiresAt: replacement.expiresAt,
       };
@@ -372,6 +375,7 @@ export async function rotateNativeRefreshTokenByToken({
     await purgeExpiredRefreshTokenTombstones(db, family.id, now);
     return {
       userId: refreshToken.userId,
+      refreshTokenFamilyId: family.id,
       refreshToken: replacementToken,
       refreshTokenExpiresAt: effectiveReplacementExpiresAt,
     };
@@ -382,4 +386,54 @@ export async function rotateNativeRefreshTokenByToken({
     : await startRetryableTransaction(rotate, {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
+}
+
+export async function isRefreshTokenFamilyActive({
+  familyId,
+  userId,
+  now = new Date(),
+}: {
+  familyId: string;
+  userId: string;
+  now?: Date;
+}): Promise<boolean> {
+  const family = await (
+    await getDb()
+  ).refreshTokenFamily.findUnique({
+    where: { id: familyId },
+    select: { userId: true, expiresAt: true, revokedAt: true },
+  });
+  return !!family && family.userId === userId && !family.revokedAt && family.expiresAt > now;
+}
+
+/** Ends the user's web sessions except the one that made the change. */
+export async function deleteOtherSessions({
+  userId,
+  keepSessionId,
+  prisma,
+}: {
+  userId: string;
+  keepSessionId: string;
+  prisma: PrismaTransaction;
+}) {
+  return await prisma.session.deleteMany({ where: { userId, id: { not: keepSessionId } } });
+}
+
+// Better Auth's default `freshAge`, which already guards the registration of a passkey.
+const RECENT_SIGN_IN_MS = 24 * 60 * 60 * 1000;
+
+/** A session lives for 30 days or more, so a stolen one is rarely this young. */
+export async function isRecentSignIn({
+  userId,
+  sessionId,
+  now = new Date(),
+}: {
+  userId: string;
+  sessionId: string;
+  now?: Date;
+}): Promise<boolean> {
+  const session = await (
+    await getDb()
+  ).session.findFirst({ where: { id: sessionId, userId }, select: { createdAt: true } });
+  return !!session && now.getTime() - session.createdAt.getTime() <= RECENT_SIGN_IN_MS;
 }

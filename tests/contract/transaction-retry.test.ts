@@ -227,6 +227,7 @@ describe("database transactions", () => {
           expires: new Date("2026-08-12T00:00:00.000Z"),
           purpose: "ACCOUNT_DELETE",
           userId: "user-1",
+          user: { email: intent.identifier },
         }),
         deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       },

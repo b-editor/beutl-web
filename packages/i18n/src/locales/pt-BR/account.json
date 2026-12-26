@@ -49,7 +49,8 @@
     "passkeyRegistered": "Passkey registrada",
     "passkeyRegisterFailed": "Não foi possível registrar a passkey",
     "accountRemoved": "Conta removida",
-    "cannotRemoveAccount": "Não é possível remover esta conta porque você ficaria sem método de login. Verifique o seu endereço de e-mail ou adicione um método de login."
+    "cannotRemoveAccount": "Não é possível remover esta conta porque você ficaria sem método de login. Verifique o seu endereço de e-mail ou adicione um método de login.",
+    "signInAgain": "Para sua segurança, saia da conta, entre novamente e tente de novo."
   },
   "data": {
     "title": "Dados pessoais",

@@ -243,9 +243,15 @@ export async function authorizeAccountDeletionIntent({
         expires: true,
         purpose: true,
         userId: true,
+        user: { select: { email: true } },
       },
     });
-    if (!token || token.purpose !== ConfirmationTokenPurpose.ACCOUNT_DELETE) {
+    if (
+      !token ||
+      token.purpose !== ConfirmationTokenPurpose.ACCOUNT_DELETE ||
+      // The link was sent to a mailbox that the account has since left.
+      token.user.email !== identifier
+    ) {
       return { status: "invalid" };
     }
     if (token.expires.getTime() <= now.getTime()) {

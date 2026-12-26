@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PackageOpen } from "lucide-react";
-import { searchNugetPackages, sortNugetReleases, catalogMetadata } from "@beutl/api/nuget/catalog";
+import { searchNugetPackages } from "@beutl/api/nuget/catalog";
 import { authoredNugetDescription, NUGET_ORIGIN } from "@beutl/core";
 import { getTranslation } from "@beutl/i18n";
 import { Button } from "@beutl/ui/ui/button";
@@ -27,15 +27,9 @@ export async function DevelopmentPackages({
     take: 20,
     filterReadable: true,
   });
-  const cards = (
-    await Promise.all(
-      packages.map(async (pkg) => {
-        const latest = sortNugetReleases(pkg.Release)[0];
-        const metadata = await catalogMetadata(pkg, latest);
-        return metadata ? { pkg, latest, metadata } : null;
-      }),
-    )
-  ).filter((card) => card !== null);
+  const cards = packages.flatMap(({ metadata, ...pkg }) =>
+    metadata ? [{ pkg, latest: pkg.Release[0], metadata }] : [],
+  );
   const origin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
   const pageUrl = (n: number) =>
     `/${lang}/store?${new URLSearchParams({ type: "development", query: query || "", page: String(n) })}` as const;

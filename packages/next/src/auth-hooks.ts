@@ -1,6 +1,12 @@
 import "server-only";
 import type { ValidateUserInfoResult, ValidateUserInfoSource } from "better-auth";
-import { getDb, isUniqueConstraintViolation, profileUserNameFilter } from "@beutl/db";
+import { APIError, getOAuthState } from "better-auth/api";
+import {
+  getDb,
+  isUniqueConstraintViolation,
+  profileUserNameFilter,
+  wasSignInMethodRemoved,
+} from "@beutl/db";
 import { addAuditLog, auditLogActions } from "./audit-log";
 
 // アカウントの変更は、監査ログや最後の認証手段の検査を持つ Server Action だけに任せ、
@@ -12,6 +18,8 @@ export const UNUSED_ACCOUNT_ENDPOINTS = [
   "/passkey/update-passkey",
 ];
 
+const PROVIDER_NAMES: Record<string, string> = { github: "GitHub", google: "Google" };
+
 export function validateOAuthUserInfo({
   user,
   source,
@@ -19,16 +27,32 @@ export function validateOAuthUserInfo({
   user: { emailVerified?: boolean };
   source: ValidateUserInfoSource;
 }): ValidateUserInfoResult | undefined {
-  if (source.method !== "oauth" || source.oauth?.providerId !== "github") return;
+  const providerId = source.oauth?.providerId;
+  if (source.method !== "oauth" || !providerId) return;
   // Returning sign-ins already resolve by providerId + accountId. A changed
   // provider email must not invalidate that binding or revoke existing sessions.
   if (source.action === "sign-in" || user.emailVerified === true) return;
 
   return {
-    error: "githubEmailNotVerified",
-    errorDescription:
-      "A verified GitHub email is required to create or link an account. Check your GitHub email settings and try again.",
+    error: `${providerId}EmailNotVerified`,
+    errorDescription: `A verified ${PROVIDER_NAMES[providerId] ?? providerId} email is required to create or link an account. Check your ${PROVIDER_NAMES[providerId] ?? providerId} email settings and try again.`,
   };
+}
+
+// 利用者が外した連携は、同じ外部アカウントでサインインしただけでは戻さない。侵害された
+// 外部アカウントを切り離しても、メールアドレスの一致で連携が復活するのを防ぐ。
+// サインイン済みの利用者が設定画面から加え直す連携は通す。
+export async function refuseRemovedSignInMethod(
+  account: { userId: string; providerId: string; accountId: string },
+  ctx?: { path?: string } | null,
+): Promise<void> {
+  if (ctx?.path === "/link-social" || (await getOAuthState())?.link) return;
+  if (!(await wasSignInMethodRemoved(account))) return;
+  throw new APIError("FORBIDDEN", {
+    code: "signInMethodRemoved",
+    message:
+      "This sign-in method was removed from the account. Sign in another way, then add it again in the security settings.",
+  });
 }
 
 // better-auth の user.create.after は、どの Worker がユーザーを作ったかに関わらず

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { authenticated } from "@/lib/auth-guard";
+import { authenticated, type SafeSession } from "@/lib/auth-guard";
 import { GitRepositoryError, hostedGit } from "@/lib/git-repositories";
 import {
   createGitAccessToken,
@@ -17,6 +17,8 @@ import {
   revokeNugetToken,
 } from "@beutl/api/nuget/tokens";
 import { isGitRepositoryId, isValidGitAccessTokenName, type ActionResult } from "@beutl/core";
+import { hasRecentPasskeyConfirmation, isRecentSignIn } from "@beutl/db";
+import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
 import type {
@@ -53,20 +55,29 @@ const target = z.discriminatedUnion("kind", [
 ]);
 
 class ApiKeyError extends Error {
-  constructor(public readonly code: "invalidSettings" | "notFound" | "repositoryLimitReached") {
+  constructor(
+    public readonly code: "invalidSettings" | "notFound" | "repositoryLimitReached" | "signInAgain",
+  ) {
     super(code);
   }
 }
 
+/** A key outlives the session that creates it, so a session alone is not enough to create one. */
+async function requireRecentConfirmation(session: SafeSession) {
+  const current = { userId: session.user.id, sessionId: session.session.id };
+  if (!(await hasRecentPasskeyConfirmation(current)) || !(await isRecentSignIn(current)))
+    throw new ApiKeyError("signInAgain");
+}
+
 async function action<T>(
-  run: (userId: string) => Promise<T>,
+  run: (userId: string, session: SafeSession) => Promise<T>,
   mutation = false,
 ): Promise<ActionResult<T>> {
   const lang = await getLanguage();
   const { t } = await getTranslation(lang);
   const result = await authenticated(async (session) => {
     try {
-      const data = await run(session.user.id);
+      const data = await run(session.user.id, session);
       if (mutation) revalidatePath(`/${lang}/dashboard/account/security`);
       return { success: true as const, data };
     } catch (error) {
@@ -82,7 +93,14 @@ async function action<T>(
         console.error("API key action failed", {
           type: error instanceof Error ? error.name : "unknown",
         });
-      return { success: false as const, message: t(`account:apiKeys.errors.${code}`) };
+      return {
+        success: false as const,
+        message: t(
+          code === "signInAgain"
+            ? "account:security.signInAgain"
+            : `account:apiKeys.errors.${code}`,
+        ),
+      };
     }
   }, true);
   return !result.success && result.message === "Unauthenticated"
@@ -132,12 +150,20 @@ export async function retrieveApiKeys(): Promise<ActionResult<AccountApiKeys>> {
 
 /** Both services return the credential once; list responses contain summaries only. */
 export async function createApiKey(input: ApiKeySettings): Promise<ActionResult<CreatedApiKey>> {
-  return action(async (userId) => {
+  return action(async (userId, session) => {
     const parsed = settings.safeParse(input);
     if (!parsed.success) throw new ApiKeyError("invalidSettings");
+    await requireRecentConfirmation(session);
     const data = parsed.data;
+    const recordCreation = (id: string) =>
+      addAuditLog({
+        userId,
+        action: auditLogActions.account.apiKeyCreated,
+        details: `kind: ${data.kind}, id: ${id}, scope: ${data.scope}`,
+      });
     if (data.kind === "nuget") {
       const row = await createNugetToken(userId, data.name, data.scope === "push", data.days);
+      await recordCreation(row.id);
       return { key: nugetSummary(row), secret: row.secret };
     }
     const { origin } = await hostedGit();
@@ -147,6 +173,7 @@ export async function createApiKey(input: ApiKeySettings): Promise<ActionResult<
     if (result.status === "notFound") throw new ApiKeyError("notFound");
     if (result.status === "limitReached") throw new ApiKeyError("repositoryLimitReached");
     const { token, ...summary } = result.token;
+    await recordCreation(summary.id);
     return {
       key: {
         ...summary,
@@ -170,6 +197,11 @@ export async function revokeApiKey(input: ApiKeyTarget): Promise<ActionResult> {
         ? await revokeNugetToken(userId, data.id)
         : await revokeGitAccessToken(userId, data.repositoryId, data.id);
     if (!revoked) throw new ApiKeyError("notFound");
+    await addAuditLog({
+      userId,
+      action: auditLogActions.account.apiKeyRevoked,
+      details: `kind: ${data.kind}, id: ${data.id}`,
+    });
     return undefined;
   }, true);
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { getAuthoritativeSession } from "@/lib/auth-guard";
+import { hasRecentPasskeyConfirmation } from "@beutl/db";
 import { issueNativeAuthCodeForSession } from "@beutl/next/native-auth-issuance";
 
 export type NativeAuthIssueState =
@@ -23,6 +24,12 @@ export async function issueNativeAuthCodeAction(
   if (!session?.user?.id || session.user.id !== userId) return { status: "failed" };
 
   try {
+    // The same confirmation that device sign-in asks for (nativeOAuthBefore).
+    const confirmed = await hasRecentPasskeyConfirmation({
+      userId: session.user.id,
+      sessionId: session.session.id,
+    });
+    if (!confirmed) return { status: "failed" };
     const result = await issueNativeAuthCodeForSession({ identifier, userId: session.user.id });
     return result.ok ? { status: "ok", callbackUrl: result.callbackUrl } : { status: "failed" };
   } catch (error) {

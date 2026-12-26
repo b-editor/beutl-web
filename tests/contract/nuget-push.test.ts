@@ -3,7 +3,9 @@ import { zipSync, strToU8 } from "fflate";
 import { setDbProvider } from "@beutl/db";
 import {
   NugetOwnershipError,
+  NUGET_VERSIONS_PER_PACKAGE,
   NugetUnknownPackageError,
+  NugetVersionLimitError,
   pushNugetPackage,
 } from "../../packages/api/src/nuget/push";
 
@@ -122,6 +124,20 @@ describe("NuGet push searchable metadata", () => {
     });
     await expect(push()).rejects.toBeInstanceOf(NugetOwnershipError);
     expect(publication.store).not.toHaveBeenCalled();
+  });
+  it("bounds the versions that every search of a package has to load", async () => {
+    const versions = (count: number) => ({
+      ...existing,
+      Release: Array.from({ length: count }, (_, i) => ({
+        ...existing.Release[0],
+        version: `1.0.${i}`,
+      })),
+    });
+    tx.package.findFirst.mockResolvedValue(versions(NUGET_VERSIONS_PER_PACKAGE));
+    await expect(push()).rejects.toBeInstanceOf(NugetVersionLimitError);
+    expect(publication.store).not.toHaveBeenCalled();
+    tx.package.findFirst.mockResolvedValue(versions(NUGET_VERSIONS_PER_PACKAGE - 1));
+    await expect(push()).resolves.toEqual({ kind: "created" });
   });
   it("rejects another version of a deleted published ID before storing bytes", async () => {
     tx.package.findFirst.mockResolvedValue(null);

@@ -14,6 +14,9 @@ export const PACKAGE_NAME_MIN_LENGTH = 3;
 export const PACKAGE_NAME_MAX_LENGTH = 50;
 
 export const PACKAGE_DISPLAY_NAME_MAX_LENGTH = 50;
+/** Every store listing returns the tags of every package. */
+export const PACKAGE_TAG_MAX_COUNT = 50;
+export const PACKAGE_TAG_MAX_LENGTH = 100;
 export const PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH = 200;
 export const PACKAGE_DESCRIPTION_MAX_LENGTH = 1000;
 export const RELEASE_TITLE_MAX_LENGTH = 50;

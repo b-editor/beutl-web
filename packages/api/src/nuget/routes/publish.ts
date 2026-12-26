@@ -8,7 +8,8 @@ import {
   startRetryableTransaction,
 } from "@beutl/db";
 import { authenticateNuget } from "../tokens";
-import { pushNugetPackage } from "../push";
+import { consumeRateLimits } from "../../api/rate-limit";
+import { nugetPushLimits, pushNugetPackage } from "../push";
 import type { NugetEnv } from "../protocol";
 
 type PublishEnv = NugetEnv & { Variables: { publisherId: string } };
@@ -25,6 +26,10 @@ const requirePushKey = defineMiddleware<PublishEnv>(async (c, next) => {
 });
 
 routes.put("/", requirePushKey, async (c) => {
+  if (!(await consumeRateLimits(c, nugetPushLimits(c.get("publisherId"))))) {
+    await c.req.raw.body?.cancel();
+    return c.json({ message: "Too many pushes. Try again later." }, 429);
+  }
   const result = await pushNugetPackage(c.req.raw, c.get("publisherId"), c.env?.execution);
   return result.kind === "created"
     ? c.body(null, 201)

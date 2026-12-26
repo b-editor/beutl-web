@@ -7,7 +7,13 @@ import {
   ReleaseIdentityConflictError,
 } from "@beutl/db";
 import { InvalidNugetPackageError } from "./archive";
-import { NUGET_PUSH_LIMIT, NugetOwnershipError, NugetPushTooLargeError } from "./push";
+import {
+  NUGET_PUSH_LIMIT,
+  NUGET_VERSIONS_PER_PACKAGE,
+  NugetOwnershipError,
+  NugetPushTooLargeError,
+  NugetVersionLimitError,
+} from "./push";
 import { nugetOrigin, type NugetEnv } from "./protocol";
 import catalogRoutes from "./routes/catalog";
 import contentRoutes from "./routes/content";
@@ -55,6 +61,12 @@ app.onError((error, c) => {
   }
   if (error instanceof NugetOwnershipError) {
     return c.json({ message: "Package belongs to another account" }, 403);
+  }
+  if (error instanceof NugetVersionLimitError) {
+    return c.json(
+      { message: `A package can have at most ${NUGET_VERSIONS_PER_PACKAGE} versions` },
+      403,
+    );
   }
   if (error instanceof NugetPushTooLargeError) {
     return c.json({ message: `The maximum push size is ${NUGET_PUSH_LIMIT_MIB} MiB` }, 413);

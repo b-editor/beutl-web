@@ -2,21 +2,27 @@
 
 import { useActionState, useEffect } from "react";
 import SubmitButton from "@beutl/ui/submit-button";
+import { confirmWithPasskey } from "@/lib/passkey-confirmation";
 import { issueNativeAuthCodeAction, type NativeAuthIssueState } from "./actions";
 
 export function NativeAuthConsentForm({
   identifier,
   userId,
+  hasPasskeys,
   submitLabel,
   failureText,
 }: {
   identifier: string;
   userId: string;
+  hasPasskeys: boolean;
   submitLabel: string;
   failureText: string;
 }) {
   const [state, dispatch, isPending] = useActionState<NativeAuthIssueState, FormData>(
-    issueNativeAuthCodeAction,
+    async (previous, formData) =>
+      hasPasskeys && !(await confirmWithPasskey(userId))
+        ? { status: "failed" }
+        : issueNativeAuthCodeAction(previous, formData),
     { status: "idle" },
   );
 

@@ -5,12 +5,14 @@ import {
   isValidNugetVersion,
   normalizeNugetId,
   normalizeNugetVersion,
+  requiresNugetSemVer2,
 } from "@beutl/core";
 import { getDb, packageNameFilter } from "@beutl/db";
 import {
   catalogMetadata,
   catalogReleaseSelect,
   classifyNugetReleases,
+  manifestVersions,
   searchNugetPackages,
   sortNugetReleases,
 } from "../catalog";
@@ -46,12 +48,7 @@ routes.get("/search", async (c) => {
   const options = searchOptions(c);
   const { totalHits, packages } = await searchNugetPackages({ ...options, filterReadable: true });
   const origin = nugetOrigin(c);
-  const data = [];
-  // Legacy entries may extract multi-megabyte ZIP directories from storage.
-  for (const pkg of packages) {
-    const item = await searchItem(pkg, origin, options.semVer2);
-    if (item) data.push(item);
-  }
+  const data = packages.flatMap((pkg) => searchItem(pkg, origin, options.semVer2) ?? []);
   return c.json({ totalHits, data });
 });
 
@@ -59,33 +56,35 @@ routes.get("/autocomplete", async (c) => {
   const id = c.req.query("id");
   const options = searchOptions(c);
   if (id) {
+    const releaseWhere = {
+      published: true,
+      nugetListed: true,
+      fileId: { not: null },
+      nugetMetadataInvalid: false,
+      ...(!options.semVer2 ? { nugetSemVer2: false } : {}),
+    };
     const pkg = await (
       await getDb()
     ).package.findFirst({
       where: { name: packageNameFilter(normalizeNugetId(id)), published: true },
       select: {
-        name: true,
-        Release: {
-          where: {
-            published: true,
-            nugetListed: true,
-            fileId: { not: null },
-            nugetMetadataInvalid: false,
-          },
-          select: catalogReleaseSelect,
-        },
+        id: true,
+        Release: { where: releaseWhere, select: { id: true, version: true } },
       },
     });
-    const data = [];
-    for (const release of sortNugetReleases(pkg?.Release ?? []).reverse()) {
-      if (
-        !release.nugetListed ||
-        (!options.prerelease && normalizeNugetVersion(release.version).includes("-"))
+    const excluded = pkg
+      ? await classifyNugetReleases({ ...releaseWhere, packageId: pkg.id }, options.semVer2)
+      : new Set<string>();
+    const versions = await manifestVersions(pkg ? [pkg.id] : []);
+    const data = sortNugetReleases(pkg?.Release ?? [])
+      .reverse()
+      .filter(
+        (release) =>
+          !excluded.has(release.id) &&
+          (options.semVer2 || !requiresNugetSemVer2(release.version)) &&
+          (options.prerelease || !normalizeNugetVersion(release.version).includes("-")),
       )
-        continue;
-      const metadata = await catalogMetadata(pkg!, release, options.semVer2);
-      if (metadata) data.push(fullNugetVersion(metadata.version));
-    }
+      .map((release) => fullNugetVersion(versions.get(release.id) ?? release.version));
     // NuGet's id form enumerates all matching versions; skip/take apply to q.
     return c.json({ data });
   }

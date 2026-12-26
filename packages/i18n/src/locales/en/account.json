@@ -49,7 +49,8 @@
     "passkeyRegistered": "Passkey registered",
     "passkeyRegisterFailed": "Failed to register passkey",
     "accountRemoved": "Account removed",
-    "cannotRemoveAccount": "This account cannot be removed because it will lose the sign-in method. Please verify your email address or add a sign-in method."
+    "cannotRemoveAccount": "This account cannot be removed because it will lose the sign-in method. Please verify your email address or add a sign-in method.",
+    "signInAgain": "For your security, sign out, sign in again, and then retry."
   },
   "data": {
     "title": "Personal Data",

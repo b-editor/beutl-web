@@ -1,3 +1,4 @@
+import { auditLogActions } from "./audit-log";
 import { getDb } from "./provider";
 import type { PrismaTransaction } from "./transaction";
 
@@ -59,4 +60,27 @@ export async function deleteAccount({
       },
     },
   });
+}
+
+type SignInMethod = { userId: string; providerId: string; accountId: string };
+
+/** The audit entry is the record that a user removed this identity, so both sides build it here. */
+export const removedSignInMethodDetails = ({
+  providerId,
+  accountId,
+}: Pick<SignInMethod, "providerId" | "accountId">) =>
+  `provider: ${providerId}, accountId: ${accountId}`;
+
+export async function wasSignInMethodRemoved(method: SignInMethod): Promise<boolean> {
+  const removal = await (
+    await getDb()
+  ).auditLog.findFirst({
+    where: {
+      userId: method.userId,
+      action: auditLogActions.account.signInMethodDeleted,
+      details: removedSignInMethodDetails(method),
+    },
+    select: { id: true },
+  });
+  return removal !== null;
 }

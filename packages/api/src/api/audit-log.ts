@@ -1,5 +1,5 @@
 import { trustedClientAddress } from "@beutl/core";
-import { createAuditLog } from "@beutl/db";
+import { createAuditLog, type PrismaTransaction } from "@beutl/db";
 
 export { auditLogActions } from "@beutl/db";
 
@@ -11,6 +11,7 @@ export { auditLogActions } from "@beutl/db";
 export async function addRequestAuditLog(
   request: Request,
   { userId, action, details }: { userId: string; action: string; details: string },
+  prisma?: PrismaTransaction,
 ) {
   const headers = request.headers;
   await createAuditLog({
@@ -20,5 +21,6 @@ export async function addRequestAuditLog(
     ipAddress: trustedClientAddress(headers),
     userAgent: headers.get("User-Agent"),
     port: headers.get("Mod-CF-Client-Port"),
+    prisma,
   });
 }

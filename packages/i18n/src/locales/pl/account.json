@@ -49,7 +49,8 @@
     "passkeyRegistered": "Klucz dostępu został zarejestrowany",
     "passkeyRegisterFailed": "Nie udało się zarejestrować klucza dostępu",
     "accountRemoved": "Konto zostało usunięte",
-    "cannotRemoveAccount": "Nie można usunąć tego konta, ponieważ spowodowałoby to utratę metody logowania. Zweryfikuj swój adres e-mail lub dodaj inną metodę logowania."
+    "cannotRemoveAccount": "Nie można usunąć tego konta, ponieważ spowodowałoby to utratę metody logowania. Zweryfikuj swój adres e-mail lub dodaj inną metodę logowania.",
+    "signInAgain": "Ze względów bezpieczeństwa wyloguj się, zaloguj ponownie i spróbuj jeszcze raz."
   },
   "data": {
     "title": "Dane osobowe",

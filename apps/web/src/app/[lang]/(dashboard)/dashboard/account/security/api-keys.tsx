@@ -26,11 +26,13 @@ export function ApiKeys({
   lang,
   initialResult,
   initialRepositoryId,
+  passkeyUserId,
   nugetSource,
 }: {
   lang: string;
   initialResult: ActionResult<AccountApiKeys>;
   initialRepositoryId?: string;
+  passkeyUserId?: string;
   nugetSource: string;
 }) {
   const { t } = useTranslation(lang);
@@ -211,6 +213,7 @@ export function ApiKeys({
           repositories={data.repositories}
           gitAvailable={data.gitAvailable}
           initialRepositoryId={selectedRepositoryId}
+          passkeyUserId={passkeyUserId}
           nugetSource={nugetSource}
           onCreated={(key) =>
             updateKeys((keys) => [

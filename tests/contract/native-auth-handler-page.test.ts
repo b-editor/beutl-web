@@ -158,6 +158,7 @@ describe("native-auth handler page", () => {
     expect(consentForm.mocked).toHaveBeenCalledWith({
       identifier: "auth-id",
       userId: consentUser.id,
+      hasPasskeys: false,
       submitLabel: "continue",
       failureText: "auth:nativeAuth.issueFailed",
     });
@@ -168,6 +169,19 @@ describe("native-auth handler page", () => {
     expect(html).not.toContain("code=");
     const [unchanged] = store.allNativeAppAuth();
     expect(unchanged).toMatchObject({ userId: null, code: null, codeExpires: null });
+  });
+
+  it("asks an account that has passkeys to approve with one", async () => {
+    store.putNativeAppAuth(row());
+    store.setPasskeyCount(1);
+    session.getSession.mockResolvedValueOnce({ user: consentUser });
+    await staticMarkup(await Page(langParams("auth-id")));
+    expect(consentForm.mocked).toHaveBeenCalledWith(
+      expect.objectContaining({
+        hasPasskeys: true,
+        submitLabel: "auth:deviceAuthorization.approveWithPasskey",
+      }),
+    );
   });
 
   it.each([undefined, "", ["one", "two"]])(

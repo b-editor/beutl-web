@@ -60,6 +60,12 @@ export async function limitAuthEmailSend(
   const { ipKey, recipientKey } = await emailLimitKeys(email, headers, secret);
   await consumeEmailLimits([
     { key: `ip-minute:${ipKey}`, max: 20, windowMilliseconds: 60_000 },
+    // One address must not use up the hour of a recipient that it does not own.
+    {
+      key: `ip-recipient-hour:${ipKey}:${recipientKey}`,
+      max: 8,
+      windowMilliseconds: 60 * 60_000,
+    },
     { key: `recipient-minute:${recipientKey}`, max: 5, windowMilliseconds: 60_000 },
     { key: `recipient-hour:${recipientKey}`, max: 20, windowMilliseconds: 60 * 60_000 },
   ]);

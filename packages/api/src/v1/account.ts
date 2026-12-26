@@ -7,6 +7,8 @@ import { zValidator } from "@hono/zod-validator";
 import { getIP } from "better-auth/api";
 import { Hono } from "hono";
 import { z } from "zod";
+import { addRequestAuditLog, auditLogActions } from "../api/audit-log";
+import { refreshTokenFamilyClaim } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
 import { consumeRateLimits } from "../api/rate-limit";
 import {
@@ -130,12 +132,13 @@ async function encryptRefreshToken(token: string) {
   return `${REFRESH_TOKEN_PREFIX}${encoded}`;
 }
 
-async function createJwtToken(userId: string) {
+async function createJwtToken(userId: string, refreshTokenFamilyId: string) {
   const exp =
     Math.floor(Date.now() / 1000) + 60 * Number.parseInt(process.env.JWT_EXPIRATION_MINUTES ?? "5");
   const token = await sign(
     {
       "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": userId,
+      [refreshTokenFamilyClaim]: refreshTokenFamilyId,
       jti: crypto.randomUUID(),
       iss: process.env.JWT_ISSUER,
       aud: process.env.JWT_AUDIENCE,
@@ -241,7 +244,10 @@ const app = new Hono()
       });
     }
 
-    const { exp: accessTokenExp, token: accessToken } = await createJwtToken(rotation.userId);
+    const { exp: accessTokenExp, token: accessToken } = await createJwtToken(
+      rotation.userId,
+      rotation.refreshTokenFamilyId,
+    );
     const encryptedRefreshToken = await encryptRefreshToken(rotation.refreshToken);
 
     return c.json({
@@ -271,8 +277,11 @@ const app = new Hono()
     // Keep cryptography outside the retryable database transaction. A failed
     // token write must roll back consumption so the code remains usable.
     const prepared = await prepareRefreshToken();
-    const { exp: accessTokenExp, token: accessToken } = await createJwtToken(userId);
     const refreshTokenFamilyId = crypto.randomUUID();
+    const { exp: accessTokenExp, token: accessToken } = await createJwtToken(
+      userId,
+      refreshTokenFamilyId,
+    );
     const issued = await startRetryableTransaction(async (prisma) => {
       const consumed = await consumeNativeAppAuthCode({
         id: auth.id,
@@ -289,6 +298,11 @@ const app = new Hono()
         refreshTokenFamilyId,
         prisma,
       });
+      await addRequestAuditLog(
+        c.req.raw,
+        { userId, action: auditLogActions.authjs.signIn, details: "client: legacy desktop" },
+        prisma,
+      );
       return true;
     });
     if (!issued) {

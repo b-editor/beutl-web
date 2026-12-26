@@ -221,6 +221,7 @@ describe("administrator session revocation", () => {
       session: model(2),
       refreshTokenFamily: model(1),
       nativeAppAuth: model(1),
+      confirmationToken: model(1),
       oauthAccessToken: model(7),
       oauthRefreshToken: model(8),
       nativeDevice: model(3),
@@ -239,6 +240,7 @@ describe("administrator session revocation", () => {
     for (const name of [
       "session",
       "nativeAppAuth",
+      "confirmationToken",
       "oauthAccessToken",
       "oauthRefreshToken",
       "nativeDevice",

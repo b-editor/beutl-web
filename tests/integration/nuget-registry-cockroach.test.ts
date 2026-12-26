@@ -1176,11 +1176,13 @@ suite("NuGet publication invariants on CockroachDB", () => {
         expect(result.totalHits).toBe(names.length);
         expect(result.packages.map((pkg) => pkg.name)).toEqual(names.slice(skip, skip + take));
         // Neither all matching release IDs nor all package IDs enter Worker memory.
-        expect(raw).toHaveBeenCalledTimes(1);
-        const rows = await raw.mock.results[0].value;
-        expect(rows).toEqual([
-          { totalHits: BigInt(names.length), ids: names.slice(skip, skip + take) },
+        const page = names.slice(skip, skip + take);
+        expect(raw).toHaveBeenCalledTimes(page.length ? 2 : 1);
+        expect(await raw.mock.results[0].value).toEqual([
+          { totalHits: BigInt(names.length), ids: page },
         ]);
+        // The second query names both versions of each package on the page.
+        if (page.length) expect(await raw.mock.results[1].value).toHaveLength(page.length * 2);
       }
     } finally {
       raw.mockRestore();

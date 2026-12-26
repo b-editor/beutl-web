@@ -3,6 +3,8 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 import {
   normalizeNugetId,
   normalizeNugetVersion,
+  PACKAGE_TAG_MAX_COUNT,
+  PACKAGE_TAG_MAX_LENGTH,
   sanitizePayloadPath,
   type NugetMetadata,
 } from "@beutl/core";
@@ -54,8 +56,13 @@ function validateMetadata(metadata: NugetMetadata): NugetMetadata {
     if (metadata[field as keyof typeof limits].length > limit)
       invalid(`Package ${field} exceeds ${limit} characters`);
   }
-  if (metadata.tags.length > 50 || metadata.tags.some((tag) => tag.length > 100))
-    invalid("Package tags exceed 50 entries or 100 characters per tag");
+  if (
+    metadata.tags.length > PACKAGE_TAG_MAX_COUNT ||
+    metadata.tags.some((tag) => tag.length > PACKAGE_TAG_MAX_LENGTH)
+  )
+    invalid(
+      `Package tags exceed ${PACKAGE_TAG_MAX_COUNT} entries or ${PACKAGE_TAG_MAX_LENGTH} characters per tag`,
+    );
   if (
     metadata.dependencyGroups.length > 100 ||
     metadata.dependencyGroups.reduce((sum, group) => sum + group.dependencies.length, 0) > 1000

@@ -35,6 +35,7 @@ const release = {
 };
 const versionedRelease = (version: string) => ({
   ...release,
+  id: `release-${version}`,
   version,
   nugetMetadata: { ...release.nugetMetadata, version: version.replace(/^v/u, "") },
 });
@@ -67,8 +68,21 @@ const file = () => ({
     },
   ],
 });
+type CatalogPackage = Omit<typeof pkg, "Release"> & {
+  Release: (Omit<typeof release, "nugetMetadata"> & {
+    nugetMetadata: typeof release.nugetMetadata | null;
+  })[];
+};
+/** What the release queries of a search or a list of versions read. */
+let served: CatalogPackage["Release"] = [];
 const models = {
-  $queryRaw: vi.fn(async () => [{ totalHits: 0n, ids: [] as string[] }]),
+  $queryRaw: vi.fn(async ({ sql }: { sql: string; values: unknown[] }): Promise<unknown[]> =>
+    sql.includes("->>'version'")
+      ? served.flatMap(({ id, nugetMetadata }) =>
+          nugetMetadata ? [{ id, version: nugetMetadata.version }] : [],
+        )
+      : [{ totalHits: 0n, ids: [] }],
+  ),
   package: {
     findFirst: vi.fn(async () => structuredClone(pkg)),
     findUniqueOrThrow: vi.fn(async () => pkg),
@@ -102,6 +116,39 @@ const models = {
   publishedPackageVersion: { upsert: vi.fn(async () => ({ releaseId: "release" })) },
 };
 const bucket = { put: vi.fn(), get: vi.fn(async () => ({ body: new Blob(["test"]).stream() })) };
+/** Answers the next search. The database lists only releases whose metadata is stored. */
+function serveSearch(...packages: CatalogPackage[]) {
+  const listed = packages
+    .map((item) => ({ ...item, Release: item.Release.filter((row) => row.nugetMetadata) }))
+    .filter(({ Release }) => Release.length);
+  served = listed.flatMap(({ Release }) => Release);
+  models.package.findMany.mockResolvedValueOnce(listed as (typeof pkg)[]);
+  models.release.findMany.mockImplementationOnce((async ({
+    where,
+  }: {
+    where: { id: { in: string[] } };
+  }) => served.filter(({ id }) => where.id.in.includes(id))) as never);
+}
+/** Answers the next autocomplete of one ID, and applies the filters that its query carries. */
+function serveVersions(catalog: CatalogPackage) {
+  served = catalog.Release;
+  models.package.findFirst.mockImplementationOnce((async ({
+    select,
+  }: {
+    select: { Release: { where: { nugetListed: boolean; nugetSemVer2?: boolean } } };
+  }) => {
+    const { nugetListed, nugetSemVer2 } = select.Release.where;
+    return {
+      ...catalog,
+      Release: catalog.Release.filter(
+        (item) =>
+          item.nugetListed === nugetListed &&
+          !item.nugetMetadataInvalid &&
+          (nugetSemVer2 === undefined || item.nugetSemVer2 === nugetSemVer2),
+      ),
+    };
+  }) as never);
+}
 const request = (path: string, init?: RequestInit) =>
   app.request(`https://nuget.beditor.net${path}`, init);
 
@@ -111,6 +158,7 @@ beforeEach(() => {
   buyer = null;
   revoked = false;
   canPush = true;
+  served = [];
   release.nugetListed = false;
   vi.stubEnv("NUGET_DOWNLOAD_SECRET", "nuget-test-download-secret");
   setDbProvider(
@@ -182,8 +230,7 @@ describe("NuGet registry routes", () => {
         readme: readme ? "# Library" : null,
       };
       const catalog = { ...pkg, Release: [current] };
-      models.package.findMany.mockResolvedValueOnce([catalog]);
-      models.package.count.mockResolvedValueOnce(1);
+      serveSearch(catalog);
       const search = await (await request("/v3/search")).json();
       models.package.findFirst.mockResolvedValueOnce(catalog);
       models.release.findMany.mockResolvedValueOnce([current]);
@@ -235,8 +282,7 @@ describe("NuGet registry routes", () => {
         nuspec,
       };
       const catalog = { ...pkg, Release: [current] };
-      models.package.findMany.mockResolvedValueOnce([catalog]);
-      models.package.count.mockResolvedValueOnce(1);
+      serveSearch(catalog);
       const search = await (await request("/v3/search?prerelease=true&semVerLevel=2.0.0")).json();
       const base = "https://nuget.beditor.net/v3";
       expect(search.data[0]).toMatchObject({
@@ -268,13 +314,13 @@ describe("NuGet registry routes", () => {
       expect(await (await request("/v3/package/library/index.json")).json()).toEqual({
         versions: [identity],
       });
-      models.package.findFirst.mockResolvedValueOnce(catalog);
+      serveVersions(catalog);
       expect(
         await (
           await request("/v3/autocomplete?id=Library&prerelease=true&semVerLevel=2.0.0")
         ).json(),
       ).toEqual({ data: [full] });
-      models.package.findFirst.mockResolvedValueOnce(catalog);
+      serveVersions(catalog);
       expect(await (await request("/v3/autocomplete?id=Library&prerelease=true")).json()).toEqual({
         data: [],
       });
@@ -307,7 +353,7 @@ describe("NuGet registry routes", () => {
         nugetMetadata: { ...release.nugetMetadata, version },
       })),
     };
-    models.package.findMany.mockResolvedValueOnce([catalog]);
+    serveSearch(catalog);
     models.$queryRaw.mockResolvedValueOnce([{ totalHits: 1n, ids: [pkg.id] }]);
     const search = await app.request(
       `${origin}/v3/search?q=Library&skip=4&take=8&prerelease=true&semVerLevel=2.0.0`,
@@ -361,6 +407,37 @@ describe("NuGet registry routes", () => {
     ).toBe(true);
     expect(models.nugetToken.findUnique).not.toHaveBeenCalled();
   });
+  it("loads the metadata of only the latest version for a search, and of none for a version list", async () => {
+    const versions = ["1.0.0", "3.0.0", "2.0.0"].map((version) => ({
+      ...versionedRelease(version),
+      nugetListed: true,
+    }));
+    serveSearch({ ...pkg, Release: versions });
+    const { data } = await (await request("/v3/search")).json();
+    expect(data[0].version).toBe("3.0.0");
+    expect(data[0].versions.map(({ version }: { version: string }) => version)).toEqual([
+      "1.0.0",
+      "2.0.0",
+      "3.0.0",
+    ]);
+    expect(models.package.findMany.mock.calls[0][0].include.Release.select).toEqual({
+      id: true,
+      version: true,
+      downloads: true,
+    });
+    expect(models.release.findMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: { in: ["release-3.0.0"] } },
+      select: { id: true, nugetMetadata: true },
+    });
+
+    serveVersions({ ...pkg, Release: versions });
+    await request("/v3/autocomplete?id=Library");
+    expect(models.package.findFirst.mock.calls[0][0].select.Release.select).toEqual({
+      id: true,
+      version: true,
+    });
+    expect(models.release.findMany).toHaveBeenCalledOnce();
+  });
   it("loads lightweight SDK version summaries without fetching archive bodies", async () => {
     await findNugetPackageVersions("LIBRARY", "DEVELOPMENT");
     expect(models.package.findFirst).toHaveBeenCalledWith({
@@ -406,7 +483,7 @@ describe("NuGet registry routes", () => {
     expect(await response.text()).toBe(manifest);
   });
   it("includes stable build metadata in version autocomplete", async () => {
-    models.package.findFirst.mockResolvedValueOnce({
+    serveVersions({
       ...pkg,
       Release: [
         { ...versionedRelease("v1.0.0+linux-x64"), nugetListed: true },
@@ -422,7 +499,7 @@ describe("NuGet registry routes", () => {
     "returns all matching autocomplete versions without package-search pagination: %s",
     async (pagination) => {
       const expected = Array.from({ length: 125 }, (_, i) => `1.0.${i}`);
-      models.package.findFirst.mockResolvedValueOnce({
+      serveVersions({
         ...pkg,
         Release: [
           { ...versionedRelease("4.0.0"), nugetListed: false },
@@ -451,7 +528,7 @@ describe("NuGet registry routes", () => {
       expect(models.package.findMany.mock.calls[1][0].include.Release.where.nugetSemVer2).toBe(
         semVer2 ? undefined : false,
       );
-      models.package.findFirst.mockResolvedValueOnce({
+      serveVersions({
         ...pkg,
         Release: [
           { ...versionedRelease("1.0.0"), nugetListed: true },
@@ -575,7 +652,7 @@ describe("NuGet registry routes", () => {
       index.items[0].items[0].catalogEntry.dependencyGroups[0].dependencies[0].registration,
     ).toBe("https://nuget.beditor.net/v3/registration-semver1/dependency/index.json");
     expect(models.release.findFirst.mock.calls[0][0].where.nugetSemVer2).toBe(false);
-    models.package.findMany.mockResolvedValueOnce([pkg]);
+    serveSearch(pkg);
     const search = await (await request("/v3/search")).json();
     expect(search.data[0]["@id"]).toBe(item.registration);
     expect(search.data[0].versions[0]["@id"]).toBe(item["@id"]);
@@ -631,9 +708,16 @@ describe("NuGet registry routes", () => {
         file: { ...release.file, size: BigInt(bytes.length) },
       } as unknown as typeof release;
       const catalog = { ...pkg, Release: [legacy] };
+      // The classification looks up the releases that have no stored metadata.
+      const unknown = () =>
+        catalog.Release.filter((row) => !row.nugetMetadata).map((row) => ({
+          ...row,
+          package: pkg,
+        }));
+      models.release.count.mockImplementation(async () => unknown().length);
+      models.release.findMany.mockImplementation(async () => unknown());
       const fetchCatalog = (suffix = "") => {
-        if (path.includes("id=")) models.package.findFirst.mockResolvedValueOnce(catalog);
-        else models.package.findMany.mockResolvedValueOnce([catalog]);
+        serveVersions(catalog);
         return request(path + suffix);
       };
       models.release.updateMany.mockImplementationOnce(async ({ data }) => {
@@ -648,6 +732,7 @@ describe("NuGet registry routes", () => {
       // just because a newer compatible release supplies the search metadata.
       catalog.Release.push({
         ...release,
+        id: "release-2",
         version: "2.0.0",
         nugetListed: true,
         nugetMetadata: parseNuspec(manifest.replace("1.0.0", "2.0.0")),
@@ -724,18 +809,22 @@ describe("NuGet registry routes", () => {
       // must not bypass the SQL filter and restart archive extraction.
       const legacy = { ...release, id: "legacy", version: "2.0.0", nugetMetadata: null };
       models.package.findMany.mockResolvedValueOnce([
-        { ...pkg, Release: [legacy, release] },
+        { ...pkg, id: "stale", name: "Stale", Release: [legacy] },
+        pkg,
       ] as (typeof pkg)[]);
-      models.package.count.mockResolvedValueOnce(1);
+      models.package.count.mockResolvedValueOnce(2);
+      models.release.findMany.mockResolvedValueOnce([legacy, release] as (typeof release)[]);
       const response = await request(`/v3/${resource}?take=20&semVerLevel=2.0.0`);
       expect(response.status).toBe(200);
       const result = await response.json();
-      expect(result.totalHits).toBe(1);
+      expect(result.totalHits).toBe(2);
       expect(result.data).toEqual(
-        resource === "search" ? [expect.objectContaining({ version: "1.0.0" })] : ["Library"],
+        resource === "search"
+          ? [expect.objectContaining({ id: "Library", version: "1.0.0" })]
+          : ["Library"],
       );
       expect(bucket.get).not.toHaveBeenCalled();
-      expect(models.release.findMany).not.toHaveBeenCalled();
+      expect(models.release.count).not.toHaveBeenCalled();
       expect(models.release.updateMany).not.toHaveBeenCalled();
       expect(
         models.package.findMany.mock.calls[0][0].include.Release.where.nugetMetadata,
@@ -772,11 +861,7 @@ describe("NuGet registry routes", () => {
       file: { ...release.file, size: BigInt(bytes.length) },
     };
     const mixed = { ...pkg, Release: [unreadable, release] } as typeof pkg;
-    models.package.findMany.mockResolvedValueOnce([
-      structuredClone(mixed),
-      { ...pkg, name: "Broken", Release: [unreadable] } as typeof pkg,
-    ]);
-    models.package.count.mockResolvedValueOnce(2);
+    serveSearch(structuredClone(mixed), { ...pkg, name: "Broken", Release: [unreadable] });
     const search = await request("/v3/search");
     expect(search.status).toBe(200);
     expect((await search.json()).data).toMatchObject([
