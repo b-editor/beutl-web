@@ -847,10 +847,12 @@ RFC 9989 retired `pct`, but [Google](https://knowledge.workspace.google.com/admi
 and [Apple](https://support.apple.com/guide/business/abcb22cbade5/web) still ask
 for `pct=100`.
 
-The logo must keep to the SVG Tiny PS profile, which
-`tests/contract/bimi-logo.test.ts` checks, so do not run it through an SVG
-optimizer. Receivers cache the image: publish a changed logo under a new file name
-and update the record.
+The logo must keep to the SVG Tiny PS profile, so do not run it through an SVG
+optimizer. `tests/contract/bimi-logo.test.ts` catches the common breakages but is not
+a full validator: check a replaced logo against the
+[BIMI Group's schema](https://bimigroup.org/resources/SVG_PS-latest.rnc.txt) too, for
+example with `jing -c`. Receivers cache the image: publish a changed logo under a new
+file name and update the record.
 
 ### Mark certificates
 
