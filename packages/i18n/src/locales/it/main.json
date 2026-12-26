@@ -107,8 +107,8 @@
   "bentoBrushesText": "Sfumature lineari, radiali, coniche. Pennelli immagine e rumore.",
   "bentoExpressions": "Guidato da espressioni",
   "bentoExpressionsText": "Calcola un parametro a partire da altri con un'espressione.",
-  "bentoUndo": "Non distruttivo e annullamento",
-  "bentoUndoText": "Ogni passaggio è reversibile. Prova liberamente.",
+  "bentoVersionControl": "Controllo di versione",
+  "bentoVersionControlText": "Cronologia in Git. Ripristina le versioni, prova idee sui branch.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

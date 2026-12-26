@@ -107,8 +107,8 @@
   "bentoBrushesText": "Gradienty liniowe, promieniste, stożkowe. Pędzle z obrazu i szumu.",
   "bentoExpressions": "Sterowanie wyrażeniami",
   "bentoExpressionsText": "Obliczaj parametr z innych właściwości za pomocą wyrażenia.",
-  "bentoUndo": "Nieniszczące edytowanie i cofanie",
-  "bentoUndoText": "Każdy krok można cofnąć. Eksperymentuj swobodnie.",
+  "bentoVersionControl": "Kontrola wersji",
+  "bentoVersionControlText": "Historia w Git. Przywracaj wersje i testuj pomysły na gałęziach.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

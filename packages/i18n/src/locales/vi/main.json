@@ -107,8 +107,8 @@
   "bentoBrushesText": "Gradient tuyến tính, hướng tâm và hình nón; cọ ảnh, ô lát và nhiễu Perlin.",
   "bentoExpressions": "Điều khiển bằng biểu thức",
   "bentoExpressionsText": "Tính tham số từ các thuộc tính khác bằng biểu thức.",
-  "bentoUndo": "Không phá hủy & Hoàn tác",
-  "bentoUndoText": "Mọi bước đều hoàn tác được. Cứ thoải mái thử.",
+  "bentoVersionControl": "Quản lý phiên bản",
+  "bentoVersionControlText": "Lịch sử trong Git. Khôi phục bản cũ, thử ý tưởng trên nhánh.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

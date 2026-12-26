@@ -107,8 +107,8 @@
   "bentoBrushesText": "Градиенты трёх видов. Кисти из картинок, мозаики и шума.",
   "bentoExpressions": "Управление выражениями",
   "bentoExpressionsText": "Связывайте параметры друг с другом выражениями.",
-  "bentoUndo": "Неразрушающее редактирование и отмена",
-  "bentoUndoText": "Каждый шаг можно отменить. Пробуйте смело.",
+  "bentoVersionControl": "Контроль версий",
+  "bentoVersionControlText": "История в Git. Возвращайте версии, пробуйте идеи в ветках.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

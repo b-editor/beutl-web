@@ -107,8 +107,8 @@
   "bentoBrushesText": "Doğrusal, dairesel, konik geçişler. Görsel, döşeme, gürültü fırçaları.",
   "bentoExpressions": "İfade tabanlı",
   "bentoExpressionsText": "Bir parametreyi ifadeyle diğerlerinden hesaplayın.",
-  "bentoUndo": "Yıkıcı olmayan düzenleme ve geri alma",
-  "bentoUndoText": "Her adım geri alınabilir. Rahatça deneyin.",
+  "bentoVersionControl": "Sürüm kontrolü",
+  "bentoVersionControlText": "Geçmiş Git'te. Eski sürümlere dönün, fikirleri dallarda deneyin.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

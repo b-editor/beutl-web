@@ -107,8 +107,8 @@
   "bentoBrushesText": "선형, 방사형, 원뿔형 그라데이션과 이미지, 타일, 펄린 노이즈 브러시.",
   "bentoExpressions": "식 기반",
   "bentoExpressionsText": "다른 속성으로 매개변수를 계산하세요. 식으로 속성들을 서로 연결할 수 있습니다.",
-  "bentoUndo": "비파괴 편집과 실행 취소",
-  "bentoUndoText": "모든 단계를 되돌릴 수 있습니다. 마음껏 시도해 볼 수 있는 편집 기록입니다.",
+  "bentoVersionControl": "버전 관리",
+  "bentoVersionControlText": "Git으로 기록을 남겨 이전 버전으로 되돌리고, 브랜치에서 실험합니다.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

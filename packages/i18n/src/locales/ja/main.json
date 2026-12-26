@@ -107,8 +107,8 @@
   "bentoBrushesText": "線形/放射/円錐グラデ、画像・タイル・ノイズブラシ。",
   "bentoExpressions": "式による駆動",
   "bentoExpressionsText": "他プロパティを参照してパラメータを計算。連動する仕組みを式で。",
-  "bentoUndo": "非破壊編集 & Undo",
-  "bentoUndoText": "操作は積み重ねても元通り。安心して試せる編集履歴。",
+  "bentoVersionControl": "バージョン管理",
+  "bentoVersionControlText": "履歴をGitに記録。過去の版に戻すのも、別案を試すのも自由。",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",
