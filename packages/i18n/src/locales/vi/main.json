@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "Hiệu ứng",
-  "effectsCount": "40",
-  "effectsHeadline": "Kết hợp 40 hiệu ứng có sẵn",
+  "effectsCount": "64",
+  "effectsHeadline": "Kết hợp 64 hiệu ứng có sẵn",
   "effectsText": "Xếp chồng làm mờ, đổ bóng, LUT và chroma key. Cũng có sẵn sắp xếp điểm ảnh và bản đồ dịch chuyển, và tiện ích mở rộng có thể bổ sung thêm hiệu ứng.",
   "effectsChipBlur": "Làm mờ",
   "effectsChipDropShadow": "Đổ bóng",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "Thêm tính năng",
   "bentoHeadline": "Phần còn lại của bộ công cụ cũng có ở đây.",
   "bento3dScene": "Cảnh 3D",
-  "bento3dSceneBadge": "Thử nghiệm",
   "bento3dSceneText": "Camera phối cảnh và trực giao, ánh sáng, vật liệu PBR, lưới (mesh). Kết hợp các phần tử 3D vào bản ghép 2D.",
   "bentoParticles": "Hạt",
   "bentoParticlesText": "Lửa, khói, lấp lánh. Bộ phát tạo ra các hạt ngay khi chạy.",

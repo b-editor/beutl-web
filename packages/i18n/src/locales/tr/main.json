@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "Efektler",
-  "effectsCount": "40",
-  "effectsHeadline": "40 yerleşik efekti birleştirin",
+  "effectsCount": "64",
+  "effectsHeadline": "64 yerleşik efekti birleştirin",
   "effectsText": "Bulanıklık, gölge, LUT ve krom anahtarı üst üste uygulayın. Piksel sıralama ve yer değiştirme haritaları da dahildir; eklentiler daha fazla efekt ekleyebilir.",
   "effectsChipBlur": "Bulanıklık",
   "effectsChipDropShadow": "Gölge",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "Daha fazla özellik",
   "bentoHeadline": "Araç setinin geri kalanı da burada.",
   "bento3dScene": "3B sahne",
-  "bento3dSceneBadge": "Deneysel",
   "bento3dSceneText": "Perspektif ve ortografik kameralar, aydınlatma, PBR malzemeleri, mesh'ler. 3B öğeleri 2B kompozisyonlarla karıştırın.",
   "bentoParticles": "Parçacıklar",
   "bentoParticlesText": "Ateş, duman, ışıltı. Yayıcılar parçacıkları anında üretir.",

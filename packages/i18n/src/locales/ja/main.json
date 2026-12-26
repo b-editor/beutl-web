@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "エフェクト",
-  "effectsCount": "40",
-  "effectsHeadline": "40種類のエフェクトを|組み合わせる",
+  "effectsCount": "64",
+  "effectsHeadline": "64種類のエフェクトを|組み合わせる",
   "effectsText": "ぼかし、シャドウ、LUT、クロマキーなどを重ねて適用できます。ピクセルソートやディスプレイスメントマップにも対応。エフェクトは拡張機能で追加できます。",
   "effectsChipBlur": "ブラー",
   "effectsChipDropShadow": "ドロップシャドウ",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "そのほかの機能",
   "bentoHeadline": "そのほかの機能も、ひととおり揃っています。",
   "bento3dScene": "3Dシーン",
-  "bento3dSceneBadge": "実験的",
   "bento3dSceneText": "透視/正投影カメラ、ライティング、PBRマテリアル、メッシュ。2D合成に3D要素を混在。",
   "bentoParticles": "パーティクル",
   "bentoParticlesText": "炎・煙・きらめき。エミッターで動的な粒子を生成。",

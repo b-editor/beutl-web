@@ -8,13 +8,11 @@ import { Eyebrow, Headline, LP_SECTION, LP_WRAP } from "./lp-parts";
 const CELLS: {
   key: string;
   icon: ReactNode;
-  badgeKey?: string;
   big?: boolean;
 }[] = [
   {
     key: "bento3dScene",
     icon: <Box />,
-    badgeKey: "bento3dSceneBadge",
     big: true,
   },
   { key: "bentoParticles", icon: <Sparkles /> },
@@ -47,14 +45,7 @@ export default function BentoSection({ t }: { t: Translator }) {
               <div className="mb-3 grid size-[34px] place-items-center rounded-md bg-lp-accent/[0.14] text-lp-accent-bright [&>svg]:size-[18px]">
                 {cell.icon}
               </div>
-              <h3 className="mb-1.5 text-[15.5px] font-extrabold">
-                {t(`main:${cell.key}`)}
-                {cell.badgeKey ? (
-                  <span className="ml-1.5 rounded-md border border-lp-coral/40 px-1.5 py-px align-middle text-[10.5px] font-extrabold text-lp-coral">
-                    {t(`main:${cell.badgeKey}`)}
-                  </span>
-                ) : null}
-              </h3>
+              <h3 className="mb-1.5 text-[15.5px] font-extrabold">{t(`main:${cell.key}`)}</h3>
               <p className="text-[13px] text-lp-muted [overflow-wrap:anywhere]">
                 {t(`main:${cell.key}Text`)}
               </p>

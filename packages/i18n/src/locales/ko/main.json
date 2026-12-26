@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "효과",
-  "effectsCount": "40",
-  "effectsHeadline": "기본 제공 효과 40가지를 조합",
+  "effectsCount": "64",
+  "effectsHeadline": "기본 제공 효과 64가지를 조합",
   "effectsText": "흐림, 그림자, LUT, 크로마 키를 겹쳐 쓰세요. 픽셀 정렬과 변위 맵도 포함되어 있으며, 확장 기능으로 효과를 더 추가할 수 있습니다.",
   "effectsChipBlur": "흐림",
   "effectsChipDropShadow": "드롭 섀도",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "더 많은 기능",
   "bentoHeadline": "나머지 도구도 모두 갖췄습니다.",
   "bento3dScene": "3D 장면",
-  "bento3dSceneBadge": "실험적",
   "bento3dSceneText": "원근 카메라와 직교 카메라, 조명, PBR 머티리얼, 메시. 3D 요소를 2D 합성에 섞어 쓸 수 있습니다.",
   "bentoParticles": "파티클",
   "bentoParticlesText": "불, 연기, 반짝임. 방출기가 파티클을 실시간으로 생성합니다.",

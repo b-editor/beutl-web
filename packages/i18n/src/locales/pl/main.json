@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "Efekty",
-  "effectsCount": "40",
-  "effectsHeadline": "Łącz 40 wbudowanych efektów",
+  "effectsCount": "64",
+  "effectsHeadline": "Łącz 64 wbudowane efekty",
   "effectsText": "Nakładaj rozmycie, cienie, LUT-y i chroma key. Dostępne są też sortowanie pikseli i mapy przemieszczeń, a rozszerzenia mogą dodać kolejne efekty.",
   "effectsChipBlur": "Rozmycie",
   "effectsChipDropShadow": "Cień zewnętrzny",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "Więcej funkcji",
   "bentoHeadline": "Reszta zestawu narzędzi też tu jest.",
   "bento3dScene": "Scena 3D",
-  "bento3dSceneBadge": "Eksperymentalne",
   "bento3dSceneText": "Kamery perspektywiczne i ortogonalne, oświetlenie, materiały PBR, siatki. Łącz elementy 3D z kompozycjami 2D.",
   "bentoParticles": "Cząsteczki",
   "bentoParticlesText": "Ogień, dym, iskry. Emitery generują cząsteczki na bieżąco.",

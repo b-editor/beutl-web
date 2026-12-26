@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "Effects",
-  "effectsCount": "40",
-  "effectsHeadline": "Combine 40 built-in effects",
+  "effectsCount": "64",
+  "effectsHeadline": "Combine 64 built-in effects",
   "effectsText": "Stack blur, shadows, LUTs, and chroma key. Pixel sorting and displacement maps are also included, and extensions can add more effects.",
   "effectsChipBlur": "Blur",
   "effectsChipDropShadow": "Drop Shadow",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "More Features",
   "bentoHeadline": "The rest of the toolkit is here too.",
   "bento3dScene": "3D Scene",
-  "bento3dSceneBadge": "Experimental",
   "bento3dSceneText": "Perspective and orthographic cameras, lighting, PBR materials, meshes. Mix 3D elements into 2D composites.",
   "bentoParticles": "Particles",
   "bentoParticlesText": "Fire, smoke, sparkle. Emitters generate particles on the fly.",
