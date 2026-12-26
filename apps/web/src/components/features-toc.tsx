@@ -9,8 +9,8 @@ import { Button } from "@beutl/ui/ui/button";
 import { useTranslation } from "@beutl/ui/i18n-client";
 
 /**
- * Only the primary feature sections are listed. The order must match the
- * document order of the `.features-header` headings the scroll tracking reads.
+ * Only the primary feature sections are listed, in the order of the page. While
+ * any other section is on screen, no entry is marked.
  */
 function getFeatures(t: ReturnType<typeof useTranslation>["t"]) {
   return [
@@ -45,6 +45,29 @@ function getFeatures(t: ReturnType<typeof useTranslation>["t"]) {
   ];
 }
 
+/**
+ * The section that crosses this line, measured from the top of the window, is
+ * the current one. The line lies below the place where a click on an entry stops
+ * its heading (scroll-mt-36) and above the end of the shortest section, so a
+ * click marks its own entry in a window of any height.
+ */
+const CURRENT_LINE_REM = 16;
+
+function findCurrentSection(): string | undefined {
+  const sections = Array.from(document.querySelectorAll(".features-header"), (heading) => ({
+    id: heading.id,
+    rect: (heading.closest("section") ?? heading).getBoundingClientRect(),
+  }));
+  const line = remToPx(CURRENT_LINE_REM);
+  const current = sections.find(({ rect }) => rect.top <= line && line < rect.bottom);
+  if (current) return current.id;
+
+  // A tall window reaches the end of the page before the last section gets to the line.
+  const last = sections.at(-1);
+  const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+  return last && last.rect.top > line && atEnd ? last.id : undefined;
+}
+
 export default function FeaturesToc({ lang }: { lang: string }) {
   const { t } = useTranslation(lang);
   const features = getFeatures(t);
@@ -53,38 +76,12 @@ export default function FeaturesToc({ lang }: { lang: string }) {
   const router = useRouter();
 
   const onscroll = useCallback(() => {
-    const elms: [number, Element][] = Array.from(document.querySelectorAll(".features-header")).map(
-      (i) => [i.getBoundingClientRect().top, i],
-    );
+    const current = findCurrentSection();
+    if (current === selected) return;
 
-    const top = remToPx(3.5 + 4) + window.innerHeight / 2;
-
-    for (let i = 1; i < elms.length; i++) {
-      const [prevTop, prevElm] = elms[i - 1];
-      const [nextTop, nextElm] = elms[i];
-
-      if (top < prevTop && i === 1) {
-        if (selected !== undefined) {
-          // "" is the current URL without its hash.
-          router.replace("" as Route, { scroll: false });
-        }
-        setSelected(undefined);
-        break;
-      }
-      if (prevTop <= top && nextTop > top) {
-        if (selected !== prevElm.id) {
-          router.replace(`#${prevElm.id}`, { scroll: false });
-        }
-        setSelected(prevElm.id);
-        break;
-      }
-      if (i === elms.length - 1) {
-        if (selected !== nextElm.id) {
-          router.replace(`#${nextElm.id}`, { scroll: false });
-        }
-        setSelected(nextElm.id);
-      }
-    }
+    // "" is the current URL without its hash.
+    router.replace((current ? `#${current}` : "") as Route, { scroll: false });
+    setSelected(current);
   }, [router, selected]);
 
   useEffect(() => {

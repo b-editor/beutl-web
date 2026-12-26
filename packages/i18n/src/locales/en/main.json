@@ -107,8 +107,8 @@
   "bentoBrushesText": "Linear, radial, and conic gradients. Image, tile, and noise brushes.",
   "bentoExpressions": "Expression-driven",
   "bentoExpressionsText": "Drive a parameter from other properties with an expression.",
-  "bentoUndo": "Non-destructive & Undo",
-  "bentoUndoText": "Every step is reversible, so experiment freely.",
+  "bentoVersionControl": "Version Control",
+  "bentoVersionControlText": "Keep the history in Git. Restore old versions, try ideas on branches.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

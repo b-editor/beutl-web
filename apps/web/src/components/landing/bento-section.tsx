@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Box, Braces, Brush, Contrast, Shapes, Sparkles, Undo2 } from "lucide-react";
+import { Box, Braces, Brush, Contrast, GitBranch, Shapes, Sparkles } from "lucide-react";
 import type { Translator } from "@beutl/i18n";
 import { cn } from "@beutl/core";
 import AnimatedSection from "./animated-section";
@@ -20,7 +20,7 @@ const CELLS: {
   { key: "bentoColorGrading", icon: <Contrast /> },
   { key: "bentoBrushes", icon: <Brush /> },
   { key: "bentoExpressions", icon: <Braces /> },
-  { key: "bentoUndo", icon: <Undo2 /> },
+  { key: "bentoVersionControl", icon: <GitBranch /> },
 ];
 
 export default function BentoSection({ t }: { t: Translator }) {

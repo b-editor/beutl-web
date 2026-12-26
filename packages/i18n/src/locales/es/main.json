@@ -107,8 +107,8 @@
   "bentoBrushesText": "Degradados lineales, radiales y cónicos. Pinceles de imagen y ruido.",
   "bentoExpressions": "Guiado por expresiones",
   "bentoExpressionsText": "Calcula un parámetro a partir de otros con una expresión.",
-  "bentoUndo": "No destructivo y deshacer",
-  "bentoUndoText": "Cada paso es reversible. Prueba sin miedo.",
+  "bentoVersionControl": "Control de versiones",
+  "bentoVersionControlText": "Historial en Git. Recupera versiones y prueba ideas en ramas.",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",

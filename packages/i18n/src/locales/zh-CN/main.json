@@ -107,8 +107,8 @@
   "bentoBrushesText": "线性、径向和锥形渐变；图像、平铺和柏林噪声画笔。",
   "bentoExpressions": "表达式驱动",
   "bentoExpressionsText": "根据其他属性计算参数。用表达式把各项内容关联起来。",
-  "bentoUndo": "非破坏性与撤销",
-  "bentoUndoText": "每一步都可以撤销。让您放心尝试的编辑历史。",
+  "bentoVersionControl": "版本控制",
+  "bentoVersionControlText": "用 Git 记录历史。可随时恢复旧版本，也能在分支上尝试。",
 
   "platformWindows": "Windows",
   "platformMacos": "macOS",
