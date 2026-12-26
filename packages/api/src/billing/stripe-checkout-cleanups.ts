@@ -144,6 +144,7 @@ type HydratedPackagePayment = {
   amount: number;
   currency: string;
   chargeCreated: number;
+  fulfilled: boolean;
   activeFulfilled: boolean;
   unrefunded: boolean;
 };
@@ -221,6 +222,7 @@ async function hydrateCompletedPackagePayments(
       amount: paymentIntent.amount,
       currency: paymentIntent.currency,
       chargeCreated: charge.created,
+      fulfilled: reference?.fulfillmentValidated === true,
       activeFulfilled: reference?.fulfillmentValidated === true && reference.revokedAt === null,
       unrefunded: refunded < paymentIntent.amount,
     });
@@ -778,8 +780,9 @@ export async function reconcileStripeCheckoutCleanups(
         }
         if (attempt.accountDeletionAt && completeSessions.length > 0) {
           const hydrated = await hydrateCompletedPackagePayments(stripe, completeSessions, attempt);
+          // As in the single-Session cleanup below, a delivered purchase is not refunded.
           const refunds = hydrated
-            .filter((payment) => payment.unrefunded)
+            .filter((payment) => payment.unrefunded && !payment.fulfilled)
             .map((payment) => ({
               paymentIntentId: payment.paymentIntentId,
               amount: payment.amount,
@@ -1178,15 +1181,23 @@ export async function reconcileStripeCheckoutCleanups(
               : paymentIntent.customer?.id) !== claimed.customerId
           )
             throw new Error("Package cleanup ownership mismatch");
-          await schedulePackagePaymentRefundAttempt({
-            paymentIntentId,
-            amount: paymentIntent.amount,
-            currency: paymentIntent.currency,
-            reason: "account deletion Checkout cleanup",
-            userId: claimed.userId,
-            packageId: claimed.packageId,
-            customerId: claimed.customerId,
-          });
+          // Deleting an account or a package does not undo a purchase that was already
+          // delivered. Once the deletion is authorized, recordPackagePaymentSucceeded no
+          // longer marks a payment as fulfilled, so one that won that race is still refunded.
+          // A buyer who deletes their account has no history left by now; for them,
+          // prepareAccountDeletionOutboxes schedules no cleanup for a delivered purchase.
+          const payment = await findPackagePaymentReference({ paymentId: paymentIntentId });
+          if (!payment?.fulfillmentValidated) {
+            await schedulePackagePaymentRefundAttempt({
+              paymentIntentId,
+              amount: paymentIntent.amount,
+              currency: paymentIntent.currency,
+              reason: "account deletion Checkout cleanup",
+              userId: claimed.userId,
+              packageId: claimed.packageId,
+              customerId: claimed.customerId,
+            });
+          }
         } else {
           // The cleanup kind names the plan. The Session and the offer must
           // both belong to that plan; mixing them is an operator problem.

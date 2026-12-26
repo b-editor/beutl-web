@@ -235,7 +235,7 @@ export async function deleteUser({ userId }: { userId: string }): Promise<Action
   });
 }
 
-// 乗っ取りの疑いなどで、Web とデスクトップアプリの両方からサインアウトさせる。
+// 乗っ取りの疑いなどで、すべての端末からサインアウトさせ、発行済みの API キーも失効させる。
 export async function revokeUserSessions({ userId }: { userId: string }): Promise<ActionResult> {
   return await adminAction(async (session) => {
     // Server Action の引数は型注釈が実行時に消えるため、値を検証してから永続化する。
@@ -253,7 +253,7 @@ export async function revokeUserSessions({ userId }: { userId: string }): Promis
       await addAuditLog({
         userId: session.user.id,
         action: auditLogActions.admin.userSessionsRevoked,
-        details: `userId: ${userId}, sessions: ${revoked.sessions}, refreshTokenFamilies: ${revoked.refreshTokenFamilies}`,
+        details: `userId: ${userId}, sessions: ${revoked.sessions}, refreshTokenFamilies: ${revoked.refreshTokenFamilies}, nativeDevices: ${revoked.nativeDevices}, nugetTokens: ${revoked.nugetTokens}, gitAccessTokens: ${revoked.gitAccessTokens}`,
         prisma: tx,
       });
       return revoked;

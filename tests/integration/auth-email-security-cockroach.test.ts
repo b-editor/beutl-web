@@ -60,6 +60,18 @@ describeWithCockroach("authentication-email security on CockroachDB", () => {
       "id" STRING PRIMARY KEY, "userId" STRING NOT NULL, "expiresAt" TIMESTAMP(3) NOT NULL,
       "revokedAt" TIMESTAMP(3), "createdAt" TIMESTAMP(3) NOT NULL DEFAULT current_timestamp(), "updatedAt" TIMESTAMP(3) NOT NULL
     )`);
+    // revokeAllUserSessions also clears these; the tests here only need them to exist.
+    for (const table of [
+      "NativeAppAuth",
+      "OauthAccessToken",
+      "OauthRefreshToken",
+      "NativeDevice",
+      "NugetToken",
+      "GitAccessToken",
+    ])
+      await client.query(
+        `CREATE TABLE "${table}" ("id" STRING PRIMARY KEY, "userId" STRING, "ownerId" STRING, "revokedAt" TIMESTAMP(3))`,
+      );
     await client.query(
       `CREATE TYPE "ConfirmationTokenPurpose" AS ENUM ('EMAIL_UPDATE', 'ACCOUNT_DELETE')`,
     );

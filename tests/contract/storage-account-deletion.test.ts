@@ -13,6 +13,8 @@ function fakeTransaction(
     storageAttempt?: Record<string, unknown> | null;
     storageSubscription?: Record<string, unknown> | null;
     storageBlockers?: number;
+    packageAttempts?: Record<string, unknown>[];
+    purchases?: { packageId: string; createdAt: Date }[];
   } = {},
 ) {
   const cleanups: unknown[] = [];
@@ -36,10 +38,12 @@ function fakeTransaction(
       }),
     },
     packageCheckoutAttempt: {
-      findMany: vi.fn().mockResolvedValue([]),
+      findMany: vi.fn().mockResolvedValue(overrides.packageAttempts ?? []),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       count: vi.fn().mockResolvedValue(0),
     },
+    userPaymentHistory: { findMany: vi.fn().mockResolvedValue(overrides.purchases ?? []) },
     package: { findMany: vi.fn().mockResolvedValue([]) },
     stripeCheckoutCleanup: {
       findUnique: vi.fn().mockResolvedValue(null),
@@ -93,6 +97,41 @@ describe("storage plan and account deletion", () => {
     ).toHaveBeenCalledWith({
       where: { userId: "user-1" },
       data: { expiresAt: NOW, accountDeletionAt: NOW },
+    });
+  });
+
+  it("schedules a cleanup only for the package purchases that were not delivered", async () => {
+    const attempt = (packageId: string) => ({
+      packageId,
+      stripeCheckoutSessionId: `cs_${packageId}`,
+      customerId: "cus_1",
+      createdAt: new Date("2026-09-01T00:00:00Z"),
+    });
+    const { tx, cleanups } = fakeTransaction({
+      packageAttempts: [attempt("delivered"), attempt("raced"), attempt("bought-again")],
+      purchases: [
+        { packageId: "delivered", createdAt: new Date("2026-09-01T00:01:00Z") },
+        // Refunded before the current attempt began.
+        { packageId: "bought-again", createdAt: new Date("2026-08-01T00:00:00Z") },
+      ],
+    });
+
+    await prepareAccountDeletionOutboxes({ userId: "user-1", now: NOW, prisma: tx as never });
+
+    // The cleanup refunds a completed Session, and the history that could stop it is gone by then.
+    expect(cleanups).toEqual([
+      expect.objectContaining({ kind: "package", sessionId: "cs_raced", packageId: "raced" }),
+      expect.objectContaining({ kind: "package", sessionId: "cs_bought-again" }),
+    ]);
+    const models = tx as Record<string, Record<string, ReturnType<typeof vi.fn>>>;
+    expect(models.userPaymentHistory.findMany.mock.calls[0][0].where).toEqual({
+      userId: "user-1",
+      packageId: { in: ["delivered", "raced", "bought-again"] },
+      fulfillmentValidated: true,
+    });
+    expect(models.packageCheckoutAttempt.deleteMany.mock.calls[0][0].where).toMatchObject({
+      userId: "user-1",
+      packageId: { in: ["delivered"] },
     });
   });
 

@@ -211,20 +211,48 @@ describe("administrator package visibility (actions)", () => {
 });
 
 describe("administrator session revocation", () => {
-  it("deletes web sessions and revokes only live desktop families", async () => {
+  it("ends every sign-in and revokes every key that the user could still use", async () => {
     const now = new Date("2026-09-25T00:00:00.000Z");
+    const model = (count: number) => ({
+      deleteMany: vi.fn().mockResolvedValue({ count }),
+      updateMany: vi.fn().mockResolvedValue({ count }),
+    });
     const prisma = {
-      session: { deleteMany: vi.fn().mockResolvedValue({ count: 2 }) },
-      refreshTokenFamily: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+      session: model(2),
+      refreshTokenFamily: model(1),
+      nativeAppAuth: model(1),
+      oauthAccessToken: model(7),
+      oauthRefreshToken: model(8),
+      nativeDevice: model(3),
+      nugetToken: model(4),
+      gitAccessToken: model(5),
     };
     await expect(
       revokeAllUserSessions({ userId: "user-1", now, prisma: prisma as never }),
-    ).resolves.toEqual({ sessions: 2, refreshTokenFamilies: 1 });
-    expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: "user-1" } });
-    expect(prisma.refreshTokenFamily.updateMany).toHaveBeenCalledWith({
-      where: { userId: "user-1", revokedAt: null },
-      data: { revokedAt: now },
+    ).resolves.toEqual({
+      sessions: 2,
+      refreshTokenFamilies: 1,
+      nativeDevices: 3,
+      nugetTokens: 4,
+      gitAccessTokens: 5,
     });
+    for (const name of [
+      "session",
+      "nativeAppAuth",
+      "oauthAccessToken",
+      "oauthRefreshToken",
+      "nativeDevice",
+    ] as const)
+      expect(prisma[name].deleteMany, name).toHaveBeenCalledWith({ where: { userId: "user-1" } });
+    for (const [name, owner] of [
+      ["refreshTokenFamily", { userId: "user-1" }],
+      ["nugetToken", { userId: "user-1" }],
+      ["gitAccessToken", { ownerId: "user-1" }],
+    ] as const)
+      expect(prisma[name].updateMany, name).toHaveBeenCalledWith({
+        where: { ...owner, revokedAt: null },
+        data: { revokedAt: now },
+      });
   });
 
   it("refuses to sign the administrator out of their own console", async () => {
@@ -247,13 +275,20 @@ describe("administrator session revocation", () => {
 
   it("records what was revoked", async () => {
     mocks.existsUserById.mockResolvedValue(true);
-    mocks.revokeAllUserSessions.mockResolvedValue({ sessions: 3, refreshTokenFamilies: 2 });
+    mocks.revokeAllUserSessions.mockResolvedValue({
+      sessions: 3,
+      refreshTokenFamilies: 2,
+      nativeDevices: 1,
+      nugetTokens: 4,
+      gitAccessTokens: 5,
+    });
     await expect(revokeUserSessions({ userId: "user-1" })).resolves.toEqual({ success: true });
     expect(mocks.addAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "admin-1",
         action: "admin.userSessionsRevoked",
-        details: "userId: user-1, sessions: 3, refreshTokenFamilies: 2",
+        details:
+          "userId: user-1, sessions: 3, refreshTokenFamilies: 2, nativeDevices: 1, nugetTokens: 4, gitAccessTokens: 5",
       }),
     );
   });

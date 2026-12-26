@@ -79,7 +79,7 @@ routes.on(["GET", "HEAD"], "/package/:id/:version/:fileName", async (c) => {
           ? "image/jpeg"
           : "application/octet-stream";
     return new Response(isHead ? null : bytes, {
-      headers: { "Content-Type": mime, "Content-Security-Policy": "default-src 'none'; sandbox" },
+      headers: { "Content-Type": mime },
     });
   }
   return c.notFound();

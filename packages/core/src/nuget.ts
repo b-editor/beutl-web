@@ -5,8 +5,12 @@ export const NUGET_SERVICE_INDEX = `${NUGET_ORIGIN}/v3/index.json`;
 
 export class InvalidNugetIdentityError extends Error {}
 
+// As in PACKAGE_NAME_PATTERN, an underscore is a word character and must not be a separator too:
+// a run of underscores would make the pattern backtrack exponentially.
+const NUGET_ID_PATTERN = /^\w+(?:[.-]\w+)*$/u;
+
 export function normalizeNugetId(id: string): string {
-  if (id.length > 100 || !/^\w+(?:[._-]\w+)*$/u.test(id)) {
+  if (id.length > 100 || !NUGET_ID_PATTERN.test(id)) {
     throw new InvalidNugetIdentityError("Invalid NuGet package ID");
   }
   return id.toLowerCase();

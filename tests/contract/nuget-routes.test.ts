@@ -388,6 +388,7 @@ describe("NuGet registry routes", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("access-control-allow-origin")).toBe("*");
       expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
       expect(response.headers.get("cache-control")).toBe("no-store");
     }
     const preflight = await request("/v3/files/file", {
@@ -396,6 +397,13 @@ describe("NuGet registry routes", () => {
     });
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get("access-control-allow-headers")).toContain("Range");
+  });
+  it("does not let a browser run scripts from a publisher's manifest", async () => {
+    const response = await request("/v3/package/library/1.0.0/library.nuspec");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/xml; charset=utf-8");
+    expect(response.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
+    expect(await response.text()).toBe(manifest);
   });
   it("includes stable build metadata in version autocomplete", async () => {
     models.package.findFirst.mockResolvedValueOnce({
