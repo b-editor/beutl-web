@@ -816,3 +816,62 @@ Stopping a session removes its stored data and expiry alarm. A still-active
 creation-rate counter is retained only until its one-minute window ends, when a
 single cleanup alarm deletes the remaining data. TURN bandwidth is a separate
 service charge; avoiding DO traffic does not make TURN usage free.
+
+## Email authentication and sender logo (BIMI)
+
+Web and Admin send mail from `noreply@notifications.beditor.net` through Resend.
+Its SPF record (`send.notifications`) and DKIM key
+(`resend._domainkey.notifications`) are in the `beditor.net` zone in Cloudflare
+DNS. That zone also carries iCloud Mail for `beditor.net` and `mail.beditor.net`,
+so a change to `_dmarc.beditor.net` affects that mail too.
+
+[BIMI](https://bimigroup.org/) shows
+[`bimi-logo.svg`](../apps/web/public/img/bimi-logo.svg) next to the sender name.
+Receivers look for it only when DMARC is enforced on both the sending domain and
+`beditor.net`, so set it up in this order:
+
+1. Enable **Email > DMARC Management** in the Cloudflare dashboard. It adds a
+   report address (`rua`) to `_dmarc.beditor.net`. Keep `p=none` until the reports
+   show that every legitimate sender passes.
+2. Change the policy to `p=quarantine`. Subdomains inherit it. Do not add
+   `sp=none`, which rules BIMI out.
+3. Deploy Web and check that the logo URL answers `200` with `image/svg+xml`.
+4. Add the BIMI record.
+
+| TXT record                                | Value                                                                   |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| `_dmarc.beditor.net`                      | `v=DMARC1; p=quarantine; pct=100; rua=<the addresses already in place>` |
+| `default._bimi.notifications.beditor.net` | `v=BIMI1; l=https://beutl.beditor.net/img/bimi-logo.svg;`               |
+
+RFC 9989 retired `pct`, but [Google](https://knowledge.workspace.google.com/admin/security/set-up-bimi)
+and [Apple](https://support.apple.com/guide/business/abcb22cbade5/web) still ask
+for `pct=100`.
+
+The logo must keep to the SVG Tiny PS profile, so do not run it through an SVG
+optimizer. `tests/contract/bimi-logo.test.ts` catches the common breakages but is not
+a full validator: check a replaced logo against the
+[BIMI Group's schema](https://bimigroup.org/resources/SVG_PS-latest.rnc.txt) too, for
+example with `jing -c`. Receivers cache the image: publish a changed logo under a new
+file name and update the record.
+
+### Mark certificates
+
+Yahoo Mail can show the logo without a certificate. Gmail needs a Common Mark
+Certificate (CMC) or a Verified Mark Certificate (VMC), and Apple Mail
+[needs a VMC](https://resend.com/docs/dashboard/domains/bimi).
+
+- A CMC needs no trademark. The
+  [issuance rules](https://bimigroup.org/resources/VMC_Requirements_latest.pdf)
+  (section 3.2.16.1) instead require the same logo to have been on the same domain
+  at least 12 months earlier, and accept only archive.org as proof. The current logo
+  went live on 2026-12-09 and was first archived on 2026-12-26, so a CMC is possible
+  from 2027-12-26. The proof is
+  [a page of the docs site](https://web.archive.org/web/20261226082235/https://docs.beutl.beditor.net/ja)
+  and [the image on `beutl.beditor.net`](https://web.archive.org/web/20261226081544/https://beutl.beditor.net/img/logo_mark.png);
+  archived pages of `beutl.beditor.net` itself end in an error screen, because the
+  archive cannot replay their ES modules. Changing the logo starts the 12 months again.
+- A VMC needs the logo to be a registered trademark.
+
+Both are issued to registered organizations, and only some sole proprietors
+qualify. Ask the issuer before paying for a trademark or a certificate. Once
+issued, host the PEM file over HTTPS and append `a=<its URL>;` to the BIMI record.
