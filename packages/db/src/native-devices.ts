@@ -70,7 +70,9 @@ export async function revokeNativeDevice(userId: string, id: string) {
         where: { id, userId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      return legacy.count === 1;
+      if (legacy.count !== 1) return false;
+      await revokeIssuedGitTokens(tx, userId, id);
+      return true;
     }
     await deleteNativeGrants(
       tx,
@@ -79,8 +81,27 @@ export async function revokeNativeDevice(userId: string, id: string) {
       nativeOAuthConfirmation(device.keyThumbprint),
     );
     await tx.nativeDevice.delete({ where: { id } });
+    await revokeIssuedGitTokens(tx, userId, id);
     return true;
   });
+}
+
+// A Git token never expires, so one that a device created would outlive its disconnection.
+async function revokeIssuedGitTokens(tx: PrismaTransaction, ownerId: string, deviceId: string) {
+  await tx.gitAccessToken.updateMany({
+    where: { ownerId, issuedByDeviceId: deviceId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+/** Whether `id`, as listed by listNativeDevices, has not been disconnected. */
+export async function isNativeSignInActive(tx: PrismaTransaction, userId: string, id: string) {
+  if (await tx.nativeDevice.findFirst({ where: { id, userId }, select: { id: true } })) return true;
+  const legacy = await tx.refreshTokenFamily.findFirst({
+    where: { id, userId, revokedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true },
+  });
+  return legacy !== null;
 }
 
 // Deletes one device's grants, including rotated tokens: Better Auth treats

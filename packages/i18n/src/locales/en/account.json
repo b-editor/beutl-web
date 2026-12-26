@@ -182,6 +182,7 @@
     "empty": "No connected devices.",
     "disconnect": "Disconnect",
     "confirm": "Disconnect this device?",
+    "confirmDescription": "The Git API keys that this device created are revoked too. Check the API key list for older ones.",
     "failed": "Could not disconnect. Try again."
   },
   "remoteDevices": {

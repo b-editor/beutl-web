@@ -182,6 +182,7 @@
     "empty": "没有已连接的设备。",
     "disconnect": "断开连接",
     "confirm": "要断开此设备的连接吗？",
+    "confirmDescription": "此设备创建的 Git API 密钥也会被撤销。较早创建的密钥请在 API 密钥列表中检查。",
     "failed": "无法断开连接，请重试。"
   },
   "remoteDevices": {

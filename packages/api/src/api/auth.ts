@@ -1,7 +1,7 @@
 import { decode, verify as jwtVerify } from "hono/jwt";
 import type { Context } from "hono";
 import { isRefreshTokenFamilyActive } from "@beutl/db";
-import { verifyNativeOAuthRequest } from "./oauth-auth";
+import { verifyNativeOAuthRequest, type RequestIdentity } from "./oauth-auth";
 
 const nameIdentifierClaim = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
 /** Names the refresh token family that a legacy access token was issued with. */
@@ -56,22 +56,22 @@ async function readBearer(authHeader: string | null) {
   }
 }
 
-async function verifyBearer(authHeader: string | null) {
+async function verifyBearer(authHeader: string | null): Promise<RequestIdentity | null> {
   const token = await readBearer(authHeader);
   if (!token) return null;
   const { userId, familyId } = token;
   // Only tokens issued before the claim existed lack it, and those expire within minutes.
-  if (familyId === undefined) return userId;
+  if (familyId === undefined) return { userId, deviceId: null };
   // The signature stays valid after a revocation. Without this check, a revoked sign-in could
   // still create credentials that outlive it, such as a Git access token.
   return typeof familyId === "string" && (await isRefreshTokenFamilyActive({ familyId, userId }))
-    ? userId
+    ? { userId, deviceId: familyId }
     : null;
 }
 
-const authenticatedRequests = new WeakMap<Request, Promise<string | null>>();
+const authenticatedRequests = new WeakMap<Request, Promise<RequestIdentity | null>>();
 
-export function getUserIdFromRequest(request: Request) {
+export function getRequestIdentity(request: Request) {
   let result = authenticatedRequests.get(request);
   if (!result) {
     const authorization = request.headers.get("Authorization");
@@ -81,6 +81,10 @@ export function getUserIdFromRequest(request: Request) {
     authenticatedRequests.set(request, result);
   }
   return result;
+}
+
+export async function getUserIdFromRequest(request: Request) {
+  return (await getRequestIdentity(request))?.userId ?? null;
 }
 
 export async function tryGetUserIdFromRequest(request: Request) {
@@ -97,7 +101,7 @@ export async function getUserId(c: Context) {
 }
 
 export async function getUserIdFromHeaders(headers: Headers) {
-  return verifyBearer(headers.get("Authorization"));
+  return (await verifyBearer(headers.get("Authorization")))?.userId ?? null;
 }
 
 export async function tryGetUserIdFromHeaders(headers: Headers) {

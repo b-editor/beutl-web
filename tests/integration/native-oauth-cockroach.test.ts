@@ -16,12 +16,15 @@ import {
   cleanupExpiredAuthVerifications,
 } from "@beutl/db";
 import { createAuthWithPrisma } from "../../apps/web/src/lib/better-auth";
-import { verifyNativeOAuthRequest } from "../../packages/api/src/api/oauth-auth";
+import { createGitAccessToken } from "../../packages/api/src/git/access-tokens";
+import { verifyNativeOAuthRequest as verifyRequest } from "../../packages/api/src/api/oauth-auth";
 
 vi.mock("@beutl/next/audit-log", () => ({
   addAuditLog: vi.fn(),
   auditLogActions: { authjs: { signIn: "signIn", signOut: "signOut", linkAccount: "linkAccount" } },
 }));
+const verifyNativeOAuthRequest = async (request: Request) =>
+  (await verifyRequest(request))?.userId ?? null;
 const { Client } = createRequire(new URL("../../apps/web/package.json", import.meta.url))("pg");
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const secret = "native-oauth-integration-only-secret-with-32-characters";
@@ -707,6 +710,45 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     expect(await revokeNativeDevice("owner", "legacy-active")).toBe(true);
     expect(await revokeNativeDevice("owner", "legacy-active")).toBe(false);
     expect(await legacy()).toEqual([]);
+  });
+  it("revokes the Git tokens of a device when it is disconnected, and no others", async () => {
+    const { id: repoId } = await db.gitRepository.create({
+      data: { ownerId: "owner", name: "Devices" },
+    });
+    const [device, other] = [await registered(), await registered()];
+    const identity = async ({ tokens, key }: typeof device) =>
+      (await verifyRequest(resourceRequest(tokens, key)))!.deviceId!;
+    const [deviceId, otherId] = [await identity(device), await identity(other)];
+    const legacyId = randomUUID();
+    await db.refreshTokenFamily.create({
+      data: { id: legacyId, userId: "owner", expiresAt: new Date(Date.now() + 60_000) },
+    });
+    const issue = (name: string, issuedBy: string | null) =>
+      createGitAccessToken("owner", repoId, name, "write", { issuedByDeviceId: issuedBy });
+    for (const [name, issuedBy] of [
+      ["device", deviceId],
+      ["other", otherId],
+      ["legacy", legacyId],
+      ["browser", null],
+    ] as const)
+      expect(await issue(name, issuedBy)).toMatchObject({ status: "created" });
+    const active = async () =>
+      (
+        await db.gitAccessToken.findMany({
+          where: { repoId, revokedAt: null },
+          orderBy: { name: "asc" },
+        })
+      ).map(({ name }) => name);
+
+    expect(await revokeNativeDevice("owner", deviceId)).toBe(true);
+    expect(await active()).toEqual(["browser", "legacy", "other"]);
+    expect(await revokeNativeDevice("owner", legacyId)).toBe(true);
+    expect(await active()).toEqual(["browser", "other"]);
+    // A request that was authenticated just before the disconnection creates nothing after it.
+    for (const ended of [deviceId, legacyId])
+      expect(await issue("late", ended)).toEqual({ status: "disconnected" });
+    expect(await active()).toEqual(["browser", "other"]);
+    await db.gitRepository.delete({ where: { id: repoId } });
   });
   // Keep this test last: it ends the session that the other tests sign in with.
   it("leaves nothing usable when an administrator revokes the account", async () => {

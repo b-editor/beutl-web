@@ -182,6 +182,7 @@
     "empty": "Keine verbundenen Geräte.",
     "disconnect": "Trennen",
     "confirm": "Dieses Gerät trennen?",
+    "confirmDescription": "Die Git-API-Schlüssel, die dieses Gerät erstellt hat, werden ebenfalls widerrufen. Prüfe ältere Schlüssel in der Liste der API-Schlüssel.",
     "failed": "Die Verbindung konnte nicht getrennt werden. Versuchen Sie es erneut."
   },
   "remoteDevices": {

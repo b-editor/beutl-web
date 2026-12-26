@@ -85,6 +85,8 @@ export function ConnectedDevices({
                     <AlertDialogTitle>{t("account:devices.confirm")}</AlertDialogTitle>
                     <AlertDialogDescription className="wrap-anywhere">
                       {device.name}
+                      <br />
+                      {t("account:devices.confirmDescription")}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>

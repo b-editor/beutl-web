@@ -4,7 +4,12 @@ import {
   type CreatedGitAccessToken,
   type GitAccessTokenSummary,
 } from "@beutl/core";
-import { getDb, startRetryableTransaction, type PrismaTransaction } from "@beutl/db";
+import {
+  getDb,
+  isNativeSignInActive,
+  startRetryableTransaction,
+  type PrismaTransaction,
+} from "@beutl/db";
 import { ownsActiveGitRepository } from "./repositories";
 import {
   generateGitAccessToken,
@@ -89,16 +94,27 @@ export async function createGitAccessToken(
   repoId: string,
   name: string,
   scope: GitScope,
-  onCreated?: (tx: PrismaTransaction, id: string) => Promise<void>,
+  {
+    onCreated,
+    issuedByDeviceId = null,
+  }: {
+    onCreated?: (tx: PrismaTransaction, id: string) => Promise<void>;
+    /** The device that asks for the token. Disconnecting the device revokes the token. */
+    issuedByDeviceId?: string | null;
+  } = {},
 ): Promise<
   | { status: "created"; token: CreatedGitAccessToken }
   | { status: "notFound" }
   | { status: "limitReached" }
+  | { status: "disconnected" }
 > {
   const token = generateGitAccessToken();
   const tokenHash = await hashGitAccessToken(token);
   return startRetryableTransaction(
     async (tx) => {
+      // A disconnection that is under way must not miss this token.
+      if (issuedByDeviceId && !(await isNativeSignInActive(tx, ownerId, issuedByDeviceId)))
+        return { status: "disconnected" };
       const repository = await tx.gitRepository.findFirst({
         where: { id: repoId, ownerId, deletedAt: null },
         select: { id: true },
@@ -111,7 +127,7 @@ export async function createGitAccessToken(
         return { status: "limitReached" };
       }
       const row = await tx.gitAccessToken.create({
-        data: { repoId, ownerId, name, scope, tokenHash, hint: token.slice(-4) },
+        data: { repoId, ownerId, name, scope, tokenHash, hint: token.slice(-4), issuedByDeviceId },
       });
       await onCreated?.(tx, row.id);
       return { status: "created", token: { ...summary(row), token } };

@@ -182,6 +182,7 @@
     "empty": "Bağlı cihaz yok.",
     "disconnect": "Bağlantıyı kes",
     "confirm": "Bu cihazın bağlantısı kesilsin mi?",
+    "confirmDescription": "Bu cihazın oluşturduğu Git API anahtarları da iptal edilir. Daha eski anahtarları API anahtarları listesinden kontrol edin.",
     "failed": "Bağlantı kesilemedi. Tekrar deneyin."
   },
   "remoteDevices": {

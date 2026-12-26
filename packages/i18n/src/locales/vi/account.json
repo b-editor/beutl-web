@@ -182,6 +182,7 @@
     "empty": "Không có thiết bị nào được kết nối.",
     "disconnect": "Ngắt kết nối",
     "confirm": "Ngắt kết nối thiết bị này?",
+    "confirmDescription": "Các khóa API Git do thiết bị này tạo cũng sẽ bị thu hồi. Hãy kiểm tra các khóa cũ hơn trong danh sách khóa API.",
     "failed": "Không thể ngắt kết nối. Hãy thử lại."
   },
   "remoteDevices": {

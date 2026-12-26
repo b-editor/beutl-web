@@ -182,6 +182,7 @@
     "empty": "Nessun dispositivo collegato.",
     "disconnect": "Scollega",
     "confirm": "Scollegare questo dispositivo?",
+    "confirmDescription": "Verranno revocate anche le chiavi API Git create da questo dispositivo. Controlla quelle più vecchie nell'elenco delle chiavi API.",
     "failed": "Impossibile scollegare. Riprova."
   },
   "remoteDevices": {

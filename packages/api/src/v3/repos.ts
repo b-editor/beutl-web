@@ -9,7 +9,9 @@ import {
   RequestBodyLimitExceededError,
   type GitRepositoryKind,
 } from "@beutl/core";
-import { getUserId } from "../api/auth";
+import { startRetryableTransaction } from "@beutl/db";
+import { addRequestAuditLog, auditLogActions } from "../api/audit-log";
+import { getRequestIdentity } from "../api/auth";
 import {
   createGitAccessToken,
   listGitAccessTokens,
@@ -27,7 +29,7 @@ import {
 import { readGitRepositoryThumbnail, saveGitRepositoryThumbnail } from "../git/thumbnails";
 import { requireHostedGit } from "./git";
 
-type Routes = { Bindings: GitEnvironment; Variables: { ownerId: string } };
+type Routes = { Bindings: GitEnvironment; Variables: { ownerId: string; deviceId: string | null } };
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const REPOSITORY = `/:id{${UUID}}`;
@@ -92,9 +94,10 @@ const repos = new Hono<Routes>()
   })
   .use(requireHostedGit)
   .use(async (c, next) => {
-    const ownerId = await getUserId(c);
-    if (!ownerId) return message(c, "Authentication is required", 401);
-    c.set("ownerId", ownerId);
+    const identity = await getRequestIdentity(c.req.raw);
+    if (!identity) return message(c, "Authentication is required", 401);
+    c.set("ownerId", identity.userId);
+    c.set("deviceId", identity.deviceId);
     await next();
   })
   .get("/", async (c) =>
@@ -223,15 +226,42 @@ const repos = new Hono<Routes>()
       c.req.param("id"),
       name.trim(),
       scope,
+      {
+        issuedByDeviceId: c.get("deviceId"),
+        onCreated: (tx, id) =>
+          addRequestAuditLog(
+            c.req.raw,
+            {
+              userId: c.get("ownerId"),
+              action: auditLogActions.account.apiKeyCreated,
+              details: `kind: repository, id: ${id}, scope: ${scope}`,
+            },
+            tx,
+          ),
+      },
     );
+    if (result.status === "disconnected") return message(c, "Authentication is required", 401);
     if (result.status === "notFound") return c.text("Not found", 404);
     if (result.status === "limitReached") return message(c, "Access token limit reached", 409);
     return c.json(result.token, 201);
   })
-  .delete(`${REPOSITORY}/tokens/:tokenId{${UUID}}`, async (c) =>
-    (await revokeGitAccessToken(c.get("ownerId"), c.req.param("id"), c.req.param("tokenId")))
-      ? c.body(null, 204)
-      : c.text("Not found", 404),
-  );
+  .delete(`${REPOSITORY}/tokens/:tokenId{${UUID}}`, async (c) => {
+    const tokenId = c.req.param("tokenId");
+    const ownerId = c.get("ownerId");
+    const revoked = await startRetryableTransaction(async (tx) => {
+      if (!(await revokeGitAccessToken(ownerId, c.req.param("id"), tokenId, tx))) return false;
+      await addRequestAuditLog(
+        c.req.raw,
+        {
+          userId: ownerId,
+          action: auditLogActions.account.apiKeyRevoked,
+          details: `kind: repository, id: ${tokenId}`,
+        },
+        tx,
+      );
+      return true;
+    });
+    return revoked ? c.body(null, 204) : c.text("Not found", 404);
+  });
 
 export default repos;

@@ -336,6 +336,8 @@ describe("Account security API keys", () => {
       scope: "write",
       tokenHash: createHash("sha256").update(secret).digest("hex"),
       hint: secret.slice(-4),
+      // A key created in the browser belongs to no device.
+      issuedByDeviceId: null,
     });
     expect(mocks.revalidate).toHaveBeenCalledWith("/ja/dashboard/account/security");
   });

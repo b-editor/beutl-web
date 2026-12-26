@@ -182,6 +182,7 @@
     "empty": "No hay dispositivos conectados.",
     "disconnect": "Desconectar",
     "confirm": "¿Desconectar este dispositivo?",
+    "confirmDescription": "También se revocarán las claves de API de Git que creó este dispositivo. Revisa las más antiguas en la lista de claves de API.",
     "failed": "No se pudo desconectar. Inténtalo de nuevo."
   },
   "remoteDevices": {

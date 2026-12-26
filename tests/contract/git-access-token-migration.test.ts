@@ -8,6 +8,13 @@ const migration = readFile(
   ),
   "utf8",
 );
+const deviceMigration = readFile(
+  new URL(
+    "../../packages/db/prisma/migrations/20261227000000_git_access_token_device/migration.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
 const schema = readFile(new URL("../../packages/db/prisma/schema.prisma", import.meta.url), "utf8");
 
 describe("Git access token migration", () => {
@@ -39,7 +46,7 @@ describe("Git access token migration", () => {
     const columns = [...model.matchAll(/^\s+(\w+)\s+(String|DateTime)\??/gmu)].map(
       (match) => match[1],
     );
-    const sql = await migration;
+    const sql = `${await migration}${await deviceMigration}`;
     for (const column of columns) expect(sql, column).toContain(`"${column}"`);
     expect(columns).toEqual([
       "id",
@@ -52,6 +59,7 @@ describe("Git access token migration", () => {
       "createdAt",
       "lastUsedAt",
       "revokedAt",
+      "issuedByDeviceId",
     ]);
   });
 });

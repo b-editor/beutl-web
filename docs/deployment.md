@@ -292,6 +292,17 @@ deployed first answers those requests with errors until the column exists.
 The column is additive and defaults to `project`, so the Worker already
 running keeps working once the migration is applied.
 
+## Git access tokens and devices
+
+Apply `20261227000000_git_access_token_device` to the production database before
+the Web release that includes it. The migration adds
+`GitAccessToken.issuedByDeviceId`, which the Web Worker uses whenever it lists
+or creates the tokens of a repository and when a user disconnects a device; a
+Worker deployed first answers those requests with errors until the column
+exists. Git and LFS requests with an existing token do not
+read it. The column is nullable, so the Worker already running keeps working
+once the migration is applied.
+
 ## Publisher identities
 
 Apply `20260928010000_unique_profile_user_names` before enabling the updated
