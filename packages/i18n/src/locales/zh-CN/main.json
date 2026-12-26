@@ -54,8 +54,8 @@
   "easeBounce": "反弹",
 
   "effectsEyebrow": "效果",
-  "effectsCount": "40",
-  "effectsHeadline": "组合使用 40 种内置效果",
+  "effectsCount": "64",
+  "effectsHeadline": "组合使用 64 种内置效果",
   "effectsText": "可叠加模糊、阴影、LUT 和色度键。还内置像素排序和置换贴图，并且扩展可以添加更多效果。",
   "effectsChipBlur": "模糊",
   "effectsChipDropShadow": "投影",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "更多功能",
   "bentoHeadline": "其余工具也一应俱全。",
   "bento3dScene": "3D 场景",
-  "bento3dSceneBadge": "实验性",
   "bento3dSceneText": "透视和正交摄像机、灯光、PBR 材质、网格。可将 3D 元素混入 2D 合成中。",
   "bentoParticles": "粒子",
   "bentoParticlesText": "火焰、烟雾、闪光。发射器即时生成粒子。",

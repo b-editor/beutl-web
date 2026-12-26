@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "Efeitos",
-  "effectsCount": "40",
-  "effectsHeadline": "Combine 40 efeitos integrados",
+  "effectsCount": "64",
+  "effectsHeadline": "Combine 64 efeitos integrados",
   "effectsText": "Empilhe desfoque, sombras, LUTs e chroma key. Ordenação de pixels e mapas de deslocamento também estão incluídos, e as extensões podem adicionar mais efeitos.",
   "effectsChipBlur": "Desfoque",
   "effectsChipDropShadow": "Sombra projetada",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "Mais recursos",
   "bentoHeadline": "O resto do kit de ferramentas também está aqui.",
   "bento3dScene": "Cena 3D",
-  "bento3dSceneBadge": "Experimental",
   "bento3dSceneText": "Câmeras em perspectiva e ortográficas, iluminação, materiais PBR, malhas. Misture elementos 3D em composições 2D.",
   "bentoParticles": "Partículas",
   "bentoParticlesText": "Fogo, fumaça, brilho. Os emissores geram partículas na hora.",

@@ -54,8 +54,8 @@
   "easeBounce": "BOUNCE",
 
   "effectsEyebrow": "Effetti",
-  "effectsCount": "40",
-  "effectsHeadline": "Combina 40 effetti integrati",
+  "effectsCount": "64",
+  "effectsHeadline": "Combina 64 effetti integrati",
   "effectsText": "Sovrapponi sfocature, ombre, LUT e chroma key. Sono inclusi anche l'ordinamento dei pixel e le mappe di spostamento, e le estensioni possono aggiungere altri effetti.",
   "effectsChipBlur": "Sfocatura",
   "effectsChipDropShadow": "Ombra esterna",
@@ -104,7 +104,6 @@
   "bentoEyebrow": "Altre funzioni",
   "bentoHeadline": "Anche il resto della cassetta degli attrezzi è qui.",
   "bento3dScene": "Scena 3D",
-  "bento3dSceneBadge": "Sperimentale",
   "bento3dSceneText": "Camere prospettiche e ortografiche, illuminazione, materiali PBR, mesh. Combina elementi 3D con composizioni 2D.",
   "bentoParticles": "Particelle",
   "bentoParticlesText": "Fuoco, fumo, scintille. Gli emettitori generano le particelle in tempo reale.",
