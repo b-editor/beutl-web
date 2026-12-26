@@ -68,7 +68,12 @@ export async function prepareAccountDeletionOutboxes({
   {
     const packageAttempts = await prisma.packageCheckoutAttempt.findMany({
       where: { userId, stripeCheckoutSessionId: { not: null } },
-      select: { stripeCheckoutSessionId: true, packageId: true, customerId: true },
+      select: {
+        stripeCheckoutSessionId: true,
+        packageId: true,
+        customerId: true,
+        createdAt: true,
+      },
     });
     // The payment history is deleted together with the user, before the cleanup worker runs.
     // This is the last place that can tell a delivered purchase from a payment that raced the
@@ -80,11 +85,14 @@ export async function prepareAccountDeletionOutboxes({
           userId,
           packageId: { in: packageAttempts.map((attempt) => attempt.packageId) },
           fulfillmentValidated: true,
-          revokedAt: null,
         },
-        select: { packageId: true },
+        select: { packageId: true, createdAt: true },
       });
-      for (const { packageId } of purchases) delivered.add(packageId);
+      // Buying again after a refund starts a new attempt, so an older purchase says nothing
+      // about it. A revoked purchase still counts: a partial refund must not become a full one.
+      for (const { packageId, createdAt } of packageAttempts)
+        if (purchases.some((p) => p.packageId === packageId && p.createdAt >= createdAt))
+          delivered.add(packageId);
     }
     if (delivered.size > 0) {
       await prisma.packageCheckoutAttempt.deleteMany({

@@ -356,9 +356,12 @@ describe("Stripe Checkout cleanup reconciler", () => {
     expect(mocks.scheduleResolutionRefunds).toHaveBeenCalledExactlyOnceWith(refundsOf("pi_b"));
   });
 
-  it("refunds only the undelivered one of several payments when the account is deleted", async () => {
+  it.each([
+    ["active", null],
+    ["partly refunded", new Date("2026-08-20T00:00:00Z")],
+  ])("keeps a delivered, %s payment when several are cleaned up", async (_, revokedAt) => {
     mocks.findPackagePaymentReference.mockImplementation(async ({ paymentId }) =>
-      paymentId === "pi_b" ? { fulfillmentValidated: true, revokedAt: null } : null,
+      paymentId === "pi_b" ? { fulfillmentValidated: true, revokedAt } : null,
     );
     await reconcileTwoCompletedSessions(new Date("2026-08-25T00:00:00Z"));
     expect(mocks.scheduleResolutionRefunds).toHaveBeenCalledExactlyOnceWith(refundsOf("pi_a"));

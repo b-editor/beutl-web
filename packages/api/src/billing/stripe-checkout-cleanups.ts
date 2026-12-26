@@ -144,6 +144,7 @@ type HydratedPackagePayment = {
   amount: number;
   currency: string;
   chargeCreated: number;
+  fulfilled: boolean;
   activeFulfilled: boolean;
   unrefunded: boolean;
 };
@@ -221,6 +222,7 @@ async function hydrateCompletedPackagePayments(
       amount: paymentIntent.amount,
       currency: paymentIntent.currency,
       chargeCreated: charge.created,
+      fulfilled: reference?.fulfillmentValidated === true,
       activeFulfilled: reference?.fulfillmentValidated === true && reference.revokedAt === null,
       unrefunded: refunded < paymentIntent.amount,
     });
@@ -780,7 +782,7 @@ export async function reconcileStripeCheckoutCleanups(
           const hydrated = await hydrateCompletedPackagePayments(stripe, completeSessions, attempt);
           // As in the single-Session cleanup below, a delivered purchase is not refunded.
           const refunds = hydrated
-            .filter((payment) => payment.unrefunded && !payment.activeFulfilled)
+            .filter((payment) => payment.unrefunded && !payment.fulfilled)
             .map((payment) => ({
               paymentIntentId: payment.paymentIntentId,
               amount: payment.amount,
