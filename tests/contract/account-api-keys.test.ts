@@ -270,7 +270,9 @@ describe("Account security API keys", () => {
     const created = await withDb(() => actions.createApiKey(nugetInput));
     await withDb(() => actions.createApiKey(gitInput));
     await withDb(() => actions.revokeApiKey({ kind: "repository", id: tokenId, repositoryId }));
-    expect(mocks.audit.mock.calls.map(([entry]) => entry)).toEqual([
+    // A key and the entry of its creation commit together.
+    for (const [{ prisma }] of mocks.audit.mock.calls.slice(0, 2)) expect(prisma).toBe(db);
+    expect(mocks.audit.mock.calls.map(([{ prisma: _, ...entry }]) => entry)).toEqual([
       {
         userId: "owner",
         action: "account.apiKeyCreated",
@@ -288,7 +290,8 @@ describe("Account security API keys", () => {
       },
     ]);
     if (!created.success || !created.data) throw new Error("missing key");
-    expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain(created.data.secret);
+    const entries = mocks.audit.mock.calls.map(([{ details }]) => details);
+    expect(entries.join()).not.toContain(created.data.secret);
   });
   it("issues an expiring NuGet key, stores only its hash and refreshes security", async () => {
     const result = await withDb(() => actions.createApiKey(nugetInput));

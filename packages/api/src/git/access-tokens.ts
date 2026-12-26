@@ -4,7 +4,7 @@ import {
   type CreatedGitAccessToken,
   type GitAccessTokenSummary,
 } from "@beutl/core";
-import { getDb, startRetryableTransaction } from "@beutl/db";
+import { getDb, startRetryableTransaction, type PrismaTransaction } from "@beutl/db";
 import { ownsActiveGitRepository } from "./repositories";
 import {
   generateGitAccessToken,
@@ -89,6 +89,7 @@ export async function createGitAccessToken(
   repoId: string,
   name: string,
   scope: GitScope,
+  onCreated?: (tx: PrismaTransaction, id: string) => Promise<void>,
 ): Promise<
   | { status: "created"; token: CreatedGitAccessToken }
   | { status: "notFound" }
@@ -112,6 +113,7 @@ export async function createGitAccessToken(
       const row = await tx.gitAccessToken.create({
         data: { repoId, ownerId, name, scope, tokenHash, hint: token.slice(-4) },
       });
+      await onCreated?.(tx, row.id);
       return { status: "created", token: { ...summary(row), token } };
     },
     { isolationLevel: "Serializable" },

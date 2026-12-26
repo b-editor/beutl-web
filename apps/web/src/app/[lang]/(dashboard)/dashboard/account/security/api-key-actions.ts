@@ -17,7 +17,7 @@ import {
   revokeNugetToken,
 } from "@beutl/api/nuget/tokens";
 import { isGitRepositoryId, isValidGitAccessTokenName, type ActionResult } from "@beutl/core";
-import { hasRecentPasskeyConfirmation, isRecentSignIn } from "@beutl/db";
+import { hasRecentPasskeyConfirmation, isRecentSignIn, type PrismaTransaction } from "@beutl/db";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
@@ -155,25 +155,37 @@ export async function createApiKey(input: ApiKeySettings): Promise<ActionResult<
     if (!parsed.success) throw new ApiKeyError("invalidSettings");
     await requireRecentConfirmation(session);
     const data = parsed.data;
-    const recordCreation = (id: string) =>
+    // In the transaction of the key: a failure here must not leave a key whose secret is lost.
+    const recordCreation = (prisma: PrismaTransaction, id: string) =>
       addAuditLog({
         userId,
         action: auditLogActions.account.apiKeyCreated,
         details: `kind: ${data.kind}, id: ${id}, scope: ${data.scope}`,
+        prisma,
       });
     if (data.kind === "nuget") {
-      const row = await createNugetToken(userId, data.name, data.scope === "push", data.days);
-      await recordCreation(row.id);
+      const row = await createNugetToken(
+        userId,
+        data.name,
+        data.scope === "push",
+        data.days,
+        recordCreation,
+      );
       return { key: nugetSummary(row), secret: row.secret };
     }
     const { origin } = await hostedGit();
     const repository = await findGitRepository(userId, data.repositoryId, origin);
     if (!repository) throw new ApiKeyError("notFound");
-    const result = await createGitAccessToken(userId, repository.id, data.name, data.scope);
+    const result = await createGitAccessToken(
+      userId,
+      repository.id,
+      data.name,
+      data.scope,
+      recordCreation,
+    );
     if (result.status === "notFound") throw new ApiKeyError("notFound");
     if (result.status === "limitReached") throw new ApiKeyError("repositoryLimitReached");
     const { token, ...summary } = result.token;
-    await recordCreation(summary.id);
     return {
       key: {
         ...summary,

@@ -127,7 +127,7 @@ describe("account deletion intent authorization", () => {
         updateMany: async () => ({ count: 0 }),
         count: async () => 0,
       },
-      user: { findUnique: async () => ({ id: "user-1" }) },
+      user: { findUnique: async () => ({ id: "user-1", email: accountEmail }) },
       package: { findMany: async () => [] },
       stripeCustomerProvisioning: {
         updateMany: async () => ({ count: 0 }),
@@ -195,6 +195,19 @@ describe("account deletion intent authorization", () => {
     ).resolves.toEqual({ status: "invalid" });
     expect(tokenConsumptionCount).toBe(0);
     expect(intent).toBeNull();
+  });
+
+  it("does not resume a deletion with a link sent to an address that the account left", async () => {
+    const options = {
+      identifier: "owner@example.com",
+      tokenHash: "hashed-token",
+      now: new Date("2026-08-09T00:00:00.000Z"),
+    };
+    await expect(authorizeAccountDeletionIntent(options)).resolves.toMatchObject({
+      status: "authorized",
+    });
+    accountEmail = "new@example.com";
+    await expect(authorizeAccountDeletionIntent(options)).resolves.toEqual({ status: "invalid" });
   });
 
   it("preserves and rejects a Stripe Session bound while deletion authorization wins", async () => {

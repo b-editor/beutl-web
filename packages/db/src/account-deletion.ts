@@ -227,6 +227,12 @@ export async function authorizeAccountDeletionIntent({
       if (existing.expiresAt.getTime() <= now.getTime()) {
         return { status: "expired" };
       }
+      const user = await prisma.user.findUnique({
+        where: { id: existing.userId },
+        select: { email: true },
+      });
+      // The same link resumes a deletion, so it ends with the mailbox too.
+      if (user?.email !== identifier) return { status: "invalid" };
       await prepareAccountDeletionOutboxes({
         prisma,
         userId: existing.userId,

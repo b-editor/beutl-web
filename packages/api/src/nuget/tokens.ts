@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { getDb, startRetryableTransaction } from "@beutl/db";
+import { getDb, startRetryableTransaction, type PrismaTransaction } from "@beutl/db";
 
 const hash = (secret: string) => createHash("sha256").update(secret).digest("hex");
 const summarySelect = {
@@ -30,6 +30,7 @@ export async function createNugetToken(
   name: string,
   canPush: boolean,
   days: number,
+  onCreated?: (tx: PrismaTransaction, id: string) => Promise<void>,
 ) {
   if (!name.trim() || name.length > 100 || !Number.isInteger(days) || days < 1 || days > 365)
     throw new Error("Invalid API key settings");
@@ -52,6 +53,7 @@ export async function createNugetToken(
       },
       select: summarySelect,
     });
+    await onCreated?.(tx, row.id);
     return { ...row, secret };
   });
 }
