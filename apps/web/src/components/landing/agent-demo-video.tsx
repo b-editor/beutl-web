@@ -18,7 +18,7 @@ export default function AgentDemoVideo({ label, caption }: { label: string; capt
         playsInline
         preload="none"
         aria-label={label}
-        className="h-auto w-full rounded-md"
+        className="h-auto w-full rounded-lg border border-lp-border2"
       >
         <source src={VIDEO} type="video/mp4" />
       </video>

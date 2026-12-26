@@ -2,18 +2,9 @@
 
 import { type RefObject, useEffect } from "react";
 
-type Options = {
-  /** Fraction of the element that must be visible before the loop runs. */
-  threshold?: number;
-  /** Called whenever prefers-reduced-motion is, or becomes, active, so a mock
-   * can switch to a still frame that makes sense on its own. */
-  onReducedMotion?: () => void;
-};
-
 /**
  * Runs `frame` on every animation frame while `ref` is on screen, passing the
- * seconds of animation shown so far and since the previous frame. Return
- * `false` from `frame` to end the loop for good, for a one-shot animation.
+ * seconds of animation shown so far and since the previous frame.
  *
  * Nothing runs under prefers-reduced-motion, and the preference is followed
  * live: turning it on mid-loop stops the loop, turning it off resumes it. The
@@ -22,8 +13,7 @@ type Options = {
  */
 export function useAmbientMotion(
   ref: RefObject<Element | null>,
-  frame: (time: number, delta: number) => boolean | void,
-  { threshold = 0, onReducedMotion }: Options = {},
+  frame: (time: number, delta: number) => void,
 ) {
   useEffect(() => {
     const element = ref.current;
@@ -31,7 +21,6 @@ export function useAmbientMotion(
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
-    let finished = false;
     let handle = 0;
     /** Timestamp of the previous frame, or null right after (re)starting. */
     let previous: number | null = null;
@@ -49,19 +38,12 @@ export function useAmbientMotion(
       const delta = previous === null ? 0 : Math.min(0.1, (now - previous) / 1000);
       previous = now;
       time += delta;
-      if (frame(time, delta) === false) {
-        finished = true;
-        handle = 0;
-        return;
-      }
+      frame(time, delta);
       handle = requestAnimationFrame(tick);
     };
 
     const sync = () => {
-      if (motion.matches) {
-        stop();
-        onReducedMotion?.();
-      } else if (visible && !finished) {
+      if (visible && !motion.matches) {
         if (!handle) {
           previous = null;
           handle = requestAnimationFrame(tick);
@@ -71,13 +53,10 @@ export function useAmbientMotion(
       }
     };
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting && entry.intersectionRatio >= threshold;
-        sync();
-      },
-      { threshold },
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
     observer.observe(element);
     motion.addEventListener("change", sync);
     sync();
@@ -87,8 +66,8 @@ export function useAmbientMotion(
       motion.removeEventListener("change", sync);
       stop();
     };
-    // `frame` and `onReducedMotion` are expected to be stable for the life of
-    // the component; the mocks define them over refs and state setters.
+    // `frame` is expected to be stable for the life of the component; the mocks
+    // define it over refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref, threshold]);
+  }, [ref]);
 }
