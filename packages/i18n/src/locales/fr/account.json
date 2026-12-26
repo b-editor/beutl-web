@@ -49,7 +49,8 @@
     "passkeyRegistered": "Clé d'accès enregistrée",
     "passkeyRegisterFailed": "Échec de l'enregistrement de la clé d'accès",
     "accountRemoved": "Compte supprimé",
-    "cannotRemoveAccount": "Ce compte ne peut pas être supprimé, car vous perdriez votre méthode de connexion. Veuillez vérifier votre adresse e-mail ou ajouter une méthode de connexion."
+    "cannotRemoveAccount": "Ce compte ne peut pas être supprimé, car vous perdriez votre méthode de connexion. Veuillez vérifier votre adresse e-mail ou ajouter une méthode de connexion.",
+    "signInAgain": "Pour votre sécurité, déconnectez-vous, reconnectez-vous, puis réessayez."
   },
   "data": {
     "title": "Données personnelles",

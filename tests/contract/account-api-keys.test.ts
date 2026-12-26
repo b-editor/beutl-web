@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   context: vi.fn(),
   revalidate: vi.fn(),
   authenticated: vi.fn(),
+  audit: vi.fn(),
   signedIn: true,
 }));
 vi.mock("server-only", () => ({}));
@@ -14,6 +15,10 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("@beutl/next/language", () => ({ getLanguage: async () => "ja" }));
 vi.mock("@beutl/i18n", () => ({ getTranslation: async () => ({ t: (key: string) => key }) }));
 vi.mock("@/lib/auth-guard", () => ({ authenticated: mocks.authenticated }));
+vi.mock("@beutl/next/audit-log", async () => ({
+  addAuditLog: mocks.audit,
+  auditLogActions: (await import("@beutl/db")).auditLogActions,
+}));
 
 let actions: typeof import("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions");
 const repositoryId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
@@ -84,11 +89,14 @@ beforeEach(() => {
   mocks.context.mockResolvedValue({ env: gitEnv });
   mocks.authenticated.mockImplementation(async (run) =>
     mocks.signedIn
-      ? run({ user: { id: "owner" } })
+      ? run({ user: { id: "owner" }, session: { id: "session" } })
       : { success: false, message: "Unauthenticated" },
   );
+  const current = { id: "session", createdAt: new Date(), passkeyVerifiedAt: null };
   db = {
     $transaction: async (work: (tx: unknown) => unknown) => work(db),
+    passkey: { count: vi.fn(async () => 0) },
+    session: { findUnique: vi.fn(async () => current), findFirst: vi.fn(async () => current) },
     gitRepository: {
       findMany: vi.fn(async () => [repository]),
       findFirst: vi.fn(async ({ where }) =>
@@ -225,6 +233,65 @@ describe("Account security API keys", () => {
     db.gitRepository.findFirst.mockResolvedValueOnce(repository).mockResolvedValueOnce(null);
     expect(await withDb(() => actions.createApiKey(gitInput))).toEqual(failure("notFound"));
     expect(db.gitAccessToken.create).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["an old session", 25 * 60, 0, null],
+    ["an account with a passkey that this session did not use", 1, 1, null],
+    ["a passkey confirmation that is no longer recent", 1, 1, 6],
+  ])("asks for a new sign-in before it issues a key to %s", async (_, age, passkeys, verified) => {
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    const session = {
+      id: "session",
+      createdAt: ago(age),
+      passkeyVerifiedAt: verified === null ? null : ago(verified),
+    };
+    db.passkey.count.mockResolvedValue(passkeys);
+    db.session.findUnique.mockResolvedValue(session);
+    db.session.findFirst.mockResolvedValue(session);
+    for (const input of [nugetInput, gitInput])
+      expect(await withDb(() => actions.createApiKey(input))).toEqual({
+        success: false,
+        message: "account:security.signInAgain",
+      });
+    expect(db.nugetToken.create).not.toHaveBeenCalled();
+    expect(db.gitAccessToken.create).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+    // Keys stay visible and can be revoked at any time.
+    expect((await withDb(actions.retrieveApiKeys)).success).toBe(true);
+    expect((await withDb(() => actions.revokeApiKey({ kind: "nuget", id: nugetId }))).success).toBe(
+      true,
+    );
+  });
+  it("records who created and revoked a key, without the secret", async () => {
+    const now = new Date();
+    const confirmed = { id: "session", createdAt: now, passkeyVerifiedAt: now };
+    db.passkey.count.mockResolvedValue(1);
+    db.session.findUnique.mockResolvedValue(confirmed);
+    const created = await withDb(() => actions.createApiKey(nugetInput));
+    await withDb(() => actions.createApiKey(gitInput));
+    await withDb(() => actions.revokeApiKey({ kind: "repository", id: tokenId, repositoryId }));
+    // A key changes together with its entry.
+    for (const [{ prisma }] of mocks.audit.mock.calls) expect(prisma).toBe(db);
+    expect(mocks.audit.mock.calls.map(([{ prisma: _, ...entry }]) => entry)).toEqual([
+      {
+        userId: "owner",
+        action: "account.apiKeyCreated",
+        details: `kind: nuget, id: ${nugetId}, scope: push`,
+      },
+      {
+        userId: "owner",
+        action: "account.apiKeyCreated",
+        details: `kind: repository, id: ${tokenId}, scope: write`,
+      },
+      {
+        userId: "owner",
+        action: "account.apiKeyRevoked",
+        details: `kind: repository, id: ${tokenId}`,
+      },
+    ]);
+    if (!created.success || !created.data) throw new Error("missing key");
+    const entries = mocks.audit.mock.calls.map(([{ details }]) => details);
+    expect(entries.join()).not.toContain(created.data.secret);
   });
   it("issues an expiring NuGet key, stores only its hash and refreshes security", async () => {
     const result = await withDb(() => actions.createApiKey(nugetInput));

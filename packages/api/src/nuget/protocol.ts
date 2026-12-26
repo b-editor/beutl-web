@@ -8,12 +8,7 @@ import {
   type NugetMetadata,
 } from "@beutl/core";
 import type { createStorageOperations } from "../storage/files";
-import {
-  catalogMetadata,
-  sortNugetReleases,
-  type NugetPackage,
-  type CatalogRelease,
-} from "./catalog";
+import { catalogMetadata, type NugetPackage, type CatalogRelease } from "./catalog";
 
 export type NugetEnv = {
   Bindings: {
@@ -55,22 +50,18 @@ export function registrationUrl(
   return `${origin}/v3/${semVer2 ? "registration" : "registration-semver1"}/${normalizeNugetId(id)}/${leaf}.json`;
 }
 
-export async function searchItem(
-  pkg: Pick<NugetPackage, "name"> & { Release: CatalogRelease[] },
+export function searchItem(
+  pkg: {
+    name: string;
+    /** Newest first. */
+    Release: { version: string; manifestVersion: string; downloads: bigint }[];
+    metadata: NugetMetadata | null;
+  },
   origin: string,
   semVer2 = true,
 ) {
-  const releases: (CatalogRelease & { nugetMetadata: NugetMetadata })[] = [];
-  let metadata = null;
-  // Every advertised version must be readable by this client, including older
-  // uncached releases whose dependencies have not been classified yet.
-  for (const release of sortNugetReleases(pkg.Release)) {
-    const candidate = await catalogMetadata(pkg, release, semVer2);
-    if (!candidate) continue;
-    metadata ??= candidate;
-    releases.push({ ...release, nugetMetadata: candidate });
-  }
-  if (!metadata) return null;
+  const { metadata, Release: releases } = pkg;
+  if (!metadata || !releases.length) return null;
   const latest = releases[0];
   const name = normalizeNugetId(pkg.name);
   const version = normalizeNugetVersion(latest.version);
@@ -90,8 +81,8 @@ export async function searchItem(
     iconUrl: metadata.icon ? `${origin}/v3/package/${name}/${version}/icon` : metadata.iconUrl,
     totalDownloads: releases.reduce((sum, release) => sum + Number(release.downloads), 0),
     verified: false,
-    versions: releases.reverse().map((release) => ({
-      version: fullNugetVersion(release.nugetMetadata.version),
+    versions: releases.toReversed().map((release) => ({
+      version: fullNugetVersion(release.manifestVersion),
       downloads: Number(release.downloads),
       "@id": registrationUrl(name, origin, release.version, semVer2),
     })),

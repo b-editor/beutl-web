@@ -7,7 +7,14 @@ import type { ActionResult } from "@beutl/core";
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
 import { getEmailVerifiedByUserId } from "@beutl/db";
-import { deleteAccount, retrieveAccounts } from "@beutl/db";
+import {
+  deleteAccount,
+  deleteOtherSessions,
+  isRecentSignIn,
+  removedSignInMethodDetails,
+  retrieveAccounts,
+  startRetryableTransaction,
+} from "@beutl/db";
 import {
   deletePasskey as deleteDbPasskey,
   getPasskeysByUserId,
@@ -54,13 +61,23 @@ export async function removeAccount(state: State, formData: FormData): Promise<S
       }
     }
 
-    await deleteAccount({ accountId, providerId });
-    revalidatePath(`/${lang}/dashboard/account/security`);
-    await addAuditLog({
-      userId: session.user.id,
-      action: auditLogActions.account.signInMethodDeleted,
-      details: `provider: ${providerId}, accountId: ${accountId}`,
+    await startRetryableTransaction(async (tx) => {
+      await deleteAccount({ accountId, providerId, prisma: tx });
+      // A session does not say which method created it, so end every other one.
+      await deleteOtherSessions({
+        userId: session.user.id,
+        keepSessionId: session.session.id,
+        prisma: tx,
+      });
+      // wasSignInMethodRemoved reads this entry, so it commits together with the removal.
+      await addAuditLog({
+        userId: session.user.id,
+        action: auditLogActions.account.signInMethodDeleted,
+        details: removedSignInMethodDetails({ providerId, accountId }),
+        prisma: tx,
+      });
     });
+    revalidatePath(`/${lang}/dashboard/account/security`);
     return { success: true };
   }, true);
 }
@@ -93,6 +110,11 @@ export async function deletePasskey({ id }: { id: string }): Promise<ActionResul
   if (!passkeyToDelete) {
     return { success: false, message: "Passkey not found" };
   }
+  // Without its passkeys, an account is no longer asked to confirm with one. A user who lost
+  // the passkey can still sign in another way and remove it.
+  if (!(await isRecentSignIn({ userId: session.user.id, sessionId: session.session.id }))) {
+    return { success: false, message: t("account:security.signInAgain") };
+  }
 
   if (totalAuthMethods <= 1) {
     console.log("Deleting the last auth method");
@@ -102,15 +124,23 @@ export async function deletePasskey({ id }: { id: string }): Promise<ActionResul
     }
   }
 
-  await deleteDbPasskey({
-    userId: session.user.id,
-    credentialID: id,
-  });
-
-  await addAuditLog({
-    userId: session.user.id,
-    action: auditLogActions.account.signInMethodDeleted,
-    details: `provider: passkey, credentialID: ${id}`,
+  await startRetryableTransaction(async (tx) => {
+    await deleteDbPasskey({
+      userId: session.user.id,
+      credentialID: id,
+      prisma: tx,
+    });
+    await deleteOtherSessions({
+      userId: session.user.id,
+      keepSessionId: session.session.id,
+      prisma: tx,
+    });
+    await addAuditLog({
+      userId: session.user.id,
+      action: auditLogActions.account.signInMethodDeleted,
+      details: `provider: passkey, credentialID: ${id}`,
+      prisma: tx,
+    });
   });
   revalidatePath(`/${lang}/dashboard/account/security`);
   redirect(`/${lang}/dashboard/account/security`);

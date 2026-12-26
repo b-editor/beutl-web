@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { addRequestAuditLog, auditLogActions } from "../api/audit-log";
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
+import { consumeRateLimits } from "../api/rate-limit";
 import { guessCurrency } from "../currency";
 import { getPackage, mapPackage } from "../api/packages-db";
 import { findPackageBasicByName } from "@beutl/db";
@@ -10,12 +11,17 @@ import { findReleaseByPackageAndVersion, findReleasesForPackage } from "@beutl/d
 import { compareNugetVersions, localizedReleaseDescription } from "@beutl/core";
 import { getLanguage } from "../lang-utils";
 import { InvalidNugetIdentityError } from "@beutl/core";
-import { ReleaseArtifactLockedError, ReleaseIdentityConflictError } from "@beutl/db";
+import {
+  ReleaseArtifactLockedError,
+  ReleaseIdentityConflictError,
+  ReleaseLimitError,
+} from "@beutl/db";
 import { InvalidNugetPackageError } from "../nuget/archive";
 import {
   NugetOwnershipError,
   NugetPushTooLargeError,
   NugetUnknownPackageError,
+  nugetPushLimits,
   pushNugetPackage,
 } from "../nuget/push";
 
@@ -34,6 +40,13 @@ const app = new Hono()
     if (!userId) {
       await c.req.raw.body?.cancel();
       return c.json(await apiErrorResponse("authenticationIsRequired"), 401);
+    }
+    if (!(await consumeRateLimits(c, nugetPushLimits(userId)))) {
+      await c.req.raw.body?.cancel();
+      return c.json(
+        await apiErrorResponse("unknown", { message: "Too many pushes. Please try again later." }),
+        429,
+      );
     }
     try {
       const result = await pushNugetPackage(
@@ -82,6 +95,8 @@ const app = new Hono()
       ) {
         return c.json(await apiErrorResponse("releaseVersionAlreadyExists"), 409);
       }
+      if (error instanceof ReleaseLimitError)
+        return c.json(await apiErrorResponse("unknown", { message: error.message }), 403);
       if (error instanceof NugetPushTooLargeError)
         return c.json(await apiErrorResponse("fileIsTooLarge"), 413);
       if (error instanceof InvalidNugetPackageError || error instanceof InvalidNugetIdentityError) {

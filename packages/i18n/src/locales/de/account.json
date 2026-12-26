@@ -49,7 +49,8 @@
     "passkeyRegistered": "Passkey registriert",
     "passkeyRegisterFailed": "Der Passkey konnte nicht registriert werden",
     "accountRemoved": "Konto entfernt",
-    "cannotRemoveAccount": "Dieses Konto kann nicht entfernt werden, da sonst keine Anmeldemethode mehr übrig bliebe. Bitte bestätigen Sie Ihre E-Mail-Adresse oder fügen Sie eine Anmeldemethode hinzu."
+    "cannotRemoveAccount": "Dieses Konto kann nicht entfernt werden, da sonst keine Anmeldemethode mehr übrig bliebe. Bitte bestätigen Sie Ihre E-Mail-Adresse oder fügen Sie eine Anmeldemethode hinzu.",
+    "signInAgain": "Melde dich zu deiner Sicherheit ab und wieder an und versuche es dann erneut."
   },
   "data": {
     "title": "Persönliche Daten",

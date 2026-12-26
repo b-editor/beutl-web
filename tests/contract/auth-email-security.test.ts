@@ -644,6 +644,7 @@ describe("shared authentication-email limits", () => {
   it("keeps the hourly recipient cap when minute windows expire", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     for (let minute = 0; minute < 4; minute++) {
+      external.headers.set("cf-connecting-ip", `203.0.113.${minute + 50}`);
       for (let i = 0; i < 5; i++)
         await expect(signUpWithEmailAction({}, form("recipient@example.com"))).rejects.toThrow(
           "account/verify-request",
@@ -658,6 +659,21 @@ describe("shared authentication-email limits", () => {
     await expect(signUpWithEmailAction({}, form("recipient@example.com"))).rejects.toThrow(
       "account/verify-request",
     );
+  });
+
+  it("does not let one network use up the hour of a recipient", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const send = () => signUpWithEmailAction({}, form("recipient@example.com"));
+    for (let sent = 0; sent < 8; sent++) {
+      if (sent === 4) vi.setSystemTime(new Date(Date.now() + 61_000));
+      await expect(send()).rejects.toThrow("account/verify-request");
+    }
+    vi.setSystemTime(new Date(Date.now() + 61_000));
+    expect(await send()).toHaveProperty("message");
+
+    // The recipient, on another network, can still sign in.
+    external.headers.set("cf-connecting-ip", "203.0.113.77");
+    await expect(send()).rejects.toThrow("account/verify-request");
   });
 
   it("ignores spoofed forwarding headers while bounding different recipients by client IP", async () => {

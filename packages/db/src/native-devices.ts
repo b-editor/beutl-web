@@ -1,5 +1,7 @@
 import {
+  NATIVE_CLIENT_ID,
   NATIVE_CLIENT_IDS,
+  NATIVE_CLIENT_NAME,
   isNativeClientId,
   nativeOAuthConfirmation,
   nativeOAuthConfirmationJkt,
@@ -9,7 +11,7 @@ import { startRetryableTransaction, type PrismaTransaction } from "./transaction
 
 export async function listNativeDevices(userId: string) {
   const db = await getDb();
-  const [devices, grants] = await Promise.all([
+  const [devices, grants, legacy] = await Promise.all([
     db.nativeDevice.findMany({
       where: { userId, clientId: { in: [...NATIVE_CLIENT_IDS] } },
       orderBy: { createdAt: "desc" },
@@ -23,6 +25,13 @@ export async function listNativeDevices(userId: string) {
       },
       select: { clientId: true, confirmation: true },
     }),
+    // Desktop builds from before device sign-in hold a refresh token family and have no name.
+    db.refreshTokenFamily.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      select: { id: true, createdAt: true },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
   ]);
   // Match the client too: a phone that updates from the desktop client to its own client keeps its key, leaving
   // two registrations with the same thumbprint; only the registration whose own client still has a grant is live.
@@ -32,10 +41,17 @@ export async function listNativeDevices(userId: string) {
       confirmation ? [grantKey(clientId, confirmation)] : [],
     ),
   );
-  return devices
-    .filter((device) =>
+  return [
+    ...devices.filter((device) =>
       keys.has(grantKey(device.clientId, nativeOAuthConfirmation(device.keyThumbprint))),
-    )
+    ),
+    ...legacy.map((family) => ({
+      ...family,
+      name: NATIVE_CLIENT_NAME,
+      clientId: NATIVE_CLIENT_ID,
+    })),
+  ]
+    .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .map(({ id, name, clientId, createdAt }) => ({
       id,
       name,
@@ -49,7 +65,13 @@ export async function revokeNativeDevice(userId: string, id: string) {
     const device = await tx.nativeDevice.findFirst({
       where: { id, userId, clientId: { in: [...NATIVE_CLIENT_IDS] } },
     });
-    if (!device) return false;
+    if (!device) {
+      const legacy = await tx.refreshTokenFamily.updateMany({
+        where: { id, userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return legacy.count === 1;
+    }
     await deleteNativeGrants(
       tx,
       userId,

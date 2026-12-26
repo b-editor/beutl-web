@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { zipSync, strToU8 } from "fflate";
-import { setDbProvider } from "@beutl/db";
+import { ReleaseLimitError, RELEASES_PER_PACKAGE, setDbProvider } from "@beutl/db";
 import {
   NugetOwnershipError,
   NugetUnknownPackageError,
@@ -122,6 +122,45 @@ describe("NuGet push searchable metadata", () => {
     });
     await expect(push()).rejects.toBeInstanceOf(NugetOwnershipError);
     expect(publication.store).not.toHaveBeenCalled();
+  });
+  it("bounds the versions that every search of a package has to load", async () => {
+    const versions = (count: number) => ({
+      ...existing,
+      Release: Array.from({ length: count }, (_, i) => ({
+        ...existing.Release[0],
+        version: `1.0.${i}`,
+      })),
+    });
+    tx.package.findFirst.mockResolvedValue(versions(RELEASES_PER_PACKAGE));
+    await expect(push()).rejects.toBeInstanceOf(ReleaseLimitError);
+    expect(publication.store).not.toHaveBeenCalled();
+    tx.package.findFirst.mockResolvedValue(versions(RELEASES_PER_PACKAGE - 1));
+    await expect(push()).resolves.toEqual({ kind: "created" });
+  });
+  it("applies the same bound to a release created in the dashboard", async () => {
+    const { createRelease } = await vi.importActual<typeof import("@beutl/db")>("@beutl/db");
+    const create = vi.fn(async () => ({ id: "release" }));
+    const add = (count: number) =>
+      createRelease({
+        packageId: "pkg",
+        version: "2.0.0",
+        title: "",
+        description: "",
+        targetVersion: "",
+        published: false,
+        prisma: {
+          package: { findUniqueOrThrow: async () => ({ name: "Library" }) },
+          publishedPackageVersion: { findUnique: async () => null },
+          release: {
+            findMany: async () =>
+              Array.from({ length: count }, (_, i) => ({ version: `1.0.${i}` })),
+            create,
+          },
+        } as never,
+      });
+    await expect(add(RELEASES_PER_PACKAGE)).rejects.toBeInstanceOf(ReleaseLimitError);
+    expect(create).not.toHaveBeenCalled();
+    await expect(add(RELEASES_PER_PACKAGE - 1)).resolves.toEqual({ id: "release" });
   });
   it("rejects another version of a deleted published ID before storing bytes", async () => {
     tx.package.findFirst.mockResolvedValue(null);

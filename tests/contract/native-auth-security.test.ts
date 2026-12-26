@@ -7,6 +7,7 @@ const session = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("@/lib/better-auth", () => ({ auth: { api: { getSession: session.getSession } } }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@beutl/i18n", () => ({ getTranslation: async () => ({ t: (key: string) => key }) }));
+import { getUserIdFromHeaders } from "../../packages/api/src/api/auth";
 import account from "../../packages/api/src/v1/account";
 import { issueNativeAuthCodeAction } from "../../apps/web/src/app/[lang]/(auth-flow)/account/native-auth/handler/actions";
 
@@ -31,7 +32,9 @@ describe("native authorization security", () => {
   beforeEach(() => {
     store = createSessionPrisma();
     setDbProvider(async () => store.prisma as never);
-    session.getSession.mockReset().mockResolvedValue({ user: { id: "owner" } });
+    session.getSession
+      .mockReset()
+      .mockResolvedValue({ user: { id: "owner" }, session: { id: "session" } });
     vi.stubEnv("JWT_SECRET", "local-test-secret");
     vi.stubEnv("JWT_ISSUER", "");
     vi.stubEnv("JWT_AUDIENCE", "");
@@ -104,6 +107,28 @@ describe("native authorization security", () => {
     expect(store.allNativeAppAuth()).toEqual([]);
     expect(store.allFamilies()).toHaveLength(1);
     expect((await post("/code2jwt", { session_id, code })).status).toBe(401);
+  });
+  it("stops accepting an access token as soon as its sign-in is revoked", async () => {
+    store.putNativeAppAuth(authorization());
+    const issued = await (await exchange()).json();
+    expect(store.auditLogs).toEqual([
+      expect.objectContaining({
+        userId: "owner",
+        action: "authjs.signIn",
+        details: "client: legacy desktop",
+      }),
+    ]);
+    const refreshed = await (
+      await post("/refresh", { token: issued.token, refresh_token: issued.refresh_token })
+    ).json();
+    const user = ({ token }: { token: string }) =>
+      getUserIdFromHeaders(new Headers({ Authorization: `Bearer ${token}` }));
+    expect(await user(issued)).toBe("owner");
+    expect(await user(refreshed)).toBe("owner");
+
+    store.updateFamily(store.allFamilies()[0].id, { revokedAt: new Date() });
+    expect(await user(issued)).toBeNull();
+    expect(await user(refreshed)).toBeNull();
   });
   it("has no endpoint that turns an access token into a new sign-in", async () => {
     store.putNativeAppAuth({ ...authorization(), userId: null, code: null, codeExpires: null });

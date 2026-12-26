@@ -1,7 +1,7 @@
 import { OAuthConsentPage } from "./oauth-page";
 import { getTranslation } from "@beutl/i18n";
 import { auth } from "@/lib/better-auth";
-import { findNativeAppAuthById } from "@beutl/db";
+import { findNativeAppAuthById, getDb } from "@beutl/db";
 import { nativeAuthDestinationHost } from "@beutl/next/native-auth-issuance";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -47,6 +47,7 @@ export default async function Page(props: PageProps<"/[lang]/account/native-auth
     redirect(`/${lang}/account/sign-in?returnUrl=${encodeURIComponent(returnUrl)}`);
   }
   const user = session.user;
+  const hasPasskeys = (await (await getDb()).passkey.count({ where: { userId: user.id } })) > 0;
 
   return (
     <div className="h-screen flex items-center justify-center">
@@ -79,7 +80,10 @@ export default async function Page(props: PageProps<"/[lang]/account/native-auth
             <NativeAuthConsentForm
               identifier={row.id}
               userId={user.id}
-              submitLabel={t("continue")}
+              hasPasskeys={hasPasskeys}
+              submitLabel={t(
+                hasPasskeys ? "auth:deviceAuthorization.approveWithPasskey" : "continue",
+              )}
               failureText={t("auth:nativeAuth.issueFailed")}
             />
             <Link

@@ -49,7 +49,8 @@
     "passkeyRegistered": "Geçiş anahtarı kaydedildi",
     "passkeyRegisterFailed": "Geçiş anahtarı kaydedilemedi",
     "accountRemoved": "Hesap kaldırıldı",
-    "cannotRemoveAccount": "Bu hesap, oturum açma yönteminizi kaybettireceği için kaldırılamaz. Lütfen e-posta adresinizi doğrulayın veya bir oturum açma yöntemi ekleyin."
+    "cannotRemoveAccount": "Bu hesap, oturum açma yönteminizi kaybettireceği için kaldırılamaz. Lütfen e-posta adresinizi doğrulayın veya bir oturum açma yöntemi ekleyin.",
+    "signInAgain": "Güvenliğiniz için oturumu kapatın, yeniden oturum açın ve tekrar deneyin."
   },
   "data": {
     "title": "Kişisel veriler",

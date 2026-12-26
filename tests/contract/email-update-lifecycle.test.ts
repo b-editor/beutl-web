@@ -10,6 +10,8 @@ class RedirectSignal extends Error {
 const mocks = vi.hoisted(() => ({
   addAuditLog: vi.fn(),
   consumeConfirmationToken: vi.fn(),
+  deleteManyConfirmationTokens: vi.fn(),
+  deleteOtherSessions: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new RedirectSignal(url);
   }),
@@ -31,6 +33,8 @@ vi.mock("@beutl/next/language", () => ({
 vi.mock("@/resend", () => ({ sendEmail: vi.fn() }));
 vi.mock("@beutl/i18n", () => ({ getTranslation: vi.fn() }));
 vi.mock("@beutl/db", () => ({
+  deleteManyConfirmationTokens: mocks.deleteManyConfirmationTokens,
+  deleteOtherSessions: mocks.deleteOtherSessions,
   existsUserByEmail: vi.fn(),
   existsUserById: vi.fn(),
   startTransaction: mocks.startTransaction,

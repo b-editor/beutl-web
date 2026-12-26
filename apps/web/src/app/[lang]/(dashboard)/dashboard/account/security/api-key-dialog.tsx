@@ -17,6 +17,7 @@ import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { actionFailureKey } from "@/lib/action-error";
+import { confirmWithPasskey } from "@/lib/passkey-confirmation";
 import { CopyableInput } from "@/components/copyable-input";
 import { authenticatedCloneUrl, repositoryCloneCommand } from "../../repositories/connection";
 import { createApiKey } from "./api-key-actions";
@@ -27,6 +28,7 @@ export function ApiKeyDialog({
   repositories,
   gitAvailable,
   initialRepositoryId,
+  passkeyUserId,
   nugetSource,
   onCreated,
   onClose,
@@ -35,6 +37,8 @@ export function ApiKeyDialog({
   repositories: AccountApiKeys["repositories"];
   gitAvailable: boolean;
   initialRepositoryId?: string;
+  /** Set for an account that has passkeys: it confirms with one before each new key. */
+  passkeyUserId?: string;
   nugetSource: string;
   onCreated: (key: ApiKeySummary) => void;
   onClose: () => void;
@@ -78,6 +82,10 @@ export function ApiKeyDialog({
           kind === "nuget"
             ? { kind, name, scope: scope === "push" ? "push" : "read", days: Number(days) }
             : { kind, name, scope: scope === "write" ? "write" : "read", repositoryId };
+        if (passkeyUserId && !(await confirmWithPasskey(passkeyUserId))) {
+          setError(t("account:apiKeys.errors.requestFailed"));
+          return;
+        }
         const result = await createApiKey(input);
         if (!result.success || !result.data) {
           setError(result.message ?? t("account:apiKeys.errors.requestFailed"));

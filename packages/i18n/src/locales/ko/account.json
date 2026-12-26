@@ -49,7 +49,8 @@
     "passkeyRegistered": "패스키를 등록했습니다",
     "passkeyRegisterFailed": "패스키를 등록하지 못했습니다",
     "accountRemoved": "계정을 제거했습니다",
-    "cannotRemoveAccount": "이 계정을 제거하면 로그인 방법이 없어지므로 제거할 수 없습니다. 이메일 주소를 인증하거나 로그인 방법을 추가해 주세요."
+    "cannotRemoveAccount": "이 계정을 제거하면 로그인 방법이 없어지므로 제거할 수 없습니다. 이메일 주소를 인증하거나 로그인 방법을 추가해 주세요.",
+    "signInAgain": "보안을 위해 로그아웃한 후 다시 로그인하고 나서 다시 시도해 주세요."
   },
   "data": {
     "title": "개인 데이터",

@@ -5,6 +5,7 @@ import {
   PackageIdentityReservedError,
   ReleaseArtifactLockedError,
   ReleaseIdentityConflictError,
+  ReleaseLimitError,
 } from "@beutl/db";
 import { InvalidNugetPackageError } from "./archive";
 import { NUGET_PUSH_LIMIT, NugetOwnershipError, NugetPushTooLargeError } from "./push";
@@ -56,6 +57,7 @@ app.onError((error, c) => {
   if (error instanceof NugetOwnershipError) {
     return c.json({ message: "Package belongs to another account" }, 403);
   }
+  if (error instanceof ReleaseLimitError) return c.json({ message: error.message }, 403);
   if (error instanceof NugetPushTooLargeError) {
     return c.json({ message: `The maximum push size is ${NUGET_PUSH_LIMIT_MIB} MiB` }, 413);
   }

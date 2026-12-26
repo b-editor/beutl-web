@@ -37,6 +37,7 @@ import {
 } from "./accounting";
 import {
   cleanupLfs,
+  discardLfs,
   handleLfsBatch,
   json,
   lfsKey,
@@ -278,6 +279,7 @@ export class GitRepositoryDurableObject {
       const record = await storage.get<Record>(`lfs:${c.req.param("oid")}`);
       if (!record) return c.text("LFS reservation not found", 404);
       if (!record.verified && record.expiresAt <= Date.now()) return c.text("Upload expired", 410);
+      if (record.discarded) return c.text("Upload discarded", 410);
       return record;
     };
     // Every receipt except create names the tus resource it belongs to.
@@ -608,7 +610,7 @@ export class GitRepositoryDurableObject {
     if (record.size === 0) {
       if (record.verified) return json(record);
       if (oid !== EMPTY_SHA256) {
-        await cleanupLfs(
+        await discardLfs(
           this.state.storage,
           await this.ensureBucket(),
           this.accounting,
@@ -733,7 +735,7 @@ export class GitRepositoryDurableObject {
       if (typeof input.digest !== "string" || !/^[0-9a-f]{64}$/u.test(input.digest))
         return new Response("Invalid upload receipt", { status: 400 });
       if (input.digest !== oid) {
-        await cleanupLfs(
+        await discardLfs(
           storage,
           await this.ensureBucket(),
           this.accounting,
@@ -942,7 +944,7 @@ export class GitRepositoryDurableObject {
       next = await nextPart(record.partCount + 1)
     ) {
       if (!sameHashState(next.start, record.hash)) {
-        await cleanupLfs(
+        await discardLfs(
           storage,
           await this.ensureBucket(),
           this.accounting,
@@ -979,7 +981,7 @@ export class GitRepositoryDurableObject {
       return new Response("Upload incomplete", { status: 409 });
     const bucket = await this.ensureBucket();
     if (record.digest !== oid) {
-      await cleanupLfs(this.state.storage, bucket, this.accounting, repoId, oid, record, (work) =>
+      await discardLfs(this.state.storage, bucket, this.accounting, repoId, oid, record, (work) =>
         this.withCountLock(work),
       );
       return new Response("LFS SHA-256 mismatch", { status: 422 });

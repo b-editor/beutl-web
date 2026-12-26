@@ -15,6 +15,8 @@ import {
   PACKAGE_NAME_MAX_LENGTH,
   PACKAGE_NAME_MIN_LENGTH,
   PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH,
+  PACKAGE_TAG_MAX_COUNT,
+  PACKAGE_TAG_MAX_LENGTH,
   PACKAGE_TYPES,
   RELEASE_DESCRIPTION_MAX_LENGTH,
   RELEASE_TITLE_MAX_LENGTH,
@@ -114,7 +116,10 @@ const packagePatchBody = z.strictObject(
     displayName: text(PACKAGE_DISPLAY_NAME_MAX_LENGTH).optional(),
     shortDescription: text(PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH).optional(),
     description: text(PACKAGE_DESCRIPTION_MAX_LENGTH).optional(),
-    tags: z.array(z.string(expected("a string")), expected("an array of strings")).optional(),
+    tags: z
+      .array(text(PACKAGE_TAG_MAX_LENGTH), expected("an array of strings"))
+      .max(PACKAGE_TAG_MAX_COUNT, { error: `must have at most ${PACKAGE_TAG_MAX_COUNT} entries` })
+      .optional(),
     packageType: z
       .enum(PACKAGE_TYPES, { error: `must be one of: ${PACKAGE_TYPES.join(", ")}` })
       .optional(),

@@ -20,6 +20,7 @@ import {
 } from "./stubs/git-access-tokens";
 import {
   type GitDurableStorage,
+  handleLfsBatch,
   type LfsPart,
   type LfsRecord,
   lfsKey,
@@ -1408,6 +1409,79 @@ describe("Stock Git LFS basic transfers", () => {
     });
     expect((await f.verify(oid, { oid, size: 3 })).status).toBe(410);
   });
+  it("keeps the reservation of a wrong upload while B2 still accepts its presigned PUT", async () => {
+    const f = fixture(),
+      bytes = new Uint8Array([1, 2, 3]),
+      oid = hash(bytes);
+    const [entry] = (await f.batch({ operation: "upload", objects: [{ oid, size: 3 }] })).body
+      .objects;
+    const { url, record } = await f.reserve(oid, 3);
+    const urlUntil = Date.parse(entry.actions.upload.expires_at);
+    expect(record.uploadUrlUntil).toBeGreaterThanOrEqual(urlUntil);
+
+    const wrong = await f.transfer(url, oid, record.resourceId, 0, new Uint8Array([3, 2, 1]));
+    expect(wrong.status).toBe(422);
+    expect(f.accounting.releaseLfs).not.toHaveBeenCalled();
+    const kept = (await f.storage.get<LfsRecord>(`lfs:${oid}`))!;
+    expect(kept).toMatchObject({ size: 3, verified: false, discarded: true });
+    expect(kept.expiresAt).toBeGreaterThan(urlUntil);
+    expect(f.accounting.extendLfs).toHaveBeenCalledWith(repoId, oid, kept.expiresAt);
+
+    // No upload continues or restarts on that reservation, and none is published.
+    expect((await f.transfer(url, oid, record.resourceId, 0, bytes)).status).toBe(410);
+    for (const transfers of [["basic"], ["beutl-tus"]])
+      expect(
+        (await f.batch({ operation: "upload", transfers, objects: [{ oid, size: 3 }] })).body
+          .objects,
+      ).toEqual([{ oid, size: 3, error: { code: 409, message: expect.any(String) } }]);
+    expect(
+      f.bucket.presignedPut(entry.actions.upload.href, entry.actions.upload.header, bytes),
+    ).toBe(200);
+    expect((await f.verify(oid, { oid, size: 3 })).status).toBe(410);
+    await f.durable.alarm();
+    expect(f.accounting.releaseLfs).not.toHaveBeenCalled();
+
+    // After the URL has expired, the sweep deletes what arrived and only then releases it.
+    await f.storage.put(`lfs:${oid}`, { ...kept, expiresAt: Date.now() - 1 });
+    await f.durable.alarm();
+    expect(f.bucket.versions.size).toBe(0);
+    expect(f.accounting.releaseLfs).toHaveBeenCalledOnce();
+    expect(await f.storage.get(`lfs:${oid}`)).toBeUndefined();
+    expect(await f.storage.get("lfsCount")).toBe(0);
+  });
+  it.each(["discarded", "deleted"])(
+    "signs no URL for a reservation that was %s while the batch ran",
+    async (ending) => {
+      const { storage, bucket, accounting } = fixture();
+      const oid = hash(new Uint8Array([1, 2, 3]));
+      const response = await handleLfsBatch(
+        new Request(`https://beutl.test/api/v3/git/${repoId}.git/info/lfs/objects/batch`, {
+          method: "POST",
+          body: JSON.stringify({ operation: "upload", objects: [{ oid, size: 3 }] }),
+        }),
+        bucket as never,
+        storage,
+        repoId,
+        "write",
+        accounting as never,
+        {
+          runForOid: async (_oid, work) => {
+            if (ending === "deleted") await storage.delete(`lfs:${oid}`);
+            else
+              await storage.put(`lfs:${oid}`, {
+                ...(await storage.get<LfsRecord>(`lfs:${oid}`))!,
+                discarded: true,
+              });
+            return work();
+          },
+        },
+      );
+      expect((await response.json()).objects).toEqual([
+        { oid, size: 3, error: { code: 409, message: expect.any(String) } },
+      ]);
+      expect(bucket.presigned).toEqual([]);
+    },
+  );
   it("leaves objects over 5 GB to the desktop agent and limits every object to 10,000 parts of 32 MiB", async () => {
     const f = fixture();
     const objects = [

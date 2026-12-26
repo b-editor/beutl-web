@@ -49,7 +49,8 @@
     "passkeyRegistered": "Passkey registrata",
     "passkeyRegisterFailed": "Impossibile registrare la passkey",
     "accountRemoved": "Account rimosso",
-    "cannotRemoveAccount": "Questo account non può essere rimosso perché non ti resterebbero metodi di accesso. Verifica il tuo indirizzo email o aggiungi un metodo di accesso."
+    "cannotRemoveAccount": "Questo account non può essere rimosso perché non ti resterebbero metodi di accesso. Verifica il tuo indirizzo email o aggiungi un metodo di accesso.",
+    "signInAgain": "Per la tua sicurezza, esci, accedi di nuovo e riprova."
   },
   "data": {
     "title": "Dati personali",

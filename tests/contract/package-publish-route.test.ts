@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const auth = vi.hoisted(() => ({ getUserId: vi.fn() }));
 const push = vi.hoisted(() => ({ pushNugetPackage: vi.fn() }));
 const audit = vi.hoisted(() => ({ addRequestAuditLog: vi.fn() }));
+const limits = vi.hoisted(() => ({ consumeRateLimits: vi.fn() }));
 
 vi.mock("../../packages/api/src/api/auth", () => auth);
+vi.mock("../../packages/api/src/api/rate-limit", () => limits);
 vi.mock("../../packages/api/src/api/error", () => ({
   apiErrorResponse: async (code: string) => ({ error_code: code }),
 }));
@@ -17,7 +19,7 @@ vi.mock("../../packages/api/src/nuget/push", async (original) => ({
   pushNugetPackage: push.pushNugetPackage,
 }));
 
-import { ReleaseIdentityConflictError } from "@beutl/db";
+import { ReleaseIdentityConflictError, ReleaseLimitError } from "@beutl/db";
 import { InvalidNugetPackageError } from "../../packages/api/src/nuget/archive";
 import { NugetOwnershipError, NugetUnknownPackageError } from "../../packages/api/src/nuget/push";
 import app from "../../packages/api/src/v3/packages";
@@ -34,6 +36,7 @@ function publish() {
 beforeEach(() => {
   vi.resetAllMocks();
   auth.getUserId.mockResolvedValue("owner");
+  limits.consumeRateLimits.mockResolvedValue(true);
   push.pushNugetPackage.mockResolvedValue({ kind: "created" });
 });
 
@@ -92,6 +95,7 @@ describe("PUT /api/v3/packages", () => {
   it.each([
     [new NugetUnknownPackageError(), 404, "packageNotFound"],
     [new NugetOwnershipError(), 403, "doNotHavePermissions"],
+    [new ReleaseLimitError(), 403, "unknown"],
     [new ReleaseIdentityConflictError(), 409, "releaseVersionAlreadyExists"],
     [new InvalidNugetPackageError("Missing package"), 400, "invalidPackageFile"],
   ])("answers a refused push with an API error (%o)", async (error, status, code) => {
@@ -99,6 +103,15 @@ describe("PUT /api/v3/packages", () => {
     const response = await publish();
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ error_code: code });
+  });
+
+  it("stores nothing for a user who pushes too often", async () => {
+    limits.consumeRateLimits.mockResolvedValue(false);
+    expect((await publish()).status).toBe(429);
+    expect(limits.consumeRateLimits).toHaveBeenCalledWith(expect.anything(), [
+      { key: "nuget-push-hour:owner", max: 300, windowMilliseconds: 3_600_000 },
+    ]);
+    expect(push.pushNugetPackage).not.toHaveBeenCalled();
   });
 
   it("reports a full storage", async () => {

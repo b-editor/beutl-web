@@ -746,6 +746,16 @@ describe("PATCH /{name}", () => {
     expect(pkgUser().tags).toEqual(["beutl-material", "effects", "color"]);
   });
 
+  it.each([
+    ["entries", Array.from({ length: 51 }, (_, i) => `tag-${i}`)],
+    ["characters", ["x".repeat(101)]],
+  ])("refuses tags with too many %s", async (_, tags) => {
+    const response = await send("PATCH", "/Lib.One", { json: { tags } });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error_code: "invalidRequestBody" });
+    expect(pkgUser().tags).toEqual(["beutl-material", "effects", "color"]);
+  });
+
   it("publishes and records only the change of visibility", async () => {
     const response = await send("PATCH", "/Lib.One", { json: { published: true } });
     expect(await response.json()).toMatchObject({ published: true });

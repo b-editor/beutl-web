@@ -66,3 +66,24 @@ export async function getPasskeysByUserId({
     },
   });
 }
+
+const PASSKEY_CONFIRMATION_MS = 5 * 60_000;
+
+/** True when the user has no passkey, or when this session was signed in with one just now. */
+export async function hasRecentPasskeyConfirmation({
+  userId,
+  sessionId,
+  now = new Date(),
+}: {
+  userId: string;
+  sessionId: string;
+  now?: Date;
+}): Promise<boolean> {
+  const db = await getDb();
+  if (!(await db.passkey.count({ where: { userId } }))) return true;
+  const session = await db.session.findUnique({ where: { id: sessionId } });
+  return (
+    !!session?.passkeyVerifiedAt &&
+    now.getTime() - session.passkeyVerifiedAt.getTime() <= PASSKEY_CONFIRMATION_MS
+  );
+}

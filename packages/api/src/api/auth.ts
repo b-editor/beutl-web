@@ -1,8 +1,11 @@
 import { decode, verify as jwtVerify } from "hono/jwt";
 import type { Context } from "hono";
+import { isRefreshTokenFamilyActive } from "@beutl/db";
 import { verifyNativeOAuthRequest } from "./oauth-auth";
 
 const nameIdentifierClaim = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
+/** Names the refresh token family that a legacy access token was issued with. */
+export const refreshTokenFamilyClaim = "refresh_token_family";
 
 function hasValidNumericDateClaims(payload: Record<string, unknown>) {
   return ["exp", "nbf", "iat"].every((claim) => {
@@ -11,7 +14,7 @@ function hasValidNumericDateClaims(payload: Record<string, unknown>) {
   });
 }
 
-async function verifyBearer(authHeader: string | null) {
+async function readBearer(authHeader: string | null) {
   if (!authHeader) return null;
   const match = /^Bearer[\t ]+([^\s]+)[\t ]*$/iu.exec(authHeader);
   if (!match) return null;
@@ -43,12 +46,27 @@ async function verifyBearer(authHeader: string | null) {
     }
 
     const userId = payload[nameIdentifierClaim];
-    return typeof userId === "string" && userId.trim().length > 0 ? userId : null;
+    return typeof userId === "string" && userId.trim().length > 0
+      ? { userId, familyId: payload[refreshTokenFamilyClaim] }
+      : null;
   } catch {
     // Only the token is read here (the secret was checked above), so a token
     // that cannot be verified is simply not an identity.
     return null;
   }
+}
+
+async function verifyBearer(authHeader: string | null) {
+  const token = await readBearer(authHeader);
+  if (!token) return null;
+  const { userId, familyId } = token;
+  // Only tokens issued before the claim existed lack it, and those expire within minutes.
+  if (familyId === undefined) return userId;
+  // The signature stays valid after a revocation. Without this check, a revoked sign-in could
+  // still create credentials that outlive it, such as a Git access token.
+  return typeof familyId === "string" && (await isRefreshTokenFamilyActive({ familyId, userId }))
+    ? userId
+    : null;
 }
 
 const authenticatedRequests = new WeakMap<Request, Promise<string | null>>();

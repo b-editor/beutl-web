@@ -1,7 +1,13 @@
 "use server";
 
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
-import { isReservedPackageTag, MATERIAL_TAG, TEMPLATE_TAG } from "@beutl/core";
+import {
+  isReservedPackageTag,
+  MATERIAL_TAG,
+  PACKAGE_TAG_MAX_COUNT,
+  PACKAGE_TAG_MAX_LENGTH,
+  TEMPLATE_TAG,
+} from "@beutl/core";
 import type { ActionResult } from "@beutl/core";
 import { authenticated, throwIfUnauth } from "@/lib/auth-guard";
 import { contentPath } from "@/lib/content-url";
@@ -9,6 +15,7 @@ import {
   deleteDevPackage,
   getPackageNameFromPackageId,
   getPackagePublishedByIdOrThrow,
+  getPackageTags,
   retrieveDevPackageByName,
   startTransaction,
   updateDevPackageDescription,
@@ -262,6 +269,21 @@ export async function uploadIcon(formData: FormData): Promise<ActionResult> {
   });
 }
 
+/** The form removes one tag at a time, so tags from before the limits may stay while they shrink. */
+async function tagsFit(packageId: string, tags: string[]) {
+  const visible = tags.filter((tag) => !isReservedPackageTag(tag));
+  if (
+    visible.length <= PACKAGE_TAG_MAX_COUNT &&
+    visible.every((tag) => tag.length <= PACKAGE_TAG_MAX_LENGTH)
+  )
+    return true;
+  const current = await getPackageTags({ packageId });
+  return (
+    visible.every((tag) => current.includes(tag)) &&
+    visible.length <= current.filter((tag) => !isReservedPackageTag(tag)).length
+  );
+}
+
 export async function updateTag({
   packageId,
   tags,
@@ -273,6 +295,13 @@ export async function updateTag({
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
     return await sameUser(packageId, session.user.id, t, async () => {
+      if (
+        !Array.isArray(tags) ||
+        tags.some((tag) => typeof tag !== "string") ||
+        !(await tagsFit(packageId, tags))
+      ) {
+        return { success: false, message: t("invalidRequest") };
+      }
       // The kind is one or both reserved markers; anything else would be ambiguous,
       // and the client already refuses to type them, so reject it at the boundary too.
       const markers = tags.filter(isReservedPackageTag);

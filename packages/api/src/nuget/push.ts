@@ -12,6 +12,8 @@ import {
   createRelease,
   getDb,
   ReleaseIdentityConflictError,
+  ReleaseLimitError,
+  RELEASES_PER_PACKAGE,
   updateRelease,
   type PrismaTransaction,
 } from "@beutl/db";
@@ -25,6 +27,11 @@ export class NugetPushTooLargeError extends Error {}
 export class NugetOwnershipError extends Error {}
 /** The package has no project yet, and the push was told not to create one. */
 export class NugetUnknownPackageError extends Error {}
+
+/** Shared by the CLI feed and the owner API. A solution can hold tens of packages. */
+export const nugetPushLimits = (userId: string) => [
+  { key: `nuget-push-hour:${userId}`, max: 300, windowMilliseconds: 60 * 60_000 },
+];
 
 export type PublishedRelease = { id: string; packageId: string; version: string };
 
@@ -125,6 +132,8 @@ async function checkIdentity(
     (await tx.publishedPackageVersion.findUnique({ where: { name_version: { name, version } } }))
   )
     throw new ReleaseIdentityConflictError();
+  // createRelease checks this again; here it stops the push before the file is stored.
+  if (pkg && pkg.Release.length >= RELEASES_PER_PACKAGE) throw new ReleaseLimitError();
   return pkg;
 }
 

@@ -227,6 +227,12 @@ export async function authorizeAccountDeletionIntent({
       if (existing.expiresAt.getTime() <= now.getTime()) {
         return { status: "expired" };
       }
+      const user = await prisma.user.findUnique({
+        where: { id: existing.userId },
+        select: { email: true },
+      });
+      // The same link resumes a deletion, so it ends with the mailbox too.
+      if (user?.email !== identifier) return { status: "invalid" };
       await prepareAccountDeletionOutboxes({
         prisma,
         userId: existing.userId,
@@ -243,9 +249,15 @@ export async function authorizeAccountDeletionIntent({
         expires: true,
         purpose: true,
         userId: true,
+        user: { select: { email: true } },
       },
     });
-    if (!token || token.purpose !== ConfirmationTokenPurpose.ACCOUNT_DELETE) {
+    if (
+      !token ||
+      token.purpose !== ConfirmationTokenPurpose.ACCOUNT_DELETE ||
+      // The link was sent to a mailbox that the account has since left.
+      token.user.email !== identifier
+    ) {
       return { status: "invalid" };
     }
     if (token.expires.getTime() <= now.getTime()) {

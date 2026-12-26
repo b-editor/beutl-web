@@ -49,7 +49,8 @@
     "passkeyRegistered": "Đã đăng ký passkey",
     "passkeyRegisterFailed": "Không thể đăng ký passkey",
     "accountRemoved": "Đã gỡ tài khoản",
-    "cannotRemoveAccount": "Không thể gỡ tài khoản này vì bạn sẽ mất phương thức đăng nhập. Hãy xác minh địa chỉ email hoặc thêm một phương thức đăng nhập khác."
+    "cannotRemoveAccount": "Không thể gỡ tài khoản này vì bạn sẽ mất phương thức đăng nhập. Hãy xác minh địa chỉ email hoặc thêm một phương thức đăng nhập khác.",
+    "signInAgain": "Để bảo mật, hãy đăng xuất, đăng nhập lại rồi thử lại."
   },
   "data": {
     "title": "Dữ liệu cá nhân",

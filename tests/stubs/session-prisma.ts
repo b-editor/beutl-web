@@ -9,6 +9,7 @@ export type SessionRecord = {
   updatedAt: Date;
   ipAddress: string | null;
   userAgent: string | null;
+  passkeyVerifiedAt: Date | null;
 };
 
 export type NativeAppAuthRecord = {
@@ -149,6 +150,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
       updatedAt: seed.updatedAt ? new Date(seed.updatedAt) : timestamp,
       ipAddress: seed.ipAddress ?? null,
       userAgent: seed.userAgent ?? null,
+      passkeyVerifiedAt: seed.passkeyVerifiedAt ?? null,
     };
   };
 
@@ -185,8 +187,8 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
   }
 
   const session = {
-    findUnique: async ({ where }: { where: { token: string } }) => {
-      const record = sessions.get(where.token);
+    findUnique: async ({ where }: { where: { token?: string; id?: string } }) => {
+      const record = [...sessions.values()].find((session) => matchesWhere(session, where));
       return record ? cloneSession(record) : null;
     },
     create: async ({ data }: { data: SessionSeed }) => {
@@ -370,9 +372,21 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
     },
   };
 
+  const auditLogs: Record<string, unknown>[] = [];
+  const auditLog = {
+    create: async ({ data }: { data: Record<string, unknown> }) => {
+      auditLogs.push(data);
+      return data;
+    },
+  };
+  let passkeyCount = 0;
+  const passkey = { count: async () => passkeyCount };
+
   const { authEmailRateLimit } = createRateLimitCounters();
   let transactionQueue = Promise.resolve();
   const prisma = {
+    auditLog,
+    passkey,
     authEmailRateLimit,
     nativeAppAuth,
     session,
@@ -380,6 +394,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
     refreshTokenFamily,
     $transaction: async <T>(
       callback: (transaction: {
+        auditLog: typeof auditLog;
         authEmailRateLimit: typeof authEmailRateLimit;
         nativeAppAuth: typeof nativeAppAuth;
         session: typeof session;
@@ -406,8 +421,10 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
         [...families].map(([id, family]) => [id, cloneFamily(family)]),
       );
       const nativeAuthSnapshot = structuredClone(nativeAuths);
+      const auditLogCount = auditLogs.length;
       try {
         return await callback({
+          auditLog,
           authEmailRateLimit,
           nativeAppAuth,
           session,
@@ -415,6 +432,7 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
           refreshTokenFamily,
         });
       } catch (error) {
+        auditLogs.length = auditLogCount;
         nativeAuths.clear();
         for (const [id, row] of nativeAuthSnapshot) nativeAuths.set(id, row);
         sessions.clear();
@@ -438,6 +456,10 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
 
   return {
     prisma,
+    auditLogs,
+    setPasskeyCount(count: number) {
+      passkeyCount = count;
+    },
     putNativeAppAuth(row: NativeAppAuthRecord) {
       nativeAuths.set(row.id, structuredClone(row));
     },

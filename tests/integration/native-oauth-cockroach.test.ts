@@ -90,6 +90,7 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       "AuditLog",
       "RefreshTokenFamily",
       "NativeAppAuth",
+      "ConfirmationToken",
       "NugetToken",
       "GitRepository",
       "GitAccessToken",
@@ -97,6 +98,7 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     for (let statement of ddl.split(";").filter((part) => part.trim())) {
       if (statement.includes('"Verification_expiresAt_idx"')) continue;
       statement = statement.replace(/\s*"passkeyVerifiedAt" TIMESTAMP\(3\),/, "");
+      if (statement.includes('CREATE TYPE "ConfirmationTokenPurpose"')) await sql.query(statement);
       const table = statement.match(/(?:CREATE TABLE|ALTER TABLE| ON) "([^" ]+)"/)?.[1];
       const target = statement.match(/REFERENCES "([^" ]+)"/)?.[1];
       if (table && authTables.has(table) && (!target || authTables.has(target)))
@@ -688,6 +690,24 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     expect(await db.verification.findUnique({ where: { id: "expired-proof" } })).toBeNull();
     expect(await db.verification.findUnique({ where: { id: "live-proof" } })).not.toBeNull();
   });
+  it("lists and disconnects a desktop that signed in the legacy way", async () => {
+    const expiresAt = new Date(Date.now() + 60_000);
+    const family = (id: string, data: object = {}) =>
+      db.refreshTokenFamily.create({ data: { id, userId: "owner", expiresAt, ...data } });
+    await family("legacy-active");
+    await family("legacy-revoked", { revokedAt: new Date() });
+    await family("legacy-expired", { expiresAt: new Date(Date.now() - 1) });
+    const legacy = async () =>
+      (await listNativeDevices("owner")).filter(({ id }) => id.startsWith("legacy-"));
+
+    expect(await legacy()).toEqual([
+      expect.objectContaining({ id: "legacy-active", clientId: "beutl-desktop" }),
+    ]);
+    expect(await revokeNativeDevice("someone-else", "legacy-active")).toBe(false);
+    expect(await revokeNativeDevice("owner", "legacy-active")).toBe(true);
+    expect(await revokeNativeDevice("owner", "legacy-active")).toBe(false);
+    expect(await legacy()).toEqual([]);
+  });
   // Keep this test last: it ends the session that the other tests sign in with.
   it("leaves nothing usable when an administrator revokes the account", async () => {
     const devices = [await registered(), await registered()];
@@ -696,6 +716,15 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     const expiresAt = new Date(Date.now() + 60_000);
     await db.nativeAppAuth.create({
       data: { continueUrl: origin, userId: "owner", code: "legacy-code", codeExpires: expiresAt },
+    });
+    await db.confirmationToken.create({
+      data: {
+        identifier: "owner@example.com",
+        token: "deletion",
+        expires: expiresAt,
+        purpose: "ACCOUNT_DELETE",
+        userId: "owner",
+      },
     });
     await db.nugetToken.create({
       data: { userId: "owner", name: "CI", tokenHash: "nuget", hint: "nuget", expiresAt },
@@ -729,6 +758,7 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     }
     expect((await exchange(pending, code)).status).toBe(400);
     expect(await db.nativeAppAuth.count({ where: { userId: "owner" } })).toBe(0);
+    expect(await db.confirmationToken.count({ where: { userId: "owner" } })).toBe(0);
     expect(await getUserSecurityOverview({ userId: "owner" })).toMatchObject({
       sessions: [],
       nativeDevices: [],

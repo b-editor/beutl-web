@@ -10,6 +10,8 @@ class RedirectSignal extends Error {
 const mocks = vi.hoisted(() => ({
   addAuditLog: vi.fn(),
   consumeConfirmationToken: vi.fn(),
+  deleteManyConfirmationTokens: vi.fn(),
+  deleteOtherSessions: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new RedirectSignal(url);
   }),
@@ -36,6 +38,8 @@ vi.mock("@/lib/auth-guard", () => ({
 vi.mock("@beutl/i18n", () => ({ getTranslation: vi.fn() }));
 vi.mock("@beutl/next/language", () => ({ getLanguage: mocks.getLanguage }));
 vi.mock("@beutl/db", () => ({
+  deleteManyConfirmationTokens: mocks.deleteManyConfirmationTokens,
+  deleteOtherSessions: mocks.deleteOtherSessions,
   existsUserByEmail: vi.fn(),
   existsUserById: vi.fn(),
   startTransaction: mocks.startTransaction,
@@ -109,6 +113,16 @@ describe("email update", () => {
       url: "/en/dashboard/account/email?status=emailUpdated",
     });
     expect(mocks.startTransaction).toHaveBeenCalledTimes(1);
+    // What the old mailbox could still open ends in the same transaction.
+    expect(mocks.deleteOtherSessions).toHaveBeenCalledWith({
+      userId: "user-id",
+      keepSessionId: "session-id",
+      prisma: { kind: "transaction" },
+    });
+    expect(mocks.deleteManyConfirmationTokens).toHaveBeenCalledWith(
+      { userId: "user-id", purpose: "ACCOUNT_DELETE" },
+      { kind: "transaction" },
+    );
     expect(mocks.updateCustomerEmailIfExist).toHaveBeenCalledWith({
       userId: "user-id",
       email: "new@example.com",

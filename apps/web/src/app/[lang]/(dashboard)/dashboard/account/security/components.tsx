@@ -8,6 +8,7 @@ import { Button } from "@beutl/ui/ui/button";
 import { Edit, KeyRound, Loader2, MoreVertical, Save, Trash } from "lucide-react";
 import { useToast } from "@beutl/ui/use-toast";
 import { authClient } from "@/lib/auth-client";
+import { confirmWithPasskey } from "@/lib/passkey-confirmation";
 import { cn } from "@beutl/core";
 import { Separator } from "@beutl/ui/ui/separator";
 import { Badge } from "@beutl/ui/ui/badge";
@@ -22,7 +23,11 @@ import {
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { useRouter } from "next/navigation";
 
-export function Form({ lang, ...props }: ComponentProps<"div"> & { lang: string }) {
+export function Form({
+  lang,
+  passkeyUserId,
+  ...props
+}: ComponentProps<"div"> & { lang: string; passkeyUserId?: string }) {
   const { toast } = useToast();
   const [loading, setLoading] = useState<string | null>(null);
   const { t } = useTranslation(lang);
@@ -49,7 +54,15 @@ export function Form({ lang, ...props }: ComponentProps<"div"> & { lang: string 
   const handlePasskeyRegister = async () => {
     setLoading("passkey");
     try {
-      const result = await authClient.passkey.addPasskey();
+      let result = await authClient.passkey.addPasskey();
+      // An account that has passkeys confirms with one of them before it gets another.
+      if (
+        passkeyUserId &&
+        (result?.error as { code?: string } | null)?.code === "PASSKEY_VERIFICATION_REQUIRED" &&
+        (await confirmWithPasskey(passkeyUserId))
+      ) {
+        result = await authClient.passkey.addPasskey();
+      }
       if (result?.error) {
         throw new Error(result.error.message);
       }

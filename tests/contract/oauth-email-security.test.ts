@@ -5,6 +5,7 @@ import { getAuth as getWebAuth } from "../../apps/web/src/lib/better-auth";
 import { getAuth as getAdminAuth } from "../../apps/admin/src/lib/better-auth";
 import { betterAuth } from "../../apps/web/node_modules/better-auth";
 import { memoryAdapter } from "../../apps/web/node_modules/better-auth/dist/adapters/memory-adapter/index.mjs";
+import { validateOAuthUserInfo } from "@beutl/next/auth-hooks";
 import { sendMagicLinkEmail } from "@beutl/next/magic-link-email";
 import { runWithCloudflareContext } from "@beutl/next/cloudflare-context";
 import { GET as webRoute } from "../../apps/web/src/app/api/auth/[...all]/route";
@@ -39,6 +40,9 @@ let profile: { id: number; login: string; email: string | null };
 let emails: { email: string; primary: boolean; verified: boolean }[];
 let emailStatus: number;
 let tokenAnswer: Promise<void>;
+let removedAccounts: string[];
+let passkeyCount: number;
+let passkeyVerifiedAt: Date | null;
 
 beforeEach(() => {
   vi.stubEnv("BETTER_AUTH_URL", ORIGIN);
@@ -52,7 +56,24 @@ beforeEach(() => {
   emails = [{ email: owner.email, primary: true, verified: true }];
   emailStatus = 200;
   tokenAnswer = Promise.resolve();
+  removedAccounts = [];
+  passkeyCount = 0;
+  passkeyVerifiedAt = null;
   const prisma = {
+    auditLog: {
+      findFirst: async ({
+        where,
+      }: {
+        where: { userId: string; action: string; details: string };
+      }) =>
+        where.userId === owner.id &&
+        where.action === "account.signInMethodDeleted" &&
+        removedAccounts.includes(where.details)
+          ? { id: "removal" }
+          : null,
+    },
+    passkey: { count: async () => passkeyCount },
+    session: { findUnique: async () => ({ ...savedSession, passkeyVerifiedAt }) },
     profile: { findFirst: async () => null, create: async () => ({}) },
     authEmailRateLimit: {
       findUnique: async () => null,
@@ -110,6 +131,7 @@ async function setup(getAuth = getWebAuth, linked = false, existingUser = true) 
       : [],
     session: existingUser ? [{ ...savedSession }] : [],
     verification: [],
+    passkey: [],
   };
   const configured = await getAuth();
   const auth = betterAuth({
@@ -251,6 +273,22 @@ describe.each([
     expect(db.session).toHaveLength(2);
   });
 
+  it("does not bring back an identity that the user removed, unless they add it again", async () => {
+    removedAccounts = ["provider: github, accountId: 1234"];
+    const { auth, db } = await setup(getAuth);
+
+    const response = await completeOAuth(auth);
+
+    expect(response.headers.get("location")).toContain("signInMethodRemoved");
+    expect(db.account).toEqual([]);
+    expect(db.session).toEqual([savedSession]);
+
+    await completeOAuth(auth, true);
+    expect(db.account).toEqual([
+      expect.objectContaining({ providerId: "github", accountId: "1234", userId: owner.id }),
+    ]);
+  });
+
   it("refuses an unverified explicit link without revoking the owner's session", async () => {
     const { auth, db } = await setup(getAuth);
     emails[0].verified = false;
@@ -268,6 +306,55 @@ describe.each([
         userId: owner.id,
       }),
     ]);
+  });
+});
+
+describe("passkey registration", () => {
+  async function requestOptions(auth: TestAuth) {
+    const signature = createHmac("sha256", SECRET).update(savedSession.token).digest("base64");
+    return auth.handler(
+      new Request(`${ORIGIN}/api/auth/passkey/generate-register-options`, {
+        headers: {
+          cookie: `better-auth.session_token=${encodeURIComponent(`${savedSession.token}.${signature}`)}`,
+        },
+      }),
+    );
+  }
+
+  it.each([
+    ["the first passkey", 0, null, 200],
+    ["another passkey without a confirmation", 1, null, 403],
+    ["another passkey after an old confirmation", 1, 6, 403],
+    ["another passkey after a recent confirmation", 1, 1, 200],
+  ])("lets a session add %s only when it may", async (_, count, minutes, status) => {
+    passkeyCount = count;
+    passkeyVerifiedAt = minutes === null ? null : new Date(Date.now() - minutes * 60_000);
+    const { auth } = await setup(getWebAuth);
+    const response = await requestOptions(auth);
+    expect(response.status).toBe(status);
+    if (status === 403)
+      expect(await response.json()).toMatchObject({ code: "PASSKEY_VERIFICATION_REQUIRED" });
+  });
+
+  it("is not available in the admin console, which shares the session", async () => {
+    const { auth } = await setup(getAdminAuth);
+    expect((await requestOptions(auth)).status).toBe(404);
+  });
+});
+
+describe("validateOAuthUserInfo", () => {
+  it.each(["github", "google", "another"])("needs a verified email from %s", (providerId) => {
+    const check = (action: "create-user" | "link-account" | "sign-in", emailVerified: boolean) =>
+      validateOAuthUserInfo({
+        user: { emailVerified },
+        source: { method: "oauth", action, oauth: { providerId } } as never,
+      });
+    for (const action of ["create-user", "link-account"] as const) {
+      expect(check(action, false)).toMatchObject({ error: `${providerId}EmailNotVerified` });
+      expect(check(action, true)).toBeUndefined();
+    }
+    // An identity that is already linked keeps working after its email changes.
+    expect(check("sign-in", false)).toBeUndefined();
   });
 });
 
