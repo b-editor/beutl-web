@@ -19,13 +19,9 @@ vi.mock("../../packages/api/src/nuget/push", async (original) => ({
   pushNugetPackage: push.pushNugetPackage,
 }));
 
-import { ReleaseIdentityConflictError } from "@beutl/db";
+import { ReleaseIdentityConflictError, ReleaseLimitError } from "@beutl/db";
 import { InvalidNugetPackageError } from "../../packages/api/src/nuget/archive";
-import {
-  NugetOwnershipError,
-  NugetUnknownPackageError,
-  NugetVersionLimitError,
-} from "../../packages/api/src/nuget/push";
+import { NugetOwnershipError, NugetUnknownPackageError } from "../../packages/api/src/nuget/push";
 import app from "../../packages/api/src/v3/packages";
 
 // The Beutl app publishes a .nupkg its user approved with its session, not a NuGet API key (b-editor/beutl-web#373).
@@ -99,7 +95,7 @@ describe("PUT /api/v3/packages", () => {
   it.each([
     [new NugetUnknownPackageError(), 404, "packageNotFound"],
     [new NugetOwnershipError(), 403, "doNotHavePermissions"],
-    [new NugetVersionLimitError(), 403, "unknown"],
+    [new ReleaseLimitError(), 403, "unknown"],
     [new ReleaseIdentityConflictError(), 409, "releaseVersionAlreadyExists"],
     [new InvalidNugetPackageError("Missing package"), 400, "invalidPackageFile"],
   ])("answers a refused push with an API error (%o)", async (error, status, code) => {

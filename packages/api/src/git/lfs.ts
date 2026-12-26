@@ -367,81 +367,93 @@ export async function handleLfsBatch(
   const presignBucket = needsPresign ? await getBucket() : undefined;
   if (needsPresign && !presignBucket?.presignUpload)
     throw new Error("Object storage cannot presign LFS uploads");
+  const uploadUrls = new Map<string, { href: string; expires_at: string }>();
   if (needsPresign) {
-    // Record how long B2 will accept the object before any URL leaves this Worker.
-    const oidsToPresign = new Set(
-      requested.flatMap(({ oid }, index) => (!ready[index] && records.has(oid) ? [oid] : [])),
-    );
-    for (const oid of oidsToPresign) {
-      const remember = async () => {
-        const current = await storage.get<LfsRecord>(`lfs:${oid}`);
-        if (!current || current.verified || current.discarded) return;
-        await storage.put<LfsRecord>(`lfs:${oid}`, {
-          ...current,
-          uploadUrlUntil: Date.now() + UPLOAD_URL_LIFETIME_MS,
-        });
-      };
-      await (options?.runForOid ? options.runForOid(oid, remember) : remember());
-    }
-  }
-
-  const objects = await Promise.all(
-    requested.map(async ({ oid, size }, index) => {
-      if (ready[index]) return ready[index];
-      const record = records.get(oid);
-      if (!record)
-        return {
-          oid,
-          size,
-          error: {
-            code: 413,
-            message: overQuota.has(oid)
-              ? "Account storage quota exceeded"
-              : "Repositories are limited to 10,000 LFS objects",
-          },
-        };
-      // The client's own repository credential authorizes tus and verification requests.
-      const reservedUntil = new Date(record.expiresAt).toISOString();
-      const verify = {
-        href: `${base}/${oid}/verify`,
-        header: credential,
-        expires_at: reservedUntil,
-      };
-      if (transfer === "beutl-tus")
-        return {
-          oid,
-          size,
-          authenticated: true,
-          actions: {
-            upload: { href: `${base}/${oid}/tus`, header: credential, expires_at: reservedUntil },
-            verify,
-          },
-        };
+    // Sign inside the queue of each object, from the record as it is now: B2 accepts the PUT
+    // whatever happens to the reservation, so the record must exist and hold the expiry of every
+    // URL that leaves this Worker.
+    const sign = async (oid: string) => {
+      const current = await storage.get<LfsRecord>(`lfs:${oid}`);
+      if (!current || current.verified || current.discarded || current.expiresAt <= Date.now())
+        return;
       const lifetime = Math.max(
         1000,
-        Math.min(UPLOAD_URL_LIFETIME_MS, record.expiresAt - Date.now()),
+        Math.min(UPLOAD_URL_LIFETIME_MS, current.expiresAt - Date.now()),
       );
+      const until = Date.now() + lifetime;
+      await storage.put<LfsRecord>(`lfs:${oid}`, {
+        ...current,
+        uploadUrlUntil: Math.max(current.uploadUrlUntil ?? 0, until),
+      });
+      uploadUrls.set(oid, {
+        href: await presignBucket!.presignUpload!(
+          lfsKey(repoId, oid),
+          current.size,
+          oid,
+          Math.floor(lifetime / 1000),
+        ),
+        expires_at: new Date(until).toISOString(),
+      });
+    };
+    const oids = new Set(
+      requested.flatMap(({ oid }, index) => (!ready[index] && records.has(oid) ? [oid] : [])),
+    );
+    await Promise.all(
+      [...oids].map((oid) =>
+        options?.runForOid ? options.runForOid(oid, () => sign(oid)) : sign(oid),
+      ),
+    );
+  }
+
+  const objects = requested.map(({ oid, size }, index) => {
+    if (ready[index]) return ready[index];
+    const record = records.get(oid);
+    if (!record)
+      return {
+        oid,
+        size,
+        error: {
+          code: 413,
+          message: overQuota.has(oid)
+            ? "Account storage quota exceeded"
+            : "Repositories are limited to 10,000 LFS objects",
+        },
+      };
+    // The client's own repository credential authorizes tus and verification requests.
+    const reservedUntil = new Date(record.expiresAt).toISOString();
+    const verify = {
+      href: `${base}/${oid}/verify`,
+      header: credential,
+      expires_at: reservedUntil,
+    };
+    if (transfer === "beutl-tus")
       return {
         oid,
         size,
         authenticated: true,
         actions: {
-          // B2 stores the PUT body only if its length and SHA-256 match this object.
-          upload: {
-            href: await presignBucket!.presignUpload!(
-              lfsKey(repoId, oid),
-              size,
-              oid,
-              Math.floor(lifetime / 1000),
-            ),
-            header: { "x-amz-checksum-sha256": sha256Base64(oid) },
-            expires_at: new Date(Date.now() + lifetime).toISOString(),
-          },
+          upload: { href: `${base}/${oid}/tus`, header: credential, expires_at: reservedUntil },
           verify,
         },
       };
-    }),
-  );
+    const uploadUrl = uploadUrls.get(oid);
+    if (!uploadUrl)
+      return {
+        oid,
+        size,
+        error: { code: 409, message: "The upload ended during this request. Try again." },
+      };
+    return {
+      oid,
+      size,
+      authenticated: true,
+      actions: {
+        // B2 stores the PUT body only if its length and SHA-256 match this object.
+        upload: { ...uploadUrl, header: { "x-amz-checksum-sha256": sha256Base64(oid) } },
+        verify,
+      },
+    };
+  });
   return new Response(JSON.stringify({ transfer, objects }), {
     headers: { "Content-Type": "application/vnd.git-lfs+json", "Cache-Control": "no-store" },
   });

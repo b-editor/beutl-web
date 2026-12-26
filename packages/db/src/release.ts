@@ -22,6 +22,14 @@ export class ReleaseIdentityConflictError extends Error {
   }
 }
 
+/** Searches, registrations and the project page load every version of a package. */
+export const RELEASES_PER_PACKAGE = 1000;
+export class ReleaseLimitError extends Error {
+  constructor() {
+    super(`A package can have at most ${RELEASES_PER_PACKAGE} versions.`);
+  }
+}
+
 export async function reservePublishedReleaseIdentity(
   tx: PrismaTransaction,
   release: { id: string; packageId: string; version: string },
@@ -279,6 +287,7 @@ export async function createRelease({
     const versions = await db.release.findMany({ where: { packageId }, select: { version: true } });
     if (used || versions.some((r) => normalizeNugetVersion(r.version) === nugetVersion))
       throw new ReleaseIdentityConflictError();
+    if (versions.length >= RELEASES_PER_PACKAGE) throw new ReleaseLimitError();
     // Files are attached through updateRelease's transactional publication path.
     if (published) throw new Error("Create a draft and attach its file before publishing");
     return db.release.create({

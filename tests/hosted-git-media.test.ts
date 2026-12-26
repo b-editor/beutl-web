@@ -20,6 +20,7 @@ import {
 } from "./stubs/git-access-tokens";
 import {
   type GitDurableStorage,
+  handleLfsBatch,
   type LfsPart,
   type LfsRecord,
   lfsKey,
@@ -1448,6 +1449,39 @@ describe("Stock Git LFS basic transfers", () => {
     expect(await f.storage.get(`lfs:${oid}`)).toBeUndefined();
     expect(await f.storage.get("lfsCount")).toBe(0);
   });
+  it.each(["discarded", "deleted"])(
+    "signs no URL for a reservation that was %s while the batch ran",
+    async (ending) => {
+      const { storage, bucket, accounting } = fixture();
+      const oid = hash(new Uint8Array([1, 2, 3]));
+      const response = await handleLfsBatch(
+        new Request(`https://beutl.test/api/v3/git/${repoId}.git/info/lfs/objects/batch`, {
+          method: "POST",
+          body: JSON.stringify({ operation: "upload", objects: [{ oid, size: 3 }] }),
+        }),
+        bucket as never,
+        storage,
+        repoId,
+        "write",
+        accounting as never,
+        {
+          runForOid: async (_oid, work) => {
+            if (ending === "deleted") await storage.delete(`lfs:${oid}`);
+            else
+              await storage.put(`lfs:${oid}`, {
+                ...(await storage.get<LfsRecord>(`lfs:${oid}`))!,
+                discarded: true,
+              });
+            return work();
+          },
+        },
+      );
+      expect((await response.json()).objects).toEqual([
+        { oid, size: 3, error: { code: 409, message: expect.any(String) } },
+      ]);
+      expect(bucket.presigned).toEqual([]);
+    },
+  );
   it("leaves objects over 5 GB to the desktop agent and limits every object to 10,000 parts of 32 MiB", async () => {
     const f = fixture();
     const objects = [

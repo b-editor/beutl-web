@@ -16,6 +16,7 @@ import {
   refreshNugetPackageMetadata,
   ReleaseArtifactLockedError,
   ReleaseIdentityConflictError,
+  ReleaseLimitError,
 } from "@beutl/db";
 import { authenticated } from "@/lib/auth-guard";
 import {
@@ -369,6 +370,7 @@ export async function createRelease({
         ) {
           return { success: false, message: t("developer:release.versionReserved") };
         }
+        if (error instanceof ReleaseLimitError) return { success: false, message: error.message };
         throw error;
       }
     });

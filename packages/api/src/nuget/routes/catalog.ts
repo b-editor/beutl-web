@@ -9,7 +9,6 @@ import {
 } from "@beutl/core";
 import { getDb, packageNameFilter } from "@beutl/db";
 import {
-  catalogMetadata,
   catalogReleaseSelect,
   classifyNugetReleases,
   manifestVersions,

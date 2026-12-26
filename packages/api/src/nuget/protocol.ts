@@ -8,12 +8,7 @@ import {
   type NugetMetadata,
 } from "@beutl/core";
 import type { createStorageOperations } from "../storage/files";
-import {
-  catalogMetadata,
-  sortNugetReleases,
-  type NugetPackage,
-  type CatalogRelease,
-} from "./catalog";
+import { catalogMetadata, type NugetPackage, type CatalogRelease } from "./catalog";
 
 export type NugetEnv = {
   Bindings: {
