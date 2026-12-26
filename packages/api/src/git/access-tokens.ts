@@ -124,10 +124,9 @@ export async function revokeGitAccessToken(
   ownerId: string,
   repoId: string,
   tokenId: string,
+  prisma?: PrismaTransaction,
 ): Promise<boolean> {
-  const { count } = await (
-    await getDb()
-  ).gitAccessToken.updateMany({
+  const { count } = await (prisma ?? (await getDb())).gitAccessToken.updateMany({
     where: { id: tokenId, repoId, ownerId, revokedAt: null },
     data: { revokedAt: new Date() },
   });

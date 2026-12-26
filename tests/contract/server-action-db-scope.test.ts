@@ -19,12 +19,13 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@beutl/next/language", () => ({ getLanguage: async () => "en" }));
 
-function provider() {
+function provider(tags: string[] = []) {
   return vi.fn(
     async () =>
       ({
         package: {
           findFirst: async () => ({ userId: "owner" }),
+          findUnique: async () => ({ tags }),
           update: async () => ({ name: "Beutl.Extensions.Karaoke" }),
         },
         auditLog: { create: async () => ({}) },
@@ -57,6 +58,16 @@ describe("Server Action database clients outside a React render", () => {
     expect(
       await updateTag({ packageId: "package", tags: ["beutl-material", ...many] }),
     ).toMatchObject({ success: true });
+  });
+
+  it("lets tags from before the limits shrink, but not change or grow", async () => {
+    const stored = ["beutl-material", ...Array.from({ length: 53 }, (_, i) => `tag-${i}`)];
+    setDbProvider(provider(stored));
+    const save = async (tags: string[]) =>
+      (await updateTag({ packageId: "package", tags })).success;
+    expect(await save(stored.slice(0, -1))).toBe(true);
+    expect(await save([...stored, "new"])).toBe(false);
+    expect(await save([...stored.slice(0, -1), "new"])).toBe(false);
   });
 
   it("deduplicates concurrent client acquisition inside an action", async () => {

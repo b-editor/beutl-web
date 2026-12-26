@@ -38,6 +38,7 @@ describe("passkey confirmation", () => {
     vi.clearAllMocks();
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(location, "reload").mockImplementation(() => {});
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -54,9 +55,11 @@ describe("passkey confirmation", () => {
     ["another account", async () => signedInAs("other"), false],
     ["a refused passkey", async () => ({ data: null, error: { message: "refused" } }), false],
     ["a cancelled prompt", async () => Promise.reject(new Error("cancelled")), false],
-  ])("accepts only a passkey of the account: %s", async (_, answer, confirmed) => {
+  ])("accepts only a passkey of the account: %s", async (used, answer, confirmed) => {
     mocks.signIn.mockImplementation(answer);
     await expect(confirmWithPasskey("owner")).resolves.toBe(confirmed);
+    // The browser now has the session of the other account, so the page must show that one.
+    expect(location.reload).toHaveBeenCalledTimes(used === "another account" ? 1 : 0);
   });
 
   const clickAddPasskey = () =>

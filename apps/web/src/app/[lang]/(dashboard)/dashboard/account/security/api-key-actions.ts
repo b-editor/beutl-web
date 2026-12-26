@@ -17,7 +17,12 @@ import {
   revokeNugetToken,
 } from "@beutl/api/nuget/tokens";
 import { isGitRepositoryId, isValidGitAccessTokenName, type ActionResult } from "@beutl/core";
-import { hasRecentPasskeyConfirmation, isRecentSignIn, type PrismaTransaction } from "@beutl/db";
+import {
+  hasRecentPasskeyConfirmation,
+  isRecentSignIn,
+  startRetryableTransaction,
+  type PrismaTransaction,
+} from "@beutl/db";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
@@ -204,15 +209,18 @@ export async function revokeApiKey(input: ApiKeyTarget): Promise<ActionResult> {
     const parsed = target.safeParse(input);
     if (!parsed.success) throw new ApiKeyError("invalidSettings");
     const data = parsed.data;
-    const revoked =
-      data.kind === "nuget"
-        ? await revokeNugetToken(userId, data.id)
-        : await revokeGitAccessToken(userId, data.repositoryId, data.id);
-    if (!revoked) throw new ApiKeyError("notFound");
-    await addAuditLog({
-      userId,
-      action: auditLogActions.account.apiKeyRevoked,
-      details: `kind: ${data.kind}, id: ${data.id}`,
+    await startRetryableTransaction(async (prisma) => {
+      const revoked =
+        data.kind === "nuget"
+          ? await revokeNugetToken(userId, data.id, prisma)
+          : await revokeGitAccessToken(userId, data.repositoryId, data.id, prisma);
+      if (!revoked) throw new ApiKeyError("notFound");
+      await addAuditLog({
+        userId,
+        action: auditLogActions.account.apiKeyRevoked,
+        details: `kind: ${data.kind}, id: ${data.id}`,
+        prisma,
+      });
     });
     return undefined;
   }, true);

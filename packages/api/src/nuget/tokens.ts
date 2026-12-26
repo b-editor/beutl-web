@@ -58,10 +58,8 @@ export async function createNugetToken(
   });
 }
 
-export async function revokeNugetToken(userId: string, id: string) {
-  const { count } = await (
-    await getDb()
-  ).nugetToken.updateMany({
+export async function revokeNugetToken(userId: string, id: string, prisma?: PrismaTransaction) {
+  const { count } = await (prisma ?? (await getDb())).nugetToken.updateMany({
     where: { id, userId, revokedAt: null },
     data: { revokedAt: new Date() },
   });

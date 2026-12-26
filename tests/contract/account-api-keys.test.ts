@@ -270,8 +270,8 @@ describe("Account security API keys", () => {
     const created = await withDb(() => actions.createApiKey(nugetInput));
     await withDb(() => actions.createApiKey(gitInput));
     await withDb(() => actions.revokeApiKey({ kind: "repository", id: tokenId, repositoryId }));
-    // A key and the entry of its creation commit together.
-    for (const [{ prisma }] of mocks.audit.mock.calls.slice(0, 2)) expect(prisma).toBe(db);
+    // A key changes together with its entry.
+    for (const [{ prisma }] of mocks.audit.mock.calls) expect(prisma).toBe(db);
     expect(mocks.audit.mock.calls.map(([{ prisma: _, ...entry }]) => entry)).toEqual([
       {
         userId: "owner",

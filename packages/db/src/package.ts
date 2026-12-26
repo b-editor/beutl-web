@@ -876,6 +876,13 @@ export async function reorderDevPackageScreenshots({
   return prisma ? run(prisma) : startRetryableTransaction(run);
 }
 
+export async function getPackageTags({ packageId }: { packageId: string }): Promise<string[]> {
+  const pkg = await (
+    await getDb()
+  ).package.findUnique({ where: { id: packageId }, select: { tags: true } });
+  return pkg?.tags ?? [];
+}
+
 export async function updateDevPackageTags({
   packageId,
   tags,

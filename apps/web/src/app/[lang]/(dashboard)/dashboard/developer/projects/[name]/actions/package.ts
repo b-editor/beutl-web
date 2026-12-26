@@ -15,6 +15,7 @@ import {
   deleteDevPackage,
   getPackageNameFromPackageId,
   getPackagePublishedByIdOrThrow,
+  getPackageTags,
   retrieveDevPackageByName,
   startTransaction,
   updateDevPackageDescription,
@@ -268,6 +269,21 @@ export async function uploadIcon(formData: FormData): Promise<ActionResult> {
   });
 }
 
+/** The form removes one tag at a time, so tags from before the limits may stay while they shrink. */
+async function tagsFit(packageId: string, tags: string[]) {
+  const visible = tags.filter((tag) => !isReservedPackageTag(tag));
+  if (
+    visible.length <= PACKAGE_TAG_MAX_COUNT &&
+    visible.every((tag) => tag.length <= PACKAGE_TAG_MAX_LENGTH)
+  )
+    return true;
+  const current = await getPackageTags({ packageId });
+  return (
+    visible.every((tag) => current.includes(tag)) &&
+    visible.length <= current.filter((tag) => !isReservedPackageTag(tag)).length
+  );
+}
+
 export async function updateTag({
   packageId,
   tags,
@@ -281,8 +297,8 @@ export async function updateTag({
     return await sameUser(packageId, session.user.id, t, async () => {
       if (
         !Array.isArray(tags) ||
-        tags.some((tag) => typeof tag !== "string" || tag.length > PACKAGE_TAG_MAX_LENGTH) ||
-        tags.filter((tag) => !isReservedPackageTag(tag)).length > PACKAGE_TAG_MAX_COUNT
+        tags.some((tag) => typeof tag !== "string") ||
+        !(await tagsFit(packageId, tags))
       ) {
         return { success: false, message: t("invalidRequest") };
       }
