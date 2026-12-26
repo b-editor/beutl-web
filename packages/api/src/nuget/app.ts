@@ -30,6 +30,8 @@ app.use(
 );
 app.use("*", async (c, next) => {
   c.header("X-Content-Type-Options", "nosniff");
+  // A browser would run the scripts in a publisher's nuspec, which is XML.
+  c.header("Content-Security-Policy", "default-src 'none'; sandbox");
   c.header("Cache-Control", "no-store");
   await next();
 });

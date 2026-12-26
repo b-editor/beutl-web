@@ -1,26 +1,22 @@
 // v1/account is the authentication backbone: the ONLY place that mints access
 // JWTs (createJwtToken) and refresh tokens (prepareRefreshToken), which every v3
-// endpoint validates via api/auth.ts (getUserId). Do NOT retire this file;
-// only its genuinely-dead sub-routes are deprecated. Preserve the JWT claim
-// names and response fields; desktop clients treat refresh tokens as opaque.
+// endpoint validates via api/auth.ts (getUserId). Do NOT retire this file.
+// Preserve the JWT claim names and response fields; desktop clients treat refresh tokens as opaque.
 // See docs/adr/0001-v1-account-is-the-auth-backbone.md for crypto migrations.
 import { zValidator } from "@hono/zod-validator";
 import { getIP } from "better-auth/api";
 import { Hono } from "hono";
 import { z } from "zod";
-import { getUserIdFromHeaders } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
 import { consumeRateLimits } from "../api/rate-limit";
 import {
   createNativeAppAuth,
   consumeNativeAppAuthCode,
-  findNativeAppAuthById,
   findNativeAppAuthBySessionId,
-  updateNativeAppAuthForHandler,
   startRetryableTransaction,
 } from "@beutl/db";
 import { createNativeRefreshToken, rotateNativeRefreshTokenByToken } from "@beutl/db";
-import { createHash, isAllowedNativeAuthContinueUrl, nativeAuthCallbackUrl } from "@beutl/core";
+import { createHash, isAllowedNativeAuthContinueUrl } from "@beutl/core";
 import { sign } from "hono/jwt";
 
 const createAuthUriSchema = z.object({
@@ -217,51 +213,6 @@ const app = new Hono()
       auth_uri: `${currentUrl.origin}/account/native-auth/handler?identifier=${auth.id}`,
       session_id: auth.sessionId,
     });
-  })
-  // @deprecated Dead endpoint. The live native-auth handler is the page at
-  // (auth-flow)/account/native-auth/handler/page.tsx (createAuthUri points there,
-  // not at this API route). Kept until client telemetry confirms no desktop build
-  // calls GET /api/v1/account/handler.
-  .get("/handler", async (c) => {
-    // Device-bound OAuth credentials must not mint independent legacy grants.
-    const userId = await getUserIdFromHeaders(c.req.raw.headers);
-    if (!userId) {
-      return c.json(await apiErrorResponse("authenticationIsRequired"), {
-        status: 401,
-      });
-    }
-    const identifier = c.req.query("identifier");
-    if (!identifier) {
-      return c.json(await apiErrorResponse("invalidRequestBody"), {
-        status: 400,
-      });
-    }
-    const auth = await findNativeAppAuthById({
-      id: identifier,
-    });
-    if (!auth) {
-      return c.json(await apiErrorResponse("invalidRequestBody"), {
-        status: 400,
-      });
-    }
-
-    const code = crypto.randomUUID();
-    const codeExpires = new Date(Date.now() + 1000 * 60 * 30);
-    const { code: authCode, continueUrl } = await updateNativeAppAuthForHandler({
-      id: identifier,
-      userId,
-      code,
-      codeExpires,
-    });
-
-    let target: string;
-    try {
-      target = nativeAuthCallbackUrl(continueUrl, authCode ?? "");
-    } catch {
-      // A continue URL that is not allowed is the caller's input.
-      return c.json(await apiErrorResponse("invalidRequestBody"), { status: 400 });
-    }
-    return c.redirect(target);
   })
   .post("/refresh", zValidator("json", refreshTokenSchema), async (c) => {
     const { refresh_token, token: _unusedAccessToken } = c.req.valid("json");

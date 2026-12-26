@@ -539,6 +539,10 @@ describe("NuGet package identities and metadata", () => {
     expect(() => normalizeNugetVersion("2147483648.0.0")).toThrow();
     expect(() => normalizeNugetId("../other")).toThrow();
   });
+  it("rejects a run of underscores with an invalid end without backtracking", () => {
+    expect(() => normalizeNugetId(`${"_".repeat(50)}!`)).toThrow("Invalid NuGet package ID");
+    expect(normalizeNugetId("a__B.c_d-_e")).toBe("a__b.c_d-_e");
+  });
   it("sorts revisions, stable versions and numeric prerelease identifiers as NuGet versions", () => {
     expect(
       ["1.0.0-beta.10", "1.0.0.2", "1.0.0", "1.0.0-beta.9"].sort(compareNugetVersions),

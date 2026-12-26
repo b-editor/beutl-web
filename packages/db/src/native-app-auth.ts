@@ -57,36 +57,6 @@ export async function findNativeAppAuthById({
   });
 }
 
-export async function updateNativeAppAuthForHandler({
-  id: identifier,
-  userId,
-  code,
-  codeExpires,
-  prisma,
-}: {
-  id: string;
-  userId: string;
-  code: string;
-  codeExpires: Date;
-  prisma?: PrismaTransaction;
-}) {
-  const db = prisma ?? (await getDb());
-  return await db.nativeAppAuth.update({
-    where: {
-      id: identifier,
-    },
-    data: {
-      userId,
-      code,
-      codeExpires,
-    },
-    select: {
-      code: true,
-      continueUrl: true,
-    },
-  });
-}
-
 export async function findNativeAppAuthBySessionId({
   sessionId,
   prisma,

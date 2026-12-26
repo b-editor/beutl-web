@@ -64,6 +64,12 @@ const db = {
   user: { findFirst: vi.fn(), update: vi.fn() },
   session: { findFirst: vi.fn(), deleteMany: vi.fn() },
   refreshTokenFamily: { updateMany: vi.fn() },
+  nativeAppAuth: { deleteMany: vi.fn() },
+  oauthAccessToken: { deleteMany: vi.fn() },
+  oauthRefreshToken: { deleteMany: vi.fn() },
+  nativeDevice: { deleteMany: vi.fn() },
+  nugetToken: { updateMany: vi.fn() },
+  gitAccessToken: { updateMany: vi.fn() },
   verification: { create: vi.fn() },
   confirmationToken: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
   authEmailRateLimit: {
@@ -187,7 +193,16 @@ beforeEach(() => {
       }
     return { count };
   });
-  db.refreshTokenFamily.updateMany.mockResolvedValue({ count: 0 });
+  for (const revoke of [
+    db.refreshTokenFamily.updateMany,
+    db.nativeAppAuth.deleteMany,
+    db.oauthAccessToken.deleteMany,
+    db.oauthRefreshToken.deleteMany,
+    db.nativeDevice.deleteMany,
+    db.nugetToken.updateMany,
+    db.gitAccessToken.updateMany,
+  ])
+    revoke.mockResolvedValue({ count: 0 });
   db.verification.create.mockImplementation(async ({ data }) => ({
     id: crypto.randomUUID(),
     ...data,

@@ -16,64 +16,85 @@ export async function getUserSecurityOverview({
   prisma?: PrismaTransaction;
 }) {
   const db = prisma ?? (await getDb());
-  const [accounts, passkeys, sessions, refreshTokenFamilies, activeRefreshTokenFamilyCount] =
-    await Promise.all([
-      db.account.findMany({
-        where: { userId },
-        select: { id: true, providerId: true, createdAt: true },
-        orderBy: { createdAt: "asc" },
-      }),
-      db.passkey.findMany({
-        where: { userId },
-        select: {
-          id: true,
-          name: true,
-          aaguid: true,
-          deviceType: true,
-          backedUp: true,
-          createdAt: true,
-          usedAt: true,
-        },
-        orderBy: { createdAt: "asc" },
-        take: USER_SECURITY_RELATION_LIMIT + 1,
-      }),
-      db.session.findMany({
-        where: { userId, expiresAt: { gt: now } },
-        select: {
-          id: true,
-          createdAt: true,
-          updatedAt: true,
-          expiresAt: true,
-          ipAddress: true,
-          userAgent: true,
-        },
-        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-        take: USER_SECURITY_RELATION_LIMIT + 1,
-      }),
-      db.refreshTokenFamily.findMany({
-        where: { userId, expiresAt: { gt: now } },
-        select: { id: true, createdAt: true, expiresAt: true, revokedAt: true },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: USER_SECURITY_RELATION_LIMIT + 1,
-      }),
-      // 一覧は打ち切るので、失効できるものが残っているかは上限に依らず数える。
-      db.refreshTokenFamily.count({
-        where: { userId, expiresAt: { gt: now }, revokedAt: null },
-      }),
-    ]);
-  return {
-    activeRefreshTokenFamilyCount,
+  const [
     accounts,
     passkeys,
     sessions,
     refreshTokenFamilies,
+    nativeDevices,
+    nugetTokenCount,
+    gitAccessTokenCount,
+  ] = await Promise.all([
+    db.account.findMany({
+      where: { userId },
+      select: { id: true, providerId: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    db.passkey.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        name: true,
+        aaguid: true,
+        deviceType: true,
+        backedUp: true,
+        createdAt: true,
+        usedAt: true,
+      },
+      orderBy: { createdAt: "asc" },
+      take: USER_SECURITY_RELATION_LIMIT + 1,
+    }),
+    db.session.findMany({
+      where: { userId, expiresAt: { gt: now } },
+      select: {
+        id: true,
+        createdAt: true,
+        updatedAt: true,
+        expiresAt: true,
+        ipAddress: true,
+        userAgent: true,
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      take: USER_SECURITY_RELATION_LIMIT + 1,
+    }),
+    db.refreshTokenFamily.findMany({
+      where: { userId, expiresAt: { gt: now } },
+      select: { id: true, createdAt: true, expiresAt: true, revokedAt: true },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: USER_SECURITY_RELATION_LIMIT + 1,
+    }),
+    // OAuth でサインインした端末。付与はセッションとは別に残るので、別に示す。
+    db.nativeDevice.findMany({
+      where: { userId },
+      select: { id: true, name: true, clientId: true, createdAt: true },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: USER_SECURITY_RELATION_LIMIT + 1,
+    }),
+    db.nugetToken.count({ where: { userId, revokedAt: null, expiresAt: { gt: now } } }),
+    db.gitAccessToken.count({
+      where: { ownerId: userId, revokedAt: null, repository: { deletedAt: null } },
+    }),
+  ]);
+  return {
+    accounts,
+    passkeys,
+    sessions,
+    refreshTokenFamilies,
+    nativeDevices,
+    nugetTokenCount,
+    gitAccessTokenCount,
   };
 }
 
-// Web のセッションを削除し、デスクトップアプリのリフレッシュトークン系列を失効させる。
-// 失効済みの系列は rotateNativeRefreshTokenByToken が拒否するため、アプリは次の
-// 更新で再サインインを求められる。発行済みのアクセストークン (JWT) と Web の
-// cookie キャッシュはそれぞれの有効期限までは残る。
+// 乗っ取りの疑いがある利用者として操作できる資格情報を、すべて失効させる。
+// - Web のセッションを削除する。交換前の OAuth の認可コードも、セッションが無ければ使えない。
+// - 旧方式のリフレッシュトークン系列を失効させる。失効済みの系列は
+//   rotateNativeRefreshTokenByToken が拒否するため、アプリは次の更新で再サインインを
+//   求められる。同意済みで交換前の認可コードは、交換すると新しい系列になるので消す。
+// - OAuth の付与は、セッションを削除しても残って更新を続けられるので、端末の登録とともに消す。
+// - NuGet と Git のトークンは、サインインとは別に使い続けられるので失効させる。
+// 発行済みの旧方式のアクセストークン (JWT) と Web の cookie キャッシュは、それぞれの
+// 有効期限までは残る。
 export async function revokeAllUserSessions({
   userId,
   now = new Date(),
@@ -90,8 +111,23 @@ export async function revokeAllUserSessions({
     where: { userId, revokedAt: null },
     data: { revokedAt: now },
   });
+  await db.nativeAppAuth.deleteMany({ where: { userId } });
+  await db.oauthAccessToken.deleteMany({ where: { userId } });
+  await db.oauthRefreshToken.deleteMany({ where: { userId } });
+  const nativeDevices = await db.nativeDevice.deleteMany({ where: { userId } });
+  const nugetTokens = await db.nugetToken.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: now },
+  });
+  const gitAccessTokens = await db.gitAccessToken.updateMany({
+    where: { ownerId: userId, revokedAt: null },
+    data: { revokedAt: now },
+  });
   return {
     sessions: sessions.count,
     refreshTokenFamilies: refreshTokenFamilies.count,
+    nativeDevices: nativeDevices.count,
+    nugetTokens: nugetTokens.count,
+    gitAccessTokens: gitAccessTokens.count,
   };
 }

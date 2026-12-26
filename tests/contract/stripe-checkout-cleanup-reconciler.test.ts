@@ -29,6 +29,9 @@ const mocks = vi.hoisted(() => ({
   markResolutionIntervention: vi.fn(),
   findPackagePaymentReference: vi.fn(),
   rescheduleIntervention: vi.fn(),
+  recordIntervention: vi.fn(),
+  getResolution: vi.fn(),
+  finalizeResolution: vi.fn(),
 }));
 
 vi.mock("@beutl/db", () => ({
@@ -59,6 +62,9 @@ vi.mock("@beutl/db", () => ({
   markPackageCheckoutResolutionIntervention: mocks.markResolutionIntervention,
   findPackagePaymentReference: mocks.findPackagePaymentReference,
   reschedulePackageCheckoutIntervention: mocks.rescheduleIntervention,
+  recordPackageCheckoutIntervention: mocks.recordIntervention,
+  getPackageCheckoutResolution: mocks.getResolution,
+  finalizePackageCheckoutResolution: mocks.finalizeResolution,
 }));
 import { reconcileStripeCheckoutCleanups } from "../../packages/api/src/billing/stripe-checkout-cleanups";
 
@@ -101,6 +107,7 @@ describe("Stripe Checkout cleanup reconciler", () => {
     mocks.resolutionRefundsSettled.mockResolvedValue(true);
     mocks.markResolutionResolved.mockResolvedValue({ count: 1 });
     mocks.rescheduleIntervention.mockResolvedValue({ count: 1 });
+    mocks.getResolution.mockResolvedValue({ revision: 1 });
     mocks.findPackagePaymentReference.mockResolvedValue({
       fulfillmentValidated: true,
       revokedAt: null,
@@ -123,6 +130,56 @@ describe("Stripe Checkout cleanup reconciler", () => {
     expect(mocks.expire).toHaveBeenCalledWith("cs_1");
     expect(mocks.complete).toHaveBeenCalledWith({ id: "c1", leaseToken: expect.any(String) });
     expect(result.completed).toBe(1);
+  });
+
+  describe("a completed package purchase whose buyer or package is being deleted", () => {
+    const reconcile = () =>
+      reconcileStripeCheckoutCleanups(new Date("2026-08-25T00:00:00Z"), "sk_test", {
+        checkout: { sessions: { retrieve: mocks.retrieveSession, expire: mocks.expire } },
+        paymentIntents: { retrieve: mocks.paymentRetrieve },
+      } as never);
+    beforeEach(() => {
+      mocks.retrieveSession.mockResolvedValue({
+        id: "cs_1",
+        status: "complete",
+        customer: "cus_1",
+        payment_intent: "pi_1",
+        metadata: { beutlApplication: "beutl-web", beutlUserId: "u1" },
+      });
+      mocks.paymentRetrieve.mockResolvedValue({
+        id: "pi_1",
+        amount: 500,
+        currency: "usd",
+        customer: "cus_1",
+        metadata: { beutlPurchaseKind: "package", beutlUserId: "u1", packageId: "p1" },
+      });
+    });
+
+    it.each([
+      ["still active", null],
+      ["already refunded or disputed", new Date("2026-08-01T00:00:00Z")],
+    ])("does not refund a delivered purchase that is %s", async (_, revokedAt) => {
+      mocks.findPackagePaymentReference.mockResolvedValue({
+        fulfillmentValidated: true,
+        revokedAt,
+      });
+      expect((await reconcile()).completed).toBe(1);
+      expect(mocks.findPackagePaymentReference).toHaveBeenCalledWith({ paymentId: "pi_1" });
+      expect(mocks.scheduleRefund).not.toHaveBeenCalled();
+      expect(mocks.deleteAttempt).toHaveBeenCalledWith({ stripeCheckoutSessionId: "cs_1" });
+    });
+
+    // Payment and deletion can race. The deletion then keeps the purchase from being delivered.
+    it.each([
+      ["was never recorded", null],
+      ["was not delivered", { fulfillmentValidated: false, revokedAt: null }],
+    ])("refunds a payment that %s", async (_, reference) => {
+      mocks.findPackagePaymentReference.mockResolvedValue(reference);
+      expect((await reconcile()).completed).toBe(1);
+      expect(mocks.scheduleRefund).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ paymentIntentId: "pi_1", amount: 500, currency: "usd" }),
+      );
+    });
   });
 
   it("replays a response-lost detached create with its exact key and atomically records cleanup", async () => {
@@ -207,7 +264,7 @@ describe("Stripe Checkout cleanup reconciler", () => {
     );
   });
 
-  it("hydrates multiple completed Sessions and schedules noncanonical refund through production reconciliation", async () => {
+  async function reconcileTwoCompletedSessions(accountDeletionAt: Date | null) {
     mocks.listDue.mockResolvedValue([]);
     mocks.claimInterventions.mockResolvedValue([
       {
@@ -217,7 +274,7 @@ describe("Stripe Checkout cleanup reconciler", () => {
         userId: "u1",
         packageId: "p1",
         customerId: "cus_1",
-        accountDeletionAt: null,
+        accountDeletionAt,
         paramsJson: JSON.stringify({
           line_items: [{ price_data: { unit_amount: 500, currency: "usd" } }],
           metadata: { packageCheckoutAttemptId: "token-1" },
@@ -228,6 +285,7 @@ describe("Stripe Checkout cleanup reconciler", () => {
     const sessions = [
       {
         id: "cs_a",
+        mode: "payment",
         status: "complete",
         customer: "cus_1",
         amount_total: 500,
@@ -243,6 +301,7 @@ describe("Stripe Checkout cleanup reconciler", () => {
       },
       {
         id: "cs_b",
+        mode: "payment",
         status: "complete",
         customer: "cus_1",
         amount_total: 500,
@@ -257,10 +316,6 @@ describe("Stripe Checkout cleanup reconciler", () => {
         },
       },
     ];
-    mocks.findPackagePaymentReference.mockResolvedValue({
-      fulfillmentValidated: true,
-      revokedAt: null,
-    });
     const client = {
       checkout: {
         sessions: {
@@ -292,6 +347,20 @@ describe("Stripe Checkout cleanup reconciler", () => {
       "sk_test",
       client as never,
     );
-    expect(mocks.claimInterventions).toHaveBeenCalled();
+  }
+  const refundsOf = (paymentIntentId: string) =>
+    expect.objectContaining({ refunds: [expect.objectContaining({ paymentIntentId })] });
+
+  it("hydrates multiple completed Sessions and schedules noncanonical refund through production reconciliation", async () => {
+    await reconcileTwoCompletedSessions(null);
+    expect(mocks.scheduleResolutionRefunds).toHaveBeenCalledExactlyOnceWith(refundsOf("pi_b"));
+  });
+
+  it("refunds only the undelivered one of several payments when the account is deleted", async () => {
+    mocks.findPackagePaymentReference.mockImplementation(async ({ paymentId }) =>
+      paymentId === "pi_b" ? { fulfillmentValidated: true, revokedAt: null } : null,
+    );
+    await reconcileTwoCompletedSessions(new Date("2026-08-25T00:00:00Z"));
+    expect(mocks.scheduleResolutionRefunds).toHaveBeenCalledExactlyOnceWith(refundsOf("pi_a"));
   });
 });

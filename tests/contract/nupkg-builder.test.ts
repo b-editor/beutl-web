@@ -60,13 +60,15 @@ describe("buildNuspec", () => {
 
   // NuGet rejects these at install time, so the upload has to catch them first.
   it("rejects ids NuGet does not accept", () => {
-    for (const bad of [".abc", "abc.", "a..b", "a b", "a/b", "-abc", "abc-"]) {
+    // The last one made the pattern backtrack for minutes.
+    const underscores = `${"_".repeat(50)}!`;
+    for (const bad of [".abc", "abc.", "a..b", "a b", "a/b", "-abc", "abc-", underscores]) {
       expect(() => buildNuspec({ ...OPTIONS, id: bad }), bad).toThrow();
     }
   });
 
   it("keeps the ids NuGet does accept", () => {
-    for (const good of ["Beutl.Materials.tester.city-photos", "a", "a_b-c.d"]) {
+    for (const good of ["Beutl.Materials.tester.city-photos", "a", "a_b-c.d", "a__b"]) {
       expect(() => buildNuspec({ ...OPTIONS, id: good }), good).not.toThrow();
     }
   });

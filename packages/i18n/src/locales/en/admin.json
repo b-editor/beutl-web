@@ -111,15 +111,21 @@
       "lastActiveAt": "Last updated",
       "userAgent": "User agent",
       "expiresAt": "Expires",
-      "desktopSessions": "Desktop app sign-ins",
+      "connectedDevices": "Connected devices and apps",
+      "app": "App",
+      "connectedAt": "Connected",
+      "apiKeys": "API keys",
+      "nugetKeyCount": "NuGet: {{value}}",
+      "gitTokenCount": "Git: {{value}}",
+      "desktopSessions": "Desktop app sign-ins (legacy)",
       "signedInAt": "Signed in",
       "active": "Active",
       "revokedAt": "Revoked ({{date}})",
-      "revoke": "Revoke all sessions",
-      "revokeConfirmTitle": "Revoke all sessions?",
-      "revokeConfirmDescription": "This deletes the web sessions and revokes the desktop app sign-ins. The web may keep working for up to 5 minutes, and the desktop app until its issued access token expires. The action is recorded in the audit log.",
-      "revokeSuccess": "Sessions revoked",
-      "revokeFailed": "Failed to revoke sessions"
+      "revoke": "Revoke all sign-ins and API keys",
+      "revokeConfirmTitle": "Revoke all sign-ins and API keys?",
+      "revokeConfirmDescription": "This ends the web sessions, the connected devices and apps, and the legacy desktop sign-ins, and revokes the NuGet and Git API keys. The user has to sign in again and create new API keys. The web may keep working for up to 5 minutes, and a legacy desktop sign-in until its issued access token expires. The action is recorded in the audit log.",
+      "revokeSuccess": "Sign-ins and API keys revoked",
+      "revokeFailed": "Failed to revoke the sign-ins and API keys"
     }
   },
   "feedback": {

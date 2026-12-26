@@ -51,9 +51,10 @@ function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
-// NuGet's package-id rule: word characters at both ends, single `.`/`-`/`_` separators
-// between them. `.abc`, `abc.`, and `a..b` are all rejected at install time.
-const NUGET_PACKAGE_ID = /^\w+(?:[.\-_]\w+)*$/;
+// NuGet's package-id rule: word characters at both ends, single `.`/`-` separators between
+// them. `.abc`, `abc.`, and `a..b` are all rejected at install time. `_` is a word character;
+// listing it as a separator too would make the pattern backtrack exponentially.
+const NUGET_PACKAGE_ID = /^\w+(?:[.-]\w+)*$/;
 
 export function buildNuspec({
   id,

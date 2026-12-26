@@ -8,8 +8,11 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   setDbProvider,
+  getUserSecurityOverview,
   listNativeDevices,
+  revokeAllUserSessions,
   revokeNativeDevice,
+  startRetryableTransaction,
   cleanupExpiredAuthVerifications,
 } from "@beutl/db";
 import { createAuthWithPrisma } from "../../apps/web/src/lib/better-auth";
@@ -85,6 +88,11 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       "Passkey",
       "Profile",
       "AuditLog",
+      "RefreshTokenFamily",
+      "NativeAppAuth",
+      "NugetToken",
+      "GitRepository",
+      "GitAccessToken",
     ]);
     for (let statement of ddl.split(";").filter((part) => part.trim())) {
       if (statement.includes('"Verification_expiresAt_idx"')) continue;
@@ -679,5 +687,53 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     await cleanupExpiredAuthVerifications(now);
     expect(await db.verification.findUnique({ where: { id: "expired-proof" } })).toBeNull();
     expect(await db.verification.findUnique({ where: { id: "live-proof" } })).not.toBeNull();
+  });
+  // Keep this test last: it ends the session that the other tests sign in with.
+  it("leaves nothing usable when an administrator revokes the account", async () => {
+    const devices = [await registered(), await registered()];
+    const pending = await authorize();
+    const code = new URL((await consent(pending)).url).searchParams.get("code")!;
+    const expiresAt = new Date(Date.now() + 60_000);
+    await db.nativeAppAuth.create({
+      data: { continueUrl: origin, userId: "owner", code: "legacy-code", codeExpires: expiresAt },
+    });
+    await db.nugetToken.create({
+      data: { userId: "owner", name: "CI", tokenHash: "nuget", hint: "nuget", expiresAt },
+    });
+    const { id: repoId } = await db.gitRepository.create({
+      data: { ownerId: "owner", name: "Project" },
+    });
+    await db.gitAccessToken.create({
+      data: { repoId, ownerId: "owner", name: "CI", scope: "write", tokenHash: "git", hint: "git" },
+    });
+    const keyThumbprints = devices.map(({ key }) => key.thumbprint);
+    const registrations = await db.nativeDevice.findMany({
+      where: { keyThumbprint: { in: keyThumbprints } },
+      select: { id: true },
+    });
+    const before = await getUserSecurityOverview({ userId: "owner" });
+    expect(before).toMatchObject({ nugetTokenCount: 1, gitAccessTokenCount: 1 });
+    expect(before.nativeDevices).toEqual(
+      expect.arrayContaining(registrations.map(({ id }) => expect.objectContaining({ id }))),
+    );
+
+    const revoked = await startRetryableTransaction((tx) =>
+      revokeAllUserSessions({ userId: "owner", prisma: tx }),
+    );
+
+    expect(revoked).toMatchObject({ sessions: 1, nugetTokens: 1, gitAccessTokens: 1 });
+    expect(revoked.nativeDevices).toBeGreaterThanOrEqual(devices.length);
+    for (const { tokens, key } of devices) {
+      await expect(verifyNativeOAuthRequest(resourceRequest(tokens, key))).resolves.toBeNull();
+      expect((await refreshWith(tokens, key)).status).toBe(400);
+    }
+    expect((await exchange(pending, code)).status).toBe(400);
+    expect(await db.nativeAppAuth.count({ where: { userId: "owner" } })).toBe(0);
+    expect(await getUserSecurityOverview({ userId: "owner" })).toMatchObject({
+      sessions: [],
+      nativeDevices: [],
+      nugetTokenCount: 0,
+      gitAccessTokenCount: 0,
+    });
   });
 });
