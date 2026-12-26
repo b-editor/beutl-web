@@ -13,6 +13,8 @@ function fakeTransaction(
     storageAttempt?: Record<string, unknown> | null;
     storageSubscription?: Record<string, unknown> | null;
     storageBlockers?: number;
+    packageAttempts?: Record<string, unknown>[];
+    deliveredPackageIds?: string[];
   } = {},
 ) {
   const cleanups: unknown[] = [];
@@ -36,9 +38,17 @@ function fakeTransaction(
       }),
     },
     packageCheckoutAttempt: {
-      findMany: vi.fn().mockResolvedValue([]),
+      findMany: vi.fn().mockResolvedValue(overrides.packageAttempts ?? []),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       count: vi.fn().mockResolvedValue(0),
+    },
+    userPaymentHistory: {
+      findMany: vi
+        .fn()
+        .mockResolvedValue(
+          (overrides.deliveredPackageIds ?? []).map((packageId) => ({ packageId })),
+        ),
     },
     package: { findMany: vi.fn().mockResolvedValue([]) },
     stripeCheckoutCleanup: {
@@ -93,6 +103,36 @@ describe("storage plan and account deletion", () => {
     ).toHaveBeenCalledWith({
       where: { userId: "user-1" },
       data: { expiresAt: NOW, accountDeletionAt: NOW },
+    });
+  });
+
+  it("schedules a cleanup only for the package purchases that were not delivered", async () => {
+    const attempt = (packageId: string) => ({
+      packageId,
+      stripeCheckoutSessionId: `cs_${packageId}`,
+      customerId: "cus_1",
+    });
+    const { tx, cleanups } = fakeTransaction({
+      packageAttempts: [attempt("delivered"), attempt("raced")],
+      deliveredPackageIds: ["delivered"],
+    });
+
+    await prepareAccountDeletionOutboxes({ userId: "user-1", now: NOW, prisma: tx as never });
+
+    // The cleanup refunds a completed Session, and the history that could stop it is gone by then.
+    expect(cleanups).toEqual([
+      expect.objectContaining({ kind: "package", sessionId: "cs_raced", packageId: "raced" }),
+    ]);
+    const models = tx as Record<string, Record<string, ReturnType<typeof vi.fn>>>;
+    expect(models.userPaymentHistory.findMany.mock.calls[0][0].where).toEqual({
+      userId: "user-1",
+      packageId: { in: ["delivered", "raced"] },
+      fulfillmentValidated: true,
+      revokedAt: null,
+    });
+    expect(models.packageCheckoutAttempt.deleteMany.mock.calls[0][0].where).toMatchObject({
+      userId: "user-1",
+      packageId: { in: ["delivered"] },
     });
   });
 

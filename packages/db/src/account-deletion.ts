@@ -70,8 +70,33 @@ export async function prepareAccountDeletionOutboxes({
       where: { userId, stripeCheckoutSessionId: { not: null } },
       select: { stripeCheckoutSessionId: true, packageId: true, customerId: true },
     });
+    // The payment history is deleted together with the user, before the cleanup worker runs.
+    // This is the last place that can tell a delivered purchase from a payment that raced the
+    // deletion, and only the latter needs a cleanup, which refunds it.
+    const delivered = new Set<string>();
+    if (packageAttempts.length > 0) {
+      const purchases = await prisma.userPaymentHistory.findMany({
+        where: {
+          userId,
+          packageId: { in: packageAttempts.map((attempt) => attempt.packageId) },
+          fulfillmentValidated: true,
+          revokedAt: null,
+        },
+        select: { packageId: true },
+      });
+      for (const { packageId } of purchases) delivered.add(packageId);
+    }
+    if (delivered.size > 0) {
+      await prisma.packageCheckoutAttempt.deleteMany({
+        where: {
+          userId,
+          packageId: { in: [...delivered] },
+          stripeCheckoutSessionId: { not: null },
+        },
+      });
+    }
     for (const attempt of packageAttempts) {
-      if (!attempt.stripeCheckoutSessionId) continue;
+      if (!attempt.stripeCheckoutSessionId || delivered.has(attempt.packageId)) continue;
       await scheduleStripeCheckoutCleanup({
         sessionId: attempt.stripeCheckoutSessionId,
         userId,

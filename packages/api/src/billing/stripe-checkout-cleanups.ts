@@ -1182,6 +1182,8 @@ export async function reconcileStripeCheckoutCleanups(
           // Deleting an account or a package does not undo a purchase that was already
           // delivered. Once the deletion is authorized, recordPackagePaymentSucceeded no
           // longer marks a payment as fulfilled, so one that won that race is still refunded.
+          // A buyer who deletes their account has no history left by now; for them,
+          // prepareAccountDeletionOutboxes schedules no cleanup for a delivered purchase.
           const payment = await findPackagePaymentReference({ paymentId: paymentIntentId });
           if (!payment?.fulfillmentValidated) {
             await schedulePackagePaymentRefundAttempt({
