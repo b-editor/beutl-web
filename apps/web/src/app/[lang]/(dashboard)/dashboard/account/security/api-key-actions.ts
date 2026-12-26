@@ -181,15 +181,11 @@ export async function createApiKey(input: ApiKeySettings): Promise<ActionResult<
     const { origin } = await hostedGit();
     const repository = await findGitRepository(userId, data.repositoryId, origin);
     if (!repository) throw new ApiKeyError("notFound");
-    const result = await createGitAccessToken(
-      userId,
-      repository.id,
-      data.name,
-      data.scope,
-      recordCreation,
-    );
-    if (result.status === "notFound") throw new ApiKeyError("notFound");
+    const result = await createGitAccessToken(userId, repository.id, data.name, data.scope, {
+      onCreated: recordCreation,
+    });
     if (result.status === "limitReached") throw new ApiKeyError("repositoryLimitReached");
+    if (result.status !== "created") throw new ApiKeyError("notFound");
     const { token, ...summary } = result.token;
     return {
       key: {

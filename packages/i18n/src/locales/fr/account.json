@@ -182,6 +182,7 @@
     "empty": "Aucun appareil connecté.",
     "disconnect": "Déconnecter",
     "confirm": "Déconnecter cet appareil ?",
+    "confirmDescription": "Les clés d'API Git créées par cet appareil seront également révoquées. Vérifiez les plus anciennes dans la liste des clés d'API.",
     "failed": "Impossible de déconnecter. Réessayez."
   },
   "remoteDevices": {

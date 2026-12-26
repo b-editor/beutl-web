@@ -182,6 +182,7 @@
     "empty": "接続中の端末はありません。",
     "disconnect": "接続を解除",
     "confirm": "この端末の接続を解除しますか？",
+    "confirmDescription": "この端末が作成した Git のAPIキーも失効します。以前に作成したキーは、APIキーの一覧で確認してください。",
     "failed": "接続を解除できませんでした。もう一度お試しください。"
   },
   "remoteDevices": {

@@ -13,7 +13,10 @@ import {
   nativeOAuthResource,
 } from "@beutl/core";
 
-export async function verifyNativeOAuthRequest(request: Request): Promise<string | null> {
+/** `deviceId` is the sign-in that revokeNativeDevice ends. Null for a token that names none. */
+export type RequestIdentity = { userId: string; deviceId: string | null };
+
+export async function verifyNativeOAuthRequest(request: Request): Promise<RequestIdentity | null> {
   try {
     const db = await getDb();
     const payload = await verifyAccessTokenRequest(requestToResourceInput(request), {
@@ -62,7 +65,7 @@ export async function verifyNativeOAuthRequest(request: Request): Promise<string
       },
       select: { id: true },
     });
-    return device ? payload.sub : null;
+    return device ? { userId: payload.sub, deviceId: device.id } : null;
   } catch {
     // Invalid proofs, revoked grants, and unavailable verification all fail closed as unauthenticated.
     return null;

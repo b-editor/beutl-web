@@ -106,6 +106,9 @@ beforeEach(() => {
     $disconnect: vi.fn(async () => undefined),
     $transaction: async (work: (db: unknown) => unknown) => work(mocks.db),
     user: { update: vi.fn(async () => ({ id: "owner" })) },
+    auditLog: { create: vi.fn(async () => ({})) },
+    nativeDevice: { findFirst: vi.fn(async () => null) },
+    refreshTokenFamily: { findUnique: vi.fn(), findFirst: vi.fn() },
     gitLfsStorage: {
       groupBy: vi.fn(async () => [{ repoId, _sum: { size: 9n } }]),
     },
@@ -142,11 +145,12 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function apiToken() {
+async function apiToken(claims: Record<string, string> = {}) {
   return `Bearer ${await sign(
     {
       "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier": "owner",
       exp: Math.floor(Date.now() / 1000) + 300,
+      ...claims,
     },
     env.JWT_SECRET,
     "HS256",
@@ -265,6 +269,39 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
     expect(stored).not.toHaveProperty("token");
     expect(stored.tokenHash).toMatch(/^[0-9a-f]{64}$/u);
     expect(stored.hint).toBe(fromWorker.token.slice(-4));
+  });
+
+  it("links a token to the sign-in that asked for it, and records its creation and revocation", async () => {
+    const family = {
+      id: "family",
+      userId: "owner",
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+    };
+    mocks.db.refreshTokenFamily.findUnique.mockResolvedValue(family);
+    mocks.db.refreshTokenFamily.findFirst.mockResolvedValue(family);
+    const authorization = await apiToken({ refresh_token_family: "family" });
+    const tokens = `/api/v3/repos/${repoId}/tokens`;
+    const body = { name: "laptop", scope: "write" };
+    const created = await both("POST", tokens, { authorization, body });
+    expect([created.worker.status, created.route.status]).toEqual([201, 201]);
+    expect(mocks.db.gitAccessToken.create.mock.calls[0][0].data.issuedByDeviceId).toBe("family");
+    await both("DELETE", `${tokens}/${readTokenId}`, { authorization });
+    const audits = mocks.db.auditLog.create.mock.calls.map(([{ data }]: any) => data);
+    expect(audits[0]).toMatchObject({ userId: "owner", action: "account.apiKeyCreated" });
+    expect(audits.at(-1)).toMatchObject({
+      userId: "owner",
+      action: "account.apiKeyRevoked",
+      details: `kind: repository, id: ${readTokenId}`,
+    });
+    expect(JSON.stringify(audits)).not.toContain((await created.worker.json()).token);
+
+    // The sign-in was disconnected after the request had been authenticated.
+    mocks.db.gitAccessToken.create.mockClear();
+    mocks.db.refreshTokenFamily.findFirst.mockResolvedValue(null);
+    const late = await both("POST", tokens, { authorization, body });
+    expect([late.worker.status, late.route.status]).toEqual([401, 401]);
+    expect(mocks.db.gitAccessToken.create).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -182,6 +182,7 @@
     "empty": "Brak połączonych urządzeń.",
     "disconnect": "Rozłącz",
     "confirm": "Rozłączyć to urządzenie?",
+    "confirmDescription": "Klucze API Git utworzone przez to urządzenie również zostaną unieważnione. Starsze klucze sprawdź na liście kluczy API.",
     "failed": "Nie udało się rozłączyć. Spróbuj ponownie."
   },
   "remoteDevices": {

@@ -93,9 +93,13 @@ model GitAccessToken {
   createdAt  DateTime  @default(now())
   lastUsedAt DateTime?
   revokedAt  DateTime?
+  // The NativeDevice, or the RefreshTokenFamily of a legacy desktop sign-in, that asked for the
+  // token. Null for a token created in the browser, or before this column existed.
+  issuedByDeviceId String?
   repository GitRepository @relation(fields: [repoId], references: [id], onDelete: Cascade)
 
   @@index([repoId, revokedAt])
+  @@index([issuedByDeviceId])
 }
 
 // One logical LFS OID is charged once per repository. Pending uploads remain
