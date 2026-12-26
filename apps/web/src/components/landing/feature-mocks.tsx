@@ -1,13 +1,10 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Translator } from "@beutl/i18n";
 import { cn } from "@beutl/core";
 import type { LandingPackage } from "@/lib/store-utils";
 import { contentImageSources } from "@/lib/content-image";
-import InteractiveExportMock from "./export-mock";
 import InteractiveNodeGraphMock from "./node-graph-mock";
 import InteractiveTimelineMock from "./timeline-mock";
-import { PLATFORMS } from "./platform-logos";
 
 export { default as AudioMock } from "./audio-mock";
 
@@ -147,64 +144,24 @@ export function TextMock({ t }: { t: Translator }) {
   );
 }
 
-/**
- * Both frames show the same frame: a blob lit over a dark ground. The preview
- * samples it per cell as coarse blocks (the reduced-scale preview); the export
- * reproduces the same falloffs as gradients, which is what makes it smooth.
- *
- * Two radial gradients in objectBoundingBox units are exactly the two clamped
- * linear falloffs below: cx/cy is the centre, r is where the ramp reaches zero
- * (1 / falloff), and sRGB stop interpolation is the same lerp. Changing a
- * falloff here without changing the matching r would make the two frames show
- * different pictures, which is the one thing this pair must not do.
- */
 const GPU_W = 160;
 const GPU_H = 100;
-const GPU_DARK = [14, 14, 15];
-const GPU_ACCENT = [37, 99, 235];
-const GPU_CORAL = [255, 122, 107];
-const GPU_BG = { x: 0.32, y: 0.28, falloff: 1.45 };
-const GPU_BLOB = { x: 0.66, y: 0.72, falloff: 2.3, peak: 0.85 };
 
-function gpuLerp(a: number[], b: number[], t: number) {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
-function gpuRgb(c: number[]) {
-  return `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
-}
-
-function gpuScene(u: number, v: number) {
-  const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-  const dBg = Math.hypot(u - GPU_BG.x, v - GPU_BG.y);
-  let c = gpuLerp(GPU_DARK, GPU_ACCENT, clamp01(1 - dBg * GPU_BG.falloff));
-  const dBlob = Math.hypot(u - GPU_BLOB.x, v - GPU_BLOB.y);
-  c = gpuLerp(c, GPU_CORAL, clamp01(1 - dBlob * GPU_BLOB.falloff) * GPU_BLOB.peak);
-  return gpuRgb(c);
-}
-
-const GPU_PREVIEW_COLS = 11;
-const GPU_PREVIEW_ROWS = 7;
-const GPU_CELL_W = GPU_W / GPU_PREVIEW_COLS;
-const GPU_CELL_H = GPU_H / GPU_PREVIEW_ROWS;
-const GPU_PREVIEW_CELLS = Array.from({ length: GPU_PREVIEW_COLS * GPU_PREVIEW_ROWS }, (_, i) => {
-  const col = i % GPU_PREVIEW_COLS;
-  const row = Math.floor(i / GPU_PREVIEW_COLS);
-  return {
-    x: col * GPU_CELL_W,
-    y: row * GPU_CELL_H,
-    fill: gpuScene((col + 0.5) / GPU_PREVIEW_COLS, (row + 0.5) / GPU_PREVIEW_ROWS),
-  };
-});
-
+/**
+ * Both frames draw the same picture and differ only in how sharp its edges are.
+ * The editor enlarges a reduced preview smoothly, so that frame is a little
+ * soft; drawing it as blocks would promise a far worse preview than there is.
+ */
 function GpuFrame({
+  id,
   label,
   scale,
-  children,
+  soft,
 }: {
+  id: string;
   label: string;
   scale: string;
-  children: ReactNode;
+  soft?: boolean;
 }) {
   return (
     <div className="overflow-hidden rounded-lg border border-lp-border">
@@ -212,16 +169,35 @@ function GpuFrame({
         <span>{label}</span>
         <span>{scale}</span>
       </div>
-      <div className="aspect-16/10">
-        <svg
-          viewBox={`0 0 ${GPU_W} ${GPU_H}`}
-          preserveAspectRatio="none"
-          className="block h-full w-full"
-          aria-hidden="true"
+      <svg
+        viewBox={`0 0 ${GPU_W} ${GPU_H}`}
+        className="block h-auto w-full"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <radialGradient id={`${id}-glow`} cx="0.32" cy="0.28" r="0.69">
+            <stop offset="0" style={{ stopColor: "var(--color-lp-accent)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-lp-bg2)" }} />
+          </radialGradient>
+          {soft && (
+            <filter id={`${id}-soft`}>
+              <feGaussianBlur stdDeviation="0.6" />
+            </filter>
+          )}
+        </defs>
+        <rect width={GPU_W} height={GPU_H} fill={`url(#${id}-glow)`} />
+        <g
+          filter={soft ? `url(#${id}-soft)` : undefined}
+          style={{ stroke: "var(--color-lp-text)" }}
+          strokeLinecap="round"
         >
-          {children}
-        </svg>
-      </div>
+          <path d="M22 82 60 22" strokeWidth="5" />
+          <path d="M37 84 73 27" strokeWidth="1.4" />
+          <circle cx="106" cy="54" r="33" strokeWidth="1.4" />
+          <circle cx="106" cy="54" r="24" stroke="none" style={{ fill: "var(--color-lp-coral)" }} />
+        </g>
+      </svg>
     </div>
   );
 }
@@ -229,63 +205,8 @@ function GpuFrame({
 export function GpuMock({ t }: { t: Translator }) {
   return (
     <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-      <GpuFrame label={t("main:gpuPreview")} scale="0.5×">
-        {GPU_PREVIEW_CELLS.map((cell, i) => (
-          <rect
-            key={i}
-            x={cell.x}
-            y={cell.y}
-            width={GPU_CELL_W + 0.5}
-            height={GPU_CELL_H + 0.5}
-            fill={cell.fill}
-          />
-        ))}
-      </GpuFrame>
-      <GpuFrame label={t("main:gpuExport")} scale="2.0×">
-        <defs>
-          <radialGradient id="lp-gpu-bg" cx={GPU_BG.x} cy={GPU_BG.y} r={1 / GPU_BG.falloff}>
-            <stop offset="0" stopColor={gpuRgb(GPU_ACCENT)} />
-            <stop offset="1" stopColor={gpuRgb(GPU_DARK)} />
-          </radialGradient>
-          <radialGradient id="lp-gpu-blob" cx={GPU_BLOB.x} cy={GPU_BLOB.y} r={1 / GPU_BLOB.falloff}>
-            <stop offset="0" stopColor={gpuRgb(GPU_CORAL)} stopOpacity={GPU_BLOB.peak} />
-            <stop offset="1" stopColor={gpuRgb(GPU_CORAL)} stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width={GPU_W} height={GPU_H} fill="url(#lp-gpu-bg)" />
-        <rect width={GPU_W} height={GPU_H} fill="url(#lp-gpu-blob)" />
-      </GpuFrame>
-    </div>
-  );
-}
-
-export function ExportMock({ t }: { t: Translator }) {
-  return <InteractiveExportMock statusLabel={t("main:exportStatus")} />;
-}
-
-export function PlatformMock({ t }: { t: Translator }) {
-  return (
-    <div className="flex flex-col items-center gap-6">
-      <div className="grid w-full grid-cols-3 gap-2 sm:gap-3 md:gap-4">
-        {PLATFORMS.map(({ os, nameKey, brand, Logo }) => (
-          <div
-            key={os}
-            className="flex min-w-0 flex-col items-center gap-3 rounded-lg border border-lp-border bg-white/[0.02] px-2 py-5 sm:px-5"
-          >
-            <span style={{ color: brand }}>
-              <Logo className="h-9 w-9" />
-            </span>
-            <span className="text-xs font-bold text-lp-muted sm:text-sm">
-              {t(`main:${nameKey}`)}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="text-center text-[12px] leading-[1.9] text-lp-faint">
-        {t("main:platformVerified")}
-        <br />
-        {t("main:platformVerifiedNote")}
-      </div>
+      <GpuFrame id="lp-gpu-preview" label={t("main:gpuPreview")} scale="0.5×" soft />
+      <GpuFrame id="lp-gpu-export" label={t("main:gpuExport")} scale="2.0×" />
     </div>
   );
 }

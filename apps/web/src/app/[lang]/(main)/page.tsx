@@ -21,16 +21,14 @@ import { absoluteUrl } from "@/lib/site-origin";
 import { socialLinks } from "@/components/site-links";
 import {
   AudioMock,
-  ExportMock,
   GpuMock,
   NodeGraphMock,
   PackagesMock,
-  PlatformMock,
   ShaderCodeMock,
   TextMock,
   TimelineMock,
 } from "@/components/landing/feature-mocks";
-import { Chip, FeatureSection, LP_BUTTON_GHOST } from "@/components/landing/lp-parts";
+import { FeatureSection, LP_BUTTON_GHOST, WideFeatureSection } from "@/components/landing/lp-parts";
 
 export async function generateMetadata(props: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await props.params;
@@ -73,8 +71,6 @@ const EASINGS: { easing: EasingName; color: string }[] = [
     color: "var(--color-lp-coral)",
   },
 ];
-
-const AUDIO_CHIPS = ["audioChipEq", "audioChipCompressor", "audioChipLimiter", "audioChipDelay"];
 
 export default async function Home(props: PageProps<"/[lang]">) {
   const { lang } = await props.params;
@@ -222,18 +218,22 @@ export default async function Home(props: PageProps<"/[lang]">) {
         <ShaderCodeMock />
       </FeatureSection>
 
+      {/* Full width so that the conversation in the recording can be read, and far
+          from the showcase: two recordings of the editor in a row look like one. */}
+      <WideFeatureSection
+        tocId="features-agent"
+        eyebrow={t("main:agentEyebrow")}
+        headline={t("main:agentHeadline")}
+        body={t("main:agentText")}
+      >
+        <AgentDemoVideo label={t("main:agentVideoLabel")} caption={t("main:agentVideoCaption")} />
+      </WideFeatureSection>
+
       <FeatureSection
         tocId="features-audio"
         eyebrow={t("main:audioEyebrow")}
         headline={t("main:audioHeadline")}
         body={t("main:audioText")}
-        extra={
-          <div className="mt-[18px] flex flex-wrap gap-2">
-            {AUDIO_CHIPS.map((key) => (
-              <Chip key={key}>{t(`main:${key}`)}</Chip>
-            ))}
-          </div>
-        }
       >
         <AudioMock />
       </FeatureSection>
@@ -254,24 +254,7 @@ export default async function Home(props: PageProps<"/[lang]">) {
         <GpuMock t={t} />
       </FeatureSection>
 
-      <FeatureSection
-        eyebrow={t("main:exportEyebrow")}
-        headline={t("main:exportHeadline")}
-        body={t("main:exportText")}
-      >
-        <ExportMock t={t} />
-      </FeatureSection>
-
       <BentoSection t={t} />
-
-      <FeatureSection
-        eyebrow={t("main:crossPlatformEyebrow")}
-        headline={t("main:crossPlatformHeadline")}
-        body={t("main:crossPlatformText")}
-        mockClassName="flex min-h-[220px] items-center justify-center"
-      >
-        <PlatformMock t={t} />
-      </FeatureSection>
 
       <FeatureSection
         tocId="features-extensions"
@@ -285,14 +268,6 @@ export default async function Home(props: PageProps<"/[lang]">) {
         }
       >
         <PackagesMock t={t} lang={lang} packages={packages} />
-      </FeatureSection>
-
-      <FeatureSection
-        eyebrow={t("main:agentEyebrow")}
-        headline={t("main:agentHeadline")}
-        body={t("main:agentText")}
-      >
-        <AgentDemoVideo label={t("main:agentVideoLabel")} caption={t("main:agentVideoCaption")} />
       </FeatureSection>
 
       <DownloadSection

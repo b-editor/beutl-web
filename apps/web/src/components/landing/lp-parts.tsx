@@ -145,7 +145,6 @@ export function FeatureSection({
   body,
   tocId,
   extra,
-  mockClassName,
   children,
 }: {
   eyebrow: string;
@@ -153,7 +152,6 @@ export function FeatureSection({
   body: string;
   tocId?: string;
   extra?: ReactNode;
-  mockClassName?: string;
   children: ReactNode;
 }) {
   return (
@@ -166,8 +164,38 @@ export function FeatureSection({
             <BodyText>{body}</BodyText>
             {extra}
           </div>
-          <div className={cn(LP_MOCK_PANEL, mockClassName)}>{children}</div>
+          <div className={LP_MOCK_PANEL}>{children}</div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** A feature whose picture needs the full width, with the text above it as in the hero. */
+export function WideFeatureSection({
+  eyebrow,
+  headline,
+  body,
+  tocId,
+  children,
+}: {
+  eyebrow: string;
+  headline: string;
+  body: string;
+  tocId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={LP_SECTION}>
+      <div className={LP_WRAP}>
+        <div className="grid grid-cols-1 min-[900px]:grid-cols-[1fr_1.2fr] min-[900px]:items-end min-[900px]:gap-x-16 [&>*]:min-w-0">
+          <div>
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <Headline text={headline} tocId={tocId} />
+          </div>
+          <BodyText className="min-[900px]:mt-0 min-[900px]:max-w-none">{body}</BodyText>
+        </div>
+        <div className="mt-8">{children}</div>
       </div>
     </section>
   );

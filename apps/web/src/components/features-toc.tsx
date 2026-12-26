@@ -31,6 +31,10 @@ function getFeatures(t: ReturnType<typeof useTranslation>["t"]) {
       text: t("main:tocEffects"),
     },
     {
+      name: "features-agent",
+      text: t("main:tocAgent"),
+    },
+    {
       name: "features-audio",
       text: t("main:tocAudio"),
     },
@@ -130,7 +134,7 @@ export default function FeaturesToc({ lang }: { lang: string }) {
             value={feature.name}
             aria-current={selected === feature.name ? "true" : undefined}
             variant="ghost"
-            className="relative z-10 h-8 px-2.5 text-xs text-lp-muted hover:bg-transparent hover:text-lp-text md:h-9 md:px-4 md:text-sm"
+            className="relative z-10 h-8 px-2.5 text-xs text-lp-muted hover:bg-transparent hover:text-lp-text lg:h-9 lg:px-4 lg:text-sm"
           >
             {feature.text}
           </Button>

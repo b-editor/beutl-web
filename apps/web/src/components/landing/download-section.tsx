@@ -108,6 +108,7 @@ export default function DownloadSection({
             </a>
           </div>
         )}
+        <p className="mt-2 text-xs leading-relaxed text-lp-muted">{t("main:platformVerified")}</p>
       </div>
     </section>
   );
