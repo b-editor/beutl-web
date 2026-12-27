@@ -14,6 +14,7 @@ function isSameOriginFormPost(request: NextRequest): boolean {
     try {
       return new URL(origin).origin === expectedOrigin;
     } catch {
+      // An Origin header that is not a valid URL is not this origin.
       return false;
     }
   }
@@ -22,6 +23,7 @@ function isSameOriginFormPost(request: NextRequest): boolean {
     try {
       return new URL(referer).origin === expectedOrigin;
     } catch {
+      // A Referer header that is not a valid URL is not this origin.
       return false;
     }
   }
