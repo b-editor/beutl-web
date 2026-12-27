@@ -2,6 +2,7 @@
   "profile": {
     "title": "프로필",
     "displayName": "표시 이름",
+    "displayNameUpdated": "표시 이름을 업데이트했습니다",
     "maxCharacters": "최대 {{max}}자",
     "bio": "소개",
     "bioDescription": "확장 기능을 게시할 때 이 프로필이 표시됩니다. 150자까지 입력할 수 있습니다.",
@@ -20,7 +21,7 @@
     "userNameTaken": "이미 사용 중인 사용자 ID입니다"
   },
   "email": {
-    "title": "이메일 주소",
+    "title": "이름 및 이메일",
     "email": "이메일 주소",
     "changeEmail": "이메일 주소 변경",
     "currentEmail": "현재 이메일 주소",

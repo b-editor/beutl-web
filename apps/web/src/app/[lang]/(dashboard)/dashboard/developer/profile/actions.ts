@@ -17,7 +17,6 @@ import { revalidatePath } from "next/cache";
 const emptyStringToUndefined = (z: Zod) => z.literal("").transform(() => undefined);
 const profileSchema = (z: Zod) =>
   z.object({
-    displayName: z.string().max(50),
     userName: z.string().min(1).max(64),
     bio: z.string().max(150).optional().or(z.literal("")),
     x: z.string().max(64).startsWith("@").optional().or(emptyStringToUndefined(z)),
@@ -32,7 +31,6 @@ const profileSchema = (z: Zod) =>
 
 export type State = {
   errors?: {
-    displayName?: string[];
     userName?: string[];
     bio?: string[];
     x?: string[];
@@ -59,7 +57,7 @@ export async function updateProfile(state: State, formData: FormData): Promise<S
       };
     }
 
-    const { displayName, userName, bio, x, github, youtube, custom } = validated.data;
+    const { userName, bio, x, github, youtube, custom } = validated.data;
 
     try {
       const validationError = await startRetryableTransaction(async (prisma) => {
@@ -80,7 +78,7 @@ export async function updateProfile(state: State, formData: FormData): Promise<S
           }
         }
         // A rejected name must not partially change the social links either.
-        await upsertProfile({ userId: session.user.id, displayName, userName, bio, prisma });
+        await upsertProfile({ userId: session.user.id, userName, bio, prisma });
         const values: Record<string, string | undefined> = { x, github, youtube, custom };
         const providers = await getSocialProviders(Object.keys(values), prisma);
         await Promise.all(

@@ -2,6 +2,7 @@
   "profile": {
     "title": "个人资料",
     "displayName": "显示名称",
+    "displayNameUpdated": "显示名称已更新",
     "maxCharacters": "最多 {{max}} 个字符",
     "bio": "简介",
     "bioDescription": "发布扩展时会显示此个人资料。最多 150 个字符。",
@@ -20,7 +21,7 @@
     "userNameTaken": "此用户 ID 已被使用"
   },
   "email": {
-    "title": "电子邮件地址",
+    "title": "名称和电子邮件",
     "email": "电子邮件地址",
     "changeEmail": "更改电子邮件地址",
     "currentEmail": "当前电子邮件地址",

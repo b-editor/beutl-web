@@ -8,6 +8,7 @@ import {
   findUserIdByUserName,
   ProfileUserNameTakenError,
   setDbProvider,
+  updateProfileDisplayName,
   upsertProfile,
 } from "@beutl/db";
 import account from "../../packages/api/src/v1/account";
@@ -119,17 +120,30 @@ describeWithCockroach("publisher and native authorization identities on Cockroac
 
   it("allows the owner to change casing but refuses another owner", async () => {
     await expect(
-      upsertProfile({ userId: "original", userName: "publisher", displayName: "Original" }),
+      upsertProfile({ userId: "original", userName: "publisher" }),
     ).resolves.toMatchObject({ userName: "publisher" });
     await expect(
-      upsertProfile({ userId: "imposter", userName: "Publisher", displayName: "Other" }),
+      upsertProfile({ userId: "imposter", userName: "Publisher" }),
     ).rejects.toBeInstanceOf(ProfileUserNameTakenError);
+  });
+
+  it("changes only the display name, and keeps it when the profile is saved", async () => {
+    const before = await prisma.profile.findUniqueOrThrow({ where: { userId: "original" } });
+    expect(await updateProfileDisplayName({ userId: "original", displayName: "Renamed" })).toBe(
+      true,
+    );
+    await upsertProfile({ userId: "original", userName: before.userName });
+    expect(await prisma.profile.findUniqueOrThrow({ where: { userId: "original" } })).toEqual({
+      ...before,
+      displayName: "Renamed",
+    });
+    expect(await updateProfileDisplayName({ userId: "nobody", displayName: "Name" })).toBe(false);
   });
 
   it("settles concurrent claims through the DB constraint with only one winner", async () => {
     const results = await Promise.allSettled([
-      upsertProfile({ userId: "racer-1", userName: "NewPublisher", displayName: "One" }),
-      upsertProfile({ userId: "racer-2", userName: "NEWPUBLISHER", displayName: "Two" }),
+      upsertProfile({ userId: "racer-1", userName: "NewPublisher" }),
+      upsertProfile({ userId: "racer-2", userName: "NEWPUBLISHER" }),
     ]);
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     const failed = results.find((result) => result.status === "rejected");
@@ -144,10 +158,10 @@ describeWithCockroach("publisher and native authorization identities on Cockroac
   });
 
   it("treats underscores literally when checking and looking up an identity", async () => {
-    await upsertProfile({ userId: "literal-one", userName: "literalOne", displayName: "One" });
+    await upsertProfile({ userId: "literal-one", userName: "literalOne" });
     expect(await findUserIdByUserName({ name: "literal_ne" })).toBeNull();
     await expect(
-      upsertProfile({ userId: "literal-two", userName: "literal_ne", displayName: "Two" }),
+      upsertProfile({ userId: "literal-two", userName: "literal_ne" }),
     ).resolves.toMatchObject({ userName: "literal_ne" });
     expect(await findUserIdByUserName({ name: "LITERAL_NE" })).toEqual({ userId: "literal-two" });
     expect(await findUserIdByUserName({ name: "LITERALONE" })).toEqual({ userId: "literal-one" });

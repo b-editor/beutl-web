@@ -11,6 +11,7 @@ vi.mock("@beutl/next/audit-log", () => ({
   addAuditLog: vi.fn(),
   auditLogActions: { authjs: { createUser: "createUser" } },
 }));
+import { updateDisplayName } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/email/display-name-actions";
 import { updateProfile } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/profile/actions";
 import { onUserCreated } from "../../packages/next/src/auth-hooks";
 
@@ -19,6 +20,7 @@ describe("publisher identity", () => {
     findFirst: vi.fn(),
     findUnique: vi.fn(),
     upsert: vi.fn(),
+    updateMany: vi.fn(),
     create: vi.fn(),
   };
   const socialProfile = { upsert: vi.fn(), deleteMany: vi.fn() };
@@ -33,6 +35,7 @@ describe("publisher identity", () => {
     profile.findUnique.mockReset().mockResolvedValue(null);
     profile.create.mockReset().mockResolvedValue({});
     profile.upsert.mockReset().mockResolvedValue({});
+    profile.updateMany.mockReset().mockResolvedValue({ count: 1 });
     setDbProvider(
       async () =>
         ({
@@ -41,8 +44,7 @@ describe("publisher identity", () => {
         }) as never,
     );
   });
-  const change = () =>
-    upsertProfile({ userId: "owner", userName: "Publisher", displayName: "Name" });
+  const change = () => upsertProfile({ userId: "owner", userName: "Publisher" });
   function form(userName = "Publisher") {
     const data = new FormData();
     data.set("displayName", "Name");
@@ -107,7 +109,8 @@ describe("publisher identity", () => {
       expect((await updateProfile({}, form(userName))).success).toBe(true);
       expect(profile.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          update: expect.objectContaining({ userName, displayName: "Name" }),
+          // The name is changed on the account page, so the form cannot reset it.
+          update: { userName, bio: undefined },
         }),
       );
       expect(socialProfile.upsert).toHaveBeenCalledOnce();
@@ -127,6 +130,34 @@ describe("publisher identity", () => {
       expect(socialProfile.upsert).not.toHaveBeenCalled();
     },
   );
+  it("changes the display name of the signed-in user and nothing else", async () => {
+    const data = new FormData();
+    data.set("displayName", "New name");
+    data.set("userName", "Other");
+    expect(await updateDisplayName({}, data)).toEqual({
+      success: true,
+      message: "Display name updated",
+    });
+    expect(profile.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { userId: "owner" },
+      data: { displayName: "New name" },
+    });
+    expect(profile.upsert).not.toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+  it.each(["a".repeat(51), undefined])("rejects an invalid display name: %s", async (value) => {
+    const data = new FormData();
+    if (value) data.set("displayName", value);
+    expect((await updateDisplayName({}, data)).success).toBe(false);
+    expect(profile.updateMany).not.toHaveBeenCalled();
+  });
+  it("does not report success when there is no profile to change", async () => {
+    profile.updateMany.mockResolvedValue({ count: 0 });
+    const data = new FormData();
+    data.set("displayName", "New name");
+    expect((await updateDisplayName({}, data)).success).toBe(false);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
   it("skips names taken with different casing during signup", async () => {
     profile.findFirst.mockResolvedValueOnce({ userId: "other" });
     await onUserCreated({ id: "new-owner", email: "Publisher@example.com" });
