@@ -170,6 +170,7 @@ export function PackagePricingForm({ pkg, lang }: { pkg: Package; lang: string }
                 <Button
                   variant="ghost"
                   size="icon"
+                  aria-label={t("developer:common.delete")}
                   className="h-7 w-7"
                   onClick={() => handleDeletePricing(p.currency)}
                 >

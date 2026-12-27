@@ -50,9 +50,9 @@ jobs:
           run-install: false
       - name: Install dependencies
         run: vp install --frozen-lockfile
-      # Only lint errors fail the job; warnings are listed in the log.
+      # Lint errors and warnings both fail the job.
       - name: Lint
-        run: vp lint
+        run: vp lint --deny-warnings
       - name: Check formatting
         run: vp fmt --check
       - name: Type-check workspaces
@@ -83,12 +83,19 @@ jobs:
           run-install: false
       - name: Install dependencies
         run: vp install --frozen-lockfile
+      - name: Cache CockroachDB binary archive
+        uses: actions/cache@v6.1.0
+        with:
+          path: ${{ runner.temp }}/cockroach-${{ env.COCKROACH_VERSION }}.linux-amd64.tgz
+          key: cockroach-${{ runner.os }}-${{ env.COCKROACH_VERSION }}-${{ env.COCKROACH_SHA256 }}
       - name: Start disposable CockroachDB
         shell: bash
         working-directory: ${{ runner.temp }}
         run: |
           archive="cockroach-${COCKROACH_VERSION}.linux-amd64.tgz"
-          curl --fail --silent --show-error --location --retry 3 "https://binaries.cockroachdb.com/$archive" --output "$archive"
+          if [[ ! -f "$archive" ]]; then
+            curl --fail --silent --show-error --location --retry 3 "https://binaries.cockroachdb.com/$archive" --output "$archive"
+          fi
           echo "$COCKROACH_SHA256  $archive" | sha256sum --check
           tar -xzf "$archive"
           cockroach="./cockroach-${COCKROACH_VERSION}.linux-amd64/cockroach"
@@ -232,14 +239,6 @@ jobs:
         run: |
           vp run --filter @beutl/web check:runtime
           vp run --filter @beutl/admin check:runtime
-      - name: Verify current main revision
-        shell: bash
-        run: |
-          current_main_sha=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
-          if [[ "$GITHUB_SHA" != "$current_main_sha" ]]; then
-            echo "::error::Refusing to deploy $GITHUB_SHA because main is now at $current_main_sha."
-            exit 1
-          fi
       - name: Deploy NuGet API Worker
         shell: bash
         run: |

@@ -58,8 +58,10 @@ async function sendEmail(email: string, token: string, newEmail: string, approva
 export async function sendConfirmationEmail(state: State, formData: FormData): Promise<State> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
-    const { t, z } = await getTranslation(lang);
-    const validated = emailSchema(z).safeParse(Object.fromEntries(formData.entries()));
+    const { t, z, zodError } = await getTranslation(lang);
+    const validated = emailSchema(z).safeParse(Object.fromEntries(formData.entries()), {
+      error: zodError,
+    });
     if (!validated.success) {
       return {
         message: validated.error.issues[0]?.message ?? t("invalidRequest"),

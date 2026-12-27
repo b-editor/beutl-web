@@ -7,7 +7,6 @@ const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@beutl/ui/i18n-client", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("motion/react", () => ({ motion: { div: () => null } }));
 
 import FeaturesToc from "../../apps/web/src/components/features-toc";
 

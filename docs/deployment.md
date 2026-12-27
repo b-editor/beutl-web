@@ -71,7 +71,7 @@ configurations.** Creating bindings does not copy existing Worker secret values.
 
 ### Required account secrets
 
-Create these 16 distinct names with scope `workers`. Use the existing production
+Create these 18 distinct names with scope `workers`. Use the existing production
 values when migrating so sessions, desktop tokens and download tickets continue
 to work. Shared bindings read one account secret rather than separate copies.
 
@@ -91,6 +91,8 @@ to work. Shared bindings read one account secret rather than separate copies.
 | `STRIPE_ENDPOINT_SECRET`     | Web: Stripe webhook signing key                                  |
 | `BEUTL_S3_ACCESS_KEY_ID`     | All three, including Web's Git Durable Objects                   |
 | `BEUTL_S3_SECRET_ACCESS_KEY` | All three, including Web's Git Durable Objects                   |
+| `PREVIEW_TURN_KEY_ID`        | Web: Mobile Preview / Remote Control TURN key ID                 |
+| `PREVIEW_TURN_API_TOKEN`     | Web: Mobile Preview / Remote Control TURN API token              |
 | `GRAFANA_TEMPO_TOKEN`        | Admin: usage report                                              |
 | `GRAFANA_LOKI_TOKEN`         | Admin: error logs                                                |
 
@@ -279,7 +281,7 @@ operational steps, not part of a dry-run build.
 The `hosted-git-v1` Durable Object migration creates a new namespace in the
 Web Worker. Cloudflare `versions upload` cannot apply a pending Durable Object
 migration. After reviewing the change and applying the database migration,
-perform the first Web release with `vp run deploy:web` (`wrangler deploy`)
+perform the first Web release with `vp run deploy:web` (`vinext-cloudflare deploy`)
 before using `vp run upload:web` for later preview versions. This is a production
 release step; a successful local build or dry run does not apply the migration.
 
@@ -798,8 +800,8 @@ Realtime TURN key ID and its API token, not an account-wide token. For example,
 from `apps/web`, run the following commands and enter each value at the prompt:
 
 ```sh
-vp exec wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name PREVIEW_TURN_KEY_ID --scopes workers --remote
-vp exec wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name PREVIEW_TURN_API_TOKEN --scopes workers --remote
+vp exec --filter @beutl/web wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name PREVIEW_TURN_KEY_ID --scopes workers --remote
+vp exec --filter @beutl/web wrangler secrets-store secret create de6d4a1dd7db4471aef97c1e0db1ee05 --name PREVIEW_TURN_API_TOKEN --scopes workers --remote
 ```
 
 For local Worker development, omit `--remote`. Both string secrets and binding

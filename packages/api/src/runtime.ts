@@ -6,7 +6,7 @@ export { PreviewSessionDurableObject } from "./preview/session";
 export { handlePreviewRequest } from "./preview/environment";
 import type { PreviewEnvironment } from "./preview/environment";
 export { RemoteRelayDurableObject } from "./remote/relay";
-import type { RemoteRelayEnvironment } from "./v3/remote";
+import type { RemoteRelayEnvironment } from "./remote/relay";
 export { GitRepositoryDurableObject } from "./git/repo-durable-object";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -207,7 +207,7 @@ export function withBoundedBody(request: Request, onLimitExceeded: () => void): 
   } as RequestInit & { duplex: "half" });
 }
 
-export default {
+const apiRuntime = {
   async fetch(
     request: Request,
     bindings: WorkerSecretBindings<Env>,
@@ -340,3 +340,5 @@ export default {
     );
   },
 };
+
+export default apiRuntime;

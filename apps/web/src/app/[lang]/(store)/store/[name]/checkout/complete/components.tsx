@@ -9,8 +9,10 @@ async function getStatusContent(
   status: PackageCheckoutCompletionStatus,
   t: Awaited<ReturnType<typeof getTranslation>>["t"],
 ) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const STATUS_CONTENT_MAP: any = {
+  type StatusContent = { title: string; text: string; icon: () => React.ReactElement };
+  const STATUS_CONTENT_MAP: Partial<Record<PackageCheckoutCompletionStatus, StatusContent>> & {
+    default: StatusContent;
+  } = {
     succeeded: {
       title: t("store:paymentCompleted"),
       text: t("store:orderThankYou"),

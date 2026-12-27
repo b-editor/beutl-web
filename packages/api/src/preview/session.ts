@@ -180,7 +180,10 @@ export class PreviewSessionDurableObject {
         if (now - this.creationLimit.window >= 60_000)
           this.creationLimit = { window: now, count: 0 };
         if (this.creationLimit.count >= 10)
-          return new Response(null, { status: 429, headers: { "Retry-After": "60" } });
+          return new Response(null, {
+            status: 429,
+            headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+          });
         this.creationLimit.count++;
         await this.state.storage.put("creationLimit", this.creationLimit);
         const { objectId, origin } = (await request.json()) as { objectId: string; origin: string };
@@ -400,14 +403,28 @@ export class PreviewSessionDurableObject {
       return;
     const host = this.publisher();
     if (host) {
-      const signal =
-        control.type === "offer"
-          ? {
-              ...control,
-              iceServers: await this.iceServers(a.negotiation!.phase),
-              relayOnly: a.negotiation!.phase === "turn",
-            }
-          : control;
+      let signal: Record<string, unknown> = control;
+      if (control.type === "offer") {
+        try {
+          signal = {
+            ...control,
+            iceServers: await this.iceServers(a.negotiation!.phase),
+            relayOnly: a.negotiation!.phase === "turn",
+          };
+        } catch {
+          // Never leak provider errors or Secrets Store values to clients/logs.
+          if (this.current(socket, a.session, control.connectionId!))
+            this.send(
+              socket,
+              json({
+                type: "error",
+                connectionId: control.connectionId,
+                message: "relay-unavailable",
+              }),
+            );
+          return;
+        }
+      }
       if (control.type === "control" || this.current(socket, a.session, control.connectionId!))
         this.send(host, json({ type: "signal", id: a.id, signal }));
     }

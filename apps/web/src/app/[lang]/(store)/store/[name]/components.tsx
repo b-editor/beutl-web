@@ -212,6 +212,7 @@ export function ClientPage({ pkg, owned, message, price, paied, lang }: PageProp
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label={t("developer:common.actions")}
                 className="max-sm:absolute max-sm:right-0 top-0"
               />
             }

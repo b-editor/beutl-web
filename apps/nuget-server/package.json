@@ -13,11 +13,9 @@
   },
   "dependencies": {
     "@beutl/api": "workspace:*",
-    "@beutl/core": "workspace:*",
     "@beutl/db": "workspace:*",
     "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
-    "hono": "^5.0.2"
+    "@prisma/client": "^7.10.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

@@ -5,7 +5,7 @@ import { Input } from "@beutl/ui/ui/input";
 import { Button } from "@beutl/ui/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Filter } from "lucide-react";
 
 const ALL_ACTIONS = "ALL";
@@ -28,13 +28,15 @@ export function AuditLogFilterForm({
   const router = useRouter();
   const [actionValue, setActionValue] = useState(action || ALL_ACTIONS);
   const [userIdValue, setUserIdValue] = useState(userId || "");
+  const [prevFilter, setPrevFilter] = useState({ action, userId });
 
   // このコンポーネントは絞り込みのたびに再マウントされないため、初期値だけでは
   // 戻る/進むや外部リンクで URL が変わったときに入力欄が古いまま残る。
-  useEffect(() => {
+  if (prevFilter.action !== action || prevFilter.userId !== userId) {
+    setPrevFilter({ action, userId });
     setActionValue(action || ALL_ACTIONS);
     setUserIdValue(userId || "");
-  }, [action, userId]);
+  }
 
   const apply = (e: React.FormEvent) => {
     e.preventDefault();

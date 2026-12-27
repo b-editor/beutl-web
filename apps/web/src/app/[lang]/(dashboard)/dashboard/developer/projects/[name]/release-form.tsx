@@ -356,6 +356,7 @@ export function ReleaseForm({
                 <Button
                   size="icon"
                   variant="ghost"
+                  aria-label={t("developer:common.create")}
                   className="w-8 h-8"
                   onClick={() => setOpen(true)}
                 >

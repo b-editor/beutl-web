@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { clientResources, getTranslation, defaultLanguage, isAvailableLanguage } from "@beutl/i18n";
 import { I18nResources } from "@beutl/ui/i18n-client";
 
+const ADMIN_CLIENT_NAMESPACES = ["admin", "auth", "translation"];
+
 type Props = LayoutProps<"/[lang]">;
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -39,7 +41,7 @@ export default async function LangLayout(props: Props) {
   return (
     <html lang={lang} className="dark" data-scroll-behavior="smooth">
       <body className="antialiased">
-        <I18nResources resources={clientResources(lang)}>
+        <I18nResources resources={clientResources(lang, ADMIN_CLIENT_NAMESPACES)}>
           <ProgressBarProvider>
             <div className="min-h-screen bg-background text-foreground">{children}</div>
             <Toaster />

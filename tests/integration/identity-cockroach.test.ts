@@ -81,6 +81,9 @@ describeWithCockroach("publisher and native authorization identities on Cockroac
       "expiresAt" TIMESTAMP(3) NOT NULL, "revokedAt" TIMESTAMP(3),
       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT current_timestamp(), "updatedAt" TIMESTAMP(3) NOT NULL
     )`);
+    await client.query(`CREATE TABLE "AuthEmailRateLimit" (
+      "key" STRING PRIMARY KEY, "count" INT4 NOT NULL, "expiresAt" TIMESTAMP(3) NOT NULL
+    )`);
     await client.query(`CREATE TABLE "NativeRefreshToken" (
       "token" STRING PRIMARY KEY, "userId" STRING NOT NULL REFERENCES "User" ("id"),
       "refreshTokenFamilyId" STRING NOT NULL REFERENCES "RefreshTokenFamily" ("id") ON DELETE CASCADE,
@@ -210,13 +213,19 @@ describeWithCockroach("publisher and native authorization identities on Cockroac
     const before = await prisma.refreshTokenFamily.count();
     const original = prisma.$transaction.bind(prisma);
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const transaction = vi.spyOn(prisma, "$transaction").mockImplementationOnce((async (
+    let injected = false;
+    const transaction = vi.spyOn(prisma, "$transaction").mockImplementation((async (
       callback: (tx: unknown) => unknown,
     ) =>
       original(async (tx) => {
-        vi.spyOn(tx.nativeRefreshToken, "create").mockRejectedValueOnce(
-          new Error("injected token write failure"),
-        );
+        const createToken = tx.nativeRefreshToken.create.bind(tx.nativeRefreshToken);
+        vi.spyOn(tx.nativeRefreshToken, "create").mockImplementation((args) => {
+          if (!injected) {
+            injected = true;
+            return Promise.reject(new Error("injected token write failure")) as never;
+          }
+          return createToken(args);
+        });
         return callback(tx);
       })) as never);
     try {

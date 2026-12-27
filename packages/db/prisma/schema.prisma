@@ -100,6 +100,7 @@ model GitAccessToken {
 
   @@index([repoId, revokedAt])
   @@index([issuedByDeviceId])
+  @@index([ownerId, revokedAt])
 }
 
 // One logical LFS OID is charged once per repository. Pending uploads remain
@@ -137,6 +138,7 @@ model Account {
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([providerId, accountId])
+  @@index([userId])
 }
 
 model Session {
@@ -153,6 +155,8 @@ model Session {
   userAgent         String?
   user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   emailChangeTokens ConfirmationToken[]
+
+  @@index([userId])
 }
 
 model RefreshTokenFamily {
@@ -209,6 +213,8 @@ model Passkey {
   aaguid       String?
   usedAt       DateTime?
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model ConfirmationToken {
@@ -223,6 +229,7 @@ model ConfirmationToken {
   session     Session?                 @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@id([identifier, token])
+  @@index([userId, purpose])
   @@index([sessionId])
 }
 
@@ -406,6 +413,7 @@ model Package {
   UserPackage       UserPackage[]
 
   @@index([userId])
+  @@index([published, audience, createdAt])
 }
 
 // 原文 (Package.description / shortDescription) は言語を持たない開発者の
@@ -452,6 +460,7 @@ model PackageCheckoutAttempt {
   @@index([userId, packageId, status])
   @@index([status, accountDeletionAt, recoveryNotBefore, recoveryLeaseExpiresAt, createLeaseExpiresAt], map: "PackageCheckoutAttempt_recovery_idx")
   @@index([createLeaseExpiresAt], map: "PackageCheckoutAttempt_create_lease_idx")
+  @@index([packageId])
 }
 
 model PackageCheckoutResolution {
@@ -547,6 +556,8 @@ model PackagePricing {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   package   Package  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
 }
 
 model UserPaymentHistory {
@@ -824,6 +835,7 @@ model PackageScreenshot {
 
   @@id([packageId, fileId])
   @@unique([packageId, order])
+  @@index([fileId])
 }
 
 model UserPackage {
@@ -864,6 +876,7 @@ model Release {
   ReleaseTranslation ReleaseTranslation[]
 
   @@index([packageId])
+  @@index([fileId])
   @@unique([packageId, nugetVersion])
 }
 
@@ -919,6 +932,9 @@ model NativeAppAuth {
   code        String?
   codeExpires DateTime?
   user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([userId])
 }
 
 model AuditLog {

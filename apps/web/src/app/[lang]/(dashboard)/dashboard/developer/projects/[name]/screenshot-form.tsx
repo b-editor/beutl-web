@@ -121,7 +121,8 @@ export function ScreenshotForm({ pkg, lang }: { pkg: Package; lang: string }) {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="invisible group-hover:visible max-lg:visible"
+                        aria-label={t("developer:common.actions")}
+                        className="invisible group-hover:visible focus-visible:visible max-lg:visible"
                       />
                     }
                   >

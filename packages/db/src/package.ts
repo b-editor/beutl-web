@@ -1,5 +1,5 @@
 import { getDb } from "./provider";
-import { normalizeNugetId } from "@beutl/core";
+import { normalizeNugetId, PACKAGE_SCREENSHOT_MAX_COUNT } from "@beutl/core";
 import { profileUserNameFilter } from "./profile";
 import { packageTranslationSelect } from "./localization";
 import type { PaymentInterval } from "@prisma/client";
@@ -19,6 +19,18 @@ export function packageNameFilter(name: string) {
 export class PackageIdentityReservedError extends Error {
   constructor() {
     super("This package ID was previously published and is permanently reserved.");
+  }
+}
+
+export class PackageScreenshotLimitError extends Error {
+  constructor() {
+    super(`A package may have at most ${PACKAGE_SCREENSHOT_MAX_COUNT} screenshots.`);
+  }
+}
+
+export class PackageScreenshotAudienceError extends Error {
+  constructor() {
+    super("Only a USER package may have screenshots.");
   }
 }
 
@@ -815,10 +827,20 @@ export async function appendDevPackageScreenshot({
   if (existing) return;
   // Serialize max(order)+1 allocation on the Package row. Cockroach turns concurrent
   // writers into a retryable transaction conflict before the unique order can diverge.
-  await tx.package.update({
+  const pkg = await tx.package.update({
     where: { id: packageId },
     data: { updatedAt: new Date() },
+    select: { audience: true },
   });
+  if (pkg?.audience === "DEVELOPMENT") {
+    throw new PackageScreenshotAudienceError();
+  }
+  const currentCount = await tx.packageScreenshot.count({
+    where: { packageId },
+  });
+  if (currentCount >= PACKAGE_SCREENSHOT_MAX_COUNT) {
+    throw new PackageScreenshotLimitError();
+  }
   const lastScreenshot = await retrieveDevPackageLastScreenshotOrder({
     packageId,
     prisma: tx,

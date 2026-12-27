@@ -32,6 +32,8 @@ import {
   findPackageOwnerByName,
   findReleasesForPackage,
   PackageIdentityReservedError,
+  PackageScreenshotAudienceError,
+  PackageScreenshotLimitError,
   refreshNugetPackageMetadata,
   ReleaseIdentityConflictError,
   reorderDevPackageScreenshots,
@@ -592,13 +594,24 @@ const app = new Hono()
     }
     const image = await readImage(c);
     if (image instanceof Response) return image;
-    const stored = await storage(c).createDedicatedStorageFile({
-      file: imageFile(pkg, "screenshot", image),
-      userId,
-      publish: async (tx, record) => {
-        await appendDevPackageScreenshot({ packageId: pkg.id, fileId: record.id, tx });
-      },
-    });
+    let stored;
+    try {
+      stored = await storage(c).createDedicatedStorageFile({
+        file: imageFile(pkg, "screenshot", image),
+        userId,
+        publish: async (tx, record) => {
+          await appendDevPackageScreenshot({ packageId: pkg.id, fileId: record.id, tx });
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof PackageScreenshotLimitError ||
+        error instanceof PackageScreenshotAudienceError
+      ) {
+        return invalidRequestBody(c, error.message);
+      }
+      throw error;
+    }
     if (stored.kind !== "created") return failure(c, "storageQuotaExceeded", 413);
     await audit(c, userId, auditLogActions.developer.updatePackage, `packageId: ${pkg.id}`);
     return c.json(await toScreenshot(stored.record.id, c.req.raw), 201);

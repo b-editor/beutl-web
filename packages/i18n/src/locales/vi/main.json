@@ -3,21 +3,17 @@
   "github": "GitHub",
   "homeTitle": "Beutl | Trình chỉnh sửa video miễn phí và mã nguồn mở",
   "description": "Beutl là trình chỉnh sửa video miễn phí và mã nguồn mở cho Windows, macOS và Linux. Kết hợp video, hình khối, văn bản và âm thanh với khung hình chính, đồ thị nút, hiệu ứng và shader.",
-
   "heroEyebrow": "Miễn phí & Mã nguồn mở · Windows / macOS / Linux",
   "heroTitleLine1": "Sáng tạo. Hoạt họa.",
   "heroTitleLine2": "Mang đậm dấu ấn của bạn.",
   "heroLede": "Phần mềm miễn phí và mã nguồn mở cho đồ họa chuyển động và ghép cảnh video. Tác nhân AI có thể chỉnh sửa trên cùng một timeline với bạn.",
-
   "showcaseLabel": "Trình chỉnh sửa Beutl: tinh chỉnh một hoạt ảnh chữ đã chuẩn bị sẵn với hiệu ứng hiện dần bằng clipping, khung hình chính, tay cầm spline đối xứng, thu phóng có easing và căn chỉnh văn bản, rồi phát kết quả hoàn chỉnh.",
   "showcaseCaption": "Tinh chỉnh hiệu ứng hiện, chuyển động và bố cục để hoàn thiện một hoạt ảnh chữ.",
-
   "agentEyebrow": "Tác nhân AI",
   "agentHeadline": "AI soạn bản nháp, bạn hoàn thiện",
   "agentText": "Tác nhân AI dựng phim ngay trong dự án đang mở, bằng các lớp và khung hình chính thông thường. Bạn có thể tiếp quản bất cứ lúc nào, với lịch sử hoàn tác dùng chung.",
   "agentVideoLabel": "Tab Agent của Beutl phát lại các chỉnh sửa của tác nhân đã ghi lại, được tua nhanh. Timeline dần đầy các phần tử, tác nhân sửa một lỗi nó tìm thấy trong bản kết xuất của chính mình, sau đó dự án được tinh chỉnh thủ công, hoàn tác và làm lại, rồi phát thành đoạn giới thiệu hoàn chỉnh.",
   "agentVideoCaption": "Phát lại các chỉnh sửa của tác nhân đã ghi lại, được tua nhanh, sau đó là chỉnh sửa thủ công chính dự án đó.",
-
   "tocTimeline": "Timeline",
   "tocNodes": "Đồ thị nút",
   "tocAnimation": "Hoạt ảnh",
@@ -25,7 +21,6 @@
   "tocAgent": "Tác nhân AI",
   "tocAudio": "Âm thanh",
   "tocExtensions": "Khả năng mở rộng",
-
   "timelineEyebrow": "Timeline & Ghép cảnh",
   "timelineHeadline": "Sắp xếp video, văn bản và âm thanh theo lớp",
   "timelineText": "Đặt video, hình, văn bản và âm thanh lên timeline thành các lớp riêng biệt. Các cảnh có thể lồng nhau, nên ngay cả những bản ghép cảnh phức tạp vẫn gọn gàng trong lúc bạn dựng.",
@@ -33,7 +28,6 @@
   "timelineClipText": "Văn bản",
   "timelineClipShape": "Hình + hiệu ứng",
   "timelineClipAudio": "Âm thanh",
-
   "nodeGraphEyebrow": "Đồ thị nút",
   "nodeGraphHeadline": "Kết nối các thao tác bằng nút",
   "nodeGraphText": "Nối các nút hình, hiệu ứng, giá trị ngẫu nhiên và bộ chuyển đổi để thiết kế diện mạo theo cách thủ tục. Thay đổi một giá trị và mọi thứ nối với nó sẽ thay đổi theo.",
@@ -43,7 +37,6 @@
   "nodeRandomParams": "0.0 – 1.0",
   "nodeEffect": "Hiệu ứng",
   "nodeEffectParams": "Làm mờ + Phát sáng",
-
   "animationEyebrow": "Hoạt ảnh",
   "animationHeadline": "Điều khiển chuyển động bằng khung hình chính",
   "animationText": "Từ các chuyển động cơ bản như mờ dần và trượt đến hoạt ảnh tinh chỉnh trên từng đối tượng. 34 hàm easing giúp bạn định hình nhịp điệu.",
@@ -53,9 +46,7 @@
   "easeElastic": "ELASTIC",
   "easeBack": "BACK",
   "easeBounce": "BOUNCE",
-
   "effectsEyebrow": "Hiệu ứng",
-  "effectsCount": "64",
   "effectsHeadline": "Kết hợp 64 hiệu ứng có sẵn",
   "effectsText": "Xếp chồng làm mờ, đổ bóng, LUT và chroma key. Cũng có sẵn sắp xếp điểm ảnh và bản đồ dịch chuyển, và tiện ích mở rộng có thể bổ sung thêm hiệu ứng.",
   "effectsChipBlur": "Làm mờ",
@@ -73,26 +64,21 @@
   "effectsChipDilateErode": "Giãn / Co",
   "effectsChipShake": "Rung",
   "effectsChipPathFollow": "PathFollow",
-
   "shaderEyebrow": "Shader & Script",
   "shaderHeadline": "Bạn cũng có thể viết shader và script",
   "shaderText": "Viết shader SKSL và GLSL hoặc script C# ngay tại nơi bạn cần. Khi các hiệu ứng có sẵn chưa đáp ứng đủ, hãy tự xây dựng bằng mã.",
-
   "audioEyebrow": "Âm thanh & Trình trực quan hóa",
   "audioHeadline": "Phối nhạc và hiệu ứng âm thanh",
   "audioText": "Phối và master nhạc cùng hiệu ứng âm thanh với EQ, compressor, limiter và delay. Có sẵn ba trình trực quan hóa: dạng sóng, phổ tần và spectrogram.",
-
   "textEyebrow": "Văn bản & Kiểu chữ",
   "textHeadline": "Văn bản và kiểu chữ",
   "textText": "Định dạng văn bản bằng thẻ độ đậm, cỡ chữ, màu sắc và khoảng cách chữ. Tách theo từng ký tự và thêm khung hình chính để tạo kinetic typography.",
   "textSample": "Motion",
-
   "gpuEyebrow": "Kết xuất GPU & Xuất video",
   "gpuHeadline": "Xem trước nhẹ, xuất chi tiết cao",
   "gpuText": "Kết xuất GPU dựa trên Vulkan. Thu nhỏ bản xem trước cho nhẹ, và xuất với supersampling để cạnh mịn hơn. Hỗ trợ MP4, MOV, MKV, WebM và hơn thế nữa.",
   "gpuPreview": "Xem trước",
   "gpuExport": "Xuất",
-
   "bentoEyebrow": "Thêm tính năng",
   "bentoHeadline": "Phần còn lại của bộ công cụ cũng có ở đây",
   "bento3dScene": "Cảnh 3D",
@@ -109,19 +95,16 @@
   "bentoExpressionsText": "Tính tham số từ các thuộc tính khác bằng biểu thức.",
   "bentoVersionControl": "Quản lý phiên bản",
   "bentoVersionControlText": "Lịch sử trong Git. Khôi phục bản cũ, thử ý tưởng trên nhánh.",
-
   "platformWindows": "Windows",
   "platformMacos": "macOS",
   "platformLinux": "Linux",
   "platformVerified": "Đã kiểm chứng: Windows 11 · macOS 14/15 · Ubuntu 22.04 và hơn thế nữa",
-
   "extensibleEyebrow": "Khả năng mở rộng",
   "extensibleHeadline": "Thêm tiện ích mở rộng từ cửa hàng",
   "extensibleText": "Tiện ích mở rộng từ cửa hàng bổ sung hiệu ứng, đối tượng, codec và giao diện cho Beutl. Bạn cũng có thể xuất bản tiện ích do mình xây dựng.",
   "buildExtensions": "+ Xây dựng tiện ích mở rộng",
   "buildExtensionsDescription": "Xuất bản các tiện ích mở rộng bạn xây dựng lên cửa hàng.",
   "browseExtensions": "Duyệt tiện ích mở rộng",
-
   "finalHeadline": "Tải Beutl",
   "finalText": "Chọn tệp dành cho hệ điều hành của bạn.",
   "downloadForWindows": "Tải cho Windows",

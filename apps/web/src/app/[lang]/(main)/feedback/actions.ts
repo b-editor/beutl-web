@@ -29,9 +29,11 @@ export type State = {
 
 export async function submitFeedback(state: State, formData: FormData): Promise<State> {
   const lang = await getLanguage();
-  const { t, z } = await getTranslation(lang);
+  const { t, z, zodError } = await getTranslation(lang);
 
-  const validated = feedbackSchema(z).safeParse(Object.fromEntries(formData.entries()));
+  const validated = feedbackSchema(z).safeParse(Object.fromEntries(formData.entries()), {
+    error: zodError,
+  });
   if (!validated.success) {
     return {
       errors: z.flattenError(validated.error).fieldErrors,

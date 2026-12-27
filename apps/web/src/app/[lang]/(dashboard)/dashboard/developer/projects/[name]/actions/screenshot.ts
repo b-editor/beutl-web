@@ -7,31 +7,49 @@ import {
   appendDevPackageScreenshot,
   deleteDevPackageScreenshotAndFile,
   getPackageNameFromPackageId,
+  PackageScreenshotAudienceError,
+  PackageScreenshotLimitError,
   reorderDevPackageScreenshots,
   retrieveDevPackageScreenshots,
 } from "@beutl/db";
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
 import { revalidatePath } from "next/cache";
-import { createDedicatedFile, sameUser } from "./_shared";
+import { createDedicatedFile, sameUser, validatePackageImage } from "./_shared";
 
 export async function addScreenshot(formData: FormData): Promise<ActionResult> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
-    const file = formData.get("file") as File;
-    if (!file) {
-      return {
-        success: false,
-        message: t("developer:errors.fileNotFound"),
-      };
+    const validated = await validatePackageImage(formData.get("file"), "screenshot", t);
+    if (!validated.success) {
+      return validated;
     }
-    const id = formData.get("id") as string;
+    const id = formData.get("id");
+    if (typeof id !== "string" || !id) {
+      return { success: false, message: t("developer:errors.idNotFound") };
+    }
     return await sameUser(id, session.user.id, t, async () => {
       const name = await getPackageNameFromPackageId({ packageId: id });
-      const result = await createDedicatedFile(session.user.id, file, t, async (tx, record) => {
-        await appendDevPackageScreenshot({ packageId: id, fileId: record.id, tx });
-      });
+      let result;
+      try {
+        result = await createDedicatedFile(
+          session.user.id,
+          validated.file,
+          t,
+          async (tx, record) => {
+            await appendDevPackageScreenshot({ packageId: id, fileId: record.id, tx });
+          },
+        );
+      } catch (error) {
+        if (
+          error instanceof PackageScreenshotLimitError ||
+          error instanceof PackageScreenshotAudienceError
+        ) {
+          return { success: false, message: t("developer:errors.invalidInput") };
+        }
+        throw error;
+      }
       if (!result.success) {
         return result;
       }

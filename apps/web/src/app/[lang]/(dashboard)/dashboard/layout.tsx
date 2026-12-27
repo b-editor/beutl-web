@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
 import { authOrSignIn } from "@/lib/auth-guard";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
-import { getTranslation } from "@beutl/i18n";
+import { clientResources, getTranslation } from "@beutl/i18n";
+import { I18nResources } from "@beutl/ui/i18n-client";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@beutl/ui/ui/sidebar";
+
+const DASHBOARD_CLIENT_NAMESPACES = [
+  "account",
+  "dashboard",
+  "developer",
+  "preview",
+  "storage",
+  "store",
+];
 import { cookies } from "next/headers";
 
 // ダッシュボード配下は全ページ認証必須で公開コンテンツではないため、
@@ -24,21 +34,23 @@ export default async function Layout(props: LayoutProps<"/[lang]/dashboard">) {
   const defaultOpen = (await cookies()).get("sidebar_state")?.value !== "false";
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
-      <DashboardSidebar
-        lang={lang}
-        user={{
-          name: session.user?.name,
-          email: session.user?.email,
-          image: session.user?.image,
-        }}
-      />
-      <SidebarInset>
-        <header className="flex h-12 shrink-0 items-center border-b px-4">
-          <SidebarTrigger aria-label={t("dashboard:toggleSidebar")} />
-        </header>
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">{props.children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+    <I18nResources resources={clientResources(lang, DASHBOARD_CLIENT_NAMESPACES)}>
+      <SidebarProvider defaultOpen={defaultOpen}>
+        <DashboardSidebar
+          lang={lang}
+          user={{
+            name: session.user?.name,
+            email: session.user?.email,
+            image: session.user?.image,
+          }}
+        />
+        <SidebarInset>
+          <header className="flex h-12 shrink-0 items-center border-b px-4">
+            <SidebarTrigger aria-label={t("dashboard:toggleSidebar")} />
+          </header>
+          <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">{props.children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </I18nResources>
   );
 }

@@ -180,6 +180,56 @@ function createRefreshTokenCandidate() {
   };
 }
 
+// In-isolate guard against unauthenticated PBKDF2 CPU exhaustion on /refresh
+// without touching the database on malformed or tampered tokens.
+const REFRESH_FAILURE_WINDOW_MS = 60_000;
+const REFRESH_FAILURE_MAX_PER_IP = 60;
+const REFRESH_FAILURE_MAP_MAX_KEYS = 4_096;
+const refreshDecryptFailures = new Map<string, { count: number; resetAt: number }>();
+
+function clientIpKey(headers: Headers): string {
+  return (
+    getIP(headers, {
+      advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    }) ?? "no-trusted-ip"
+  );
+}
+
+function isRefreshDecryptThrottled(ip: string, now = Date.now()): boolean {
+  const entry = refreshDecryptFailures.get(ip);
+  if (!entry) return false;
+  if (now >= entry.resetAt) {
+    refreshDecryptFailures.delete(ip);
+    return false;
+  }
+  return entry.count >= REFRESH_FAILURE_MAX_PER_IP;
+}
+
+function recordRefreshDecryptFailure(ip: string, now = Date.now()): void {
+  const entry = refreshDecryptFailures.get(ip);
+  if (!entry || now >= entry.resetAt) {
+    if (refreshDecryptFailures.size >= REFRESH_FAILURE_MAP_MAX_KEYS) {
+      refreshDecryptFailures.clear();
+    }
+    refreshDecryptFailures.set(ip, { count: 1, resetAt: now + REFRESH_FAILURE_WINDOW_MS });
+  } else {
+    entry.count++;
+  }
+}
+
+async function limitNativeAuthByIp(
+  c: Parameters<typeof consumeRateLimits>[0],
+  prefix: string,
+  minuteMax: number,
+  hourMax: number,
+): Promise<boolean> {
+  const ipKey = await createHash(clientIpKey(c.req.raw.headers));
+  return await consumeRateLimits(c, [
+    { key: `${prefix}-ip-minute:${ipKey}`, max: minuteMax, windowMilliseconds: 60_000 },
+    { key: `${prefix}-ip-hour:${ipKey}`, max: hourMax, windowMilliseconds: 60 * 60_000 },
+  ]);
+}
+
 const app = new Hono()
   .post("/createAuthUri", zValidator("json", createAuthUriSchema), async (c) => {
     const { continue_uri } = c.req.valid("json");
@@ -192,15 +242,7 @@ const app = new Hono()
     }
     // Anyone can call this before signing in, and every call stores a row. Only Cloudflare's
     // overwritten header identifies the caller; getIP groups IPv6 addresses by /64.
-    const ip = getIP(c.req.raw.headers, {
-      advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
-    });
-    const ipKey = await createHash(ip ?? "no-trusted-ip");
-    const allowed = await consumeRateLimits(c, [
-      { key: `native-auth-ip-minute:${ipKey}`, max: 30, windowMilliseconds: 60_000 },
-      { key: `native-auth-ip-hour:${ipKey}`, max: 300, windowMilliseconds: 60 * 60_000 },
-    ]);
-    if (!allowed) {
+    if (!(await limitNativeAuthByIp(c, "native-auth", 30, 300))) {
       return c.json(
         await apiErrorResponse("unknown", {
           message: "Too many sign-in requests. Please try again later.",
@@ -219,9 +261,20 @@ const app = new Hono()
   })
   .post("/refresh", zValidator("json", refreshTokenSchema), async (c) => {
     const { refresh_token, token: _unusedAccessToken } = c.req.valid("json");
+    const ip = clientIpKey(c.req.raw.headers);
+    if (isRefreshDecryptThrottled(ip)) {
+      c.header("Retry-After", "60");
+      return c.json(
+        await apiErrorResponse("unknown", {
+          message: "Too many token refresh requests. Please try again later.",
+        }),
+        { status: 429 },
+      );
+    }
 
     const oldDecryptedRefreshToken = await decryptRefreshToken(refresh_token);
     if (!oldDecryptedRefreshToken) {
+      recordRefreshDecryptFailure(ip);
       return c.json(await apiErrorResponse("invalidRefreshToken"), {
         status: 401,
       });
@@ -257,6 +310,14 @@ const app = new Hono()
     });
   })
   .post("/code2jwt", zValidator("json", exchangeSchema), async (c) => {
+    if (!(await limitNativeAuthByIp(c, "native-auth-exchange", 30, 300))) {
+      return c.json(
+        await apiErrorResponse("unknown", {
+          message: "Too many sign-in requests. Please try again later.",
+        }),
+        { status: 429 },
+      );
+    }
     const { session_id, code } = c.req.valid("json");
     const auth = await findNativeAppAuthBySessionId({
       sessionId: session_id,

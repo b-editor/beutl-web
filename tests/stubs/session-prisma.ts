@@ -360,6 +360,21 @@ export function createSessionPrisma(initialSessions: SessionSeed[] = []) {
       nativeAuths.set(row.id, updated);
       return structuredClone(updated);
     },
+    updateMany: async ({
+      where,
+      data,
+    }: {
+      where: Record<string, unknown>;
+      data: Partial<NativeAppAuthRecord>;
+    }) => {
+      let count = 0;
+      for (const [id, row] of nativeAuths) {
+        if (!matchesWhere(row, where)) continue;
+        nativeAuths.set(id, { ...row, ...data });
+        count++;
+      }
+      return { count };
+    },
     deleteMany: async ({ where }: { where: Record<string, unknown> }) => {
       let count = 0;
       for (const [id, row] of nativeAuths) {

@@ -18,12 +18,16 @@ const emptyStringToUndefined = (z: Zod) => z.literal("").transform(() => undefin
 const profileSchema = (z: Zod) =>
   z.object({
     displayName: z.string().max(50),
-    userName: z.string(),
+    userName: z.string().min(1).max(64),
     bio: z.string().max(150).optional().or(z.literal("")),
-    x: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
-    github: z.string().optional().or(emptyStringToUndefined(z)),
-    youtube: z.string().startsWith("@").optional().or(emptyStringToUndefined(z)),
-    custom: z.url().optional().or(emptyStringToUndefined(z)),
+    x: z.string().max(64).startsWith("@").optional().or(emptyStringToUndefined(z)),
+    github: z.string().max(64).optional().or(emptyStringToUndefined(z)),
+    youtube: z.string().max(64).startsWith("@").optional().or(emptyStringToUndefined(z)),
+    custom: z
+      .url({ protocol: /^https?$/ })
+      .max(255)
+      .optional()
+      .or(emptyStringToUndefined(z)),
   });
 
 export type State = {
@@ -43,8 +47,10 @@ export type State = {
 export async function updateProfile(state: State, formData: FormData): Promise<State> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
-    const { t, z } = await getTranslation(lang);
-    const validated = profileSchema(z).safeParse(Object.fromEntries(formData.entries()));
+    const { t, z, zodError } = await getTranslation(lang);
+    const validated = profileSchema(z).safeParse(Object.fromEntries(formData.entries()), {
+      error: zodError,
+    });
     if (!validated.success) {
       return {
         errors: z.flattenError(validated.error).fieldErrors,
@@ -64,7 +70,7 @@ export async function updateProfile(state: State, formData: FormData): Promise<S
           const name = z
             .string()
             .regex(/^[a-zA-Z0-9_-]+$/)
-            .safeParse(userName);
+            .safeParse(userName, { error: zodError });
           if (!name.success) {
             return {
               success: false,

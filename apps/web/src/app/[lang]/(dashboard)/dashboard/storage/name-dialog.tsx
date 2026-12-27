@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
+import { type FormEvent, useRef, useState, useTransition } from "react";
 import { Button } from "@beutl/ui/ui/button";
 import {
   Dialog,
@@ -50,11 +50,13 @@ export function NameDialog({
 }) {
   const { t } = useTranslation(lang);
   const [name, setName] = useState(initialName);
+  const [prevSync, setPrevSync] = useState({ open, initialName });
+  if (prevSync.open !== open || prevSync.initialName !== initialName) {
+    setPrevSync({ open, initialName });
+    if (open) setName(initialName);
+  }
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (open) setName(initialName);
-  }, [open, initialName]);
 
   const trimmed = name.trim();
   const valid = isValidStorageName(trimmed);

@@ -16,12 +16,18 @@ const MAX_DAILY_UPLOAD_MIB = 10 * 1024;
 
 const files = new Hono<{ Variables: { userId: string } }>()
   .use(async (c, next) => {
-    c.header("Cache-Control", "no-store");
-    c.header("Vary", "Authorization");
     const userId = await getUserId(c);
-    if (!userId) return c.json(await apiErrorResponse("authenticationIsRequired"), 401);
+    if (!userId) {
+      c.header("Cache-Control", "no-store");
+      c.header("Vary", "Authorization");
+      c.header("X-Content-Type-Options", "nosniff");
+      return c.json(await apiErrorResponse("authenticationIsRequired"), 401);
+    }
     c.set("userId", userId);
     await next();
+    c.res.headers.set("Cache-Control", "no-store");
+    c.res.headers.set("Vary", "Authorization");
+    c.res.headers.set("X-Content-Type-Options", "nosniff");
   })
   .put("/:id", async (c) => {
     const id = c.req.param("id");
@@ -50,6 +56,12 @@ const files = new Hono<{ Variables: { userId: string } }>()
     ]);
     if (!allowed) return c.json({ message: "The daily limit for temporary files is reached" }, 429);
     let value: ArrayBuffer | ReadableStream<Uint8Array> = new ArrayBuffer(0);
+    let fixed: {
+      readable: ReadableStream<Uint8Array>;
+      writable: WritableStream<Uint8Array>;
+    } | null = null;
+    let abort: AbortController | null = null;
+    let pumping: Promise<void> | null = null;
     if (length > 0) {
       const bounded = boundedBody(body!, length);
       const FixedLength = (
@@ -61,9 +73,9 @@ const files = new Hono<{ Variables: { userId: string } }>()
         }
       ).FixedLengthStream;
       if (FixedLength) {
-        const fixed = new FixedLength(length);
-        const abort = new AbortController();
-        const pumping = bounded.pipeTo(fixed.writable, { signal: abort.signal });
+        fixed = new FixedLength(length);
+        abort = new AbortController();
+        pumping = bounded.pipeTo(fixed.writable, { signal: abort.signal });
         void pumping.catch(() => {
           // The downstream reader observes the aborted stream; suppress only pipeTo's duplicate rejection.
         });
@@ -72,10 +84,16 @@ const files = new Hono<{ Variables: { userId: string } }>()
         value = bounded;
       }
     }
-    await bucket.put(`remote-transfer/${c.get("userId")}/${id}`, value, {
-      contentLength: length,
-      httpMetadata: { contentType: "application/octet-stream" },
-    });
+    try {
+      await bucket.put(`remote-transfer/${c.get("userId")}/${id}`, value, {
+        contentLength: length,
+        httpMetadata: { contentType: "application/octet-stream" },
+      });
+      await pumping;
+    } finally {
+      abort?.abort();
+      if (fixed && !fixed.readable.locked) await fixed.readable.cancel().catch(() => {});
+    }
     return c.body(null, 204);
   })
   .get("/:id", async (c) => {
@@ -102,6 +120,8 @@ const files = new Hono<{ Variables: { userId: string } }>()
       headers: {
         "Cache-Control": "no-store",
         "Content-Type": "application/octet-stream",
+        Vary: "Authorization",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   })

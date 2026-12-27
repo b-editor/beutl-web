@@ -18,7 +18,7 @@ type Env = Parameters<typeof resolveStorageBucket>[0] & {
 };
 type Execution = { waitUntil(promise: Promise<unknown>): void };
 
-export default {
+const nugetWorker = {
   async fetch(request: Request, bindings: WorkerSecretBindings<Env>, ctx: Execution) {
     const env = await resolveWorkerSecrets<Env>(bindings);
     const connectionString = env.BEUTL_DATABASE_HYPERDRIVE?.connectionString;
@@ -58,3 +58,5 @@ export default {
     );
   },
 };
+
+export default nugetWorker;

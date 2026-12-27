@@ -38,31 +38,41 @@ export async function removeAccount(state: State, formData: FormData): Promise<S
       return { success: false, message: t("invalidRequest") };
     }
 
-    const accounts = await retrieveAccounts({ userId: session.user.id });
-    if (!accounts.length) {
-      return { success: false, message: "Account not found" };
-    }
-
-    const remain = accounts.filter(
-      (account) => !(account.accountId === accountId && account.providerId === providerId),
-    );
-    if (remain.length === accounts.length) {
-      return { success: false, message: "Account not found" };
-    }
-
-    if (remain.length === 0) {
-      console.log("Deleting the last account");
-      if (!(await getEmailVerifiedByUserId({ userId: session.user.id }))) {
-        console.log("The user is not verified");
-        return {
-          success: false,
-          message: t("account:security.cannotRemoveAccount"),
-        };
+    const result = await startRetryableTransaction<State>(async (tx) => {
+      const accounts = await retrieveAccounts({ userId: session.user.id, prisma: tx });
+      if (!accounts.length) {
+        return { success: false, message: "Account not found" };
       }
-    }
 
-    await startRetryableTransaction(async (tx) => {
-      await deleteAccount({ accountId, providerId, prisma: tx });
+      const remain = accounts.filter(
+        (account) => !(account.accountId === accountId && account.providerId === providerId),
+      );
+      if (remain.length === accounts.length) {
+        return { success: false, message: "Account not found" };
+      }
+
+      if (remain.length === 0) {
+        const passkeys = await getPasskeysByUserId({ userId: session.user.id, prisma: tx });
+        if (
+          passkeys.length === 0 &&
+          !(await getEmailVerifiedByUserId({ userId: session.user.id, prisma: tx }))
+        ) {
+          return {
+            success: false,
+            message: t("account:security.cannotRemoveAccount"),
+          };
+        }
+      }
+
+      const deleted = await deleteAccount({
+        userId: session.user.id,
+        accountId,
+        providerId,
+        prisma: tx,
+      });
+      if (!deleted) {
+        return { success: false, message: "Account not found" };
+      }
       // A session does not say which method created it, so end every other one.
       await deleteOtherSessions({
         userId: session.user.id,
@@ -76,7 +86,9 @@ export async function removeAccount(state: State, formData: FormData): Promise<S
         details: removedSignInMethodDetails({ providerId, accountId }),
         prisma: tx,
       });
+      return { success: true };
     });
+    if (!result.success) return result;
     revalidatePath(`/${lang}/dashboard/account/security`);
     return { success: true };
   }, true);
@@ -85,10 +97,20 @@ export async function removeAccount(state: State, formData: FormData): Promise<S
 export async function renamePasskey({ id, name }: { id: string; name: string }): Promise<void> {
   const session = await throwIfUnauth(true);
   const lang = await getLanguage();
+  const trimmedName = typeof name === "string" ? name.trim() : "";
+  if (
+    typeof id !== "string" ||
+    id.length === 0 ||
+    id.length > 512 ||
+    trimmedName.length === 0 ||
+    trimmedName.length > 100
+  ) {
+    redirect(`/${lang}/dashboard/account/security`);
+  }
   await updatePasskeyName({
     credentialID: id,
     userId: session.user.id,
-    name,
+    name: trimmedName,
   });
   revalidatePath(`/${lang}/dashboard/account/security`);
   redirect(`/${lang}/dashboard/account/security`);
@@ -98,33 +120,32 @@ export async function deletePasskey({ id }: { id: string }): Promise<ActionResul
   const session = await throwIfUnauth(true);
   const lang = await getLanguage();
   const { t } = await getTranslation(lang);
-
-  // Passkeysを別途取得
-  const passkeys = await getPasskeysByUserId({ userId: session.user.id });
-  const accounts = await retrieveAccounts({ userId: session.user.id });
-
-  // 合計の認証方法数をチェック
-  const totalAuthMethods = accounts.length + passkeys.length;
-
-  const passkeyToDelete = passkeys.find((p) => p.credentialID === id);
-  if (!passkeyToDelete) {
-    return { success: false, message: "Passkey not found" };
+  if (typeof id !== "string" || id.length === 0 || id.length > 512) {
+    return { success: false, message: t("invalidRequest") };
   }
+
   // Without its passkeys, an account is no longer asked to confirm with one. A user who lost
   // the passkey can still sign in another way and remove it.
   if (!(await isRecentSignIn({ userId: session.user.id, sessionId: session.session.id }))) {
     return { success: false, message: t("account:security.signInAgain") };
   }
 
-  if (totalAuthMethods <= 1) {
-    console.log("Deleting the last auth method");
-    if (!(await getEmailVerifiedByUserId({ userId: session.user.id }))) {
-      console.log("The user is not verified");
-      return { success: false, message: t("account:security.cannotRemoveAccount") };
-    }
-  }
+  const outcome = await startRetryableTransaction<ActionResult>(async (tx) => {
+    const passkeys = await getPasskeysByUserId({ userId: session.user.id, prisma: tx });
+    const accounts = await retrieveAccounts({ userId: session.user.id, prisma: tx });
 
-  await startRetryableTransaction(async (tx) => {
+    const passkeyToDelete = passkeys.find((p) => p.credentialID === id);
+    if (!passkeyToDelete) {
+      return { success: false, message: "Passkey not found" };
+    }
+
+    const totalAuthMethods = accounts.length + passkeys.length;
+    if (totalAuthMethods <= 1) {
+      if (!(await getEmailVerifiedByUserId({ userId: session.user.id, prisma: tx }))) {
+        return { success: false, message: t("account:security.cannotRemoveAccount") };
+      }
+    }
+
     await deleteDbPasskey({
       userId: session.user.id,
       credentialID: id,
@@ -141,7 +162,9 @@ export async function deletePasskey({ id }: { id: string }): Promise<ActionResul
       details: `provider: passkey, credentialID: ${id}`,
       prisma: tx,
     });
+    return { success: true };
   });
+  if (!outcome.success) return outcome;
   revalidatePath(`/${lang}/dashboard/account/security`);
   redirect(`/${lang}/dashboard/account/security`);
 }

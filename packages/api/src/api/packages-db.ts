@@ -46,6 +46,9 @@ export async function getPackage({
         select: {
           fileId: true,
         },
+        orderBy: {
+          order: "asc",
+        },
       },
       packagePricing: {
         where: {
@@ -95,15 +98,19 @@ export async function getPackages({
   query,
   currency,
   lang,
+  take,
 }: {
   userId?: string;
   query: Prisma.PackageWhereInput;
   currency?: string;
   lang?: string;
+  take?: number;
 }) {
   const db = await getDb();
   return db.package.findMany({
     where: { AND: [query, { audience: "USER" }] },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    ...(take !== undefined ? { take } : {}),
     select: {
       id: true,
       published: true,
@@ -130,6 +137,9 @@ export async function getPackages({
       PackageScreenshot: {
         select: {
           fileId: true,
+        },
+        orderBy: {
+          order: "asc",
         },
       },
       packagePricing: {

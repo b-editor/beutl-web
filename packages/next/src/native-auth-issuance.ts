@@ -27,12 +27,13 @@ export async function issueNativeAuthCodeForSession({
     return { ok: false, reason: "unsafeContinueUrl" };
   }
 
-  await updateNativeAppAuthCode({
+  const issued = await updateNativeAppAuthCode({
     id: row.id,
     userId,
     code,
     codeExpires: new Date(Date.now() + 30 * 60 * 1000),
   });
+  if (!issued) return { ok: false, reason: "rowNotFound" };
   return { ok: true, callbackUrl };
 }
 

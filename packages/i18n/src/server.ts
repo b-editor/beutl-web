@@ -21,25 +21,32 @@ const zodLocales: Record<string, () => Parameters<typeof z.config>[0]> = {
   vi: z.locales.vi,
 };
 
-const initI18next = async (lang: string) => {
+const initI18next = async () => {
   const i18nInstance = createInstance();
   await i18nInstance.use(initReactI18next).init({
-    ...getOptions(lang),
+    ...getOptions(),
     resources,
   });
   return i18nInstance;
 };
 
-export async function getTranslation(lang: AvailableLanguage = defaultLanguage) {
-  const i18nextInstance = await initI18next(lang);
-  const t = i18nextInstance.getFixedT(lang);
+let sharedI18nPromise: Promise<ReturnType<typeof createInstance>> | null = null;
 
-  z.config((zodLocales[lang] ?? z.locales.en)());
+function getSharedI18next() {
+  sharedI18nPromise ??= initI18next();
+  return sharedI18nPromise;
+}
+
+export async function getTranslation(lang: AvailableLanguage = defaultLanguage) {
+  const i18nextInstance = await getSharedI18next();
+  const t = i18nextInstance.getFixedT(lang);
+  const zodError = (zodLocales[lang] ?? z.locales.en)()?.localeError;
 
   return {
     t: t,
     i18n: i18nextInstance,
     z,
+    zodError,
   };
 }
 

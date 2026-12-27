@@ -30,6 +30,16 @@ export interface RemotePeer {
   version: string;
 }
 
+interface RemoteRelayObjectId {
+  toString(): string;
+}
+export interface RemoteRelayEnvironment {
+  BEUTL_REMOTE_RELAYS?: {
+    idFromName(name: string): RemoteRelayObjectId;
+    get(id: RemoteRelayObjectId): { fetch(request: Request): Promise<Response> };
+  };
+}
+
 export const REMOTE_RELAY_ORIGIN = "https://remote-relay.internal";
 // Base64 of a sealed frame plus the routing envelope stays far below this.
 export const REMOTE_MESSAGE_LIMIT = 512 * 1024;

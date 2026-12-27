@@ -35,6 +35,36 @@ function message(error: unknown): string {
   return (error instanceof Error ? error.message : String(error)).slice(0, 2_000);
 }
 
+async function deferOrEscalate({
+  id,
+  leaseToken,
+  attempts,
+  now,
+  reason,
+}: {
+  id: string;
+  leaseToken: string;
+  attempts: number;
+  now: Date;
+  reason: string;
+}): Promise<PackagePaymentRefundAttemptReconcileResult> {
+  if (attempts >= MAX_ATTEMPTS) {
+    await markPackagePaymentRefundIntervention({
+      id,
+      leaseToken,
+      lastError: reason,
+    });
+    return { status: "intervention-required" };
+  }
+  await reschedulePackagePaymentRefundAttempt({
+    id,
+    leaseToken,
+    notBefore: new Date(now.getTime() + delay(attempts)),
+    lastError: reason,
+  });
+  return { status: "pending" };
+}
+
 export async function reconcilePackagePaymentRefunds(
   now = new Date(),
   secretKey = process.env.STRIPE_SECRET_KEY,
@@ -91,6 +121,15 @@ export async function reconcilePackagePaymentRefundAttempt({
     leaseExpiresAt: new Date(now.getTime() + LEASE_MS),
   });
   if (!claimed) return { status: "not-claimed" };
+  if (claimed.attempts > MAX_ATTEMPTS) {
+    await markPackagePaymentRefundIntervention({
+      id: claimed.id,
+      leaseToken,
+      lastError:
+        claimed.lastError ?? "Package payment refund exceeded maximum attempts after lease expiry",
+    });
+    return { status: "intervention-required" };
+  }
 
   try {
     const paymentIntent = await stripe.paymentIntents.retrieve(claimed.paymentIntentId);
@@ -144,13 +183,13 @@ export async function reconcilePackagePaymentRefundAttempt({
         refund.status !== "succeeded" && refund.status !== "failed" && refund.status !== "canceled",
     );
     if (nonTerminalRefunds.length > 0) {
-      await reschedulePackagePaymentRefundAttempt({
+      return await deferOrEscalate({
         id: claimed.id,
         leaseToken,
-        notBefore: new Date(now.getTime() + delay(claimed.attempts)),
-        lastError: `Stripe refund remains nonterminal (${nonTerminalAmount} reserved)`,
+        attempts: claimed.attempts,
+        now,
+        reason: `Stripe refund remains nonterminal (${nonTerminalAmount} reserved)`,
       });
-      return { status: "pending" };
     }
     const failedRefunds = refunds.filter(
       (refund) => refund.status === "failed" || refund.status === "canceled",
@@ -171,28 +210,29 @@ export async function reconcilePackagePaymentRefundAttempt({
         throw new Error("Package refund lease lost");
       return { status: "refunded" };
     }
-    await reschedulePackagePaymentRefundAttempt({
-      id: claimed.id,
-      leaseToken,
-      notBefore: new Date(now.getTime() + delay(claimed.attempts)),
-      lastError: `Stripe refund remains ${refund.status ?? "unknown"}`,
-    });
-    return { status: "pending" };
-  } catch (error) {
-    if (claimed.attempts >= MAX_ATTEMPTS) {
+    if (refund.status === "failed" || refund.status === "canceled") {
       await markPackagePaymentRefundIntervention({
         id: claimed.id,
         leaseToken,
-        lastError: message(error),
+        lastError:
+          `Stripe refund ${refund.id ?? ""} reached ${refund.status}; manual intervention required`.trim(),
       });
       return { status: "intervention-required" };
     }
-    await reschedulePackagePaymentRefundAttempt({
+    return await deferOrEscalate({
       id: claimed.id,
       leaseToken,
-      notBefore: new Date(now.getTime() + delay(claimed.attempts)),
-      lastError: message(error),
+      attempts: claimed.attempts,
+      now,
+      reason: `Stripe refund remains ${refund.status ?? "unknown"}`,
     });
-    return { status: "pending" };
+  } catch (error) {
+    return await deferOrEscalate({
+      id: claimed.id,
+      leaseToken,
+      attempts: claimed.attempts,
+      now,
+      reason: message(error),
+    });
   }
 }

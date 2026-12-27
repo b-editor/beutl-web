@@ -512,24 +512,33 @@ export async function retrieveStorageFilesPage({
   if (!Number.isSafeInteger(pageSize) || pageSize < 1) {
     throw new RangeError("Storage listing page size must be a positive integer");
   }
+  const allowedSort =
+    listing.sort === "name" || listing.sort === "size" || listing.sort === "createdAt"
+      ? listing.sort
+      : "createdAt";
   const db = prisma ?? (await getDb());
-  const query = listing.query.trim();
+  const query = typeof listing.query === "string" ? listing.query.trim() : "";
   const where: Prisma.FileWhereInput = {
     userId,
     ...(query.length > 0
       ? { name: { contains: query, mode: "insensitive" } }
-      : { folderId: listing.folderId }),
+      : { folderId: typeof listing.folderId === "string" ? listing.folderId : null }),
     ...(listing.kind ? storageFileKindWhere(listing.kind) : {}),
-    ...(listing.visibility ? { visibility: listing.visibility } : {}),
+    ...(listing.visibility === "PUBLIC" ||
+    listing.visibility === "PRIVATE" ||
+    listing.visibility === "DEDICATED"
+      ? { visibility: listing.visibility }
+      : {}),
   };
   const total = await db.file.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(Math.max(1, listing.page), pageCount);
+  const requestedPage = Number.isSafeInteger(listing.page) && listing.page >= 1 ? listing.page : 1;
+  const page = Math.min(requestedPage, pageCount);
   const direction = listing.descending ? "desc" : "asc";
   const files = await db.file.findMany({
     where,
     select: STORAGE_FILE_SELECT,
-    orderBy: [{ [listing.sort]: direction }, { id: "asc" }],
+    orderBy: [{ [allowedSort]: direction }, { id: "asc" }],
     skip: (page - 1) * pageSize,
     take: pageSize,
   });

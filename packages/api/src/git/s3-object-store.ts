@@ -31,7 +31,39 @@ export const sha256Base64 = (hex: string) =>
 const validSize = (value: string | null) =>
   value !== null && Number.isSafeInteger(Number(value)) && Number(value) >= 0;
 
-async function xml(response: Response): Promise<Record<string, any>> {
+type XmlItemOrArray<T> = T | T[] | undefined;
+
+type S3XmlResponse = {
+  ListBucketResult?: {
+    Contents?: XmlItemOrArray<{ Key: string; Size: string }>;
+    CommonPrefixes?: XmlItemOrArray<{ Prefix: string }>;
+    IsTruncated?: unknown;
+    NextContinuationToken?: string;
+  };
+  ListVersionsResult?: {
+    Version?: XmlItemOrArray<{ Key: string; VersionId: string; IsLatest: string }>;
+    DeleteMarker?: XmlItemOrArray<{ Key: string; VersionId: string; IsLatest: string }>;
+    IsTruncated?: unknown;
+    NextKeyMarker?: string;
+    NextVersionIdMarker?: string;
+  };
+  DeleteResult?: {
+    Error?: unknown;
+  };
+  ListMultipartUploadsResult?: {
+    Upload?: XmlItemOrArray<{ Key: string; UploadId: string; Initiated: string }>;
+    IsTruncated?: unknown;
+    NextKeyMarker?: string;
+    NextUploadIdMarker?: string;
+  };
+  InitiateMultipartUploadResult?: {
+    UploadId?: unknown;
+  };
+  CompleteMultipartUploadResult?: unknown;
+  Error?: unknown;
+};
+
+async function xml(response: Response): Promise<S3XmlResponse> {
   if (!response.body) throw new Error("S3 response has no XML body");
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -53,7 +85,7 @@ async function xml(response: Response): Promise<Record<string, any>> {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return parser.parse(new TextDecoder().decode(bytes)) as Record<string, any>;
+  return parser.parse(new TextDecoder().decode(bytes)) as S3XmlResponse;
 }
 
 /** SigV4 S3 object storage for Backblaze B2 and other HTTPS S3 endpoints. */

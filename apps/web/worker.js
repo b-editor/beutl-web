@@ -23,7 +23,7 @@ export {
 } from "@beutl/api/runtime";
 import vinextHandler from "vinext/server/fetch-handler";
 
-export default {
+const webWorker = {
   async fetch(request, env, ctx) {
     if (isRangeServedVideo(request)) return serveVideoWithRange(request, env.ASSETS);
     // Versioned APIs include streaming Git/LFS and storage uploads. Route them
@@ -60,3 +60,5 @@ export default {
     await apiRuntime.scheduled(controller, env, ctx);
   },
 };
+
+export default webWorker;

@@ -4,7 +4,6 @@ import { auth } from "@/lib/better-auth";
 import { findNativeAppAuthById, getDb } from "@beutl/db";
 import { nativeAuthDestinationHost } from "@beutl/next/native-auth-issuance";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@beutl/ui/ui/avatar";
 import {
@@ -86,13 +85,17 @@ export default async function Page(props: PageProps<"/[lang]/account/native-auth
               )}
               failureText={t("auth:nativeAuth.issueFailed")}
             />
-            <Link
-              href={`/${lang}/account/native-auth/sign-up?returnUrl=${encodeURIComponent(returnUrl)}`}
-              prefetch={false}
-              className="text-sm font-medium inline-block mt-6"
+            <form
+              method="post"
+              action={`/${lang}/account/native-auth/sign-up?returnUrl=${encodeURIComponent(returnUrl)}`}
             >
-              {t("auth:useAnotherAccount")}
-            </Link>
+              <button
+                type="submit"
+                className="text-sm font-medium inline-block mt-6 cursor-pointer"
+              >
+                {t("auth:useAnotherAccount")}
+              </button>
+            </form>
           </CardFooter>
         </Card>
         <AuthLegalLinks lang={lang} className="absolute top-full right-0 translate-y-4" />

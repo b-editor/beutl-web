@@ -2,7 +2,7 @@
 
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import { authenticated } from "@/lib/auth-guard";
-import { createDevPackage, existsPackageName } from "@beutl/db";
+import { createDevPackage, existsPackageName, PackageIdentityReservedError } from "@beutl/db";
 import {
   PACKAGE_NAME_MAX_LENGTH,
   PACKAGE_NAME_MIN_LENGTH,
@@ -55,11 +55,28 @@ export async function createNewProject(state: State, formData: FormData): Promis
         success: false,
       };
     }
-    const { id } = await createDevPackage({
-      name: packageId,
-      audience,
-      userId: session.user.id,
-    });
+    let id: string;
+    try {
+      ({ id } = await createDevPackage({
+        name: packageId,
+        audience,
+        userId: session.user.id,
+      }));
+    } catch (error) {
+      if (
+        error instanceof PackageIdentityReservedError ||
+        (typeof error === "object" && error !== null && "code" in error && error.code === "P2002")
+      ) {
+        return {
+          errors: {
+            packageId: [t("developer:validation.packageIdTaken")],
+          },
+          message: t("developer:errors.invalidInput"),
+          success: false,
+        };
+      }
+      throw error;
+    }
     await addAuditLog({
       userId: session.user.id,
       action: auditLogActions.developer.createPackage,

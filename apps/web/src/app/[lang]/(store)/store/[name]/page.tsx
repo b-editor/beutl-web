@@ -53,11 +53,13 @@ export default async function Page(props: Props) {
   pkg.Release.sort((a, b) => {
     return compareNugetVersions(b.version, a.version);
   });
-  const currencyP = guessCurrency();
-  const prices = await retrievePrices(pkg.id);
-  const currency = await currencyP;
+  const [currency, prices, session, { t }] = await Promise.all([
+    guessCurrency(),
+    retrievePrices(pkg.id),
+    headers().then((requestHeaders) => auth.api.getSession({ headers: requestHeaders })),
+    getTranslation(lang),
+  ]);
   const price = selectPricing(prices, currency);
-  const session = await auth.api.getSession({ headers: await headers() });
   let owned = false;
   let paied = false;
   if (session?.user?.id) {
@@ -66,8 +68,6 @@ export default async function Page(props: Props) {
       packagePaied(pkg.id, session.user.id),
     ]);
   }
-
-  const { t } = await getTranslation(lang);
   const packageUrl = `/${lang}/store/${encodeURIComponent(pkg.name)}`;
   const publisherName = pkg.user.Profile?.userName;
   const screenshot = pkg.PackageScreenshot?.[0]?.url;

@@ -32,6 +32,7 @@ export function useOAuthSignIn({ returnUrl, lang }: { returnUrl?: string; lang: 
         description: t("auth:errors.oauth"),
         variant: "destructive",
       });
+    } finally {
       setOauthLoading(null);
     }
   };

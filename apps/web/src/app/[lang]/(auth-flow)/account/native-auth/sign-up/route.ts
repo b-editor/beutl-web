@@ -1,9 +1,38 @@
 import { getAuth } from "@/lib/better-auth";
+import { unauthorizedResponse } from "@/lib/internal-request";
 import { getLanguage } from "@beutl/next/language";
 import { type NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-export async function GET(request: NextRequest) {
+function isSameOriginFormPost(request: NextRequest): boolean {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin") return false;
+
+  const expectedOrigin = new URL(request.url).origin;
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      return new URL(origin).origin === expectedOrigin;
+    } catch {
+      // An Origin header that is not a valid URL is not this origin.
+      return false;
+    }
+  }
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin === expectedOrigin;
+    } catch {
+      // A Referer header that is not a valid URL is not this origin.
+      return false;
+    }
+  }
+  return fetchSite === "same-origin";
+}
+
+export async function POST(request: NextRequest) {
+  if (!isSameOriginFormPost(request)) return unauthorizedResponse();
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
   const returnUrl = request.nextUrl.searchParams.get("returnUrl") || "";
@@ -16,10 +45,7 @@ export async function GET(request: NextRequest) {
     await auth.api.signOut({
       headers: await headers(),
     });
-
-    // Clear cookies and redirect
-    return NextResponse.redirect(continueUrl.toString());
   }
 
-  return NextResponse.redirect(continueUrl.toString());
+  return NextResponse.redirect(continueUrl.toString(), 303);
 }

@@ -23,8 +23,10 @@ type State = {
 
 export async function signInWithEmailAction(state: State, formData: FormData): Promise<State> {
   const lang = await getLanguage();
-  const { z, t } = await getTranslation(lang);
-  const validationResult = emailSchema(z).safeParse(Object.fromEntries(formData.entries()));
+  const { z, t, zodError } = await getTranslation(lang);
+  const validationResult = emailSchema(z).safeParse(Object.fromEntries(formData.entries()), {
+    error: zodError,
+  });
   if (!validationResult.success) {
     return { errors: z.flattenError(validationResult.error).fieldErrors };
   }

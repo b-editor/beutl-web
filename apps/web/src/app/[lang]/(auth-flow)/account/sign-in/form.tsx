@@ -117,12 +117,13 @@ export default function Form({
                     variant="outline"
                     className="p-2 w-full"
                     type="button"
+                    aria-label="Passkey"
                     showSpinner={false}
                     forceSpinner={passkeyVerifying}
                     disabled={passkeyVerifying || oauthLoading !== null}
                     onClick={handlePasskeySignIn}
                   >
-                    <KeyRound className="w-5 h-5" />
+                    <KeyRound className="w-5 h-5" aria-hidden="true" />
                   </SubmitButton>
                 </div>
               </div>

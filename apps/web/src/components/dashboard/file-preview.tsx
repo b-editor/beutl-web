@@ -60,22 +60,17 @@ export function downloadPreviewFile(file: Pick<PreviewFile, "url" | "name">): vo
 }
 
 type TextState =
-  | { status: "loading" }
-  | { status: "loaded"; text: string; truncated: boolean }
-  | { status: "binary" }
-  | { status: "failed" };
+  | { status: "loading"; url?: string }
+  | { status: "loaded"; url: string; text: string; truncated: boolean }
+  | { status: "binary"; url: string }
+  | { status: "failed"; url: string };
 
 function TextPreview({ file, lang }: { file: PreviewFile; lang: string }) {
   const { t } = useTranslation(lang);
-  const [state, setState] = useState<TextState>({ status: "loading" });
+  const [fetched, setFetched] = useState<TextState>({ status: "loading" });
   useEffect(() => {
+    if (file.size === 0) return;
     const controller = new AbortController();
-    // Any byte range of an empty file is unsatisfiable, so there is nothing to ask for.
-    if (file.size === 0) {
-      setState({ status: "loaded", text: "", truncated: false });
-      return;
-    }
-    setState({ status: "loading" });
     (async () => {
       const response = await fetch(file.url, {
         headers: { Range: `bytes=0-${MAX_TEXT_BYTES - 1}` },
@@ -84,10 +79,11 @@ function TextPreview({ file, lang }: { file: PreviewFile; lang: string }) {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const bytes = new Uint8Array(await response.arrayBuffer()).subarray(0, MAX_TEXT_BYTES);
       // A NUL byte means the file is not text, whatever its name says.
-      if (bytes.includes(0)) return setState({ status: "binary" });
+      if (bytes.includes(0)) return setFetched({ status: "binary", url: file.url });
       const truncated = file.size > bytes.byteLength;
-      setState({
+      setFetched({
         status: "loaded",
+        url: file.url,
         // Streaming holds back a character the cut split instead of showing U+FFFD.
         text: new TextDecoder().decode(bytes, { stream: truncated }),
         truncated,
@@ -95,10 +91,17 @@ function TextPreview({ file, lang }: { file: PreviewFile; lang: string }) {
     })().catch((error: unknown) => {
       if (controller.signal.aborted) return;
       console.error("Loading the text preview failed", error);
-      setState({ status: "failed" });
+      setFetched({ status: "failed", url: file.url });
     });
     return () => controller.abort();
   }, [file.url, file.size]);
+
+  const state: TextState =
+    file.size === 0
+      ? { status: "loaded", url: file.url, text: "", truncated: false }
+      : fetched.url === file.url
+        ? fetched
+        : { status: "loading" };
 
   if (state.status === "loading") {
     return (

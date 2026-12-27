@@ -218,26 +218,8 @@ export default defineConfig({
         },
       },
       {
-        // Tests cast mocks and fixtures freely, and register Vitest hooks
-        // through helpers named use* (useFixedAiRateCards) that are not React
-        // hooks.
+        // Tests cast mocks and fixtures freely.
         files: ["tests/**"],
-        rules: {
-          "typescript/no-explicit-any": "off",
-          "react/rules-of-hooks": "off",
-        },
-      },
-      {
-        // These parse untrusted JSON or XML, or cast a Prisma delegate, and
-        // check each field by hand. They were written before lint covered
-        // packages/; remove a file from this list once its input is typed.
-        files: [
-          "packages/api/src/git/lfs.ts",
-          "packages/api/src/git/media-worker.ts",
-          "packages/api/src/git/repo-durable-object.ts",
-          "packages/api/src/git/s3-object-store.ts",
-          "packages/db/src/package-checkout-attempt.ts",
-        ],
         rules: {
           "typescript/no-explicit-any": "off",
         },
@@ -262,11 +244,8 @@ export default defineConfig({
       {
         files: [
           "apps/web/src/lib/db/**",
-          "apps/web/src/lib/better-auth.ts",
           "apps/web/src/lib/store-utils.ts",
-          "apps/web/src/lib/storage.ts",
           "apps/web/src/lib/app-release.ts",
-          "apps/web/src/lib/api/packages-db.ts",
         ],
         rules: {
           "no-restricted-imports": "off",

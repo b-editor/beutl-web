@@ -1,7 +1,6 @@
 "use client";
 
 import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
 import { remToPx } from "@/lib/client-utils";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
@@ -72,20 +71,22 @@ export default function FeaturesToc({ lang }: { lang: string }) {
   const { t } = useTranslation(lang);
   const features = getFeatures(t);
   const [selected, setSelected] = useState<string | undefined>();
+  const selectedRef = useRef<string | undefined>(undefined);
   const ticking = useRef(false);
   const router = useRouter();
 
   const onscroll = useCallback(() => {
     const current = findCurrentSection();
-    if (current === selected) return;
+    if (current === selectedRef.current) return;
 
+    selectedRef.current = current;
     // "" is the current URL without its hash.
     router.replace((current ? `#${current}` : "") as Route, { scroll: false });
     setSelected(current);
-  }, [router, selected]);
+  }, [router]);
 
   useEffect(() => {
-    const handler = () => {
+    const schedule = () => {
       if (!ticking.current) {
         window.requestAnimationFrame(() => {
           onscroll();
@@ -95,11 +96,11 @@ export default function FeaturesToc({ lang }: { lang: string }) {
         ticking.current = true;
       }
     };
-    window.addEventListener("scroll", handler);
-    onscroll();
+    window.addEventListener("scroll", schedule, { passive: true });
+    schedule();
 
     return () => {
-      window.removeEventListener("scroll", handler);
+      window.removeEventListener("scroll", schedule);
     };
   }, [onscroll]);
 
@@ -116,16 +117,18 @@ export default function FeaturesToc({ lang }: { lang: string }) {
   );
 
   return (
-    <div className="flex items-center justify-center md:sticky mx-auto p-2 md:p-3 flex-wrap top-[calc(3.5rem+1px)] z-10 bg-lp-bg/60 backdrop-blur-xl border-b border-lp-border gap-1 md:gap-2">
+    <nav
+      aria-label={t("main:tocTimeline")}
+      className="flex items-center justify-center md:sticky mx-auto p-2 md:p-3 flex-wrap top-[calc(3.5rem+1px)] z-10 bg-lp-bg/60 backdrop-blur-xl border-b border-lp-border gap-1 md:gap-2"
+    >
       {features.map((feature) => (
         <div key={feature.name} className="relative">
-          {selected === feature.name && (
-            <motion.div
-              layoutId="features-indicator"
-              className="absolute inset-0 bg-lp-surface2 rounded-md"
-              transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
-            />
-          )}
+          <div
+            aria-hidden="true"
+            className={`absolute inset-0 bg-lp-surface2 rounded-md transition-opacity duration-200 ${
+              selected === feature.name ? "opacity-100" : "opacity-0 pointer-events-none"
+            }`}
+          />
           <Button
             onClick={handleClick}
             value={feature.name}
@@ -137,6 +140,6 @@ export default function FeaturesToc({ lang }: { lang: string }) {
           </Button>
         </div>
       ))}
-    </div>
+    </nav>
   );
 }

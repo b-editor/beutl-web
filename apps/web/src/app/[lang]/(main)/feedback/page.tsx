@@ -1,4 +1,5 @@
-import { getTranslation } from "@beutl/i18n";
+import { clientResources, getTranslation } from "@beutl/i18n";
+import { I18nResources } from "@beutl/ui/i18n-client";
 import type { Metadata } from "next";
 import { auth } from "@/lib/better-auth";
 import { headers } from "next/headers";
@@ -27,16 +28,18 @@ export default async function Page(props: PageProps<"/[lang]/feedback">) {
   const defaultEmail = session?.user?.email || "";
 
   return (
-    <div className="container mx-auto px-6 py-12 md:px-12 max-w-2xl">
-      <h1 className="font-bold text-2xl">{t("feedback:title")}</h1>
-      <p className="text-muted-foreground mt-2">{t("feedback:description")}</p>
-      <FeedbackForm
-        lang={lang}
-        defaultName={defaultName}
-        defaultEmail={defaultEmail}
-        traceId={traceId}
-        className="mt-6"
-      />
-    </div>
+    <I18nResources resources={clientResources(lang, ["feedback"])}>
+      <div className="container mx-auto px-6 py-12 md:px-12 max-w-2xl">
+        <h1 className="font-bold text-2xl">{t("feedback:title")}</h1>
+        <p className="text-muted-foreground mt-2">{t("feedback:description")}</p>
+        <FeedbackForm
+          lang={lang}
+          defaultName={defaultName}
+          defaultEmail={defaultEmail}
+          traceId={traceId}
+          className="mt-6"
+        />
+      </div>
+    </I18nResources>
   );
 }

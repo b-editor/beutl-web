@@ -9,7 +9,7 @@ import { Input } from "@beutl/ui/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { moveFileToProvider, moveFilesBatch } from "./actions";
 
 function localizedActionMessage(
@@ -36,11 +36,12 @@ export function StorageSearchForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [value, setValue] = useState(query || "");
-
+  const [prevQuery, setPrevQuery] = useState(query);
   // 戻る/進むで URL が変わったときに入力欄が古いまま残らないようにする。
-  useEffect(() => {
+  if (prevQuery !== query) {
+    setPrevQuery(query);
     setValue(query || "");
-  }, [query]);
+  }
 
   const navigate = (next: { q?: string; order?: "asc" | "desc" }) => {
     const params = new URLSearchParams(searchParams?.toString() ?? "");

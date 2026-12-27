@@ -10,7 +10,7 @@ export default new Hono<{ Bindings: PreviewEnvironment }>().post("/sessions", as
   if (!namespace) return c.json({ message: "Preview relay is not configured" }, 503);
   const id = namespace.idFromName(userId);
   // The initialization route is only reachable through this authenticated endpoint.
-  return namespace.get(id).fetch(
+  const response = await namespace.get(id).fetch(
     new Request("https://preview.internal/init", {
       method: "POST",
       body: JSON.stringify({
@@ -19,4 +19,7 @@ export default new Hono<{ Bindings: PreviewEnvironment }>().post("/sessions", as
       }),
     }),
   );
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store");
+  return new Response(response.body, { status: response.status, headers });
 });

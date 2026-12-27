@@ -1,5 +1,4 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createRequire } from "node:module";
 import { isValidGitRepositoryName } from "@beutl/core";
 import { runWithDbProvider } from "@beutl/db";
 import {
@@ -64,7 +63,6 @@ const repositoryOperations = [
 const withDb = <T>(run: () => Promise<T>) => runWithDbProvider(async () => db, run);
 
 beforeAll(async () => {
-  const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: mocks.context,
   }));

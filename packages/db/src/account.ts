@@ -43,23 +43,25 @@ export async function retrieveAccountsWithIdToken({
 }
 
 export async function deleteAccount({
+  userId,
   accountId,
   providerId,
   prisma,
 }: {
+  userId: string;
   accountId: string;
   providerId: string;
   prisma?: PrismaTransaction;
 }) {
   const db = prisma || (await getDb());
-  await db.account.delete({
+  const deleted = await db.account.deleteMany({
     where: {
-      providerId_accountId: {
-        accountId,
-        providerId,
-      },
+      userId,
+      accountId,
+      providerId,
     },
   });
+  return deleted.count === 1;
 }
 
 type SignInMethod = { userId: string; providerId: string; accountId: string };
