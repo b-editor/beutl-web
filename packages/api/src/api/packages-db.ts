@@ -98,7 +98,7 @@ export async function getPackages({
   query,
   currency,
   lang,
-  take = 100,
+  take,
 }: {
   userId?: string;
   query: Prisma.PackageWhereInput;
@@ -110,7 +110,7 @@ export async function getPackages({
   return db.package.findMany({
     where: { AND: [query, { audience: "USER" }] },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-    take,
+    ...(take !== undefined ? { take } : {}),
     select: {
       id: true,
       published: true,

@@ -271,4 +271,34 @@ describe("package payment refund reconciler", () => {
     expect(mocks.intervention).toHaveBeenCalledWith(expect.objectContaining({ id: "r1" }));
     expect(mocks.reschedule).not.toHaveBeenCalled();
   });
+
+  it("escalates an attempt reclaimed past max attempts without calling Stripe again", async () => {
+    mocks.claim.mockResolvedValue({
+      id: "r1",
+      paymentIntentId: "pi_1",
+      amount: 100,
+      currency: "usd",
+      attempts: 13,
+      lastError: "previous worker crashed",
+      userId: "u1",
+      packageId: "p1",
+      customerId: "cus_1",
+    });
+
+    const outcome = await reconcilePackagePaymentRefundAttempt({
+      id: "r1",
+      now: new Date("2026-08-25T00:00:00Z"),
+      stripeClient: {
+        paymentIntents: { retrieve: mocks.retrieve },
+        refunds: { list: mocks.refundsList, create: mocks.refundsCreate },
+      } as never,
+    });
+
+    expect(outcome).toEqual({ status: "intervention-required" });
+    expect(mocks.retrieve).not.toHaveBeenCalled();
+    expect(mocks.refundsCreate).not.toHaveBeenCalled();
+    expect(mocks.intervention).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "r1", lastError: "previous worker crashed" }),
+    );
+  });
 });

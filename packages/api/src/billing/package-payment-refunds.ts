@@ -121,6 +121,15 @@ export async function reconcilePackagePaymentRefundAttempt({
     leaseExpiresAt: new Date(now.getTime() + LEASE_MS),
   });
   if (!claimed) return { status: "not-claimed" };
+  if (claimed.attempts > MAX_ATTEMPTS) {
+    await markPackagePaymentRefundIntervention({
+      id: claimed.id,
+      leaseToken,
+      lastError:
+        claimed.lastError ?? "Package payment refund exceeded maximum attempts after lease expiry",
+    });
+    return { status: "intervention-required" };
+  }
 
   try {
     const paymentIntent = await stripe.paymentIntents.retrieve(claimed.paymentIntentId);

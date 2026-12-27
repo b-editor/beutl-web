@@ -81,21 +81,17 @@ export async function listDuePackagePaymentRefundAttempts({
   });
 }
 
-const DEFAULT_MAX_ATTEMPTS = 12;
-
 export async function claimPackagePaymentRefundAttempt({
   id,
   now,
   leaseToken,
   leaseExpiresAt,
-  maxAttempts = DEFAULT_MAX_ATTEMPTS,
   prisma,
 }: {
   id: string;
   now: Date;
   leaseToken: string;
   leaseExpiresAt: Date;
-  maxAttempts?: number;
   prisma?: PrismaTransaction;
 }) {
   const db = prisma ?? (await getDb());
@@ -103,7 +99,6 @@ export async function claimPackagePaymentRefundAttempt({
     where: {
       id,
       status: { in: [...ACTIVE_STATUSES] },
-      attempts: { lt: maxAttempts },
       notBefore: { lte: now },
       OR: [{ leaseExpiresAt: null }, { leaseExpiresAt: { lte: now } }],
     },

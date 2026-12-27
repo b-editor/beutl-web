@@ -1,11 +1,35 @@
 import { getAuth } from "@/lib/better-auth";
-import { fromThisSite, unauthorizedResponse } from "@/lib/internal-request";
+import { unauthorizedResponse } from "@/lib/internal-request";
 import { getLanguage } from "@beutl/next/language";
 import { type NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
+function isSameOriginFormPost(request: NextRequest): boolean {
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin") return false;
+
+  const expectedOrigin = new URL(request.url).origin;
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      return new URL(origin).origin === expectedOrigin;
+    } catch {
+      return false;
+    }
+  }
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).origin === expectedOrigin;
+    } catch {
+      return false;
+    }
+  }
+  return fetchSite === "same-origin";
+}
+
 export async function POST(request: NextRequest) {
-  if (!fromThisSite(request)) return unauthorizedResponse();
+  if (!isSameOriginFormPost(request)) return unauthorizedResponse();
 
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });

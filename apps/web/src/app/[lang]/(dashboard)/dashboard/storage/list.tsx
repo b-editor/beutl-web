@@ -51,6 +51,7 @@ import { ToggleGroup, ToggleGroupItem } from "@beutl/ui/ui/toggle-group";
 import {
   cn,
   formatDateTime,
+  STORAGE_BATCH_SIZE_MAX,
   STORAGE_LIST_PAGE_SIZE,
   storageListingSearch,
   storageListingSearching,
@@ -962,8 +963,16 @@ export function List({
     }
     const folder = confirmDeleteFolder;
     const ids = subtreeIds(folder.id);
+    const idList = [...ids];
     let cancelled = false;
-    countFilesInFolders([...ids])
+    (async () => {
+      let files = 0;
+      for (let i = 0; i < idList.length; i += STORAGE_BATCH_SIZE_MAX) {
+        if (cancelled) return files;
+        files += await countFilesInFolders(idList.slice(i, i + STORAGE_BATCH_SIZE_MAX));
+      }
+      return files;
+    })()
       .then((files) => {
         if (!cancelled) {
           setFolderDeleteCounts({ folderId: folder.id, folders: ids.size - 1, files });

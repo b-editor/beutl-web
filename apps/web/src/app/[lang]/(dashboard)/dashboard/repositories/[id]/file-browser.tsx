@@ -69,6 +69,8 @@ const THUMBNAIL_MAX_BYTES = 8 * 1024 * 1024;
 const bytesOf = (entry: GitTreeEntry) => entry.lfs?.size ?? entry.size ?? 0;
 
 const viewListeners = new Set<() => void>();
+let fallbackView: ViewMode = "list";
+let storageWriteFailed = false;
 
 function subscribeView(onChange: () => void) {
   viewListeners.add(onChange);
@@ -78,20 +80,24 @@ function subscribeView(onChange: () => void) {
 }
 
 function readStoredView(): ViewMode {
+  if (storageWriteFailed) return fallbackView;
   try {
     const value = window.localStorage.getItem(VIEW_STORAGE_KEY);
     return value === "grid" || value === "list" ? value : "list";
   } catch {
-    // A blocked store only loses the preference.
-    return "list";
+    // A blocked store only loses persistence, not in-memory view switching.
+    return fallbackView;
   }
 }
 
 function storeView(view: ViewMode): void {
+  fallbackView = view;
   try {
     window.localStorage.setItem(VIEW_STORAGE_KEY, view);
+    storageWriteFailed = false;
   } catch {
-    // A blocked store only loses the preference.
+    // A blocked store only loses persistence, not in-memory view switching.
+    storageWriteFailed = true;
   }
   for (const listener of viewListeners) listener();
 }
