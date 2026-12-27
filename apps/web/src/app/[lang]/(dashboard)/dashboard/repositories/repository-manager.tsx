@@ -85,10 +85,12 @@ function subscribeView(onChange: () => void) {
 export function RepositoryManager({
   lang,
   userId,
+  hasPasskeys,
   initialResult,
 }: {
   lang: string;
   userId: string;
+  hasPasskeys: boolean;
   initialResult: ActionResult<GitRepositorySummary[]>;
 }) {
   const { t } = useTranslation(lang);
@@ -515,6 +517,7 @@ export function RepositoryManager({
         <RepositoryConnectionDialog
           repository={connecting}
           lang={lang}
+          passkeyUserId={hasPasskeys ? userId : undefined}
           onClose={() => setConnecting(undefined)}
         />
       )}

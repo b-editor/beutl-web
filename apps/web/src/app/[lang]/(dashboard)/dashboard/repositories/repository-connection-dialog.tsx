@@ -29,15 +29,19 @@ import {
 import type { CreatedApiKey } from "../account/security/api-key-types";
 import { authenticatedCloneUrl, repositoryCloneCommand } from "./connection";
 import { actionFailureKey } from "@/lib/action-error";
+import { confirmWithPasskey } from "@/lib/passkey-confirmation";
 import { CopyableInput } from "@/components/copyable-input";
 
 export function RepositoryConnectionDialog({
   repository,
   lang,
+  passkeyUserId,
   onClose,
 }: {
   repository: GitRepositorySummary;
   lang: string;
+  /** Set for an account that has passkeys: it confirms with one before each new key. */
+  passkeyUserId?: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation(lang);
@@ -85,6 +89,10 @@ export function RepositoryConnectionDialog({
     if (!isValidGitAccessTokenName(name) || pending) return;
     run(async () => {
       setCreated(undefined);
+      if (passkeyUserId && !(await confirmWithPasskey(passkeyUserId))) {
+        setError(failure());
+        return;
+      }
       const result = await createApiKey({
         kind: "repository",
         repositoryId: repository.id,
