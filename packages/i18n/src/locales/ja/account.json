@@ -2,6 +2,7 @@
   "profile": {
     "title": "プロフィール",
     "displayName": "表示名",
+    "displayNameUpdated": "表示名を変更しました",
     "maxCharacters": "最大{{max}}文字",
     "bio": "自己紹介",
     "bioDescription": "拡張機能を公開したとき、このプロフィールが表示されます。150文字以下",
@@ -20,7 +21,7 @@
     "userNameTaken": "このユーザーIDはすでに使用されています"
   },
   "email": {
-    "title": "メールアドレス",
+    "title": "名前とメールアドレス",
     "email": "メールアドレス",
     "changeEmail": "メールアドレスを変更",
     "currentEmail": "現在のメールアドレス",

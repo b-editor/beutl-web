@@ -2,6 +2,7 @@
   "profile": {
     "title": "Profile",
     "displayName": "Display Name",
+    "displayNameUpdated": "Display name updated",
     "maxCharacters": "Maximum {{max}} characters",
     "bio": "Bio",
     "bioDescription": "This profile will be displayed when you publish extensions. Up to 150 characters.",
@@ -20,7 +21,7 @@
     "userNameTaken": "This user ID is already in use"
   },
   "email": {
-    "title": "Email Address",
+    "title": "Name and Email",
     "email": "Email Address",
     "changeEmail": "Change Email Address",
     "currentEmail": "Current Email Address",

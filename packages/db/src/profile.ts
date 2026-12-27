@@ -124,15 +124,28 @@ export async function getSocialProfilesByUserId(userId: string, prisma?: PrismaT
   });
 }
 
-export async function upsertProfile({
+/** Returns false when the user has no profile. */
+export async function updateProfileDisplayName({
   userId,
   displayName,
+  prisma,
+}: {
+  userId: string;
+  displayName: string;
+  prisma?: PrismaTransaction;
+}): Promise<boolean> {
+  const db = prisma ?? (await getDb());
+  const { count } = await db.profile.updateMany({ where: { userId }, data: { displayName } });
+  return count > 0;
+}
+
+export async function upsertProfile({
+  userId,
   userName,
   bio,
   prisma,
 }: {
   userId: string;
-  displayName: string;
   userName: string;
   bio?: string;
   prisma?: PrismaTransaction;
@@ -149,8 +162,9 @@ export async function upsertProfile({
   try {
     return await db.profile.upsert({
       where: { userId },
-      update: { displayName, userName, bio },
-      create: { userId, displayName, userName, bio },
+      update: { userName, bio },
+      // As at signup: the name starts as the user ID.
+      create: { userId, displayName: userName, userName, bio },
     });
   } catch (error) {
     // The unique lower(userName) index settles concurrent claims. The upsert

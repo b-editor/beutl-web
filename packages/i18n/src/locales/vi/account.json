@@ -2,6 +2,7 @@
   "profile": {
     "title": "Hồ sơ",
     "displayName": "Tên hiển thị",
+    "displayNameUpdated": "Đã cập nhật tên hiển thị",
     "maxCharacters": "Tối đa {{max}} ký tự",
     "bio": "Giới thiệu",
     "bioDescription": "Hồ sơ này sẽ được hiển thị khi bạn xuất bản tiện ích mở rộng. Tối đa 150 ký tự.",
@@ -20,7 +21,7 @@
     "userNameTaken": "ID người dùng này đã được sử dụng"
   },
   "email": {
-    "title": "Địa chỉ email",
+    "title": "Tên và địa chỉ email",
     "email": "Địa chỉ email",
     "changeEmail": "Đổi địa chỉ email",
     "currentEmail": "Địa chỉ email hiện tại",

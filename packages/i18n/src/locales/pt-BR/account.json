@@ -2,6 +2,7 @@
   "profile": {
     "title": "Perfil",
     "displayName": "Nome de exibição",
+    "displayNameUpdated": "Nome de exibição atualizado",
     "maxCharacters": "Máximo de {{max}} caracteres",
     "bio": "Bio",
     "bioDescription": "Este perfil será exibido quando você publicar extensões. Até 150 caracteres.",
@@ -20,7 +21,7 @@
     "userNameTaken": "Este ID de usuário já está em uso"
   },
   "email": {
-    "title": "Endereço de e-mail",
+    "title": "Nome e endereço de e-mail",
     "email": "Endereço de e-mail",
     "changeEmail": "Alterar o endereço de e-mail",
     "currentEmail": "Endereço de e-mail atual",

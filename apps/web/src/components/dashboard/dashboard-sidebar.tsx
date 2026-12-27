@@ -28,7 +28,6 @@ import {
   LayoutDashboard,
   Library,
   LogOut,
-  Mail,
   Package,
   Shield,
   Store,
@@ -218,7 +217,7 @@ function UserMenu({
               <NavItem
                 href={`/${lang}/dashboard/account/email`}
                 label={t("account:email.title")}
-                icon={Mail}
+                icon={CircleUser}
                 isActive={isAccountPage("email")}
               />
               <NavItem

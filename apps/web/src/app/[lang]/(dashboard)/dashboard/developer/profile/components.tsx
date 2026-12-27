@@ -17,6 +17,7 @@ import { Label } from "@beutl/ui/ui/label";
 import { Textarea } from "@beutl/ui/ui/textarea";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { AlertCircle, CheckCircle, Link2, Lock, LockOpen } from "lucide-react";
+import Link from "next/link";
 import { type ComponentProps, useMemo, useState, useActionState } from "react";
 import { type State, updateProfile } from "./actions";
 import SubmitButton from "@beutl/ui/submit-button";
@@ -142,25 +143,19 @@ export function Form({ profile, socials, lang, ...props }: FormProps & { lang: s
     <form {...props} action={dispatch}>
       <div className="flex flex-col gap-4">
         <div className="rounded-lg border text-card-foreground flex flex-col">
-          <Label className="font-bold text-md m-6 mb-4" htmlFor="displayName">
-            {t("account:profile.displayName")}
-          </Label>
+          <h2 className="font-bold text-md m-6 mb-4">{t("account:profile.displayName")}</h2>
           <Separator />
-          <Input
-            className="max-w-sm w-auto mt-4 mx-6"
-            type="text"
-            id="displayName"
-            name="displayName"
-            autoComplete="name"
-            defaultValue={profile?.displayName}
-            maxLength={50}
-          />
-          <p className="text-sm text-muted-foreground m-6 mt-2">
-            {t("account:profile.maxCharacters", { max: 50 })}
-          </p>
-          {state.errors?.displayName && (
-            <ErrorDisplay className="mx-6 mb-6 -mt-2" errors={state.errors.displayName} />
-          )}
+          {/* 表示名は開発者以外にも使われるので、変更はアカウント側の画面で行う。 */}
+          <div className="mx-6 my-4 flex items-center gap-4">
+            <span className="min-w-0 break-words">{profile?.displayName}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href={`/${lang}/dashboard/account/email`} prefetch={false} />}
+            >
+              {t("change")}
+            </Button>
+          </div>
         </div>
         <ChangeUserName profile={profile} state={state} lang={lang} />
         <div className="rounded-lg border text-card-foreground flex flex-col">

@@ -1,8 +1,9 @@
 import { authOrSignIn } from "@/lib/auth-guard";
 import { Form } from "./components";
+import { DisplayNameForm } from "./display-name-form";
 import { Separator } from "@beutl/ui/ui/separator";
 import { getTranslation } from "@beutl/i18n";
-import { findEmailByUserId } from "@beutl/db";
+import { findEmailByUserId, getProfileByUserId } from "@beutl/db";
 import { firstSearchParam } from "@/lib/search-params";
 
 // What the email actions and the confirm route put in `status`.
@@ -25,15 +26,20 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/e
 
   const session = await authOrSignIn(true);
 
-  const user = await findEmailByUserId({ userId: session.user.id });
+  const [user, profile, { t }] = await Promise.all([
+    findEmailByUserId({ userId: session.user.id }),
+    getProfileByUserId(session.user.id),
+    getTranslation(lang),
+  ]);
   if (!user) {
     throw new Error("User not found");
   }
-  const { t } = await getTranslation(lang);
 
   return (
     <div>
       <h1 className="text-2xl font-bold">{t("account:email.title")}</h1>
+
+      <DisplayNameForm displayName={profile?.displayName} lang={lang} />
 
       <div className="mt-4 rounded-lg border text-card-foreground">
         <h2 className="font-bold text-md m-6 mb-4">{t("account:email.changeEmail")}</h2>

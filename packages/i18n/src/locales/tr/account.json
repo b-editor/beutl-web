@@ -2,6 +2,7 @@
   "profile": {
     "title": "Profil",
     "displayName": "Görünen ad",
+    "displayNameUpdated": "Görünen ad güncellendi",
     "maxCharacters": "En fazla {{max}} karakter",
     "bio": "Hakkında",
     "bioDescription": "Bu profil, eklenti yayımladığınızda görüntülenir. En fazla 150 karakter.",
@@ -20,7 +21,7 @@
     "userNameTaken": "Bu kullanıcı kimliği zaten kullanılıyor"
   },
   "email": {
-    "title": "E-posta adresi",
+    "title": "Ad ve e-posta adresi",
     "email": "E-posta adresi",
     "changeEmail": "E-posta adresini değiştir",
     "currentEmail": "Geçerli e-posta adresi",
