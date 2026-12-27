@@ -9,7 +9,7 @@ type ByteRange = { start: number; end: number };
 // it would send most landing page views through the Worker for nothing.
 export const RANGE_SERVED_VIDEOS: ReadonlyMap<string, number> = new Map([
   ["/img/agent-demo.mp4", 14_173_266],
-  ["/img/showcase.mp4", 21_703_200],
+  ["/img/showcase.mp4", 23_549_441],
 ]);
 
 export function isRangeServedVideo(request: Request): boolean {
