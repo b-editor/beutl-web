@@ -113,8 +113,9 @@ The default store listing contains user extensions, materials and templates.
 The former `/[lang]/packages` listing redirects to this filter, retaining search
 and pagination; SDK package details remain at `/[lang]/packages/[name]`.
 Both use `https://nuget.beditor.net/v3/index.json` for NuGet distribution.
-Create an expiring read or push API key under **Account → Security → API keys**
-with **NuGet** selected. Repository access keys are managed in the same place.
+Create an expiring read or push API key under **Developer console → API keys**
+(`/[lang]/dashboard/developer/api-keys`). Repository access keys are managed
+separately, under **Account → Security → Repository API keys**.
 
 ```sh
 dotnet nuget push package.nupkg --source https://nuget.beditor.net/v3/index.json --api-key <API_KEY>

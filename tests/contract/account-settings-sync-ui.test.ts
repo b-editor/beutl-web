@@ -27,9 +27,9 @@ vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/co
 vi.mock(
   "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions",
   () => ({
-    retrieveApiKeys: async () => ({
+    retrieveRepositoryApiKeys: async () => ({
       success: true,
-      data: { keys: [], repositories: [], gitAvailable: true },
+      data: { keys: [], git: { available: true, repositories: [] } },
     }),
     createApiKey: vi.fn(),
     revokeApiKey: vi.fn(),

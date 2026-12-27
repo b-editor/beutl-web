@@ -1,6 +1,30 @@
-import { redirect } from "next/navigation";
+import { authOrSignIn } from "@/lib/auth-guard";
+import { NUGET_ORIGIN } from "@beutl/core";
+import { getPasskeysByUserId } from "@beutl/db";
+import { getTranslation } from "@beutl/i18n";
+import { retrieveNugetApiKeys } from "../../account/security/api-key-actions";
+import { ApiKeys } from "../../account/security/api-keys";
 
 export default async function Page({ params }: PageProps<"/[lang]/dashboard/developer/api-keys">) {
   const { lang } = await params;
-  redirect(`/${lang}/dashboard/account/security#api-keys`);
+  const session = await authOrSignIn();
+  const [{ t }, passkeys, apiKeys] = await Promise.all([
+    getTranslation(lang),
+    getPasskeysByUserId({ userId: session.user.id }),
+    retrieveNugetApiKeys(),
+  ]);
+  const nugetOrigin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
+
+  return (
+    <div>
+      <h1 className="text-2xl font-bold">{t("account:apiKeys.title")}</h1>
+      <ApiKeys
+        lang={lang}
+        kind="nuget"
+        initialResult={apiKeys}
+        passkeyUserId={passkeys.length > 0 ? session.user.id : undefined}
+        nugetSource={`${nugetOrigin}/v3/index.json`}
+      />
+    </div>
+  );
 }

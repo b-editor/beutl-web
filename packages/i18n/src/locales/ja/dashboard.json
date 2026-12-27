@@ -5,9 +5,10 @@
     "overview": "概要",
     "storage": "ストレージ",
     "library": "ライブラリ",
-    "developer": "開発者向け",
+    "developer": "開発者コンソール",
     "account": "アカウント",
-    "repositories": "リポジトリ"
+    "repositories": "リポジトリ",
+    "backToDashboard": "ダッシュボードに戻る"
   },
   "overview": {
     "title": "概要",

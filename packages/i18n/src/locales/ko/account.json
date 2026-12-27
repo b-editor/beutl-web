@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "API 키",
+    "repositoryTitle": "저장소 API 키",
     "create": "API 키 만들기",
     "created": "API 키를 만들었습니다",
     "key": "API 키",
     "name": "이름",
-    "service": "서비스",
     "repository": "저장소",
     "permissions": "권한",
     "read": "읽기 전용",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "API 키 작업에 실패했습니다. 다시 시도해 주세요.",
       "unauthorized": "인증에 실패했습니다. 다시 로그인해 주세요.",
-      "invalidSettings": "이름, 서비스, 권한, 만료 기간을 확인해 주세요.",
+      "invalidSettings": "이름, 권한, 만료 기간을 확인해 주세요.",
       "notFound": "API 키 또는 저장소를 찾을 수 없습니다.",
       "gitUnavailable": "지금은 저장소 API 키를 만들 수 없습니다.",
       "nugetLimitReached": "활성 NuGet 키는 최대 20개까지 만들 수 있습니다. 사용하지 않는 키를 먼저 폐기해 주세요.",

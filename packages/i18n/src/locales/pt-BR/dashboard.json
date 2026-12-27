@@ -5,9 +5,10 @@
     "overview": "Visão geral",
     "storage": "Armazenamento",
     "library": "Biblioteca",
-    "developer": "Desenvolvedor",
+    "developer": "Console do desenvolvedor",
     "account": "Conta",
-    "repositories": "Repositórios"
+    "repositories": "Repositórios",
+    "backToDashboard": "Voltar ao painel"
   },
   "overview": {
     "title": "Visão geral",

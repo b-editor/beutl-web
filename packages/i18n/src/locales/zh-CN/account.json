@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "API 密钥",
+    "repositoryTitle": "仓库 API 密钥",
     "create": "创建 API 密钥",
     "created": "API 密钥已创建",
     "key": "API 密钥",
     "name": "名称",
-    "service": "服务",
     "repository": "仓库",
     "permissions": "权限",
     "read": "只读",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "API 密钥操作失败，请重试。",
       "unauthorized": "身份验证失败，请重新登录。",
-      "invalidSettings": "请检查名称、服务、权限和有效期。",
+      "invalidSettings": "请检查名称、权限和有效期。",
       "notFound": "找不到 API 密钥或仓库。",
       "gitUnavailable": "目前无法创建仓库 API 密钥。",
       "nugetLimitReached": "最多可拥有 20 个有效的 NuGet 密钥。请先吊销不用的密钥。",

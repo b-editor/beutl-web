@@ -13,7 +13,6 @@
     "success": "Успешно"
   },
   "portal": {
-    "title": "Разработка расширений",
     "createNewExtension": "Создать новое расширение",
     "documentation": "Документация",
     "projects": "Проекты",

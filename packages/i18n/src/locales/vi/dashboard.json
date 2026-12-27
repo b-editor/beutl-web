@@ -5,9 +5,10 @@
     "overview": "Tổng quan",
     "storage": "Bộ nhớ",
     "library": "Thư viện",
-    "developer": "Nhà phát triển",
+    "developer": "Console nhà phát triển",
     "account": "Tài khoản",
-    "repositories": "Kho lưu trữ"
+    "repositories": "Kho lưu trữ",
+    "backToDashboard": "Quay lại bảng điều khiển"
   },
   "overview": {
     "title": "Tổng quan",

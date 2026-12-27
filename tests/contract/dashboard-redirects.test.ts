@@ -31,6 +31,9 @@ describe("旧 URL から /dashboard へのリダイレクト", () => {
     // success_url / ポータル return_url が戻ってこられるようにする。
     ["/dashboard/account/ai-plan", "/dashboard/account/billing"],
     [`/:lang(${LANGS})/dashboard/account/ai-plan`, "/:lang/dashboard/account/billing"],
+    // プロフィールは開発者コンソールへ移した。/account/manage/profile もここを経由する。
+    ["/dashboard/account/profile", "/dashboard/developer/profile"],
+    [`/:lang(${LANGS})/dashboard/account/profile`, "/:lang/dashboard/developer/profile"],
     ["/account/manage/:path*", "/dashboard/account/:path*"],
     [`/:lang(${LANGS})/account/manage/:path*`, "/:lang/dashboard/account/:path*"],
   ];

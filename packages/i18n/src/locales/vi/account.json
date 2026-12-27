@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "Khóa API",
+    "repositoryTitle": "Khóa API của kho lưu trữ",
     "create": "Tạo khóa API",
     "created": "Đã tạo khóa API",
     "key": "Khóa API",
     "name": "Tên",
-    "service": "Dịch vụ",
     "repository": "Kho lưu trữ",
     "permissions": "Quyền",
     "read": "Chỉ đọc",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "Thao tác với khóa API không thành công. Vui lòng thử lại.",
       "unauthorized": "Xác thực không thành công. Vui lòng đăng nhập lại.",
-      "invalidSettings": "Hãy kiểm tra tên, dịch vụ, quyền và thời hạn.",
+      "invalidSettings": "Hãy kiểm tra tên, quyền và thời hạn.",
       "notFound": "Không tìm thấy khóa API hoặc kho lưu trữ.",
       "gitUnavailable": "Hiện không thể tạo khóa API cho kho lưu trữ.",
       "nugetLimitReached": "Bạn có thể có tối đa 20 khóa NuGet đang hoạt động. Hãy thu hồi một khóa không dùng trước.",

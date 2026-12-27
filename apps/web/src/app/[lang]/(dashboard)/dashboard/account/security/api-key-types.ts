@@ -23,6 +23,6 @@ export type ApiKeyTarget =
 export type CreatedApiKey = { key: ApiKeySummary; secret: string; cloneUrl?: string };
 export type AccountApiKeys = {
   keys: ApiKeySummary[];
-  repositories: { id: string; name: string }[];
-  gitAvailable: boolean;
+  /** リポジトリのキーを読んだときだけ付く。 */
+  git?: { available: boolean; repositories: { id: string; name: string }[] };
 };

@@ -13,7 +13,6 @@
     "success": "成功"
   },
   "portal": {
-    "title": "开发扩展",
     "createNewExtension": "创建新扩展",
     "documentation": "文档",
     "projects": "项目",

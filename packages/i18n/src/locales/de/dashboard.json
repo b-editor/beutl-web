@@ -5,9 +5,10 @@
     "overview": "Übersicht",
     "storage": "Speicher",
     "library": "Bibliothek",
-    "developer": "Entwickler",
+    "developer": "Entwicklerkonsole",
     "account": "Konto",
-    "repositories": "Repositories"
+    "repositories": "Repositories",
+    "backToDashboard": "Zurück zum Dashboard"
   },
   "overview": {
     "title": "Übersicht",

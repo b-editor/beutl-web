@@ -47,7 +47,7 @@ describe("server-render database resources", () => {
 
   it("reuses the dashboard auth guard and one Prisma client on profile", () => {
     const profilePage = source(
-      "apps/web/src/app/[lang]/(dashboard)/dashboard/account/profile/page.tsx",
+      "apps/web/src/app/[lang]/(dashboard)/dashboard/developer/profile/page.tsx",
     );
 
     expect(profilePage).toContain('import { authOrSignIn } from "@/lib/auth-guard";');

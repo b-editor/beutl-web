@@ -25,8 +25,8 @@ import type { AccountApiKeys, ApiKeySettings, ApiKeySummary, CreatedApiKey } fro
 
 export function ApiKeyDialog({
   lang,
-  repositories,
-  gitAvailable,
+  kind,
+  git,
   initialRepositoryId,
   passkeyUserId,
   nugetSource,
@@ -34,19 +34,17 @@ export function ApiKeyDialog({
   onClose,
 }: {
   lang: string;
-  repositories: AccountApiKeys["repositories"];
-  gitAvailable: boolean;
+  kind: ApiKeySettings["kind"];
+  git?: AccountApiKeys["git"];
   initialRepositoryId?: string;
   /** Set for an account that has passkeys: it confirms with one before each new key. */
   passkeyUserId?: string;
-  nugetSource: string;
+  nugetSource?: string;
   onCreated: (key: ApiKeySummary) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation(lang);
-  const [kind, setKind] = useState<ApiKeySettings["kind"]>(
-    initialRepositoryId ? "repository" : "nuget",
-  );
+  const repositories = git?.repositories ?? [];
   const [repositoryId, setRepositoryId] = useState(
     initialRepositoryId ?? repositories[0]?.id ?? "",
   );
@@ -61,7 +59,7 @@ export function ApiKeyDialog({
     kind === "repository"
       ? isValidGitAccessTokenName(name)
       : !!name.trim() && name.length <= 100 && !/\p{Cc}/u.test(name);
-  const canCreate = validName && (kind === "nuget" || (gitAvailable && !!repositoryId));
+  const canCreate = validName && (kind === "nuget" || (!!git?.available && !!repositoryId));
   const copy = async (value: string) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -157,7 +155,7 @@ export function ApiKeyDialog({
                 </Button>
               </>
             )}
-            {created.key.kind === "nuget" && (
+            {nugetSource && (
               <div className="space-y-2">
                 <Label htmlFor="api-key-nuget-source">{t("account:apiKeys.nugetSource")}</Label>
                 <CopyableInput
@@ -183,32 +181,12 @@ export function ApiKeyDialog({
                 onChange={(event) => setName(event.target.value)}
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="api-key-kind">{t("account:apiKeys.service")}</Label>
-              <Select
-                value={kind}
-                disabled={pending}
-                onValueChange={(value) => {
-                  setKind(value as ApiKeySettings["kind"]);
-                  setScope("read");
-                  setError(undefined);
-                }}
-              >
-                <SelectTrigger id="api-key-kind" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="nuget">NuGet</SelectItem>
-                  <SelectItem value="repository">{t("account:apiKeys.repository")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
             {kind === "repository" && (
               <div className="space-y-2">
                 <Label htmlFor="api-key-repository">{t("account:apiKeys.repository")}</Label>
                 <Select
                   value={repositoryId}
-                  disabled={pending || !gitAvailable || !repositories.length}
+                  disabled={pending || !git?.available || !repositories.length}
                   onValueChange={setRepositoryId}
                 >
                   <SelectTrigger id="api-key-repository" className="w-full [&>span]:truncate">
@@ -222,7 +200,7 @@ export function ApiKeyDialog({
                     ))}
                   </SelectContent>
                 </Select>
-                {!gitAvailable && (
+                {!git?.available && (
                   <p role="alert" className="text-sm text-destructive">
                     {t("account:apiKeys.errors.gitUnavailable")}
                   </p>

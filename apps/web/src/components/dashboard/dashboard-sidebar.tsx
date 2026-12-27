@@ -2,38 +2,40 @@
 
 import { useTranslation } from "@beutl/ui/i18n-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@beutl/ui/ui/avatar";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@beutl/ui/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   useSidebar,
 } from "@beutl/ui/ui/sidebar";
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
-  ChevronRight,
   CircleUser,
   Code2,
   CreditCard,
   GitBranch,
   HardDrive,
+  KeyRound,
   LayoutDashboard,
   Library,
   LogOut,
   Mail,
+  Package,
   Shield,
   Store,
   Trash,
+  type LucideIcon,
 } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -45,17 +47,8 @@ type SidebarUser = {
   image?: string | null;
 };
 
-export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUser }) {
-  const { t } = useTranslation(lang);
+function useDashboardLocation() {
   const pathname = usePathname();
-  const { setOpenMobile } = useSidebar();
-
-  // モバイルではサイドバーが Sheet になる。ダッシュボードの layout は子ルート間の
-  // 遷移でマウントされたままなので、閉じないとシートとオーバーレイが遷移先に
-  // 残り続ける。
-  useEffect(() => {
-    setOpenMobile(false);
-  }, [pathname, setOpenMobile]);
   // middleware は既定ロケールを redirect ではなく rewrite するため、pathname には
   // ロケール接頭辞が付く場合 (/en/dashboard/storage) と付かない場合
   // (/dashboard/storage) がある。どちらでも動くよう固定インデックスではなく
@@ -64,98 +57,103 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
   const dashboardIndex = segments.indexOf("dashboard");
   const section = (dashboardIndex === -1 ? undefined : segments[dashboardIndex + 1]) ?? "overview";
   const subSlug = dashboardIndex === -1 ? undefined : segments[dashboardIndex + 2];
+  return { pathname, section, subSlug, inDeveloperConsole: section === "developer" };
+}
 
-  const items = [
-    {
-      section: "overview",
-      href: `/${lang}/dashboard`,
-      label: t("dashboard:nav.overview"),
-      icon: LayoutDashboard,
-    },
-    {
-      section: "storage",
-      href: `/${lang}/dashboard/storage`,
-      label: t("dashboard:nav.storage"),
-      icon: HardDrive,
-    },
-    {
-      section: "repositories",
-      href: `/${lang}/dashboard/repositories`,
-      label: t("dashboard:nav.repositories"),
-      icon: GitBranch,
-    },
-    {
-      section: "library",
-      href: `/${lang}/dashboard/library`,
-      label: t("dashboard:nav.library"),
-      icon: Library,
-    },
-    {
-      section: "developer",
-      href: `/${lang}/dashboard/developer`,
-      label: t("dashboard:nav.developer"),
-      icon: Code2,
-    },
-    {
-      // アカウントだけは遷移先を持たず、サブメニューを開くトリガーになる。
-      section: "account",
-      label: t("dashboard:nav.account"),
-      icon: CircleUser,
-    },
-  ] as const;
+function NavItem<T extends string>({
+  href,
+  label,
+  icon: Icon,
+  isActive,
+}: {
+  href: Route<T>;
+  label: string;
+  icon: LucideIcon;
+  isActive?: boolean;
+}) {
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        isActive={isActive}
+        tooltip={label}
+        render={<Link href={href} prefetch={false} />}
+      >
+        <Icon />
+        <span>{label}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
 
-  const accountItems = [
-    {
-      slug: "profile",
-      href: `/${lang}/dashboard/account/profile`,
-      label: t("account:profile.title"),
-      icon: CircleUser,
-    },
-    {
-      slug: "email",
-      href: `/${lang}/dashboard/account/email`,
-      label: t("account:email.title"),
-      icon: Mail,
-    },
-    {
-      slug: "billing",
-      href: `/${lang}/dashboard/account/billing`,
-      label: t("account:billing.title"),
-      icon: CreditCard,
-    },
-    {
-      slug: "security",
-      href: `/${lang}/dashboard/account/security`,
-      label: t("account:security.title"),
-      icon: Shield,
-    },
-    {
-      slug: "personal-data",
-      href: `/${lang}/dashboard/account/personal-data`,
-      label: t("account:data.title"),
-      icon: Trash,
-    },
-  ] as const;
+/**
+ * ダッシュボードのサイドバー。開発者向けの画面 (/dashboard/developer) は普段の画面と
+ * 項目を混ぜず、サイドバーごと開発者コンソールに切り替える。
+ */
+export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUser }) {
+  const { t } = useTranslation(lang);
+  const { setOpenMobile } = useSidebar();
+  const { pathname, section, subSlug, inDeveloperConsole } = useDashboardLocation();
 
-  const siteItems = [
-    {
-      key: "docs",
-      href: navHref("docs", lang),
-      label: t("docs"),
-      icon: BookOpen,
-    },
-    {
-      key: "store",
-      href: navHref("store", lang),
-      label: t("store"),
-      icon: Store,
-    },
-  ] as const;
-
-  const displayName = user.name || user.email || "";
+  // モバイルではサイドバーが Sheet になる。ダッシュボードの layout は子ルート間の
+  // 遷移でマウントされたままなので、閉じないとシートとオーバーレイが遷移先に
+  // 残り続ける。
+  useEffect(() => {
+    setOpenMobile(false);
+  }, [pathname, setOpenMobile]);
 
   return (
     <Sidebar collapsible="icon">
+      {inDeveloperConsole ? (
+        <DeveloperMenu lang={lang} subSlug={subSlug} />
+      ) : (
+        <UserMenu lang={lang} user={user} section={section} subSlug={subSlug} />
+      )}
+
+      <SidebarFooter>
+        {!inDeveloperConsole && (
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                variant="outline"
+                tooltip={t("dashboard:nav.developer")}
+                render={<Link href={`/${lang}/dashboard/developer`} prefetch={false} />}
+              >
+                <Code2 />
+                <span className="truncate">{t("dashboard:nav.developer")}</span>
+                <ArrowRight className="ml-auto" aria-hidden />
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
+        <SidebarMenu>
+          {/* ダッシュボードは共通の NavBar を出さないので、公開サイトへの出口を
+              ここに置く。 */}
+          <NavItem href={navHref("docs", lang)} label={t("docs")} icon={BookOpen} />
+          <NavItem href={navHref("store", lang)} label={t("store")} icon={Store} />
+          <NavItem href={`/${lang}/account/sign-out`} label={t("signOut")} icon={LogOut} />
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
+
+function UserMenu({
+  lang,
+  user,
+  section,
+  subSlug,
+}: {
+  lang: string;
+  user: SidebarUser;
+  section: string;
+  subSlug?: string;
+}) {
+  const { t } = useTranslation(lang);
+  const displayName = user.name || user.email || "";
+  const isAccountPage = (slug: string) => section === "account" && subSlug === slug;
+
+  return (
+    <>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -163,7 +161,7 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
             <SidebarMenuButton
               size="lg"
               tooltip={displayName}
-              render={<Link href={`/${lang}/dashboard/account/profile`} prefetch={false} />}
+              render={<Link href={`/${lang}/dashboard/account/email`} prefetch={false} />}
             >
               <Avatar className="h-8 w-8 shrink-0 rounded-lg">
                 {user.image && <AvatarImage src={user.image} alt={displayName} />}
@@ -186,90 +184,129 @@ export function DashboardSidebar({ lang, user }: { lang: string; user: SidebarUs
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item) =>
-                item.section === "account" ? (
-                  // アカウントは設定ページを子に持つので、shadcn の nav-main と同じ
-                  // Collapsible + SidebarMenuSub で開閉する。
-                  <Collapsible
-                    // defaultOpen は uncontrolled なのでマウント時にしか効かない。
-                    // 配下への出入りで張り直し、開閉状態を追従させる。
-                    key={`${item.section}-${section === item.section}`}
-                    defaultOpen={section === item.section}
-                    className="group/collapsible"
-                    render={<SidebarMenuItem />}
-                  >
-                    <CollapsibleTrigger
-                      render={
-                        <SidebarMenuButton
-                          isActive={section === item.section}
-                          tooltip={item.label}
-                        />
-                      }
-                    >
-                      <item.icon />
-                      <span>{item.label}</span>
-                      <ChevronRight className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <SidebarMenuSub>
-                        {accountItems.map((sub) => (
-                          <SidebarMenuSubItem key={sub.slug}>
-                            <SidebarMenuSubButton
-                              isActive={subSlug === sub.slug}
-                              render={<Link prefetch={false} href={sub.href} />}
-                            >
-                              <sub.icon />
-                              <span>{sub.label}</span>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        ))}
-                      </SidebarMenuSub>
-                    </CollapsibleContent>
-                  </Collapsible>
-                ) : (
-                  <SidebarMenuItem key={item.section}>
-                    <SidebarMenuButton
-                      isActive={section === item.section}
-                      tooltip={item.label}
-                      render={<Link href={item.href} prefetch={false} />}
-                    >
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ),
-              )}
+              <NavItem
+                href={`/${lang}/dashboard`}
+                label={t("dashboard:nav.overview")}
+                icon={LayoutDashboard}
+                isActive={section === "overview"}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/storage`}
+                label={t("dashboard:nav.storage")}
+                icon={HardDrive}
+                isActive={section === "storage"}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/repositories`}
+                label={t("dashboard:nav.repositories")}
+                icon={GitBranch}
+                isActive={section === "repositories"}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/library`}
+                label={t("dashboard:nav.library")}
+                icon={Library}
+                isActive={section === "library"}
+              />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>{t("dashboard:nav.account")}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <NavItem
+                href={`/${lang}/dashboard/account/email`}
+                label={t("account:email.title")}
+                icon={Mail}
+                isActive={isAccountPage("email")}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/account/billing`}
+                label={t("account:billing.title")}
+                icon={CreditCard}
+                isActive={isAccountPage("billing")}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/account/security`}
+                label={t("account:security.title")}
+                icon={Shield}
+                isActive={isAccountPage("security")}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/account/personal-data`}
+                label={t("account:data.title")}
+                icon={Trash}
+                isActive={isAccountPage("personal-data")}
+              />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+    </>
+  );
+}
 
-      <SidebarFooter>
+function DeveloperMenu({ lang, subSlug }: { lang: string; subSlug?: string }) {
+  const { t } = useTranslation(lang);
+
+  return (
+    <>
+      <SidebarHeader>
         <SidebarMenu>
-          {/* ダッシュボードは共通の NavBar を出さないので、公開サイトへの出口を
-              ここに置く。 */}
-          {siteItems.map((item) => (
-            <SidebarMenuItem key={item.key}>
-              <SidebarMenuButton
-                tooltip={item.label}
-                render={<Link href={item.href} prefetch={false} />}
-              >
-                <item.icon />
-                <span>{item.label}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip={t("signOut")}
-              render={<Link href={`/${lang}/account/sign-out`} prefetch={false} />}
+              variant="outline"
+              tooltip={t("dashboard:nav.backToDashboard")}
+              render={<Link href={`/${lang}/dashboard`} prefetch={false} />}
             >
-              <LogOut />
-              <span>{t("signOut")}</span>
+              <ArrowLeft />
+              <span>{t("dashboard:nav.backToDashboard")}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-      </SidebarFooter>
-    </Sidebar>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>{t("dashboard:nav.developer")}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {/* プロジェクトの作成と編集の画面も、ここに含める。 */}
+              <NavItem
+                href={`/${lang}/dashboard/developer`}
+                label={t("developer:portal.projects")}
+                icon={Package}
+                isActive={subSlug !== "profile" && subSlug !== "api-keys"}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/developer/profile`}
+                label={t("account:profile.title")}
+                icon={CircleUser}
+                isActive={subSlug === "profile"}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/developer/api-keys`}
+                label={t("account:apiKeys.title")}
+                icon={KeyRound}
+                isActive={subSlug === "api-keys"}
+              />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </>
+  );
+}
+
+/** サイドバーが隠れるモバイル幅で、開発者コンソールにいることを示す。 */
+export function DeveloperConsoleLabel({ lang }: { lang: string }) {
+  const { t } = useTranslation(lang);
+  const { inDeveloperConsole } = useDashboardLocation();
+  if (!inDeveloperConsole) return null;
+  return (
+    <span className="truncate text-sm text-muted-foreground md:hidden">
+      {t("dashboard:nav.developer")}
+    </span>
   );
 }
