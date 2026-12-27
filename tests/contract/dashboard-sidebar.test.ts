@@ -61,10 +61,16 @@ describe("dashboard sidebar", () => {
     ["/dashboard/developer", DEVELOPER],
     ["/ja/dashboard/developer/projects/Sample", DEVELOPER],
     ["/ja/dashboard/developer/new/project", DEVELOPER],
+    ["/ja/dashboard/developer/profile", `${DEVELOPER}/profile`],
     ["/ja/dashboard/developer/api-keys", `${DEVELOPER}/api-keys`],
   ])("shows only developer pages and the way back on %s", async (pathname, active) => {
     const links = await render(pathname);
-    expect(links.dashboard).toEqual(["/ja/dashboard", DEVELOPER, `${DEVELOPER}/api-keys`]);
+    expect(links.dashboard).toEqual([
+      "/ja/dashboard",
+      DEVELOPER,
+      `${DEVELOPER}/profile`,
+      `${DEVELOPER}/api-keys`,
+    ]);
     expect(links.active).toEqual([active]);
   });
 });

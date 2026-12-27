@@ -44,7 +44,7 @@ export function NavSessionMenu({
 
   const items = [
     { href: `/${lang}/dashboard`, label: labels.dashboard },
-    { href: `/${lang}/dashboard/account/profile`, label: labels.account },
+    { href: `/${lang}/dashboard/account/email`, label: labels.account },
     { href: `/${lang}/account/sign-out`, label: labels.signOut },
   ];
 

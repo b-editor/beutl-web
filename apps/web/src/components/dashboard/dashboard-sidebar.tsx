@@ -161,7 +161,7 @@ function UserMenu({
             <SidebarMenuButton
               size="lg"
               tooltip={displayName}
-              render={<Link href={`/${lang}/dashboard/account/profile`} prefetch={false} />}
+              render={<Link href={`/${lang}/dashboard/account/email`} prefetch={false} />}
             >
               <Avatar className="h-8 w-8 shrink-0 rounded-lg">
                 {user.image && <AvatarImage src={user.image} alt={displayName} />}
@@ -216,12 +216,6 @@ function UserMenu({
           <SidebarGroupContent>
             <SidebarMenu>
               <NavItem
-                href={`/${lang}/dashboard/account/profile`}
-                label={t("account:profile.title")}
-                icon={CircleUser}
-                isActive={isAccountPage("profile")}
-              />
-              <NavItem
                 href={`/${lang}/dashboard/account/email`}
                 label={t("account:email.title")}
                 icon={Mail}
@@ -255,7 +249,6 @@ function UserMenu({
 
 function DeveloperMenu({ lang, subSlug }: { lang: string; subSlug?: string }) {
   const { t } = useTranslation(lang);
-  const onApiKeys = subSlug === "api-keys";
 
   return (
     <>
@@ -284,13 +277,19 @@ function DeveloperMenu({ lang, subSlug }: { lang: string; subSlug?: string }) {
                 href={`/${lang}/dashboard/developer`}
                 label={t("developer:portal.projects")}
                 icon={Package}
-                isActive={!onApiKeys}
+                isActive={subSlug !== "profile" && subSlug !== "api-keys"}
+              />
+              <NavItem
+                href={`/${lang}/dashboard/developer/profile`}
+                label={t("account:profile.title")}
+                icon={CircleUser}
+                isActive={subSlug === "profile"}
               />
               <NavItem
                 href={`/${lang}/dashboard/developer/api-keys`}
                 label={t("account:apiKeys.title")}
                 icon={KeyRound}
-                isActive={onApiKeys}
+                isActive={subSlug === "api-keys"}
               />
             </SidebarMenu>
           </SidebarGroupContent>

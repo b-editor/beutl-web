@@ -11,7 +11,7 @@ vi.mock("@beutl/next/audit-log", () => ({
   addAuditLog: vi.fn(),
   auditLogActions: { authjs: { createUser: "createUser" } },
 }));
-import { updateProfile } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/profile/actions";
+import { updateProfile } from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/profile/actions";
 import { onUserCreated } from "../../packages/next/src/auth-hooks";
 
 describe("publisher identity", () => {

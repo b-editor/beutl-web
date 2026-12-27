@@ -14,6 +14,8 @@ const MOVED = [
   ["/library/:path*", "/dashboard/library/:path*"],
   ["/developer/:path*", "/dashboard/developer/:path*"],
   ["/dashboard/account/ai-plan", "/dashboard/account/billing"],
+  // プロフィールは公開者としての情報なので、開発者コンソールへ移した。
+  ["/dashboard/account/profile", "/dashboard/developer/profile"],
   ["/account/manage/:path*", "/dashboard/account/:path*"],
 ];
 
