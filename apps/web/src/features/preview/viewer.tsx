@@ -124,11 +124,9 @@ export function PreviewViewer({ lang, basePath }: { lang: string; basePath: stri
     };
   }, [basePath, showControls]);
 
+  const effectiveControlsVisible = !canHideControls || controlsVisible;
   useEffect(() => {
-    if (!canHideControls) {
-      setControlsVisible(true);
-      return;
-    }
+    if (!canHideControls) return;
     const timer = setTimeout(() => {
       if (!controls.current?.querySelector(":focus-visible")) hideControls();
     }, 3000);
@@ -246,6 +244,7 @@ export function PreviewViewer({ lang, basePath }: { lang: string; basePath: stri
           <form id="pair-form" onSubmit={pair} className="grid w-full max-w-80 gap-4">
             <div className="mb-4 flex items-center gap-2.5 text-xl font-semibold tracking-tight">
               {/* Use the same brand asset as the rest of Beutl Web. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/img/logo_mark.png" width={28} height={28} alt="" />
               <span>Beutl</span>
             </div>
@@ -320,7 +319,7 @@ export function PreviewViewer({ lang, basePath }: { lang: string; basePath: stri
           muted={!wantsAudio}
           disablePictureInPicture
           className="absolute inset-0 size-full object-contain"
-          onClick={() => (controlsVisible ? hideControls() : showControls())}
+          onClick={() => (effectiveControlsVisible ? hideControls() : showControls())}
         />
         <div
           id="connection"
@@ -343,13 +342,13 @@ export function PreviewViewer({ lang, basePath }: { lang: string; basePath: stri
         <div
           id="controls"
           ref={controls}
-          inert={!controlsVisible}
+          inert={!effectiveControlsVisible}
           onPointerDown={showControls}
           onFocusCapture={showControls}
           onBlur={showControls}
           className={cn(
             "absolute bottom-[max(16px,env(safe-area-inset-bottom))] left-1/2 w-[min(720px,calc(100%-32px))] -translate-x-1/2 rounded-xl border border-white/10 bg-zinc-900/90 px-3 pb-2 pt-2.5 transition-opacity motion-reduce:transition-none",
-            !controlsVisible && "pointer-events-none opacity-0",
+            !effectiveControlsVisible && "pointer-events-none opacity-0",
           )}
         >
           <div className="flex min-h-7 items-center gap-3">

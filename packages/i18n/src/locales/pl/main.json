@@ -3,21 +3,17 @@
   "github": "GitHub",
   "homeTitle": "Beutl | Darmowy edytor wideo open source",
   "description": "Beutl to darmowy edytor wideo open source dla systemów Windows, macOS i Linux. Łącz wideo, kształty, tekst i dźwięk za pomocą klatek kluczowych, grafów węzłów, efektów i shaderów.",
-
   "heroEyebrow": "Darmowy i open source · Windows / macOS / Linux",
   "heroTitleLine1": "Twórz. Animuj.",
   "heroTitleLine2": "Zrób to po swojemu.",
   "heroLede": "Darmowe oprogramowanie open source do motion graphics i kompozycji wideo. Agenci AI mogą edytować tę samą oś czasu co Ty.",
-
   "showcaseLabel": "Edytor Beutl: dopracowywanie przygotowanej animacji typograficznej z odsłanianiem przez przycinanie, klatkami kluczowymi, symetrycznymi uchwytami krzywej spline, płynnym zbliżeniem i wyrównaniem tekstu, a następnie odtworzenie gotowego efektu.",
   "showcaseCaption": "Dopracuj odsłanianie, ruch i układ, aby ukończyć animację typograficzną.",
-
   "agentEyebrow": "Agenci AI",
   "agentHeadline": "AI robi szkic, Ty kończysz",
   "agentText": "Agent AI montuje w otwartym projekcie. Tworzy zwykłe warstwy i klatki kluczowe, więc w każdej chwili możesz przejąć pracę. Historia cofania jest wspólna.",
   "agentVideoLabel": "Karta Agent w Beutl odtwarza nagrane edycje agenta w przyspieszonym tempie. Oś czasu wypełnia się elementami, agent poprawia usterkę znalezioną we własnym renderze, a następnie projekt jest dopracowywany ręcznie, cofany i ponawiany, i odtwarzany jako gotowy zwiastun.",
   "agentVideoCaption": "Przyspieszone odtworzenie nagranych edycji agenta, a po nim ręczna edycja tego samego projektu.",
-
   "tocTimeline": "Oś czasu",
   "tocNodes": "Graf węzłów",
   "tocAnimation": "Animacja",
@@ -25,7 +21,6 @@
   "tocAgent": "Agenci AI",
   "tocAudio": "Dźwięk",
   "tocExtensions": "Rozszerzalność",
-
   "timelineEyebrow": "Oś czasu i kompozycja",
   "timelineHeadline": "Układaj wideo, tekst i dźwięk w warstwach",
   "timelineText": "Umieszczaj wideo, kształty, tekst i dźwięk na osi czasu jako oddzielne warstwy. Sceny można zagnieżdżać, więc nawet złożone kompozycje pozostają uporządkowane w trakcie pracy.",
@@ -33,7 +28,6 @@
   "timelineClipText": "Tekst",
   "timelineClipShape": "Kształt + efekt",
   "timelineClipAudio": "Dźwięk",
-
   "nodeGraphEyebrow": "Graf węzłów",
   "nodeGraphHeadline": "Łącz operacje za pomocą węzłów",
   "nodeGraphText": "Połącz węzły kształtów, efektów, wartości losowych i przełączników, aby zaprojektować wygląd proceduralnie. Zmień jedną wartość, a wszystko, co jest z nią połączone, pójdzie za nią.",
@@ -43,7 +37,6 @@
   "nodeRandomParams": "0,0 – 1,0",
   "nodeEffect": "Efekt",
   "nodeEffectParams": "Rozmycie + Poświata",
-
   "animationEyebrow": "Animacja",
   "animationHeadline": "Steruj ruchem za pomocą klatek kluczowych",
   "animationText": "Od podstawowych ruchów, takich jak zanikanie i przesuwanie, po precyzyjną animację poszczególnych obiektów. 34 funkcje easing pozwalają kształtować czas trwania ruchu.",
@@ -53,9 +46,7 @@
   "easeElastic": "ELASTIC",
   "easeBack": "BACK",
   "easeBounce": "BOUNCE",
-
   "effectsEyebrow": "Efekty",
-  "effectsCount": "64",
   "effectsHeadline": "Łącz 64 wbudowane efekty",
   "effectsText": "Nakładaj rozmycie, cienie, LUT-y i chroma key. Dostępne są też sortowanie pikseli i mapy przemieszczeń, a rozszerzenia mogą dodać kolejne efekty.",
   "effectsChipBlur": "Rozmycie",
@@ -73,26 +64,21 @@
   "effectsChipDilateErode": "Rozszerzanie / Erozja",
   "effectsChipShake": "Drżenie",
   "effectsChipPathFollow": "PathFollow",
-
   "shaderEyebrow": "Shadery i skrypty",
   "shaderHeadline": "Pisz też shadery i skrypty",
   "shaderText": "Pisz shadery SKSL i GLSL lub skrypty C# dokładnie tam, gdzie ich potrzebujesz. Gdy wbudowane efekty nie wystarczają, zbuduj to w kodzie.",
-
   "audioEyebrow": "Dźwięk i wizualizatory",
   "audioHeadline": "Miksuj muzykę i efekty dźwiękowe",
   "audioText": "Miksuj i masteruj muzykę oraz efekty dźwiękowe za pomocą korektora, kompresora, limitera i opóźnienia. Wbudowane są trzy wizualizatory: przebieg fali, widmo i spektrogram.",
-
   "textEyebrow": "Tekst i typografia",
   "textHeadline": "Tekst i typografia",
   "textText": "Formatuj tekst znacznikami grubości, rozmiaru, koloru i odstępów. Podziel go na znaki i dodaj klatki kluczowe, aby tworzyć typografię kinetyczną.",
   "textSample": "Ruch",
-
   "gpuEyebrow": "Renderowanie GPU i eksport",
   "gpuHeadline": "Lekkie podglądy, szczegółowe eksporty",
   "gpuText": "Renderowanie GPU oparte na Vulkan. Zmniejsz skalę podglądu, by działał lekko, a przy eksporcie wygładź krawędzie supersamplingiem. Formaty: MP4, MOV, MKV, WebM i inne.",
   "gpuPreview": "Podgląd",
   "gpuExport": "Eksport",
-
   "bentoEyebrow": "Więcej funkcji",
   "bentoHeadline": "Reszta zestawu narzędzi też tu jest",
   "bento3dScene": "Scena 3D",
@@ -109,19 +95,16 @@
   "bentoExpressionsText": "Obliczaj parametr z innych właściwości za pomocą wyrażenia.",
   "bentoVersionControl": "Kontrola wersji",
   "bentoVersionControlText": "Historia w Git. Przywracaj wersje i testuj pomysły na gałęziach.",
-
   "platformWindows": "Windows",
   "platformMacos": "macOS",
   "platformLinux": "Linux",
   "platformVerified": "Sprawdzono: Windows 11 · macOS 14/15 · Ubuntu 22.04 i inne",
-
   "extensibleEyebrow": "Rozszerzalność",
   "extensibleHeadline": "Dodawaj rozszerzenia ze sklepu",
   "extensibleText": "Pobieraj rozszerzenia ze sklepu, aby dodawać funkcje do Beutl. Rozszerzenia mogą dodawać efekty, obiekty, kodeki i elementy interfejsu, a własne rozszerzenia możesz publikować.",
   "buildExtensions": "+ Stwórz rozszerzenie",
   "buildExtensionsDescription": "Publikuj stworzone przez siebie rozszerzenia w sklepie.",
   "browseExtensions": "Przeglądaj rozszerzenia",
-
   "finalHeadline": "Pobierz Beutl",
   "finalText": "Wybierz plik dla swojego systemu operacyjnego.",
   "downloadForWindows": "Pobierz dla Windows",

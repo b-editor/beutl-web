@@ -4,7 +4,7 @@ import {
 } from "../../../packages/api/src/preview/environment";
 export { PreviewSessionDurableObject } from "../../../packages/api/src/preview/session";
 // Local fixture only; production creation uses the authenticated v3 API.
-export default {
+const previewFixtureWorker = {
   async fetch(request: Request, env: PreviewEnvironment) {
     if (new URL(request.url).pathname === "/create") {
       const namespace = env.BEUTL_PREVIEW_SESSIONS!;
@@ -19,3 +19,5 @@ export default {
     return (await handlePreviewRequest(request, env)) || new Response(null, { status: 404 });
   },
 };
+
+export default previewFixtureWorker;

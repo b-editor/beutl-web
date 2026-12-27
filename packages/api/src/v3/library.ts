@@ -171,6 +171,7 @@ const app = new Hono()
       }
     }
 
+    pkg.package.owned = true;
     return c.json(pkg);
   })
   .get("/", async (c) => {

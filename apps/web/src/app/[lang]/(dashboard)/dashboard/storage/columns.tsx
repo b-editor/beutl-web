@@ -6,7 +6,8 @@ import { Button } from "@beutl/ui/ui/button";
 import { Checkbox } from "@beutl/ui/ui/checkbox";
 import { cn, formatBytes, formatDateTime } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import { fileKind, fileKindIcon, RAW } from "./file-kind";
+import { fileKind, RAW } from "./file-kind";
+import { FileKindIcon } from "./file-kind-icon";
 import { RowActionsButton, type FileListHandlers } from "./file-actions";
 import { useVisibilitySpec, VisibilityBadge } from "./visibility-badge";
 import type { StorageFile } from "./types";
@@ -111,11 +112,11 @@ function SelectRowCheckbox({
 }
 
 function NameCell({ file, lang }: { file: StorageFile; lang: string }) {
-  const Icon = fileKindIcon(fileKind(file.mimeType));
+  const kind = fileKind(file.mimeType);
   const visibility = useVisibilitySpec(file.visibility, lang);
   return (
     <div className="flex min-w-0 items-center gap-2 font-medium" title={file.name}>
-      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+      <FileKindIcon kind={kind} className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       <span className="flex min-w-0 flex-col">
         <span className="truncate">{file.name}</span>
         {/* Narrow screens drop the size and visibility columns; the same

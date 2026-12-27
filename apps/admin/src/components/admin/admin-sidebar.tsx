@@ -56,10 +56,11 @@ export function AdminSidebar({ lang }: { lang: string }) {
   const section = adminIndex < 0 ? undefined : segments[adminIndex + 1];
   const subSection = adminIndex < 0 ? undefined : segments[adminIndex + 2];
   const [openGroups, setOpenGroups] = useState(() => groupsOpenFor(section));
-
-  useEffect(() => {
+  const [prevSection, setPrevSection] = useState(section);
+  if (prevSection !== section) {
+    setPrevSection(section);
     setOpenGroups(groupsOpenFor(section));
-  }, [section]);
+  }
 
   const items = [
     {

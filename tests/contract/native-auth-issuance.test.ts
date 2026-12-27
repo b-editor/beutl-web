@@ -217,11 +217,23 @@ describe("native-auth consent action", () => {
     expect(store.allNativeAppAuth()[0]).toMatchObject({ userId: null, code: null });
   });
 
+  it("does not overwrite an already-issued authorization code", async () => {
+    store.putNativeAppAuth(validRow());
+    const first = await issueNativeAuthCodeForSession({
+      identifier: "auth-id",
+      userId: "consenter",
+    });
+    expect(first.ok).toBe(true);
+    const second = await issueNativeAuthCodeForSession({
+      identifier: "auth-id",
+      userId: "other-user",
+    });
+    expect(second).toEqual({ ok: false, reason: "rowNotFound" });
+    expect(store.allNativeAppAuth()[0].userId).toBe("consenter");
+  });
+
   it("reports a consumed request without issuing another code", async () => {
-    vi.spyOn(store.prisma.nativeAppAuth, "update").mockRejectedValueOnce(
-      new Error("Record disappeared"),
-    );
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(store.prisma.nativeAppAuth, "updateMany").mockResolvedValueOnce({ count: 0 });
     expect(await issueNativeAuthCodeAction({ status: "idle" }, consent())).toEqual({
       status: "failed",
     });

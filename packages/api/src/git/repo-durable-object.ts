@@ -86,7 +86,26 @@ type Routes = { Variables: { repoId: string; initializedObjects?: ListResult["ob
 // it overwrites these headers on every request it forwards.
 const scopeOf = (c: Context) => c.req.header("x-beutl-git-scope") ?? "";
 const ownerOf = (c: Context) => c.req.header("x-beutl-git-owner-id")!;
-type MediaAction = (repoId: string, oid: string, record: Record, input: any) => Promise<Response>;
+type MediaInput = {
+  resourceId?: unknown;
+  length?: unknown;
+  offset?: unknown;
+  start?: Sha256State;
+  singlePut?: unknown;
+  leaseId?: unknown;
+  digest?: unknown;
+  versionId?: unknown;
+  etag?: unknown;
+  partNumber?: unknown;
+  hash?: Sha256State;
+  size?: unknown;
+};
+type MediaAction = (
+  repoId: string,
+  oid: string,
+  record: Record,
+  input: MediaInput,
+) => Promise<Response>;
 
 function validHashState(state: unknown, length: number): boolean {
   try {
@@ -288,7 +307,10 @@ export class GitRepositoryDurableObject {
       async (c: Context<Routes>) => {
         const record = await reservation(c);
         if (record instanceof Response) return record;
-        const input = await readJson(c.req.raw);
+        const raw = await readJson(c.req.raw);
+        if (!raw || typeof raw !== "object" || Array.isArray(raw))
+          return c.text("Invalid upload request", 400);
+        const input = raw as MediaInput;
         if (resource && input.resourceId !== record.resourceId)
           return c.text("Upload resource not found", 404);
         return action(c.get("repoId"), c.req.param("oid")!, record, input);
@@ -602,7 +624,7 @@ export class GitRepositoryDurableObject {
     repoId: string,
     oid: string,
     record: Record,
-    input: any,
+    input: MediaInput,
   ): Promise<Response> {
     if (input.length !== record.size)
       return new Response("Upload length mismatch", { status: 409 });
@@ -651,12 +673,14 @@ export class GitRepositoryDurableObject {
     repoId: string,
     oid: string,
     record: Record,
-    input: any,
+    input: MediaInput,
   ): Promise<Response> {
     const { offset, length } = input;
     if (
       record.verified ||
       record.versionId ||
+      typeof offset !== "number" ||
+      typeof length !== "number" ||
       (input.start === undefined && offset !== record.offset)
     )
       return uploadOffsetMismatch(record.offset);
@@ -720,7 +744,7 @@ export class GitRepositoryDurableObject {
     repoId: string,
     oid: string,
     record: Record,
-    input: any,
+    input: MediaInput,
     accepted: boolean,
   ): Promise<Response> {
     const storage = this.state.storage;
@@ -769,13 +793,15 @@ export class GitRepositoryDurableObject {
         typeof input.etag !== "string" ||
         input.etag.length > 256 ||
         input.partNumber !== record.partCount + 1 ||
-        (complete ? !/^[0-9a-f]{64}$/u.test(input.digest) : !validHashState(input.hash, offset))
+        (complete
+          ? typeof input.digest !== "string" || !/^[0-9a-f]{64}$/u.test(input.digest)
+          : !validHashState(input.hash, offset))
       )
         return new Response("Invalid upload receipt", { status: 400 });
       record.offset = offset;
       record.partCount++;
       if (complete) {
-        record.digest = input.digest;
+        record.digest = input.digest as string;
         delete record.hash;
       } else record.hash = input.hash;
       delete record.lease;
@@ -816,12 +842,14 @@ export class GitRepositoryDurableObject {
     repoId: string,
     oid: string,
     record: Record,
-    input: any,
+    input: MediaInput,
   ): Promise<Response> {
     const storage = this.state.storage;
     const { offset, length } = input;
     // Every part before the accepted offset is full, so offsets name part numbers.
     if (
+      typeof offset !== "number" ||
+      typeof length !== "number" ||
       !Number.isSafeInteger(offset) ||
       offset % MAX_GIT_LFS_PART_BYTES !== 0 ||
       offset < record.offset ||
@@ -888,11 +916,14 @@ export class GitRepositoryDurableObject {
     repoId: string,
     oid: string,
     record: Record,
-    input: any,
+    input: MediaInput,
     accepted: boolean,
   ): Promise<Response> {
     const storage = this.state.storage;
-    const key = Number.isSafeInteger(input.partNumber) ? partKey(oid, input.partNumber) : "";
+    const key =
+      typeof input.partNumber === "number" && Number.isSafeInteger(input.partNumber)
+        ? partKey(oid, input.partNumber)
+        : "";
     const part = key ? await storage.get<LfsPart>(key) : undefined;
     if (!part?.lease || input.leaseId !== part.lease.id)
       return new Response("Upload receipt changed", { status: 409 });
@@ -919,7 +950,7 @@ export class GitRepositoryDurableObject {
         typeof input.etag !== "string" ||
         input.etag.length > 256 ||
         (end === record.size
-          ? !/^[0-9a-f]{64}$/u.test(input.digest)
+          ? typeof input.digest !== "string" || !/^[0-9a-f]{64}$/u.test(input.digest)
           : !validHashState(input.hash, end))
       )
         return new Response("Invalid upload receipt", { status: 400 });
@@ -928,7 +959,7 @@ export class GitRepositoryDurableObject {
         etag: input.etag,
         length,
         ...(start ? { start } : {}),
-        ...(end === record.size ? { digest: input.digest } : { end: input.hash }),
+        ...(end === record.size ? { digest: input.digest as string } : { end: input.hash }),
       };
       await storage.put<LfsPart>(key, settledPart);
     }
@@ -1042,7 +1073,7 @@ export class GitRepositoryDurableObject {
     repoId: string,
     oid: string,
     record: Record,
-    input: any,
+    input: MediaInput,
   ): Promise<Response> {
     if (input.size !== record.size)
       return new Response("LFS size differs from its reservation", { status: 422 });

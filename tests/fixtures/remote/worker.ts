@@ -4,7 +4,7 @@ import type { RemoteRelayEnvironment } from "../../../packages/api/src/v3/remote
 export { RemoteRelayDurableObject } from "../../../packages/api/src/remote/relay";
 
 // Local fixture only: the account comes from the query instead of the authenticated v3 route.
-export default {
+const remoteFixtureWorker = {
   async fetch(request: Request, env: RemoteRelayEnvironment) {
     const url = new URL(request.url);
     const peer = await readRemotePeer(url.searchParams);
@@ -18,3 +18,5 @@ export default {
       .fetch(new Request(target, { headers }));
   },
 };
+
+export default remoteFixtureWorker;

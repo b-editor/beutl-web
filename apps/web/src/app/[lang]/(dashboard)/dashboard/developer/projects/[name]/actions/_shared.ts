@@ -3,12 +3,16 @@ import "server-only";
 import { getUserIdFromPackageId } from "@beutl/db";
 import type { updateRelease as updateReleaseRecord } from "@beutl/db";
 import {
+  blobStream,
   isValidReleaseTargetVersion,
+  MAX_PACKAGE_IMAGE_BYTES,
   PACKAGE_DESCRIPTION_MAX_LENGTH,
   PACKAGE_DISPLAY_NAME_MAX_LENGTH,
+  PACKAGE_IMAGE_EXTENSIONS,
   PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH,
   RELEASE_DESCRIPTION_MAX_LENGTH,
   RELEASE_TITLE_MAX_LENGTH,
+  sniffPackageImageType,
 } from "@beutl/core";
 import { createDedicatedStorageFile } from "@/lib/storage";
 import type { StorageUploadFile } from "@/lib/storage";
@@ -202,6 +206,38 @@ const intervalSchema = z.object({
   interval: z.enum(["ONCE", "MONTHLY", "YEARLY"]).nullable(),
 });
 
+async function validatePackageImage(
+  entry: FormDataEntryValue | null,
+  baseName: string,
+  t: Translator,
+): Promise<{ success: true; file: StorageUploadFile } | { success: false; message: string }> {
+  if (!(entry instanceof File) || entry.size <= 0) {
+    return { success: false, message: t("developer:errors.fileNotFound") };
+  }
+  if (entry.size > MAX_PACKAGE_IMAGE_BYTES) {
+    return { success: false, message: t("developer:errors.invalidInput") };
+  }
+  const bytes = new Uint8Array(await entry.arrayBuffer());
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_PACKAGE_IMAGE_BYTES) {
+    return { success: false, message: t("developer:errors.invalidInput") };
+  }
+  const type = sniffPackageImageType(bytes);
+  if (!type) {
+    return { success: false, message: t("developer:errors.invalidInput") };
+  }
+  const blob = new Blob([bytes], { type });
+  return {
+    success: true,
+    file: {
+      name: `${baseName}.${PACKAGE_IMAGE_EXTENSIONS[type]}`,
+      type,
+      size: bytes.byteLength,
+      stream: () => blobStream(blob),
+      slice: blob.slice.bind(blob),
+    },
+  };
+}
+
 export {
   createDedicatedFile,
   descriptionUpdateSchema,
@@ -210,5 +246,6 @@ export {
   pricingSchema,
   releaseSchema,
   sameUser,
+  validatePackageImage,
 };
 export type { ReleaseRecord };

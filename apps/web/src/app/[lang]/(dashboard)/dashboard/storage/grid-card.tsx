@@ -6,7 +6,8 @@ import { type ComponentProps, useState } from "react";
 import { Checkbox } from "@beutl/ui/ui/checkbox";
 import { cn, formatBytes } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import { contentUrl, fileKind, fileKindIcon, hasThumbnail, RAW } from "./file-kind";
+import { contentUrl, fileKind, hasThumbnail, RAW } from "./file-kind";
+import { FileKindIcon } from "./file-kind-icon";
 import {
   FolderActionsButton,
   RowActionsButton,
@@ -44,7 +45,6 @@ export function FileCard({
   const file = row.original;
   const { t } = useTranslation(lang);
   const kind = fileKind(file.mimeType);
-  const Icon = fileKindIcon(kind);
   const visibility = useVisibilitySpec(file.visibility, lang);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const selected = row.getIsSelected();
@@ -74,7 +74,7 @@ export function FileCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <Icon className="h-10 w-10 text-muted-foreground" aria-hidden />
+          <FileKindIcon kind={kind} className="h-10 w-10 text-muted-foreground" aria-hidden />
         )}
         <Checkbox
           className={cn(
@@ -101,7 +101,7 @@ export function FileCard({
         )}
       </div>
       <div className="flex items-center gap-2 px-3 py-2">
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <FileKindIcon kind={kind} className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1 truncate text-sm font-medium" title={file.name}>
           {file.name}
         </span>

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Button } from "@beutl/ui/ui/button";
 import { cn, formatBytes, formatDateTime } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import { contentUrl, fileKind, fileKindIcon, hasThumbnail } from "./file-kind";
+import { contentUrl, fileKind, hasThumbnail } from "./file-kind";
+import { FileKindIcon } from "./file-kind-icon";
 import { useFileActions, type FileListHandlers } from "./file-actions";
 import { VisibilityBadge } from "./visibility-badge";
 import type { StorageFile } from "./types";
@@ -13,7 +14,7 @@ import { contentImageSources } from "@/lib/content-image";
 
 function Preview({ file }: { file: StorageFile }) {
   const [failed, setFailed] = useState(false);
-  const Icon = fileKindIcon(fileKind(file.mimeType));
+  const kind = fileKind(file.mimeType);
   return (
     <div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-muted/40">
       {hasThumbnail(file) && !failed ? (
@@ -26,7 +27,7 @@ function Preview({ file }: { file: StorageFile }) {
           className="h-full w-full object-contain"
         />
       ) : (
-        <Icon className="h-12 w-12 text-muted-foreground" aria-hidden />
+        <FileKindIcon kind={kind} className="h-12 w-12 text-muted-foreground" aria-hidden />
       )}
     </div>
   );

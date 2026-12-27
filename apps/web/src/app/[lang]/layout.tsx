@@ -9,20 +9,9 @@ import { I18nResources } from "@beutl/ui/i18n-client";
 import { getSiteOrigin } from "@/lib/site-origin";
 import { currentSeoPathname, publicPageMetadata } from "@/lib/seo";
 
-// 管理画面の文言 (admin) はこのアプリでは読まない。
-const CLIENT_NAMESPACES = [
-  "account",
-  "api-errors",
-  "auth",
-  "dashboard",
-  "developer",
-  "feedback",
-  "main",
-  "preview",
-  "storage",
-  "store",
-  "translation",
-];
+// 公開ページ・共通シェルで使う最小限の namespace だけをルートに載せる。
+// ダッシュボードやストア等の固有 namespace は各ルートグループのレイアウトで追加する。
+const CLIENT_NAMESPACES = ["auth", "main", "translation"];
 
 const notoSansJP = Noto_Sans_JP({
   subsets: ["latin"],

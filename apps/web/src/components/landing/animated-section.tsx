@@ -1,17 +1,7 @@
 "use client";
 
-import { motion, type Variants, useReducedMotion } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
-
-/**
- * The transition lives on the component rather than the variant so that it can
- * be reduced to an instant cut; a transition declared on the variant would take
- * precedence over the component's.
- */
-const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0 },
-};
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { cn } from "@beutl/core";
 
 export default function AnimatedSection({
   children,
@@ -20,26 +10,37 @@ export default function AnimatedSection({
   children: ReactNode;
   className?: string;
 }) {
-  const prefersReducedMotion = useReducedMotion();
-  // useReducedMotion reads matchMedia during the first client render, which the
-  // server cannot know about. Branching on it before mount would leave the
-  // hydrated styles disagreeing with the server-rendered ones, and React does
-  // not patch up such a mismatch.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -100px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-100px" }}
-      variants={sectionVariants}
-      transition={
-        mounted && prefersReducedMotion ? { duration: 0 } : { duration: 0.6, ease: "easeOut" }
-      }
-      className={className}
+    <div
+      ref={ref}
+      className={cn(
+        "transition-[opacity,transform] duration-600 ease-out motion-reduce:transition-none motion-reduce:opacity-100 motion-reduce:translate-y-0",
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10",
+        className,
+      )}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

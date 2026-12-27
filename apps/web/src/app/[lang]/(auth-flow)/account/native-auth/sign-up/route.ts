@@ -1,9 +1,12 @@
 import { getAuth } from "@/lib/better-auth";
+import { fromThisSite, unauthorizedResponse } from "@/lib/internal-request";
 import { getLanguage } from "@beutl/next/language";
 import { type NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 
-export async function GET(request: NextRequest) {
+export async function POST(request: NextRequest) {
+  if (!fromThisSite(request)) return unauthorizedResponse();
+
   const auth = await getAuth();
   const session = await auth.api.getSession({ headers: await headers() });
   const returnUrl = request.nextUrl.searchParams.get("returnUrl") || "";
@@ -16,10 +19,7 @@ export async function GET(request: NextRequest) {
     await auth.api.signOut({
       headers: await headers(),
     });
-
-    // Clear cookies and redirect
-    return NextResponse.redirect(continueUrl.toString());
   }
 
-  return NextResponse.redirect(continueUrl.toString());
+  return NextResponse.redirect(continueUrl.toString(), 303);
 }

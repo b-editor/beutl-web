@@ -1,5 +1,4 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { runWithDbProvider } from "@beutl/db";
 
@@ -76,7 +75,6 @@ const gitInput = { kind: "repository", name: " Laptop ", scope: "write", reposit
 const failure = (code: string) => ({ success: false, message: `account:apiKeys.errors.${code}` });
 
 beforeAll(async () => {
-  const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: mocks.context,
   }));
@@ -272,7 +270,7 @@ describe("Account security API keys", () => {
     await withDb(() => actions.revokeApiKey({ kind: "repository", id: tokenId, repositoryId }));
     // A key changes together with its entry.
     for (const [{ prisma }] of mocks.audit.mock.calls) expect(prisma).toBe(db);
-    expect(mocks.audit.mock.calls.map(([{ prisma: _, ...entry }]) => entry)).toEqual([
+    expect(mocks.audit.mock.calls.map(([{ prisma: _prisma, ...entry }]) => entry)).toEqual([
       {
         userId: "owner",
         action: "account.apiKeyCreated",

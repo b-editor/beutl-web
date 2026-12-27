@@ -85,7 +85,7 @@ export async function scheduleGitMaintenance(
   const alarm = await storage.getAlarm();
   if (alarm === null || time < alarm) await storage.setAlarm(time);
 }
-export async function readJson(request: Request): Promise<any> {
+export async function readJson(request: Request): Promise<unknown> {
   return JSON.parse(new TextDecoder().decode(await readBodyAtMost(request, 32 * 1024)));
 }
 
@@ -185,34 +185,45 @@ export async function handleLfsBatch(
   let resolvedBucket: GitObjectBucket | undefined;
   const getBucket = async () =>
     (resolvedBucket ??= typeof bucket === "function" ? await bucket() : bucket);
-  let input: any;
+  let raw: unknown;
   try {
-    input = await readJson(request);
+    raw = await readJson(request);
   } catch {
     // Malformed batch JSON is the client's protocol error.
     return json({ message: "Invalid LFS batch" }, 400);
   }
+  const input =
+    raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+  const operation = input?.operation;
+  const transfers = input?.transfers;
+  const rawObjects = input?.objects;
   if (
     !input ||
-    !["upload", "download"].includes(input.operation) ||
-    (input.transfers !== undefined && !Array.isArray(input.transfers)) ||
-    !Array.isArray(input.objects) ||
-    input.objects.length > 100 ||
-    input.objects.some(
-      (o: any) =>
-        !o || !/^[0-9a-f]{64}$/u.test(o.oid) || !Number.isSafeInteger(o.size) || o.size < 0,
+    (operation !== "upload" && operation !== "download") ||
+    (transfers !== undefined && !Array.isArray(transfers)) ||
+    !Array.isArray(rawObjects) ||
+    rawObjects.length > 100 ||
+    rawObjects.some(
+      (o: unknown) =>
+        !o ||
+        typeof o !== "object" ||
+        typeof (o as Record<string, unknown>).oid !== "string" ||
+        !/^[0-9a-f]{64}$/u.test((o as Record<string, unknown>).oid as string) ||
+        typeof (o as Record<string, unknown>).size !== "number" ||
+        !Number.isSafeInteger((o as Record<string, unknown>).size) ||
+        ((o as Record<string, unknown>).size as number) < 0,
     )
   )
     return json({ message: "Invalid LFS batch" }, 400);
-  if (input.operation === "upload" && scope !== "write") return json({ message: "Forbidden" }, 403);
+  if (operation === "upload" && scope !== "write") return json({ message: "Forbidden" }, 403);
   // The desktop's agent resumes uploads of any size; stock Git LFS PUTs each object to B2.
-  const transfer = input.transfers?.includes("beutl-tus") ? "beutl-tus" : "basic";
-  if (input.transfers && !input.transfers.includes(transfer))
+  const transfer = transfers?.includes("beutl-tus") ? "beutl-tus" : "basic";
+  if (transfers && !transfers.includes(transfer))
     return json({ message: "LFS needs the basic or beutl-tus transfer" }, 422);
   const ownerId = request.headers.get("x-beutl-git-owner-id") ?? "";
   const credential = { Authorization: request.headers.get("authorization") };
   const base = `${new URL(request.url).origin}/api/v3/git/${repoId}.git/info/lfs/objects`;
-  const requested = input.objects as { oid: string; size: number }[];
+  const requested = rawObjects as { oid: string; size: number }[];
   const oids = [...new Set(requested.map(({ oid }) => oid))];
   await options?.waitForOids?.(oids);
   const records = new Map(

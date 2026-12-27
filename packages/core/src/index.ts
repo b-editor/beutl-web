@@ -129,11 +129,18 @@ export {
   PACKAGE_TAG_MAX_LENGTH,
   PACKAGE_SHORT_DESCRIPTION_MAX_LENGTH,
   PACKAGE_DESCRIPTION_MAX_LENGTH,
+  PACKAGE_SCREENSHOT_MAX_COUNT,
   RELEASE_TITLE_MAX_LENGTH,
   RELEASE_DESCRIPTION_MAX_LENGTH,
   isValidPackageName,
   isValidReleaseTargetVersion,
 } from "./developer-package";
+export {
+  PACKAGE_IMAGE_TYPES,
+  PACKAGE_IMAGE_EXTENSIONS,
+  sniffPackageImageType,
+} from "./package-image";
+export type { PackageImageType } from "./package-image";
 export {
   buildNuspec,
   buildNupkg,

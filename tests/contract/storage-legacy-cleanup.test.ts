@@ -1,5 +1,4 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 
 vi.mock("server-only", () => ({}));
@@ -16,7 +15,6 @@ let createDedicatedStorageFile: typeof import("../../apps/web/src/lib/storage").
 let deleteStorageFile: typeof import("../../apps/web/src/lib/storage").deleteStorageFile;
 
 beforeAll(async () => {
-  const requireFromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: getContext,
   }));
@@ -59,7 +57,7 @@ describe("legacy storage cleanup contracts", () => {
     bucket = {
       put: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),
-      head: vi.fn(async (key: string) => (memory.state.files.size ? { size: 1 } : null)),
+      head: vi.fn(async (_key: string) => (memory.state.files.size ? { size: 1 } : null)),
     };
     setDbProvider(async () => memory.prisma as never);
     setR2BucketProvider(() => bucket as never);

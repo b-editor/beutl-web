@@ -87,13 +87,17 @@ export default async function Page(props: PageProps<"/[lang]/account/native-auth
             <Button className="w-full" render={<Link href={returnUrl} />}>
               {t("continue")}
             </Button>
-            <Link
-              href={`/${lang}/account/native-auth/sign-up?returnUrl=${encodeURIComponent(continueUrl)}`}
-              prefetch={false}
-              className="text-sm font-medium inline-block mt-6"
+            <form
+              method="post"
+              action={`/${lang}/account/native-auth/sign-up?returnUrl=${encodeURIComponent(continueUrl)}`}
             >
-              {t("auth:useAnotherAccount")}
-            </Link>
+              <button
+                type="submit"
+                className="text-sm font-medium inline-block mt-6 cursor-pointer"
+              >
+                {t("auth:useAnotherAccount")}
+              </button>
+            </form>
           </CardFooter>
         </Card>
         <AuthLegalLinks lang={lang} className="absolute top-full right-0 translate-y-4" />

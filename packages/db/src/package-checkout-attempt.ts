@@ -687,14 +687,7 @@ export async function claimDetachedPackageCheckoutAttempt({
   prisma?: PrismaTransaction;
 }) {
   const db = prisma ?? (await getDb());
-  const attemptTable = db.packageCheckoutAttempt as unknown as {
-    findMany(args: {
-      where: Record<string, unknown>;
-      orderBy: Record<string, unknown>;
-      take: number;
-    }): Promise<Array<Record<string, any>>>;
-  };
-  const candidates = await attemptTable.findMany({
+  const candidates = await db.packageCheckoutAttempt.findMany({
     where: {
       accountDeletionAt: { not: null },
       stripeCheckoutSessionId: { equals: null },
@@ -708,15 +701,9 @@ export async function claimDetachedPackageCheckoutAttempt({
     orderBy: { updatedAt: "asc" },
     take: limit,
   });
-  const claimed: Array<Record<string, any>> = [];
+  const claimed: Array<(typeof candidates)[number]> = [];
   for (const candidate of candidates) {
-    const table = db.packageCheckoutAttempt as unknown as {
-      updateMany(args: {
-        where: Record<string, unknown>;
-        data: Record<string, unknown>;
-      }): Promise<{ count: number }>;
-    };
-    const updated = await table.updateMany({
+    const updated = await db.packageCheckoutAttempt.updateMany({
       where: {
         id: candidate.id,
         status: candidate.status,

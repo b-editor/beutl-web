@@ -3,21 +3,17 @@
   "github": "GitHub",
   "homeTitle": "Beutl | Editor de video gratuito y de código abierto",
   "description": "Beutl es un editor de video gratuito y de código abierto para Windows, macOS y Linux. Combina video, formas, texto y audio con fotogramas clave, grafos de nodos, efectos y shaders.",
-
   "heroEyebrow": "Gratis y de código abierto · Windows / macOS / Linux",
   "heroTitleLine1": "Crea. Anima.",
   "heroTitleLine2": "Hazlo tuyo.",
   "heroLede": "Software gratuito y de código abierto para motion graphics y composición de video. Los agentes de IA editan en la misma línea de tiempo que tú.",
-
   "showcaseLabel": "El editor de Beutl: perfeccionando una animación tipográfica ya preparada con una revelación por recorte, fotogramas clave, manejadores de spline simétricos, un zoom suavizado y la alineación del texto, y reproduciendo después el resultado final.",
   "showcaseCaption": "Perfecciona la revelación, el movimiento y la composición para terminar una animación tipográfica.",
-
   "agentEyebrow": "Agentes de IA",
   "agentHeadline": "La IA lo esboza, tú lo terminas",
   "agentText": "Un agente de IA edita en tu proyecto abierto. Crea capas y fotogramas clave normales, así que puedes tomar el control cuando quieras. El historial de deshacer es compartido.",
   "agentVideoLabel": "La pestaña Agente de Beutl reproduciendo, acelerada, ediciones grabadas de un agente. La línea de tiempo se llena de elementos, el agente corrige un defecto que encontró en su propio render, y luego el proyecto se perfecciona a mano, con deshacer y rehacer, y se reproduce como el tráiler final.",
   "agentVideoCaption": "Una reproducción acelerada de ediciones grabadas de un agente, seguida de la edición manual del mismo proyecto.",
-
   "tocTimeline": "Línea de tiempo",
   "tocNodes": "Grafo de nodos",
   "tocAnimation": "Animación",
@@ -25,7 +21,6 @@
   "tocAgent": "Agentes de IA",
   "tocAudio": "Audio",
   "tocExtensions": "Extensibilidad",
-
   "timelineEyebrow": "Línea de tiempo y composición",
   "timelineHeadline": "Organiza video, texto y audio en capas",
   "timelineText": "Coloca video, formas, texto y audio en la línea de tiempo como capas independientes. Las escenas se pueden anidar para mantener en orden las composiciones complejas.",
@@ -33,7 +28,6 @@
   "timelineClipText": "Texto",
   "timelineClipShape": "Forma + efecto",
   "timelineClipAudio": "Audio",
-
   "nodeGraphEyebrow": "Grafo de nodos",
   "nodeGraphHeadline": "Conecta operaciones con nodos",
   "nodeGraphText": "Conecta nodos de formas, efectos, valores aleatorios e interruptores para diseñar un aspecto de forma procedimental. Cambia un valor y todo lo que está conectado a él lo sigue.",
@@ -43,7 +37,6 @@
   "nodeRandomParams": "0,0 – 1,0",
   "nodeEffect": "Efecto",
   "nodeEffectParams": "Desenfoque + Resplandor",
-
   "animationEyebrow": "Animación",
   "animationHeadline": "Controla el movimiento con fotogramas clave",
   "animationText": "Desde movimientos básicos como fundidos y deslizamientos hasta animaciones precisas en objetos individuales. 34 funciones de suavizado te permiten dar forma al ritmo.",
@@ -53,9 +46,7 @@
   "easeElastic": "ELÁSTICO",
   "easeBack": "RETROCESO",
   "easeBounce": "REBOTE",
-
   "effectsEyebrow": "Efectos",
-  "effectsCount": "64",
   "effectsHeadline": "Combina 64 efectos integrados",
   "effectsText": "Apila desenfoque, sombras, LUT y clave de croma. También se incluyen la ordenación de píxeles y los mapas de desplazamiento, y las extensiones pueden agregar más efectos.",
   "effectsChipBlur": "Desenfoque",
@@ -73,26 +64,21 @@
   "effectsChipDilateErode": "Dilatar / Erosionar",
   "effectsChipShake": "Sacudida",
   "effectsChipPathFollow": "Seguir ruta",
-
   "shaderEyebrow": "Shaders y scripts",
   "shaderHeadline": "Escribe también shaders y scripts",
   "shaderText": "Escribe shaders SKSL y GLSL o scripts de C# justo donde los necesites. Cuando los efectos integrados se quedan cortos, créalo con código.",
-
   "audioEyebrow": "Audio y visualizadores",
   "audioHeadline": "Mezcla música y efectos de sonido",
   "audioText": "Mezcla y masteriza música y efectos de sonido con ecualizador, compresor, limitador y retardo. Incluye tres visualizadores: forma de onda, espectro y espectrograma.",
-
   "textEyebrow": "Texto y tipografía",
   "textHeadline": "Texto y tipografía",
   "textText": "Da formato al texto con etiquetas de grosor, tamaño, color y espaciado. Divídelo por carácter y agrega fotogramas clave para crear tipografía cinética.",
   "textSample": "Movimiento",
-
   "gpuEyebrow": "Renderizado por GPU y exportación",
   "gpuHeadline": "Vistas previas ligeras, exportaciones de alto detalle",
   "gpuText": "Renderizado por GPU con Vulkan. Las vistas previas reducidas van ligeras, y el supermuestreo suaviza los bordes al exportar a MP4, MOV, MKV, WebM y más.",
   "gpuPreview": "Vista previa",
   "gpuExport": "Exportación",
-
   "bentoEyebrow": "Más funciones",
   "bentoHeadline": "El resto del kit de herramientas también está aquí",
   "bento3dScene": "Escena 3D",
@@ -109,19 +95,16 @@
   "bentoExpressionsText": "Calcula un parámetro a partir de otros con una expresión.",
   "bentoVersionControl": "Control de versiones",
   "bentoVersionControlText": "Historial en Git. Recupera versiones y prueba ideas en ramas.",
-
   "platformWindows": "Windows",
   "platformMacos": "macOS",
   "platformLinux": "Linux",
   "platformVerified": "Verificado: Windows 11 · macOS 14/15 · Ubuntu 22.04 y más",
-
   "extensibleEyebrow": "Extensibilidad",
   "extensibleHeadline": "Agrega extensiones desde la tienda",
   "extensibleText": "Obtén extensiones de la tienda para agregar funciones a Beutl. Las extensiones pueden agregar efectos, objetos, códecs e interfaz, y puedes publicar las que crees tú mismo.",
   "buildExtensions": "+ Crear una extensión",
   "buildExtensionsDescription": "Publica en la tienda las extensiones que crees.",
   "browseExtensions": "Explorar extensiones",
-
   "finalHeadline": "Descarga Beutl",
   "finalText": "Elige el archivo para tu sistema operativo.",
   "downloadForWindows": "Descargar para Windows",

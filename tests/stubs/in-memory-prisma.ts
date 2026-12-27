@@ -1798,7 +1798,7 @@ export function createInMemoryPrisma() {
         where,
         orderBy,
         take,
-        select,
+        select: _select,
       }: {
         where: {
           notBefore?: { lte: Date };

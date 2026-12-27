@@ -283,7 +283,14 @@ export function PackageInfoForm({
               )}
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  render={<Button variant="ghost" size="icon" disabled={pendingActions} />}
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("developer:common.actions")}
+                      disabled={pendingActions}
+                    />
+                  }
                 >
                   {pendingActions ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

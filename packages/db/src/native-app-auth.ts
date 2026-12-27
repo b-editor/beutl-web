@@ -13,11 +13,13 @@ export async function updateNativeAppAuthCode({
   codeExpires: Date;
   code: string;
   prisma?: PrismaTransaction;
-}) {
+}): Promise<boolean> {
   const db = prisma ?? (await getDb());
-  return await db.nativeAppAuth.update({
+  const updated = await db.nativeAppAuth.updateMany({
     where: {
       id: identifier,
+      code: null,
+      userId: null,
     },
     data: {
       userId,
@@ -25,6 +27,7 @@ export async function updateNativeAppAuthCode({
       code,
     },
   });
+  return updated.count === 1;
 }
 
 export async function createNativeAppAuth({

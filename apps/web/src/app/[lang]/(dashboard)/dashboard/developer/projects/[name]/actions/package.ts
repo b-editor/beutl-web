@@ -36,6 +36,7 @@ import {
   descriptionUpdateSchema,
   displayNameAndShortDescriptionSchema,
   sameUser,
+  validatePackageImage,
 } from "./_shared";
 import type { State } from "./_shared";
 
@@ -229,22 +230,27 @@ export async function uploadIcon(formData: FormData): Promise<ActionResult> {
   return await authenticated(async (session) => {
     const lang = await getLanguage();
     const { t } = await getTranslation(lang);
-    const file = formData.get("file") as File;
-    if (!file) {
-      return {
-        success: false,
-        message: t("developer:errors.fileNotFound"),
-      };
+    const validated = await validatePackageImage(formData.get("file"), "icon", t);
+    if (!validated.success) {
+      return validated;
     }
-    const id = formData.get("id") as string;
+    const id = formData.get("id");
+    if (typeof id !== "string" || !id) {
+      return { success: false, message: t("developer:errors.idNotFound") };
+    }
     return await sameUser(id, session.user.id, t, async () => {
-      const result = await createDedicatedFile(session.user.id, file, t, async (tx, record) => {
-        await replaceDevPackageIconFile({
-          packageId: id,
-          fileId: record.id,
-          prisma: tx,
-        });
-      });
+      const result = await createDedicatedFile(
+        session.user.id,
+        validated.file,
+        t,
+        async (tx, record) => {
+          await replaceDevPackageIconFile({
+            packageId: id,
+            fileId: record.id,
+            prisma: tx,
+          });
+        },
+      );
       if (!result.success) {
         return {
           success: result.success,

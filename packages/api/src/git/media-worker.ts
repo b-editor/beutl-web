@@ -270,14 +270,19 @@ export async function verifyLfsUpload(
   request: Request,
   object: LfsMetadataTarget,
 ): Promise<Response> {
-  let input: any;
+  let raw: unknown;
   try {
-    input = await readJson(request);
+    raw = await readJson(request);
   } catch {
     // Malformed JSON is the client's protocol error.
     return lfs(400, "Invalid LFS verify request");
   }
-  if (input?.oid !== object.oid || !Number.isSafeInteger(input.size))
+  const input = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+  if (
+    input?.oid !== object.oid ||
+    typeof input.size !== "number" ||
+    !Number.isSafeInteger(input.size)
+  )
     return lfs(422, "Invalid LFS verify request");
   const verified = await metadata(object, "verify", { size: input.size });
   return verified.ok ? lfs(200) : lfs(verified.status, await verified.text());
@@ -332,6 +337,14 @@ export async function downloadLfsObject(request: Request, object: LfsObject): Pr
   });
   for (const name of ["content-length", "content-range", "etag", "last-modified"])
     if (upstream.headers.has(name)) responseHeaders.set(name, upstream.headers.get(name)!);
+  if (!upstream.ok) {
+    await upstream.body?.cancel().catch(() => {});
+    responseHeaders.delete("content-length");
+    return new Response(null, {
+      status: upstream.status,
+      headers: responseHeaders,
+    });
+  }
   // No buffering or redirect: the ordinary Worker owns the B2 fetch and stream.
   return new Response(method === "HEAD" ? null : upstream.body, {
     status: upstream.status,

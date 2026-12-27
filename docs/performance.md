@@ -109,9 +109,9 @@ with the CI job:
    (`agent-demo-poster.png`) in PNG at display sizes far below the
    image dimensions. That is the whole gap between the landing
    pages (LCP 4.0–4.1 s production, score 84–85) and the store and
-   sign-in pages (score 100). Reducing poster size/format and
-   deferring the video download are the obvious next steps, in a
-   separate change.
+   sign-in pages (score 100). The posters have since been converted
+   to `.webp`; deferring the video download remains the main
+   remaining LCP optimization.
 2. **CLS is 0 and TBT is at most 50 ms on every measured page**, in
    production and locally. Layout stability and lab main-thread
    blocking are not problems today; the CI thresholds keep them

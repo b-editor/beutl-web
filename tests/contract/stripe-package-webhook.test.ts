@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({
   addAuditLog: vi.fn(),
   constructEvent: vi.fn(),
-  findCreditPurchaseByStripePaymentId: vi.fn(),
   findPackagePaymentReference: vi.fn(),
   listInvoicePayments: vi.fn(),
   observeBillingRefundForPaymentIntent: vi.fn(),
@@ -62,7 +61,6 @@ vi.mock("@beutl/db", () => ({
     disputeRestored: 30,
     refundSucceeded: 40,
   },
-  findCreditPurchaseByStripePaymentId: mocks.findCreditPurchaseByStripePaymentId,
   findPackagePaymentReference: mocks.findPackagePaymentReference,
   recordPackagePaymentSucceeded: mocks.recordPackagePaymentSucceeded,
   restorePackagePayment: mocks.restorePackagePayment,
@@ -106,7 +104,6 @@ describe("package payment webhook state", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.STRIPE_ENDPOINT_SECRET = "whsec_test";
-    mocks.findCreditPurchaseByStripePaymentId.mockResolvedValue(null);
     mocks.findPackagePaymentReference.mockResolvedValue(null);
     mocks.listInvoicePayments.mockResolvedValue({ data: [] });
     mocks.observeBillingRefundForPaymentIntent.mockResolvedValue(false);

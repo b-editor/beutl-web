@@ -32,7 +32,7 @@ const db = {
       { providerId: "github", accountId: "1" },
       { providerId: "google", accountId: "2" },
     ],
-    delete: vi.fn(),
+    deleteMany: vi.fn(async () => ({ count: 1 })),
   },
   passkey: { findMany: async () => [{ credentialID: "key" }], delete: vi.fn() },
   session: {
@@ -65,7 +65,9 @@ describe("removing a sign-in method", () => {
     form.set("providerId", "github");
     form.set("accountId", "1");
     await expect(removeAccount({}, form)).resolves.toEqual({ success: true });
-    expect(db.account.delete).toHaveBeenCalledOnce();
+    expect(db.account.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "owner", accountId: "1", providerId: "github" },
+    });
     expect(db.session.deleteMany).toHaveBeenCalledWith(otherSessions);
     const identity = { userId: "owner", providerId: "github", accountId: "1" };
     await expect(wasSignInMethodRemoved(identity)).resolves.toBe(true);

@@ -205,4 +205,70 @@ describe("package payment refund reconciler", () => {
     );
     expect(mocks.intervention).not.toHaveBeenCalled();
   });
+
+  it("escalates immediately when a newly created refund fails or is canceled", async () => {
+    mocks.retrieve.mockResolvedValue({
+      id: "pi_1",
+      status: "succeeded",
+      amount: 100,
+      amount_received: 100,
+      currency: "usd",
+      customer: "cus_1",
+      metadata: { beutlPurchaseKind: "package", beutlUserId: "u1", packageId: "p1" },
+    });
+    mocks.refundsList.mockResolvedValue({ data: [], has_more: false });
+    mocks.refundsCreate.mockResolvedValue({ id: "re_fail", status: "failed" });
+
+    const outcome = await reconcilePackagePaymentRefundAttempt({
+      id: "r1",
+      now: new Date("2026-08-25T00:00:00Z"),
+      stripeClient: {
+        paymentIntents: { retrieve: mocks.retrieve },
+        refunds: { list: mocks.refundsList, create: mocks.refundsCreate },
+      } as never,
+    });
+
+    expect(outcome).toEqual({ status: "intervention-required" });
+    expect(mocks.intervention).toHaveBeenCalledWith(expect.objectContaining({ id: "r1" }));
+    expect(mocks.reschedule).not.toHaveBeenCalled();
+  });
+
+  it("escalates nonterminal refunds once max attempts is reached", async () => {
+    mocks.claim.mockResolvedValue({
+      id: "r1",
+      paymentIntentId: "pi_1",
+      amount: 100,
+      currency: "usd",
+      attempts: 12,
+      userId: "u1",
+      packageId: "p1",
+      customerId: "cus_1",
+    });
+    mocks.retrieve.mockResolvedValue({
+      id: "pi_1",
+      status: "succeeded",
+      amount: 100,
+      amount_received: 100,
+      currency: "usd",
+      customer: "cus_1",
+      metadata: { beutlPurchaseKind: "package", beutlUserId: "u1", packageId: "p1" },
+    });
+    mocks.refundsList.mockResolvedValue({
+      data: [{ id: "re_pending", amount: 100, status: "pending" }],
+      has_more: false,
+    });
+
+    const outcome = await reconcilePackagePaymentRefundAttempt({
+      id: "r1",
+      now: new Date("2026-08-25T00:00:00Z"),
+      stripeClient: {
+        paymentIntents: { retrieve: mocks.retrieve },
+        refunds: { list: mocks.refundsList, create: mocks.refundsCreate },
+      } as never,
+    });
+
+    expect(outcome).toEqual({ status: "intervention-required" });
+    expect(mocks.intervention).toHaveBeenCalledWith(expect.objectContaining({ id: "r1" }));
+    expect(mocks.reschedule).not.toHaveBeenCalled();
+  });
 });

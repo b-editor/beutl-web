@@ -119,7 +119,7 @@ it("uses exported API subpaths from Web and Admin", () => {
   const manifest = JSON.parse(readFileSync(resolve(root, "packages/api/package.json"), "utf8")) as {
     exports: Record<string, string>;
   };
-  for (const app of ["web", "admin"]) {
+  for (const app of ["web", "admin", "nuget-server"]) {
     for (const file of sourceFiles(resolve(root, "apps", app, "src"))) {
       for (const { fileName: specifier } of ts.preProcessFile(
         readFileSync(file, "utf8"),

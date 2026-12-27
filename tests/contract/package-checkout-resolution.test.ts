@@ -191,7 +191,7 @@ describe("package checkout multiple-session resolution", () => {
       prisma,
     });
     expect(first.revision).toBe(0);
-    const second = await schedulePackageCheckoutResolutionRefunds({
+    await schedulePackageCheckoutResolutionRefunds({
       attemptId: "attempt-append",
       discoveryToken: "generation-1",
       recoveryLeaseToken: "lease-1",

@@ -19,8 +19,6 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import {
-  ArrowDown,
-  ArrowUp,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -35,29 +33,15 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Trash2,
   Upload,
   X,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@beutl/ui/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@beutl/ui/ui/alert-dialog";
 import { Button } from "@beutl/ui/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@beutl/ui/ui/dropdown-menu";
 import { Input } from "@beutl/ui/ui/input";
@@ -73,7 +57,6 @@ import {
   type ActionResult,
   type FileKind,
   type StorageListingParams,
-  type StorageListSortField,
   type StorageListVisibility,
 } from "@beutl/core";
 import { usePathname, useRouter } from "next/navigation";
@@ -120,8 +103,24 @@ import {
 } from "./file-actions";
 import { FileCard, FolderCard } from "./grid-card";
 import { DetailsPanel } from "./details-panel";
-import { NameDialog } from "./name-dialog";
-import { MoveDialog } from "./move-dialog";
+import { FilterChip, SortChip } from "./list-chips";
+import { StorageListDialogs } from "./list-dialogs";
+import {
+  byName,
+  DRAG_TYPE,
+  hasInternalDrag,
+  hasOsFiles,
+  isInteractiveTarget,
+  readDrag,
+  readStoredView,
+  storeView,
+  subscribeView,
+  useMediaQuery,
+  type DragPayload,
+  type SortField,
+  type UploadStatus,
+  type ViewMode,
+} from "./list-helpers";
 
 const PAGE_SIZE = STORAGE_LIST_PAGE_SIZE;
 // Typing in the search box changes the URL, and with it the page the server
@@ -131,189 +130,8 @@ const SEARCH_DEBOUNCE_MILLISECONDS = 300;
 // a file manager, so the storage screen overrides the vertical padding here.
 const HEAD_CLASS = "h-10";
 const CELL_CLASS = "py-2";
-const VIEW_STORAGE_KEY = "beutl.storage.view";
-// Internal drag payload type. OS file drops carry "Files" instead, so the two
-// never get confused.
-const DRAG_TYPE = "application/x-beutl-storage";
 
-type ViewMode = "grid" | "list";
-type SortField = StorageListSortField;
-type DragPayload = { files: string[]; folders: string[] };
-type UploadStatus = {
-  name: string;
-  index: number;
-  total: number;
-  progress: number;
-};
 type ItemProps = HTMLAttributes<HTMLElement> & { draggable?: boolean };
-
-function readStoredView(): ViewMode | null {
-  try {
-    const value = window.localStorage.getItem(VIEW_STORAGE_KEY);
-    return value === "grid" || value === "list" ? value : null;
-  } catch {
-    // A blocked store only loses the preference.
-    return null;
-  }
-}
-
-function storeView(view: ViewMode): void {
-  try {
-    window.localStorage.setItem(VIEW_STORAGE_KEY, view);
-  } catch {
-    // A blocked store only loses the preference.
-  }
-}
-
-function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = window.matchMedia(query);
-      list.addEventListener("change", onChange);
-      return () => list.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(query).matches,
-    () => false,
-  );
-}
-
-// Clicks on controls inside a row or card belong to the control, not to the
-// selection.
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    target.closest("a, button, input, textarea, select, [role='menuitem'], [role='checkbox']") !==
-      null
-  );
-}
-
-function hasOsFiles(event: DragEvent): boolean {
-  return Array.from(event.dataTransfer?.types ?? []).includes("Files");
-}
-
-function hasInternalDrag(event: DragEvent): boolean {
-  return Array.from(event.dataTransfer?.types ?? []).includes(DRAG_TYPE);
-}
-
-function readDrag(event: DragEvent): DragPayload | null {
-  try {
-    const parsed: unknown = JSON.parse(event.dataTransfer.getData(DRAG_TYPE));
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const { files, folders } = parsed as Record<string, unknown>;
-    if (!Array.isArray(files) || !Array.isArray(folders)) return null;
-    const strings = (list: unknown[]) =>
-      list.filter((value): value is string => typeof value === "string");
-    return { files: strings(files), folders: strings(folders) };
-  } catch {
-    // A drop from outside this page carries no payload of ours.
-    return null;
-  }
-}
-
-function byName(left: StorageFolder, right: StorageFolder): number {
-  return left.name.localeCompare(right.name);
-}
-
-function FilterChip({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange: (value: string) => void;
-}) {
-  const active = value !== "all";
-  const current = options.find((option) => option.value === value);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn(
-              "h-8 gap-1 rounded-full pl-3 pr-2",
-              active && "border-primary/50 bg-primary/10",
-            )}
-          />
-        }
-      >
-        {active && current ? `${label}: ${current.label}` : label}
-        <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
-          {options.map((option) => (
-            <DropdownMenuRadioItem key={option.value} value={option.value}>
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function SortChip({
-  lang,
-  sorting,
-  onChange,
-}: {
-  lang: string;
-  sorting: SortingState[number] | undefined;
-  onChange: (field: SortField, desc: boolean) => void;
-}) {
-  const { t } = useTranslation(lang);
-  const field = (sorting?.id ?? "createdAt") as SortField;
-  const desc = sorting?.desc ?? true;
-  const labels: Record<SortField, string> = {
-    name: t("storage:sortName"),
-    size: t("storage:sortSize"),
-    createdAt: t("storage:sortCreatedAt"),
-  };
-  const Arrow = desc ? ArrowDown : ArrowUp;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1 rounded-full pl-3 pr-2"
-          />
-        }
-      >
-        {t("storage:sortBy")}: {labels[field]}
-        <Arrow className="h-3.5 w-3.5 opacity-70" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuRadioGroup
-          value={field}
-          onValueChange={(value) => onChange(value as SortField, desc)}
-        >
-          {(Object.keys(labels) as SortField[]).map((key) => (
-            <DropdownMenuRadioItem key={key} value={key}>
-              {labels[key]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuRadioGroup
-          value={desc ? "desc" : "asc"}
-          onValueChange={(value) => onChange(field, value === "desc")}
-        >
-          <DropdownMenuRadioItem value="asc">{t("storage:sortAscending")}</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="desc">{t("storage:sortDescending")}</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 // The screen shows one page of files, fetched by the server for the listing
 // the URL describes (folder, search, filters, sort, page). Every one of those
@@ -437,12 +255,8 @@ export function List({
 
   // ---- listing state (the URL) -------------------------------------------
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const [view, setView] = useState<ViewMode>("grid");
+  const view = useSyncExternalStore(subscribeView, readStoredView, () => "grid" as ViewMode);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  useEffect(() => {
-    const stored = readStoredView();
-    if (stored) setView(stored);
-  }, []);
   // True while the server is rendering the page for a new URL; the content
   // dims rather than disappears, so a slow page does not flash empty.
   const [navigating, startNavigation] = useTransition();
@@ -509,9 +323,11 @@ export function List({
   // When the URL changes for another reason (back button, clearing), the box
   // follows the URL.
   const [searchText, setSearchText] = useState(listing.query);
-  useEffect(() => {
+  const [prevQuery, setPrevQuery] = useState(listing.query);
+  if (prevQuery !== listing.query) {
+    setPrevQuery(listing.query);
     setSearchText(listing.query);
-  }, [listing.query]);
+  }
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigateRef = useRef(navigate);
   useEffect(() => {
@@ -1142,7 +958,6 @@ export function List({
   } | null>(null);
   useEffect(() => {
     if (!confirmDeleteFolder) {
-      setFolderDeleteCounts(null);
       return;
     }
     const folder = confirmDeleteFolder;
@@ -1591,7 +1406,6 @@ export function List({
             value={[view]}
             onValueChange={([value]) => {
               if (value === "grid" || value === "list") {
-                setView(value);
                 storeView(value);
               }
             }}
@@ -1745,158 +1559,36 @@ export function List({
         lang={lang}
       />
 
-      <AlertDialog
-        open={confirmDelete !== null}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setConfirmDelete(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("storage:deleteTitle", { count: confirmDelete?.files.length ?? 1 })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirmDelete?.files.length === 1
-                ? t("storage:deleteConfirmation", {
-                    name: confirmDelete.files[0].name,
-                    ...RAW,
-                  })
-                : t("storage:deleteConfirmationMany", {
-                    count: confirmDelete?.files.length ?? 0,
-                  })}
-              {confirmDelete && confirmDelete.skipped > 0 && (
-                <> {t("storage:deleteSkipsDedicated", { count: confirmDelete.skipped })}</>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={deleting}
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={(event) => {
-                // Keep the dialog open until the server has answered, so a
-                // failure is shown in context rather than after it closed.
-                event.preventDefault();
-                confirmDeletion();
-              }}
-            >
-              {deleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Trash2 className="h-4 w-4" aria-hidden />
-              )}
-              {t("delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={confirmDeleteFolder !== null}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setConfirmDeleteFolder(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("storage:deleteFolderTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirmDeleteFolder &&
-                (folderDeleteCounts?.folderId === confirmDeleteFolder.id
-                  ? t("storage:deleteFolderConfirmation", {
-                      name: confirmDeleteFolder.name,
-                      folders: folderDeleteCounts.folders,
-                      files: folderDeleteCounts.files,
-                      ...RAW,
-                    })
-                  : t("storage:countingFolderContents"))}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={deleting}
-              className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={(event) => {
-                event.preventDefault();
-                confirmFolderDeletion();
-              }}
-            >
-              {deleting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <Trash2 className="h-4 w-4" aria-hidden />
-              )}
-              {t("delete")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <NameDialog
-        open={renameTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setRenameTarget(null);
-        }}
+      <StorageListDialogs
         lang={lang}
-        title={t("storage:renameTitle")}
-        description={
-          renameTarget?.kind === "file"
-            ? t("storage:renameDescription")
-            : t("storage:newFolderDescription")
-        }
-        label={renameTarget?.kind === "folder" ? t("storage:folderName") : t("storage:newName")}
-        initialName={
-          renameTarget?.kind === "file" ? renameTarget.file.name : (renameTarget?.folder.name ?? "")
-        }
-        submitLabel={t("save")}
-        selectStem={renameTarget?.kind === "file"}
-        invalidMessage={
-          renameTarget?.kind === "folder"
-            ? t("storage:invalidFolderName")
-            : t("storage:invalidFileName")
-        }
-        onSubmit={(name) => {
+        folders={folders}
+        currentFolderId={currentFolderId}
+        deleting={deleting}
+        confirmDelete={confirmDelete}
+        onCloseConfirmDelete={() => setConfirmDelete(null)}
+        onConfirmDelete={confirmDeletion}
+        confirmDeleteFolder={confirmDeleteFolder}
+        folderDeleteCounts={folderDeleteCounts}
+        onCloseConfirmDeleteFolder={() => setConfirmDeleteFolder(null)}
+        onConfirmDeleteFolder={confirmFolderDeletion}
+        renameTarget={renameTarget}
+        onCloseRename={() => setRenameTarget(null)}
+        onRenameSubmit={(name) => {
           if (!renameTarget) return Promise.resolve(false);
           return renameTarget.kind === "file"
             ? mutate(() => renameFile(renameTarget.file.id, name), t("storage:renamed"))
             : mutate(() => renameFolder(renameTarget.folder.id, name), t("storage:renamed"));
         }}
-      />
-
-      <NameDialog
-        open={newFolderOpen}
-        onOpenChange={setNewFolderOpen}
-        lang={lang}
-        title={t("storage:newFolder")}
-        description={t("storage:newFolderDescription")}
-        label={t("storage:folderName")}
-        initialName={t("storage:untitledFolder")}
-        submitLabel={t("storage:create")}
-        allowUnchanged
-        invalidMessage={t("storage:invalidFolderName")}
-        onSubmit={(name) =>
+        newFolderOpen={newFolderOpen}
+        onNewFolderOpenChange={setNewFolderOpen}
+        onCreateFolderSubmit={(name) =>
           mutate(() => createFolder(name, currentFolderId), t("storage:folderCreated"))
         }
-      />
-
-      <MoveDialog
-        open={moveTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setMoveTarget(null);
-        }}
-        lang={lang}
-        folders={folders}
-        currentFolderId={
-          moveTarget?.kind === "folder" ? parentOf(moveTarget.folder) : currentFolderId
-        }
-        disabledFolderIds={
-          moveTarget?.kind === "folder" ? subtreeIds(moveTarget.folder.id) : new Set()
-        }
-        title={t("storage:moveTitle")}
-        onMove={async (targetId) => {
+        moveTarget={moveTarget}
+        onCloseMove={() => setMoveTarget(null)}
+        parentOf={parentOf}
+        subtreeIds={subtreeIds}
+        onMoveSubmit={async (targetId) => {
           if (!moveTarget) return false;
           const ok =
             moveTarget.kind === "files"

@@ -180,7 +180,7 @@ export function RepositorySize({ repository }: Pick<ItemProps, "repository">) {
 }
 
 export function RepositoryGridCard(props: ItemProps) {
-  const { repository, handlers, disabled, lang } = props;
+  const { repository, disabled, lang } = props;
   const { t } = useTranslation(lang);
   return (
     <RepositoryContextMenu {...props}>

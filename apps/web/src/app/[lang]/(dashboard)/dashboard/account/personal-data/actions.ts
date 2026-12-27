@@ -4,12 +4,14 @@ import { authenticated } from "@/lib/auth-guard";
 import { z } from "zod";
 import { emailButton, sendEmail as sendEmailUsingResend } from "@beutl/email";
 import { ConfirmationTokenPurpose } from "@prisma/client";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getTranslation, type AvailableLanguage } from "@beutl/i18n";
 import { getLanguage } from "@beutl/next/language";
 import { findEmailByUserId } from "@beutl/db";
 import { deleteManyConfirmationTokens } from "@beutl/db";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
+import { isAuthEmailRateLimitError, limitAuthEmailSend } from "@beutl/next/auth-email-rate-limit";
 import { issueConfirmationToken } from "@/lib/confirmation-token-flow";
 
 type State = {
@@ -73,6 +75,14 @@ export async function submit(state: State, formData: FormData): Promise<State> {
         success: false,
       };
     }
+    try {
+      await limitAuthEmailSend(user.email, await headers());
+    } catch (error) {
+      if (isAuthEmailRateLimitError(error)) {
+        return { success: false, message: t("auth:errors.emailRateLimited") };
+      }
+      throw error;
+    }
     const token = await issueConfirmationToken({
       identifier: user.email,
       userId: session.user.id,
@@ -91,5 +101,5 @@ export async function submit(state: State, formData: FormData): Promise<State> {
       message: t("account:data.sentEmail"),
       success: true,
     };
-  });
+  }, true);
 }

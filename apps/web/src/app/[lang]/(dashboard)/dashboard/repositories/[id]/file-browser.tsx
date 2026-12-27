@@ -19,6 +19,7 @@ import {
   Fragment,
   useEffect,
   useState,
+  useSyncExternalStore,
   type ComponentProps,
   type KeyboardEvent,
   type MouseEvent,
@@ -39,7 +40,8 @@ import {
   previewKind,
   type PreviewFile,
 } from "@/components/dashboard/file-preview";
-import { fileKindIcon, RAW } from "../../storage/file-kind";
+import { RAW } from "../../storage/file-kind";
+import { FileKindIcon } from "../../storage/file-kind-icon";
 import {
   ActionContextContent,
   ActionDropdownContent,
@@ -66,13 +68,22 @@ const THUMBNAIL_MAX_BYTES = 8 * 1024 * 1024;
 
 const bytesOf = (entry: GitTreeEntry) => entry.lfs?.size ?? entry.size ?? 0;
 
-function readStoredView(): ViewMode | null {
+const viewListeners = new Set<() => void>();
+
+function subscribeView(onChange: () => void) {
+  viewListeners.add(onChange);
+  return () => {
+    viewListeners.delete(onChange);
+  };
+}
+
+function readStoredView(): ViewMode {
   try {
     const value = window.localStorage.getItem(VIEW_STORAGE_KEY);
-    return value === "grid" || value === "list" ? value : null;
+    return value === "grid" || value === "list" ? value : "list";
   } catch {
     // A blocked store only loses the preference.
-    return null;
+    return "list";
   }
 }
 
@@ -82,6 +93,7 @@ function storeView(view: ViewMode): void {
   } catch {
     // A blocked store only loses the preference.
   }
+  for (const listener of viewListeners) listener();
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
@@ -90,10 +102,16 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   );
 }
 
-function entryIcon(entry: GitTreeEntry) {
-  if (entry.type === "tree") return Folder;
-  if (entry.type === "submodule") return FolderGit2;
-  return fileKindIcon(fileKind(mimeTypeFromFileName(entry.name)));
+function EntryIcon({ entry, className }: { entry: GitTreeEntry; className?: string }) {
+  if (entry.type === "tree") return <Folder className={className} aria-hidden />;
+  if (entry.type === "submodule") return <FolderGit2 className={className} aria-hidden />;
+  return (
+    <FileKindIcon
+      kind={fileKind(mimeTypeFromFileName(entry.name))}
+      className={className}
+      aria-hidden
+    />
+  );
 }
 
 function ActionsButton({
@@ -191,7 +209,6 @@ function FolderCard({
   className,
   ...rest
 }: { entry: GitTreeEntry; actions: ItemAction[]; lang: string } & ComponentProps<"div">) {
-  const Icon = entryIcon(entry);
   // A submodule's card opens nothing, so it is not announced as a button.
   const opens = entry.type === "tree";
   return (
@@ -204,7 +221,7 @@ function FolderCard({
       )}
       {...rest}
     >
-      <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+      <EntryIcon entry={entry} className="h-5 w-5 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate text-sm font-medium" title={entry.name}>
         {entry.name}
       </span>
@@ -229,7 +246,6 @@ function FileCard({
   lang: string;
 } & ComponentProps<"div">) {
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
-  const Icon = entryIcon(entry);
   const thumbnail =
     previewKind(file.mimeType) === "image" &&
     file.size > 0 &&
@@ -260,7 +276,7 @@ function FileCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <Icon className="h-10 w-10 text-muted-foreground" aria-hidden />
+          <EntryIcon entry={entry} className="h-10 w-10 text-muted-foreground" />
         )}
         {entry.lfs && (
           <Badge
@@ -272,7 +288,7 @@ function FileCard({
         )}
       </div>
       <div className="flex items-center gap-2 px-3 py-2">
-        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <EntryIcon entry={entry} className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-sm font-medium" title={entry.name}>
           {entry.name}
         </span>
@@ -318,11 +334,7 @@ export function FileBrowser({
 }) {
   const { t } = useTranslation(lang);
   const { navigate } = useRepositoryNavigation();
-  const [view, setView] = useState<ViewMode>("list");
-  useEffect(() => {
-    const stored = readStoredView();
-    if (stored) setView(stored);
-  }, []);
+  const view = useSyncExternalStore(subscribeView, readStoredView, () => "list" as ViewMode);
   const [sorting, setSorting] = useState<Sorting>({ field: "name", descending: false });
   const [selected, setSelected] = useState<string | null>(opened ?? null);
   const [previewPath, setPreviewPath] = useState<string | null>(opened ?? null);
@@ -590,93 +602,82 @@ export function FileBrowser({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {folders.map((entry) => {
-              const Icon = entryIcon(entry);
-              return (
-                <ActionsContextMenu key={entry.path} actions={actionsOf(entry)}>
-                  <TableRow
-                    className={cn(
-                      "group select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                      entry.type === "tree" ? "cursor-pointer" : "cursor-default",
-                    )}
-                    {...folderProps(entry)}
-                  >
-                    <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.name)}>
-                      <div className="flex min-w-0 items-center gap-2 font-medium">
-                        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                        <span className="truncate" title={entry.name}>
-                          {entry.name}
+            {folders.map((entry) => (
+              <ActionsContextMenu key={entry.path} actions={actionsOf(entry)}>
+                <TableRow
+                  className={cn(
+                    "group select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    entry.type === "tree" ? "cursor-pointer" : "cursor-default",
+                  )}
+                  {...folderProps(entry)}
+                >
+                  <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.name)}>
+                    <div className="flex min-w-0 items-center gap-2 font-medium">
+                      <EntryIcon entry={entry} className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate" title={entry.name}>
+                        {entry.name}
+                      </span>
+                      {entry.type === "submodule" && (
+                        <span className="shrink-0 text-xs font-normal text-muted-foreground">
+                          {t("dashboard:repositories.browser.submodule")}
                         </span>
-                        {entry.type === "submodule" && (
-                          <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                            {t("dashboard:repositories.browser.submodule")}
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      className={cn(CELL_CLASS, COLUMN_CLASS.size, "text-muted-foreground")}
-                    >
-                      —
-                    </TableCell>
-                    <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.actions)}>
-                      <ActionsButton name={entry.name} actions={actionsOf(entry)} lang={lang} />
-                    </TableCell>
-                  </TableRow>
-                </ActionsContextMenu>
-              );
-            })}
-            {files.map((entry) => {
-              const Icon = entryIcon(entry);
-              return (
-                <ActionsContextMenu key={entry.path} actions={actionsOf(entry)}>
-                  <TableRow
-                    className="group cursor-default select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-primary/10"
-                    data-state={selected === entry.path ? "selected" : undefined}
-                    aria-selected={selected === entry.path}
-                    {...fileProps(entry)}
-                  >
-                    <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.name)}>
-                      <div
-                        className="flex min-w-0 items-center gap-2 font-medium"
-                        title={entry.name}
-                      >
-                        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                        <span className="flex min-w-0 flex-col">
-                          <span className="flex min-w-0 items-center gap-2">
-                            <span className="truncate">{entry.name}</span>
-                            {entry.lfs && (
-                              <Badge
-                                variant="secondary"
-                                className="px-1.5 py-0 text-[10px] font-normal"
-                              >
-                                LFS
-                              </Badge>
-                            )}
-                          </span>
-                          {/* Narrow screens drop the size column; the size moves under the name. */}
-                          <span className="text-xs font-normal tabular-nums text-muted-foreground sm:hidden">
-                            {formatBytes(bytesOf(entry))}
-                          </span>
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        CELL_CLASS,
-                        COLUMN_CLASS.size,
-                        "tabular-nums text-muted-foreground",
                       )}
-                    >
-                      {formatBytes(bytesOf(entry))}
-                    </TableCell>
-                    <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.actions)}>
-                      <ActionsButton name={entry.name} actions={actionsOf(entry)} lang={lang} />
-                    </TableCell>
-                  </TableRow>
-                </ActionsContextMenu>
-              );
-            })}
+                    </div>
+                  </TableCell>
+                  <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.size, "text-muted-foreground")}>
+                    —
+                  </TableCell>
+                  <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.actions)}>
+                    <ActionsButton name={entry.name} actions={actionsOf(entry)} lang={lang} />
+                  </TableCell>
+                </TableRow>
+              </ActionsContextMenu>
+            ))}
+            {files.map((entry) => (
+              <ActionsContextMenu key={entry.path} actions={actionsOf(entry)}>
+                <TableRow
+                  className="group cursor-default select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[state=selected]:bg-primary/10"
+                  data-state={selected === entry.path ? "selected" : undefined}
+                  aria-selected={selected === entry.path}
+                  {...fileProps(entry)}
+                >
+                  <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.name)}>
+                    <div className="flex min-w-0 items-center gap-2 font-medium" title={entry.name}>
+                      <EntryIcon entry={entry} className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate">{entry.name}</span>
+                          {entry.lfs && (
+                            <Badge
+                              variant="secondary"
+                              className="px-1.5 py-0 text-[10px] font-normal"
+                            >
+                              LFS
+                            </Badge>
+                          )}
+                        </span>
+                        {/* Narrow screens drop the size column; the size moves under the name. */}
+                        <span className="text-xs font-normal tabular-nums text-muted-foreground sm:hidden">
+                          {formatBytes(bytesOf(entry))}
+                        </span>
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      CELL_CLASS,
+                      COLUMN_CLASS.size,
+                      "tabular-nums text-muted-foreground",
+                    )}
+                  >
+                    {formatBytes(bytesOf(entry))}
+                  </TableCell>
+                  <TableCell className={cn(CELL_CLASS, COLUMN_CLASS.actions)}>
+                    <ActionsButton name={entry.name} actions={actionsOf(entry)} lang={lang} />
+                  </TableCell>
+                </TableRow>
+              </ActionsContextMenu>
+            ))}
           </TableBody>
         </Table>
       </div>
@@ -694,7 +695,6 @@ export function FileBrowser({
           value={[view]}
           onValueChange={([value]) => {
             if (value === "grid" || value === "list") {
-              setView(value);
               storeView(value);
             }
           }}

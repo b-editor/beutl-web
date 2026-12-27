@@ -11,21 +11,11 @@ import {
 import { getUserId } from "../api/auth";
 import { apiErrorResponse } from "../api/error";
 import type { PreviewEnvironment } from "../preview/environment";
-import { REMOTE_RELAY_ORIGIN } from "../remote/relay";
+import { REMOTE_RELAY_ORIGIN, type RemoteRelayEnvironment } from "../remote/relay";
 import { readRemotePeer } from "../remote/peer";
 import remoteFiles from "../remote/files";
 
-export { readRemotePeer };
-
-interface RemoteRelayObjectId {
-  toString(): string;
-}
-export interface RemoteRelayEnvironment {
-  BEUTL_REMOTE_RELAYS?: {
-    idFromName(name: string): RemoteRelayObjectId;
-    get(id: RemoteRelayObjectId): { fetch(request: Request): Promise<Response> };
-  };
-}
+export { readRemotePeer, type RemoteRelayEnvironment };
 
 function publicDevice(device: RemoteDeviceRecord) {
   return {

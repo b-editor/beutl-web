@@ -55,7 +55,6 @@
     "fast-xml-parser": "5.12.1",
     "hono": "^5.0.2",
     "isomorphic-git": "1.45.6",
-    "negotiator": "^1.1.0",
     "semver": "^7.8.6",
     "spdx-exceptions": "2.5.0",
     "spdx-license-ids": "3.0.24",

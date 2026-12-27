@@ -103,9 +103,7 @@ FRESH_COCKROACH_DATABASE_URL="$TEST_DATABASE_URL" vp run --filter @beutl/web mig
 vp test tests/integration --maxWorkers=2 --testTimeout=60000 --hookTimeout=120000
 ```
 
-Without `TEST_DATABASE_URL`, database tests are skipped. Live provider tests are
-separately opt-in through `TEST_OPENROUTER_PRICING=1` and
-`TEST_VERCEL_GATEWAY_MODELS=1`; CI leaves these disabled.
+Without `TEST_DATABASE_URL`, database tests are skipped.
 
 ## NuGet packages
 
@@ -251,7 +249,9 @@ in [ADR 0002](docs/adr/0002-api-worker-split.md).
 ## Documentation
 
 - [Deployment configuration](docs/deployment.md)
+- [Hosted Git repositories](docs/hosted-git.md)
 - [Web performance: Lighthouse measurements and CI](docs/performance.md)
 - [ADR 0001: v1 account is the authentication backbone](docs/adr/0001-v1-account-is-the-auth-backbone.md)
 - [ADR 0002: public Web/API deployment](docs/adr/0002-api-worker-split.md)
+- [ADR 0003: separate HTTP composition from services](docs/adr/0003-separate-http-composition-from-services.md)
 - [Billing and storage migrations](docs/billing-storage-migrations.md)

@@ -1,6 +1,19 @@
-const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+import { toLocaleTag } from "./locale";
 
-export function getRelativeTimeDifference(targetDate: Date, now = new Date()) {
+const formatters = new Map<string, Intl.RelativeTimeFormat>();
+
+function getFormatter(locale?: string): Intl.RelativeTimeFormat {
+  const tag = locale ? toLocaleTag(locale) : "";
+  let cached = formatters.get(tag);
+  if (!cached) {
+    cached = new Intl.RelativeTimeFormat(tag || undefined, { numeric: "auto" });
+    formatters.set(tag, cached);
+  }
+  return cached;
+}
+
+export function getRelativeTimeDifference(targetDate: Date, now = new Date(), locale?: string) {
+  const formatter = getFormatter(locale);
   const diffInMilliseconds = now.getTime() - targetDate.getTime();
 
   if (Math.abs(diffInMilliseconds) < 60_000) {

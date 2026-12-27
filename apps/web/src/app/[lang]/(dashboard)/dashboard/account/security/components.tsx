@@ -180,7 +180,9 @@ function ListItem({
 
       <div className="flex gap-2 justify-end">
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
+          <DropdownMenuTrigger
+            render={<Button variant="ghost" size="icon" aria-label={t("remove")} />}
+          >
             {pending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
@@ -297,14 +299,14 @@ function PasskeyListItem({
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground" suppressHydrationWarning>
               {t("account:security.createdAt")}:{" "}
-              {getRelativeTimeDifference(authenticator.createdAt)}{" "}
+              {getRelativeTimeDifference(authenticator.createdAt, undefined, lang)}{" "}
               {authenticator.usedAt && (
                 <>
                   {" "}
                   | {t("account:security.usedAt")}:{" "}
-                  {getRelativeTimeDifference(authenticator.usedAt)}
+                  {getRelativeTimeDifference(authenticator.usedAt, undefined, lang)}
                 </>
               )}
             </p>
@@ -324,7 +326,9 @@ function PasskeyListItem({
       <div className="flex gap-2 justify-end">
         {!editing && (
           <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />}>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" size="icon" aria-label={t("edit")} />}
+            >
               {pending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (

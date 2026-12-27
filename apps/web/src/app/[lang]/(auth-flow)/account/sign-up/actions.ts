@@ -24,10 +24,12 @@ type State = {
 // サインアップはemailのみをサポート（OAuthは自動的にアカウント作成される）
 export async function signUpWithEmailAction(state: State, formData: FormData): Promise<State> {
   const lang = await getLanguage();
-  const { t, z } = await getTranslation(lang);
+  const { t, z, zodError } = await getTranslation(lang);
   const auth = await getAuth();
 
-  const validationResult = emailSchema(z).safeParse(Object.fromEntries(formData.entries()));
+  const validationResult = emailSchema(z).safeParse(Object.fromEntries(formData.entries()), {
+    error: zodError,
+  });
   if (!validationResult.success) {
     return { errors: z.flattenError(validationResult.error).fieldErrors };
   }

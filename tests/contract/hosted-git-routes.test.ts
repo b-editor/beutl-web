@@ -1,5 +1,4 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { createRequire } from "node:module";
 import { sign } from "hono/jwt";
 import { setDbProvider } from "@beutl/db";
 
@@ -83,7 +82,6 @@ const secrets = { read: "", write: "" };
 let tokenRows: GitAccessTokenRow[] = [];
 
 beforeAll(async () => {
-  const fromWeb = createRequire(new URL("../../apps/web/package.json", import.meta.url));
   vi.doMock("@beutl/next/cloudflare-context", () => ({
     getCloudflareContext: mocks.context,
   }));
@@ -383,7 +381,7 @@ describe("Hosted Git routes in the Worker and the Next.js v3 route", () => {
       BEUTL_S3_SESSION_TOKEN: { get: sessionToken },
       JWT_SECRET: { get: unrelated },
       STRIPE_SECRET_KEY: { get: unrelated },
-      OPENROUTER_API_KEY: { get: unrelated },
+      AUTH_RESEND_KEY: { get: unrelated },
     };
     const response = await web.fetch(
       new Request(`${origin}/api/v3/git/${repoId}.git/${path}`, {

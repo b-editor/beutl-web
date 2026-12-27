@@ -32,9 +32,10 @@ export function NavSessionMenu({
             幅が切り替わってレイアウトがずれないようにする。 */}
         <NavigationMenuLink
           className={navigationMenuTriggerStyle()}
+          aria-label={labels.account}
           render={<Link href={`/${lang}/account`} />}
         >
-          <CircleUser className="w-5 h-5" />
+          <CircleUser className="w-5 h-5" aria-hidden="true" />
           <ChevronDown className="relative top-[1px] ml-1 h-3 w-3" aria-hidden="true" />
         </NavigationMenuLink>
       </NavigationMenuItem>
@@ -49,8 +50,8 @@ export function NavSessionMenu({
 
   return (
     <NavigationMenuItem>
-      <NavigationMenuTrigger>
-        <CircleUser className="w-5 h-5" />
+      <NavigationMenuTrigger aria-label={labels.account}>
+        <CircleUser className="w-5 h-5" aria-hidden="true" />
       </NavigationMenuTrigger>
       <NavigationMenuContent align="end">
         {/* 個々の画面への導線はダッシュボードのサイドバーが持つので、

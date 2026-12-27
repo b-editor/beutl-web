@@ -25,9 +25,26 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
   const session = await authOrSignIn();
 
   // Better Auth: accounts use providerId and accountId
-  const accounts = await retrieveAccountsWithIdToken({
-    userId: session.user.id,
-  });
+  const [
+    accounts,
+    passkeys,
+    { t },
+    apiKeys,
+    devices,
+    rawRemoteDevices,
+    settingsSync,
+    searchParams,
+  ] = await Promise.all([
+    retrieveAccountsWithIdToken({ userId: session.user.id }),
+    getPasskeysByUserId({ userId: session.user.id }),
+    getTranslation(lang),
+    retrieveApiKeys(),
+    listNativeDevices(session.user.id),
+    listRemoteDevices(session.user.id),
+    loadSettingsSyncOverview(session.user.id),
+    props.searchParams,
+  ]);
+
   const safeAccounts = await Promise.all(
     accounts.map(async (account) => {
       let emailOrUserName: string | undefined;
@@ -71,7 +88,6 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
   );
 
   // Better Auth: Passkeys are stored in a separate table
-  const passkeys = await getPasskeysByUserId({ userId: session.user.id });
   const passkeysList = passkeys.map((passkey) => ({
     id: passkey.credentialID,
     deviceType: passkey.deviceType as "singleDevice" | "multiDevice",
@@ -82,10 +98,7 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
   })) as ComponentProps<typeof PasskeysList>["authenticators"];
 
   const passkeyUserId = passkeysList.length > 0 ? session.user.id : undefined;
-  const { t } = await getTranslation(lang);
-  const apiKeys = await retrieveApiKeys();
-  const devices = await listNativeDevices(session.user.id);
-  const remoteDevices = (await listRemoteDevices(session.user.id)).map((device) => ({
+  const remoteDevices = rawRemoteDevices.map((device) => ({
     fingerprint: device.fingerprint,
     role: device.role === "client" ? ("client" as const) : ("host" as const),
     name: device.name,
@@ -93,22 +106,21 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
     version: device.version,
     lastSeenAt: device.lastSeenAt.toISOString(),
   }));
-  const settingsSync = await loadSettingsSyncOverview(session.user.id);
   const nugetOrigin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
-  const repository = firstSearchParam((await props.searchParams).repository);
+  const repository = firstSearchParam(searchParams.repository);
 
   return (
     <div>
       <h1 className="text-2xl font-bold">{t("account:security.title")}</h1>
 
       <div className="mt-4 rounded-lg border text-card-foreground">
-        <h3 className="font-bold text-md m-6 mb-4">{t("account:security.addSignInMethod")}</h3>
+        <h2 className="font-bold text-md m-6 mb-4">{t("account:security.addSignInMethod")}</h2>
         <Separator />
         <Form className="py-4 px-6" lang={lang} passkeyUserId={passkeyUserId} />
       </div>
 
       <div className="mt-4 rounded-lg border text-card-foreground">
-        <h3 className="font-bold text-md m-6 mb-4">{t("account:security.linkedAccounts")}</h3>
+        <h2 className="font-bold text-md m-6 mb-4">{t("account:security.linkedAccounts")}</h2>
         <Separator />
         <List lang={lang} accounts={safeAccounts} />
         {passkeysList.length !== 0 && <Separator />}

@@ -48,6 +48,8 @@ export async function resolvePackageCheckoutMultiple(input: unknown): Promise<Ac
       (choice !== "all-refund" && typeof choice !== "string")
     )
       return { success: false, message: "Invalid resolver input" };
+    const secret = process.env.STRIPE_SECRET_KEY;
+    if (!secret) return { success: false, message: "Stripe is not configured" };
     const leaseToken = crypto.randomUUID();
     const attempt = await claimPackageCheckoutInterventionById({
       id: attemptId,
@@ -57,8 +59,6 @@ export async function resolvePackageCheckoutMultiple(input: unknown): Promise<Ac
       leaseExpiresAt: new Date(Date.now() + 10 * 60_000),
     });
     if (!attempt) return { success: false, message: "Resolution is unavailable" };
-    const secret = process.env.STRIPE_SECRET_KEY;
-    if (!secret) return { success: false, message: "Stripe is not configured" };
     try {
       const result = await resolveLegacyPackageCheckoutMultiple({
         stripe: createStripeClient(secret),
