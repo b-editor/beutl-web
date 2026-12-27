@@ -5,9 +5,10 @@
     "overview": "Resumen",
     "storage": "Almacenamiento",
     "library": "Biblioteca",
-    "developer": "Desarrollador",
+    "developer": "Consola de desarrollador",
     "account": "Cuenta",
-    "repositories": "Repositorios"
+    "repositories": "Repositorios",
+    "backToDashboard": "Volver al panel"
   },
   "overview": {
     "title": "Resumen",

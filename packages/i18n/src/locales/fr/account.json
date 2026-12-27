@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "Clés d'API",
+    "repositoryTitle": "Clés d'API des dépôts",
     "create": "Créer une clé d'API",
     "created": "Clé d'API créée",
     "key": "Clé d'API",
     "name": "Nom",
-    "service": "Service",
     "repository": "Dépôt",
     "permissions": "Autorisations",
     "read": "Lecture seule",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "L'opération sur la clé d'API a échoué. Veuillez réessayer.",
       "unauthorized": "Échec de l'authentification. Veuillez vous reconnecter.",
-      "invalidSettings": "Vérifiez le nom, le service, les autorisations et l'expiration.",
+      "invalidSettings": "Vérifiez le nom, les autorisations et l'expiration.",
       "notFound": "Clé d'API ou dépôt introuvable.",
       "gitUnavailable": "Les clés d'API de dépôt ne peuvent pas être créées pour le moment.",
       "nugetLimitReached": "Vous pouvez avoir jusqu'à 20 clés NuGet actives. Révoquez d'abord une clé inutilisée.",

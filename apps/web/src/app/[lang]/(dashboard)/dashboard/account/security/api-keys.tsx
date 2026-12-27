@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { KeyRound, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import type { ActionResult } from "@beutl/core";
 import { useTranslation } from "@beutl/ui/i18n-client";
-import { Badge } from "@beutl/ui/ui/badge";
 import { Button } from "@beutl/ui/ui/button";
 import { Separator } from "@beutl/ui/ui/separator";
 import {
@@ -18,27 +17,30 @@ import {
   AlertDialogTitle,
 } from "@beutl/ui/ui/alert-dialog";
 import { actionFailureKey } from "@/lib/action-error";
-import { retrieveApiKeys, revokeApiKey } from "./api-key-actions";
+import { retrieveNugetApiKeys, retrieveRepositoryApiKeys, revokeApiKey } from "./api-key-actions";
 import { ApiKeyDialog } from "./api-key-dialog";
 import type { AccountApiKeys, ApiKeySummary } from "./api-key-types";
 
+/** 1 種類のキーだけを扱う。リポジトリはセキュリティ画面、NuGet は開発者コンソールが使う。 */
 export function ApiKeys({
   lang,
+  kind,
   initialResult,
   initialRepositoryId,
   passkeyUserId,
   nugetSource,
 }: {
   lang: string;
+  kind: ApiKeySummary["kind"];
   initialResult: ActionResult<AccountApiKeys>;
   initialRepositoryId?: string;
   passkeyUserId?: string;
-  nugetSource: string;
+  nugetSource?: string;
 }) {
   const { t } = useTranslation(lang);
   const [result, setResult] = useState(initialResult);
   const data = result.success ? result.data : undefined;
-  const selectedRepositoryId = data?.repositories.find(
+  const selectedRepositoryId = data?.git?.repositories.find(
     (repository) => repository.id === initialRepositoryId,
   )?.id;
   const [creating, setCreating] = useState(!!selectedRepositoryId);
@@ -55,7 +57,7 @@ export function ApiKeys({
     startTransition(async () => {
       setError(undefined);
       try {
-        setResult(await retrieveApiKeys());
+        setResult(await (kind === "nuget" ? retrieveNugetApiKeys() : retrieveRepositoryApiKeys()));
       } catch (error) {
         setError(failure(error));
       }
@@ -98,7 +100,7 @@ export function ApiKeys({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
         <h3 id="api-keys-heading" className="font-bold text-md">
-          {t("account:apiKeys.title")}
+          {kind === "nuget" ? "NuGet" : t("account:apiKeys.repositoryTitle")}
         </h3>
         <div className="flex items-center gap-2">
           <Button
@@ -142,9 +144,6 @@ export function ApiKeys({
                   <code className="text-xs text-muted-foreground">…{key.hint}</code>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <Badge variant="secondary">
-                    {key.kind === "nuget" ? "NuGet" : t("account:apiKeys.repository")}
-                  </Badge>
                   {key.kind === "repository" && (
                     <span className="break-all">{key.repositoryName}</span>
                   )}
@@ -210,8 +209,8 @@ export function ApiKeys({
       {creating && data && (
         <ApiKeyDialog
           lang={lang}
-          repositories={data.repositories}
-          gitAvailable={data.gitAvailable}
+          kind={kind}
+          git={data.git}
           initialRepositoryId={selectedRepositoryId}
           passkeyUserId={passkeyUserId}
           nugetSource={nugetSource}

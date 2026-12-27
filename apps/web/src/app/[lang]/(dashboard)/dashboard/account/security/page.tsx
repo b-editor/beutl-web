@@ -13,8 +13,7 @@ import { getTranslation } from "@beutl/i18n";
 import { retrieveAccountsWithIdToken } from "@beutl/db";
 import { getPasskeysByUserId } from "@beutl/db";
 import { ApiKeys } from "./api-keys";
-import { retrieveApiKeys } from "./api-key-actions";
-import { NUGET_ORIGIN } from "@beutl/core";
+import { retrieveRepositoryApiKeys } from "./api-key-actions";
 import { firstSearchParam } from "@/lib/search-params";
 
 export default async function Page(props: PageProps<"/[lang]/dashboard/account/security">) {
@@ -38,7 +37,7 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
     retrieveAccountsWithIdToken({ userId: session.user.id }),
     getPasskeysByUserId({ userId: session.user.id }),
     getTranslation(lang),
-    retrieveApiKeys(),
+    retrieveRepositoryApiKeys(),
     listNativeDevices(session.user.id),
     listRemoteDevices(session.user.id),
     loadSettingsSyncOverview(session.user.id),
@@ -106,7 +105,6 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
     version: device.version,
     lastSeenAt: device.lastSeenAt.toISOString(),
   }));
-  const nugetOrigin = (process.env.NUGET_PUBLIC_ORIGIN || NUGET_ORIGIN).replace(/\/$/u, "");
   const repository = firstSearchParam(searchParams.repository);
 
   return (
@@ -131,10 +129,10 @@ export default async function Page(props: PageProps<"/[lang]/dashboard/account/s
       <SettingsSync lang={lang} initialOverview={settingsSync} />
       <ApiKeys
         lang={lang}
+        kind="repository"
         initialResult={apiKeys}
         initialRepositoryId={repository}
         passkeyUserId={passkeyUserId}
-        nugetSource={`${nugetOrigin}/v3/index.json`}
       />
     </div>
   );

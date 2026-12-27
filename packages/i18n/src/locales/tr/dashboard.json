@@ -5,9 +5,10 @@
     "overview": "Genel bakış",
     "storage": "Depolama",
     "library": "Kitaplık",
-    "developer": "Geliştirici",
+    "developer": "Geliştirici konsolu",
     "account": "Hesap",
-    "repositories": "Depolar"
+    "repositories": "Depolar",
+    "backToDashboard": "Panele dön"
   },
   "overview": {
     "title": "Genel bakış",

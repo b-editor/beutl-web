@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "Klucze API",
+    "repositoryTitle": "Klucze API repozytoriów",
     "create": "Utwórz klucz API",
     "created": "Klucz API został utworzony",
     "key": "Klucz API",
     "name": "Nazwa",
-    "service": "Usługa",
     "repository": "Repozytorium",
     "permissions": "Uprawnienia",
     "read": "Tylko odczyt",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "Operacja na kluczu API nie powiodła się. Spróbuj ponownie.",
       "unauthorized": "Uwierzytelnianie nie powiodło się. Zaloguj się ponownie.",
-      "invalidSettings": "Sprawdź nazwę, usługę, uprawnienia i wygaśnięcie.",
+      "invalidSettings": "Sprawdź nazwę, uprawnienia i wygaśnięcie.",
       "notFound": "Nie znaleziono klucza API ani repozytorium.",
       "gitUnavailable": "Kluczy API repozytorium nie można teraz tworzyć.",
       "nugetLimitReached": "Możesz mieć maksymalnie 20 aktywnych kluczy NuGet. Najpierw unieważnij nieużywany klucz.",

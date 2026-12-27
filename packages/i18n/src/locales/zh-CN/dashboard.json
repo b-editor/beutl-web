@@ -5,9 +5,10 @@
     "overview": "概览",
     "storage": "存储空间",
     "library": "库",
-    "developer": "开发者",
+    "developer": "开发者控制台",
     "account": "账户",
-    "repositories": "仓库"
+    "repositories": "仓库",
+    "backToDashboard": "返回仪表板"
   },
   "overview": {
     "title": "概览",

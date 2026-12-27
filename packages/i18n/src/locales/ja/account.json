@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "APIキー",
+    "repositoryTitle": "リポジトリのAPIキー",
     "create": "APIキーを発行",
     "created": "APIキーを発行しました",
     "key": "APIキー",
     "name": "名前",
-    "service": "用途",
     "repository": "リポジトリ",
     "permissions": "権限",
     "read": "読み取りのみ",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "APIキーの操作に失敗しました。もう一度お試しください。",
       "unauthorized": "認証に失敗しました。もう一度サインインしてください。",
-      "invalidSettings": "名前、用途、権限、有効期限を確認してください。",
+      "invalidSettings": "名前、権限、有効期限を確認してください。",
       "notFound": "APIキーまたはリポジトリが見つかりません。",
       "gitUnavailable": "リポジトリ用APIキーは現在発行できません。",
       "nugetLimitReached": "有効なNuGetキーは20個までです。不要なキーを失効してください。",

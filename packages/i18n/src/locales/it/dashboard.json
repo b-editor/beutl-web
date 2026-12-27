@@ -5,9 +5,10 @@
     "overview": "Panoramica",
     "storage": "Archiviazione",
     "library": "Libreria",
-    "developer": "Sviluppatore",
+    "developer": "Console per sviluppatori",
     "account": "Account",
-    "repositories": "Repository"
+    "repositories": "Repository",
+    "backToDashboard": "Torna alla dashboard"
   },
   "overview": {
     "title": "Panoramica",

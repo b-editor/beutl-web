@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { authOrSignIn } from "@/lib/auth-guard";
-import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
+import { DashboardSidebar, DeveloperConsoleLabel } from "@/components/dashboard/dashboard-sidebar";
 import { clientResources, getTranslation } from "@beutl/i18n";
 import { I18nResources } from "@beutl/ui/i18n-client";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@beutl/ui/ui/sidebar";
@@ -45,8 +45,9 @@ export default async function Layout(props: LayoutProps<"/[lang]/dashboard">) {
           }}
         />
         <SidebarInset>
-          <header className="flex h-12 shrink-0 items-center border-b px-4">
+          <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
             <SidebarTrigger aria-label={t("dashboard:toggleSidebar")} />
+            <DeveloperConsoleLabel lang={lang} />
           </header>
           <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-8">{props.children}</div>
         </SidebarInset>

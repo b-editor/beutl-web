@@ -13,7 +13,6 @@
     "success": "成功"
   },
   "portal": {
-    "title": "拡張機能を開発する",
     "createNewExtension": "新しい拡張機能を作成",
     "documentation": "ドキュメント",
     "projects": "プロジェクト",

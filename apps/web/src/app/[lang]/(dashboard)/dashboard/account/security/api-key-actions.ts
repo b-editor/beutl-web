@@ -83,7 +83,11 @@ async function action<T>(
   const result = await authenticated(async (session) => {
     try {
       const data = await run(session.user.id, session);
-      if (mutation) revalidatePath(`/${lang}/dashboard/account/security`);
+      if (mutation) {
+        // リポジトリのキーはセキュリティ画面、NuGet のキーは開発者コンソールに出る。
+        revalidatePath(`/${lang}/dashboard/account/security`);
+        revalidatePath(`/${lang}/dashboard/developer/api-keys`);
+      }
       return { success: true as const, data };
     } catch (error) {
       const code =
@@ -113,6 +117,10 @@ async function action<T>(
     : result;
 }
 
+function newestFirst(keys: ApiKeySummary[]): ApiKeySummary[] {
+  return keys.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
 function nugetSummary(row: Awaited<ReturnType<typeof listNugetTokens>>[number]): ApiKeySummary {
   return {
     kind: "nuget",
@@ -125,10 +133,15 @@ function nugetSummary(row: Awaited<ReturnType<typeof listNugetTokens>>[number]):
   };
 }
 
-export async function retrieveApiKeys(): Promise<ActionResult<AccountApiKeys>> {
+export async function retrieveNugetApiKeys(): Promise<ActionResult<AccountApiKeys>> {
+  return action(async (userId) => ({
+    keys: newestFirst((await listNugetTokens(userId)).map(nugetSummary)),
+  }));
+}
+
+export async function retrieveRepositoryApiKeys(): Promise<ActionResult<AccountApiKeys>> {
   return action(async (userId) => {
-    const [nuget, repositories, gitAvailable] = await Promise.all([
-      listNugetTokens(userId),
+    const [repositories, available] = await Promise.all([
       listAccountGitAccessTokens(userId),
       hostedGit()
         .then(() => true)
@@ -137,19 +150,18 @@ export async function retrieveApiKeys(): Promise<ActionResult<AccountApiKeys>> {
           throw error;
         }),
     ]);
-    const keys: ApiKeySummary[] = [
-      ...nuget.map(nugetSummary),
-      ...repositories.flatMap((repository) =>
-        repository.tokens.map((token): ApiKeySummary => ({
-          ...token,
-          kind: "repository",
-          repositoryId: repository.id,
-          repositoryName: repository.name,
-        })),
-      ),
-    ];
-    keys.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    return { keys, repositories: repositories.map(({ id, name }) => ({ id, name })), gitAvailable };
+    const keys = repositories.flatMap((repository) =>
+      repository.tokens.map((token): ApiKeySummary => ({
+        ...token,
+        kind: "repository",
+        repositoryId: repository.id,
+        repositoryName: repository.name,
+      })),
+    );
+    return {
+      keys: newestFirst(keys),
+      git: { available, repositories: repositories.map(({ id, name }) => ({ id, name })) },
+    };
   });
 }
 

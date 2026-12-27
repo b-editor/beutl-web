@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "API anahtarları",
+    "repositoryTitle": "Depo API anahtarları",
     "create": "API anahtarı oluştur",
     "created": "API anahtarı oluşturuldu",
     "key": "API anahtarı",
     "name": "Ad",
-    "service": "Hizmet",
     "repository": "Depo",
     "permissions": "İzinler",
     "read": "Salt okunur",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "API anahtarı işlemi başarısız oldu. Lütfen tekrar deneyin.",
       "unauthorized": "Kimlik doğrulama başarısız oldu. Lütfen yeniden oturum açın.",
-      "invalidSettings": "Adı, hizmeti, izinleri ve son kullanma tarihini kontrol edin.",
+      "invalidSettings": "Adı, izinleri ve son kullanma tarihini kontrol edin.",
       "notFound": "API anahtarı veya depo bulunamadı.",
       "gitUnavailable": "Depo API anahtarları şu anda oluşturulamıyor.",
       "nugetLimitReached": "En fazla 20 etkin NuGet anahtarınız olabilir. Önce kullanılmayan bir anahtarı iptal edin.",

@@ -5,9 +5,10 @@
     "overview": "Обзор",
     "storage": "Хранилище",
     "library": "Библиотека",
-    "developer": "Разработчик",
+    "developer": "Консоль разработчика",
     "account": "Учётная запись",
-    "repositories": "Репозитории"
+    "repositories": "Репозитории",
+    "backToDashboard": "Назад к панели управления"
   },
   "overview": {
     "title": "Обзор",

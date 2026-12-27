@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "API keys",
+    "repositoryTitle": "Repository API keys",
     "create": "Create API key",
     "created": "API key created",
     "key": "API key",
     "name": "Name",
-    "service": "Service",
     "repository": "Repository",
     "permissions": "Permissions",
     "read": "Read only",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "The API key operation failed. Please try again.",
       "unauthorized": "Authentication failed. Please sign in again.",
-      "invalidSettings": "Check the name, service, permissions, and expiration.",
+      "invalidSettings": "Check the name, permissions, and expiration.",
       "notFound": "API key or repository not found.",
       "gitUnavailable": "Repository API keys cannot be created right now.",
       "nugetLimitReached": "You can have up to 20 active NuGet keys. Revoke an unused key first.",

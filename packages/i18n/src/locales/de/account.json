@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "API-Schlüssel",
+    "repositoryTitle": "API-Schlüssel für Repositories",
     "create": "API-Schlüssel erstellen",
     "created": "API-Schlüssel erstellt",
     "key": "API-Schlüssel",
     "name": "Name",
-    "service": "Dienst",
     "repository": "Repository",
     "permissions": "Berechtigungen",
     "read": "Nur lesen",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "Der Vorgang für den API-Schlüssel ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
       "unauthorized": "Die Authentifizierung ist fehlgeschlagen. Bitte melden Sie sich erneut an.",
-      "invalidSettings": "Prüfen Sie Name, Dienst, Berechtigungen und Ablauf.",
+      "invalidSettings": "Prüfen Sie Name, Berechtigungen und Ablauf.",
       "notFound": "API-Schlüssel oder Repository nicht gefunden.",
       "gitUnavailable": "API-Schlüssel für Repositories können derzeit nicht erstellt werden.",
       "nugetLimitReached": "Sie können bis zu 20 aktive NuGet-Schlüssel haben. Widerrufen Sie zuerst einen nicht verwendeten Schlüssel.",

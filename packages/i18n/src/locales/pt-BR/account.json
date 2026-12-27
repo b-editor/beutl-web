@@ -133,11 +133,11 @@
   },
   "apiKeys": {
     "title": "Chaves de API",
+    "repositoryTitle": "Chaves de API de repositórios",
     "create": "Criar chave de API",
     "created": "Chave de API criada",
     "key": "Chave de API",
     "name": "Nome",
-    "service": "Serviço",
     "repository": "Repositório",
     "permissions": "Permissões",
     "read": "Somente leitura",
@@ -170,7 +170,7 @@
     "errors": {
       "requestFailed": "A operação com a chave de API falhou. Tente novamente.",
       "unauthorized": "Falha na autenticação. Faça login novamente.",
-      "invalidSettings": "Verifique o nome, o serviço, as permissões e a expiração.",
+      "invalidSettings": "Verifique o nome, as permissões e a expiração.",
       "notFound": "Chave de API ou repositório não encontrado.",
       "gitUnavailable": "Não é possível criar chaves de API de repositório no momento.",
       "nugetLimitReached": "Você pode ter até 20 chaves NuGet ativas. Revogue primeiro uma chave que não esteja em uso.",

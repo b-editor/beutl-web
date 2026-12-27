@@ -113,10 +113,11 @@ existing local project or prepare the repository for cloning.
 
 ## Access tokens
 
-Create and revoke repository keys under **Account → Security → API keys**,
-alongside NuGet keys. Select **Repository** and the target repository when
-creating a key. Keys can also be created and revoked directly in the
-repository's **Connection details** dialog, which provides the clone URL and command.
+Create and revoke repository keys under **Account → Security → Repository API
+keys**, and select the target repository when creating a key. NuGet keys are
+managed separately in the developer console. Keys can also be created and
+revoked directly in the repository's **Connection details** dialog, which
+provides the clone URL and command.
 
 Each repository can have up to 50 access tokens with `read` or `write` scope.
 Tokens do not expire. Revoking a token, deleting its repository, or the

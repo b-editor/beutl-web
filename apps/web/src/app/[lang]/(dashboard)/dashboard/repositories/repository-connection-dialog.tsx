@@ -21,7 +21,11 @@ import {
 import { Input } from "@beutl/ui/ui/input";
 import { Label } from "@beutl/ui/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@beutl/ui/ui/select";
-import { createApiKey, retrieveApiKeys, revokeApiKey } from "../account/security/api-key-actions";
+import {
+  createApiKey,
+  retrieveRepositoryApiKeys,
+  revokeApiKey,
+} from "../account/security/api-key-actions";
 import type { CreatedApiKey } from "../account/security/api-key-types";
 import { authenticatedCloneUrl, repositoryCloneCommand } from "./connection";
 import { actionFailureKey } from "@/lib/action-error";
@@ -63,7 +67,7 @@ export function RepositoryConnectionDialog({
     });
   useEffect(() => {
     run(async () => {
-      const result = await retrieveApiKeys();
+      const result = await retrieveRepositoryApiKeys();
       if (result.success)
         setTokens(
           result.data?.keys.flatMap((key) =>

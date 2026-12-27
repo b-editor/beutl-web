@@ -13,7 +13,6 @@
     "success": "Correcto"
   },
   "portal": {
-    "title": "Desarrollar extensiones",
     "createNewExtension": "Crear una extensión nueva",
     "documentation": "Documentación",
     "projects": "Proyectos",

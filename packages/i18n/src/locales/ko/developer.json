@@ -13,7 +13,6 @@
     "success": "성공"
   },
   "portal": {
-    "title": "확장 기능 개발",
     "createNewExtension": "새 확장 기능 만들기",
     "documentation": "문서",
     "projects": "프로젝트",

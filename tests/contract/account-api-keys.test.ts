@@ -126,7 +126,8 @@ describe("Account security API keys", () => {
   it("requires an authoritative session for listing, issuance and revocation", async () => {
     mocks.signedIn = false;
     for (const run of [
-      actions.retrieveApiKeys,
+      actions.retrieveNugetApiKeys,
+      actions.retrieveRepositoryApiKeys,
       () => actions.createApiKey(nugetInput),
       () => actions.createApiKey(gitInput),
       () => actions.revokeApiKey({ kind: "nuget", id: nugetId }),
@@ -136,18 +137,17 @@ describe("Account security API keys", () => {
     }
     expect(mocks.authenticated.mock.calls.every((call) => call[1] === true)).toBe(true);
     expect(db.gitRepository.findMany).not.toHaveBeenCalled();
+    expect(db.nugetToken.findMany).not.toHaveBeenCalled();
     expect(db.gitAccessToken.create).not.toHaveBeenCalled();
     expect(db.nugetToken.create).not.toHaveBeenCalled();
     expect(db.nugetToken.updateMany).not.toHaveBeenCalled();
     expect(db.gitAccessToken.updateMany).not.toHaveBeenCalled();
   });
-  it("lists both services with owner-scoped queries and excludes all credential hashes", async () => {
-    const result = await withDb(actions.retrieveApiKeys);
+  it("lists NuGet keys with an owner-scoped query and excludes all credential hashes", async () => {
+    const result = await withDb(actions.retrieveNugetApiKeys);
     expect(result).toEqual({
       success: true,
       data: {
-        gitAvailable: true,
-        repositories: [{ id: repositoryId, name: "Project" }],
         keys: [
           {
             kind: "nuget",
@@ -158,6 +158,24 @@ describe("Account security API keys", () => {
             createdAt: createdAt.toISOString(),
             expiresAt: expiresAt.toISOString(),
           },
+        ],
+      },
+    });
+    expect(db.nugetToken.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "owner", revokedAt: null, expiresAt: { gt: expect.any(Date) } },
+      }),
+    );
+    expect(db.gitRepository.findMany).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain("private-");
+  });
+  it("lists repository keys with an owner-scoped query and excludes all credential hashes", async () => {
+    const result = await withDb(actions.retrieveRepositoryApiKeys);
+    expect(result).toEqual({
+      success: true,
+      data: {
+        git: { available: true, repositories: [{ id: repositoryId, name: "Project" }] },
+        keys: [
           {
             kind: "repository",
             id: tokenId,
@@ -172,11 +190,7 @@ describe("Account security API keys", () => {
         ],
       },
     });
-    expect(db.nugetToken.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { userId: "owner", revokedAt: null, expiresAt: { gt: expect.any(Date) } },
-      }),
-    );
+    expect(db.nugetToken.findMany).not.toHaveBeenCalled();
     expect(db.gitRepository.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { ownerId: "owner", deletedAt: null },
@@ -189,9 +203,13 @@ describe("Account security API keys", () => {
   });
   it("keeps existing keys visible and revocable and NuGet issuance available when Git is disabled", async () => {
     mocks.context.mockResolvedValue({ env: { ...gitEnv, BEUTL_GIT_ENABLED: "false" } });
-    expect(await withDb(actions.retrieveApiKeys)).toMatchObject({
+    expect(await withDb(actions.retrieveRepositoryApiKeys)).toMatchObject({
       success: true,
-      data: { gitAvailable: false, keys: [expect.anything(), expect.anything()] },
+      data: { git: { available: false }, keys: [expect.anything()] },
+    });
+    expect(await withDb(actions.retrieveNugetApiKeys)).toMatchObject({
+      success: true,
+      data: { keys: [expect.anything()] },
     });
     expect(
       (await withDb(() => actions.revokeApiKey({ kind: "repository", id: tokenId, repositoryId })))
@@ -255,7 +273,8 @@ describe("Account security API keys", () => {
     expect(db.gitAccessToken.create).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
     // Keys stay visible and can be revoked at any time.
-    expect((await withDb(actions.retrieveApiKeys)).success).toBe(true);
+    expect((await withDb(actions.retrieveNugetApiKeys)).success).toBe(true);
+    expect((await withDb(actions.retrieveRepositoryApiKeys)).success).toBe(true);
     expect((await withDb(() => actions.revokeApiKey({ kind: "nuget", id: nugetId }))).success).toBe(
       true,
     );
@@ -309,7 +328,7 @@ describe("Account security API keys", () => {
       expiresAt: expect.any(Date),
     });
     expect(Math.abs(stored.expiresAt.getTime() - Date.now() - 30 * 86400000)).toBeLessThan(5000);
-    expect(mocks.revalidate).toHaveBeenCalledWith("/ja/dashboard/account/security");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/ja/dashboard/developer/api-keys");
   });
   it("issues a non-expiring Git key for one repository and preserves the clone URL", async () => {
     const result = await withDb(() => actions.createApiKey(gitInput));
@@ -406,7 +425,7 @@ describe("Account security API keys", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       db.nugetToken.findMany.mockRejectedValue(new Error("connection URL and credentials"));
-      expect(await withDb(actions.retrieveApiKeys)).toEqual(failure("requestFailed"));
+      expect(await withDb(actions.retrieveNugetApiKeys)).toEqual(failure("requestFailed"));
       expect(log).toHaveBeenCalledWith("API key action failed", { type: "Error" });
     } finally {
       log.mockRestore();

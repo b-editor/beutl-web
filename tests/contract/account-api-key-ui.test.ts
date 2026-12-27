@@ -12,30 +12,16 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/passkey-confirmation", () => ({ confirmWithPasskey: mocks.confirm }));
 vi.mock("@/lib/auth-guard", () => ({ authOrSignIn: async () => ({ user: { id: "owner" } }) }));
-vi.mock("@beutl/db", () => ({
-  retrieveAccountsWithIdToken: async () => [],
-  getPasskeysByUserId: mocks.passkeys,
-  listNativeDevices: async () => [],
-  listRemoteDevices: async () => [],
-  listSettingsSyncDocuments: async () => [],
-}));
-vi.mock("../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/components", () => ({
-  Form: () => null,
-  List: () => null,
-  PasskeysList: () => null,
-}));
+vi.mock("@beutl/db", () => ({ getPasskeysByUserId: mocks.passkeys }));
 vi.mock(
   "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions",
   () => ({
-    retrieveApiKeys: async () => ({
-      success: true,
-      data: { keys: [], repositories: [], gitAvailable: true },
-    }),
+    retrieveNugetApiKeys: async () => ({ success: true, data: { keys: [] } }),
     createApiKey: mocks.create,
     revokeApiKey: vi.fn(),
   }),
 );
-import Page from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/page";
+import Page from "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/api-keys/page";
 
 describe("API key dialog registry source", () => {
   let root: Root, container: HTMLDivElement;

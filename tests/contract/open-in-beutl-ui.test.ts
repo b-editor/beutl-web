@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock(
   "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions",
   () => ({
-    retrieveApiKeys: async () => ({ success: true, data: { keys: [] } }),
+    retrieveRepositoryApiKeys: async () => ({ success: true, data: { keys: [] } }),
     createApiKey: vi.fn(),
     revokeApiKey: vi.fn(),
   }),
