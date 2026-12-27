@@ -13,19 +13,19 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         Privacy Policy
       </h1>
       <p className="mt-4 text-sm text-muted-foreground">
-        Established: October 12, 2024; last revised: December 24, 2026
+        Established: October 12, 2024; last revised: December 28, 2026
       </p>
       <p className="leading-7 not-first:mt-6">
         The person or entity that operates Beutl (&quot;we&quot;, &quot;us&quot;, or
         &quot;our&quot;) handles information about Users of Beutl accounts, the Store, cloud
-        storage, APIs, and other online services (collectively, the &quot;Service&quot;) as
-        described in this Privacy Policy.
+        storage, the mobile app, APIs, and other online services (collectively, the
+        &quot;Service&quot;) as described in this Privacy Policy.
       </p>
       <p className="leading-7 not-first:mt-6">
-        This Policy applies to beutl.beditor.net, APIs provided under that domain, and the rest of
-        the Service. External sites and packages independently supplied by third parties may be
-        governed by their own policies. For usage data optionally sent by the Beutl desktop
-        application, also review the{" "}
+        This Policy applies to beutl.beditor.net, APIs provided under that domain, the Beutl mobile
+        app, and the rest of the Service. External sites and packages independently supplied by
+        third parties may be governed by their own policies. For usage data optionally sent by the
+        Beutl desktop application, also review the{" "}
         <Link className={linkClass} href={`/${lang}/docs/telemetry`}>
           Telemetry Policy
         </Link>
@@ -46,8 +46,11 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
           Passkey public key, authenticator type, backup status, creation time, and last-used time
         </li>
         <li>
-          Tokens and expiration times needed for sessions, desktop application authentication, and
-          identity verification
+          Tokens and expiration times needed for sessions, desktop and mobile app authentication,
+          and identity verification
+        </li>
+        <li>
+          Device name and the identifier of the authentication public key of each app you sign in to
         </li>
       </ul>
       <p className="leading-7 not-first:mt-6">
@@ -120,12 +123,47 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         each service&apos;s specifications, and the authorization screen.
       </p>
 
+      <h3 className={subSectionClass}>1.7 Remote control</h3>
+      <p className="leading-7 not-first:mt-6">
+        Remote control lets you operate Beutl on your own desktop from the mobile app. We handle the
+        following information for this feature.
+      </p>
+      <ul className={listClass}>
+        <li>
+          Device information: public key and its fingerprint, whether the device is a desktop or a
+          mobile device, device name, a name you give it, operating system, app version, and the
+          times it was registered and last connected. A device is registered when you sign in to a
+          Beutl app that supports remote control. A desktop is registered even if you have not
+          allowed mobile devices to control it.
+        </li>
+        <li>
+          What you do: instructions to the agent, approvals, answers, project information, and
+          similar data. This is end-to-end encrypted between your devices. Our server only relays
+          it, cannot read it, and does not store it.
+        </li>
+        <li>
+          Files: attachments you choose, exported videos, and similar files. They go directly
+          between your devices or are stored temporarily on our server in encrypted form. Only your
+          devices have the key needed to decrypt them, and we cannot read them.
+        </li>
+        <li>
+          Preview video and audio: encrypted between your devices. When the devices cannot connect
+          directly, it passes through Cloudflare&apos;s relay servers.
+        </li>
+      </ul>
+      <p className="leading-7 not-first:mt-6">
+        The agent you set up in Beutl on your desktop processes the instructions you send from the
+        mobile app. The handling of information by any AI service that agent uses is subject to its
+        provider&apos;s terms and policy.
+      </p>
+
       <h2 className={sectionClass}>2. Purposes of use</h2>
       <p className="leading-7 not-first:mt-6">We use collected information to:</p>
       <ul className={listClass}>
         <li>Verify identity and manage authentication, accounts, and profiles</li>
         <li>Store, retrieve, publish, distribute, meter, and safely delete files</li>
         <li>Publish, review, search, acquire, purchase, manage, and redistribute packages</li>
+        <li>Identify devices, relay connections, and pass files for remote control</li>
         <li>
           Process payments, invoices, subscriptions, refunds, reversals, fraud prevention, and
           accounting
@@ -204,11 +242,12 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
                 </a>
               </td>
               <td className="border px-3 py-2">
-                Delivery, server execution, caching, file storage, security, and operational
-                monitoring
+                Delivery, server execution, caching, file storage, relaying remote control,
+                security, and operational monitoring
               </td>
               <td className="border px-3 py-2">
-                IP address, HTTP communications, technical logs, files, and Service data
+                IP address, HTTP communications, technical logs, files, encrypted remote control
+                communications, and Service data
               </td>
             </tr>
             <tr>
@@ -337,6 +376,10 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
         information after you follow an external link.
       </p>
       <p className="leading-7 not-first:mt-6">
+        When you open a desktop project in the mobile app, Cloudflare and Google STUN servers may
+        receive the IP addresses of both devices to find a connection path between them.
+      </p>
+      <p className="leading-7 not-first:mt-6">
         We may also disclose information with your consent; where required by law; where necessary
         to protect life, physical safety, or property and consent is difficult to obtain; as part of
         a business transfer; or in another circumstance permitted by the Act on the Protection of
@@ -375,6 +418,16 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
           Incomplete file uploads generally become eligible for deletion after twenty-four hours. If
           a failure or uncertain response from external storage prevents safe deletion, recovery
           records may remain until deletion can be confirmed.
+        </li>
+        <li>
+          Remote control device information is retained until you remove the device or close your
+          account. When an account has more than 32 devices, the one that connected longest ago is
+          deleted first. A removed device is registered again if it reconnects.
+        </li>
+        <li>
+          Files stored temporarily on our server for remote control are deleted after the receiving
+          device has received them. Files that are never received generally become eligible for
+          deletion after twenty-four hours.
         </li>
         <li>
           Transaction, billing, refund, audit, and security records are retained as necessary for
@@ -425,8 +478,8 @@ export function EnglishPrivacyPage({ lang }: { lang: string }) {
       <ol className={orderedListClass}>
         <li>
           Account settings allow you to access, change, or delete profile data, your email address,
-          connected accounts, passkeys, and files. You can also request account deletion from those
-          settings.
+          connected accounts, passkeys, remote control devices, and files. You can also request
+          account deletion from those settings, which the mobile app&apos;s menu opens as well.
         </li>
         <li>
           To request notice of the purpose of use; disclosure of retained personal data or
