@@ -205,5 +205,38 @@
     "feed": "Fonte de pacotes NuGet",
     "repository": "Repositório de código-fonte",
     "details": "Detalhes do pacote"
+  },
+  "trustedPublishing": {
+    "description": "Adicione um fluxo de trabalho do GitHub Actions para publicar pacotes NuGet sem armazenar uma chave de API.",
+    "add": "Adicionar fluxo de trabalho",
+    "empty": "Nenhum fluxo de trabalho ainda.",
+    "scope": "O fluxo de trabalho poderá publicar seus pacotes sem uma chave de API. Adicione apenas repositórios em que você confia.",
+    "repository": "Repositório do GitHub",
+    "repositoryHelp": "O proprietário e o nome do repositório, separados por uma barra.",
+    "workflow": "Arquivo do fluxo de trabalho",
+    "workflowHelp": "O nome do arquivo em .github/workflows.",
+    "environment": "Ambiente (opcional)",
+    "environmentHelp": "Se você informar o nome de um ambiente do GitHub, somente jobs que usam esse ambiente poderão publicar.",
+    "environmentName": "Ambiente: {{name}}",
+    "packageIds": "IDs dos pacotes (opcional)",
+    "packageIdsHelp": "Limita o que pode ser publicado. Separe vários IDs com vírgulas. Se ficar vazio, todos os seus pacotes poderão ser publicados.",
+    "packages": "Pacotes: {{names}}",
+    "allPackages": "Todos os pacotes",
+    "unconfirmed": "Não confirmado",
+    "unconfirmedHelp": "Não foi possível confirmar que o repositório é público. Publique um pacote até {{date}} para confirmá-lo.",
+    "expired": "Expirado",
+    "expiredHelp": "Nada foi publicado até {{date}}, por isso não funciona mais. Exclua e adicione novamente.",
+    "example": "Exemplo de fluxo de trabalho",
+    "exampleHelp": "Adicione isto a {{file}}. Adapte a etapa de compilação ao seu projeto.",
+    "copy": "Copiar",
+    "confirmDelete": "Excluir “{{name}}”?",
+    "deleteDescription": "Este fluxo de trabalho não poderá mais publicar. As chaves de API temporárias já recebidas também deixarão de funcionar.",
+    "errors": {
+      "requestFailed": "A operação falhou. Tente novamente.",
+      "invalidSettings": "Verifique o repositório, o arquivo do fluxo de trabalho, o ambiente e os IDs dos pacotes.",
+      "alreadyExists": "Este fluxo de trabalho já foi adicionado.",
+      "limitReached": "Você pode adicionar até 50 fluxos de trabalho. Exclua primeiro um que não esteja em uso.",
+      "notFound": "Fluxo de trabalho não encontrado."
+    }
   }
 }

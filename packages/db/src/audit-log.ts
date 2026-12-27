@@ -17,6 +17,8 @@ export const auditLogActions = {
     signInMethodDeleted: "account.signInMethodDeleted",
     apiKeyCreated: "account.apiKeyCreated",
     apiKeyRevoked: "account.apiKeyRevoked",
+    trustedPublisherCreated: "account.trustedPublisherCreated",
+    trustedPublisherDeleted: "account.trustedPublisherDeleted",
     // 持ち主を確かめられない古い Customer を置き換えたが、そこにまだ請求の
     // 続く subscription が残っていた。metadata が無いので、それがこの利用者の
     // ものだという証拠が無く、こちらから解約すると別人の契約を止めかねない

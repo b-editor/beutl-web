@@ -34,13 +34,20 @@ describe("sign-ins and keys of a user in the admin console", () => {
         },
       ],
       nugetTokenCount: 2,
+      nugetTrustedPublisherCount: 4,
       gitAccessTokenCount: 3,
     });
   });
 
   it("shows the devices and keys that keep working without a web session", async () => {
     const markup = await render();
-    for (const text of ["Studio Mac", "Beutl Desktop", "NuGet: 2", "Git: 3"])
+    for (const text of [
+      "Studio Mac",
+      "Beutl Desktop",
+      "NuGet: 2",
+      "Trusted Publishing: 4",
+      "Git: 3",
+    ])
       expect(markup).toContain(text);
   });
 

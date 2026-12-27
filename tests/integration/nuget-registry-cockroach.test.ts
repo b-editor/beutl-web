@@ -29,7 +29,11 @@ import {
 } from "@beutl/db";
 import { classifyNugetReleases, searchNugetPackages } from "../../packages/api/src/nuget/catalog";
 import { parseNuspec } from "../../packages/api/src/nuget/archive";
-import { listNugetTokens } from "../../packages/api/src/nuget/tokens";
+import { authenticateNuget, listNugetTokens } from "../../packages/api/src/nuget/tokens";
+import {
+  createTrustedPublisherKey,
+  deleteTrustedPublisher,
+} from "../../packages/api/src/nuget/trusted-publishers";
 import nugetApp from "../../packages/api/src/nuget/app";
 
 const connectionString = process.env.TEST_DATABASE_URL;
@@ -203,6 +207,15 @@ suite("NuGet publication invariants on CockroachDB", () => {
       "utf8",
     );
     for (const statement of invalidMigration.split(";").filter((s) => s.trim()))
+      await db.$executeRawUnsafe(statement);
+    const trustedPublishingMigration = await readFile(
+      new URL(
+        "../../packages/db/prisma/migrations/20261228000000_nuget_trusted_publishing/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    for (const statement of trustedPublishingMigration.split(";").filter((s) => s.trim()))
       await db.$executeRawUnsafe(statement);
     const table = await db.$queryRawUnsafe<{ create_statement: string }[]>(
       'SHOW CREATE TABLE "Release"',
@@ -1450,6 +1463,65 @@ suite("NuGet publication invariants on CockroachDB", () => {
     } finally {
       await db.nugetToken.deleteMany({ where: { userId: { in: [owner, other] } } });
       await db.$executeRaw`DELETE FROM "User" WHERE "id" IN (${owner}, ${other})`;
+    }
+  });
+  it("confirms a repository once and exchanges each workflow token once", async () => {
+    const userId = "trusted-owner";
+    await db.$executeRaw`INSERT INTO "User" ("id") VALUES (${userId})`;
+    const claims = {
+      exp: 0,
+      jti: "run-1",
+      event_name: "push",
+      repository: "Owner/Library",
+      repository_id: "1",
+      repository_owner_id: "2",
+      job_workflow_ref: "Owner/Library/.github/workflows/release.yml@refs/heads/main",
+    };
+    const audited = vi.fn(async () => {});
+    try {
+      const { id } = await db.nugetTrustedPublisher.create({
+        data: {
+          userId,
+          repositoryOwner: "owner",
+          repository: "library",
+          workflow: "release.yml",
+          packageIds: ["Library"],
+        },
+      });
+      // Another repository that took the name races the first exchange. One of them is confirmed.
+      const other = { ...claims, jti: "run-2", repository_id: "3", repository_owner_id: "4" };
+      const issued = await Promise.all(
+        [claims, other].map((each) => createTrustedPublisherKey(id, each, audited)),
+      );
+      expect(issued.filter(Boolean)).toHaveLength(1);
+      const confirmed = issued[0] ? claims : other;
+      const { secret } = issued.find(Boolean)!;
+      expect(await authenticateNuget(new Headers({ "X-NuGet-ApiKey": secret }))).toEqual({
+        userId,
+        canPush: true,
+        packageIds: ["Library"],
+      });
+      expect(await db.nugetTrustedPublisher.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        repositoryId: confirmed.repository_id,
+        repositoryOwnerId: confirmed.repository_owner_id,
+      });
+
+      await expect(createTrustedPublisherKey(id, confirmed, audited)).rejects.toThrow(
+        "already exchanged",
+      );
+      const replays = await Promise.allSettled(
+        [1, 2].map(() => createTrustedPublisherKey(id, { ...confirmed, jti: "run-3" }, audited)),
+      );
+      expect(replays.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect(await db.nugetToken.count({ where: { trustedPublisherId: id } })).toBe(2);
+      expect(await listNugetTokens(userId)).toEqual([]);
+
+      expect(await deleteTrustedPublisher(db, "someone-else", id)).toBe(false);
+      expect(await deleteTrustedPublisher(db, userId, id)).toBe(true);
+      expect(await db.nugetToken.count({ where: { userId } })).toBe(0);
+    } finally {
+      await db.nugetTrustedPublisher.deleteMany({ where: { userId } });
+      await db.$executeRaw`DELETE FROM "User" WHERE "id" = ${userId}`;
     }
   });
   it("reserves normalized identities after deleting a published release", async () => {

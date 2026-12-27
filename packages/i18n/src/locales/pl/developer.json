@@ -206,5 +206,38 @@
     "feed": "Źródło pakietów NuGet",
     "repository": "Repozytorium źródłowe",
     "details": "Szczegóły pakietu"
+  },
+  "trustedPublishing": {
+    "description": "Dodaj przepływ pracy GitHub Actions, aby publikować pakiety NuGet bez przechowywania klucza API.",
+    "add": "Dodaj przepływ pracy",
+    "empty": "Brak przepływów pracy.",
+    "scope": "Przepływ pracy będzie mógł publikować Twoje pakiety bez klucza API. Dodawaj tylko zaufane repozytoria.",
+    "repository": "Repozytorium GitHub",
+    "repositoryHelp": "Właściciel i nazwa repozytorium oddzielone ukośnikiem.",
+    "workflow": "Plik przepływu pracy",
+    "workflowHelp": "Nazwa pliku w katalogu .github/workflows.",
+    "environment": "Środowisko (opcjonalnie)",
+    "environmentHelp": "Po podaniu nazwy środowiska GitHub publikować będą mogły tylko zadania używające tego środowiska.",
+    "environmentName": "Środowisko: {{name}}",
+    "packageIds": "Identyfikatory pakietów (opcjonalnie)",
+    "packageIdsHelp": "Ogranicza to, co można publikować. Oddziel kilka identyfikatorów przecinkami. Jeśli pole jest puste, można publikować wszystkie Twoje pakiety.",
+    "packages": "Pakiety: {{names}}",
+    "allPackages": "Wszystkie pakiety",
+    "unconfirmed": "Niepotwierdzone",
+    "unconfirmedHelp": "Nie udało się potwierdzić, że repozytorium jest publiczne. Opublikuj pakiet do {{date}}, aby je potwierdzić.",
+    "expired": "Wygasło",
+    "expiredHelp": "Do {{date}} niczego nie opublikowano, więc ten wpis już nie działa. Usuń go i dodaj ponownie.",
+    "example": "Przykładowy przepływ pracy",
+    "exampleHelp": "Dodaj to do pliku {{file}}. Dostosuj krok kompilacji do swojego projektu.",
+    "copy": "Kopiuj",
+    "confirmDelete": "Usunąć „{{name}}”?",
+    "deleteDescription": "Ten przepływ pracy nie będzie już mógł publikować. Otrzymane wcześniej tymczasowe klucze API także przestaną działać.",
+    "errors": {
+      "requestFailed": "Operacja nie powiodła się. Spróbuj ponownie.",
+      "invalidSettings": "Sprawdź repozytorium, plik przepływu pracy, środowisko i identyfikatory pakietów.",
+      "alreadyExists": "Ten przepływ pracy został już dodany.",
+      "limitReached": "Możesz dodać maksymalnie 50 przepływów pracy. Najpierw usuń nieużywany.",
+      "notFound": "Nie znaleziono przepływu pracy."
+    }
   }
 }

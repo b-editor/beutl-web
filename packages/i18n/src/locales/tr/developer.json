@@ -204,5 +204,38 @@
     "feed": "NuGet paket kaynağı",
     "repository": "Kaynak deposu",
     "details": "Paket ayrıntıları"
+  },
+  "trustedPublishing": {
+    "description": "API anahtarı saklamadan NuGet paketleri yayımlamak için bir GitHub Actions iş akışı ekleyin.",
+    "add": "İş akışı ekle",
+    "empty": "Henüz iş akışı yok.",
+    "scope": "İş akışı, API anahtarı olmadan paketlerinizi yayımlayabilecek. Yalnızca güvendiğiniz depoları ekleyin.",
+    "repository": "GitHub deposu",
+    "repositoryHelp": "Eğik çizgiyle ayrılmış olarak sahibin ve deponun adı.",
+    "workflow": "İş akışı dosyası",
+    "workflowHelp": ".github/workflows içindeki dosyanın adı.",
+    "environment": "Ortam (isteğe bağlı)",
+    "environmentHelp": "Bir GitHub ortamının adını girerseniz yalnızca o ortamı kullanan işler yayımlayabilir.",
+    "environmentName": "Ortam: {{name}}",
+    "packageIds": "Paket kimlikleri (isteğe bağlı)",
+    "packageIdsHelp": "Yayımlanabilecekleri sınırlar. Birden çok kimliği virgülle ayırın. Boş bırakırsanız tüm paketleriniz yayımlanabilir.",
+    "packages": "Paketler: {{names}}",
+    "allPackages": "Tüm paketler",
+    "unconfirmed": "Doğrulanmadı",
+    "unconfirmedHelp": "Deponun herkese açık olduğu doğrulanamadı. Doğrulamak için {{date}} tarihine kadar bir paket yayımlayın.",
+    "expired": "Süresi doldu",
+    "expiredHelp": "{{date}} tarihine kadar hiçbir şey yayımlanmadığı için bu kayıt artık çalışmıyor. Silip yeniden ekleyin.",
+    "example": "Örnek iş akışı",
+    "exampleHelp": "Bunu {{file}} dosyasına ekleyin. Derleme adımını projenize göre değiştirin.",
+    "copy": "Kopyala",
+    "confirmDelete": "“{{name}}” silinsin mi?",
+    "deleteDescription": "Bu iş akışı artık yayımlayamayacak. Daha önce aldığı geçici API anahtarları da çalışmayı durduracak.",
+    "errors": {
+      "requestFailed": "İşlem başarısız oldu. Lütfen tekrar deneyin.",
+      "invalidSettings": "Depoyu, iş akışı dosyasını, ortamı ve paket kimliklerini kontrol edin.",
+      "alreadyExists": "Bu iş akışı zaten eklenmiş.",
+      "limitReached": "En fazla 50 iş akışı ekleyebilirsiniz. Önce kullanılmayan birini silin.",
+      "notFound": "İş akışı bulunamadı."
+    }
   }
 }

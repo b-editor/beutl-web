@@ -204,5 +204,38 @@
     "feed": "NuGet package source",
     "repository": "Source repository",
     "details": "Package details"
+  },
+  "trustedPublishing": {
+    "description": "Add a GitHub Actions workflow to publish NuGet packages without storing an API key.",
+    "add": "Add workflow",
+    "empty": "No workflows yet.",
+    "scope": "The workflow will be able to publish your packages without an API key. Add only repositories that you trust.",
+    "repository": "GitHub repository",
+    "repositoryHelp": "The owner and the repository name, separated by a slash.",
+    "workflow": "Workflow file",
+    "workflowHelp": "The name of the file in .github/workflows.",
+    "environment": "Environment (optional)",
+    "environmentHelp": "With the name of a GitHub environment, only jobs that use that environment can publish.",
+    "environmentName": "Environment: {{name}}",
+    "packageIds": "Package IDs (optional)",
+    "packageIdsHelp": "Limits what can be published. Separate several IDs with commas. If this is empty, all of your packages can be published.",
+    "packages": "Packages: {{names}}",
+    "allPackages": "All packages",
+    "unconfirmed": "Unconfirmed",
+    "unconfirmedHelp": "This could not be confirmed as a public repository. Publish a package by {{date}} to confirm it.",
+    "expired": "Expired",
+    "expiredHelp": "Nothing was published by {{date}}, so this no longer works. Delete it, then add it again.",
+    "example": "Example workflow",
+    "exampleHelp": "Add this to {{file}}. Change the build step to suit your project.",
+    "copy": "Copy",
+    "confirmDelete": "Delete “{{name}}”?",
+    "deleteDescription": "This workflow will no longer be able to publish. Temporary API keys that it already received will stop working too.",
+    "errors": {
+      "requestFailed": "The operation failed. Please try again.",
+      "invalidSettings": "Check the repository, workflow file, environment, and package IDs.",
+      "alreadyExists": "This workflow has already been added.",
+      "limitReached": "You can add up to 50 workflows. Delete an unused one first.",
+      "notFound": "Workflow not found."
+    }
   }
 }

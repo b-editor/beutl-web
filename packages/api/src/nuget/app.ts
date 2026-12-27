@@ -8,11 +8,17 @@ import {
   ReleaseLimitError,
 } from "@beutl/db";
 import { InvalidNugetPackageError } from "./archive";
-import { NUGET_PUSH_LIMIT, NugetOwnershipError, NugetPushTooLargeError } from "./push";
+import {
+  NUGET_PUSH_LIMIT,
+  NugetOwnershipError,
+  NugetPackageScopeError,
+  NugetPushTooLargeError,
+} from "./push";
 import { nugetOrigin, type NugetEnv } from "./protocol";
 import catalogRoutes from "./routes/catalog";
 import contentRoutes from "./routes/content";
 import publishRoutes from "./routes/publish";
+import tokenRoutes from "./routes/token";
 
 export type { NugetEnv } from "./protocol";
 
@@ -41,6 +47,7 @@ app.get("/", (c) => c.json({ service: "Beutl NuGet", index: `${nugetOrigin(c)}/v
 app.route("/v3", catalogRoutes);
 app.route("/v3", contentRoutes);
 app.route("/api/v2/package", publishRoutes);
+app.route("/api/v2/token", tokenRoutes);
 
 app.onError((error, c) => {
   if (error instanceof PackageIdentityReservedError) return c.json({ message: error.message }, 409);
@@ -53,6 +60,9 @@ app.onError((error, c) => {
       { message: "This package version already exists or was previously published" },
       409,
     );
+  }
+  if (error instanceof NugetPackageScopeError) {
+    return c.json({ message: "This API key may not publish this package" }, 403);
   }
   if (error instanceof NugetOwnershipError) {
     return c.json({ message: "Package belongs to another account" }, 403);

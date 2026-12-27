@@ -204,5 +204,38 @@
     "feed": "NuGet パッケージソース",
     "repository": "ソースコード",
     "details": "パッケージ情報"
+  },
+  "trustedPublishing": {
+    "description": "GitHub Actions のワークフローを登録すると、APIキーを保存せずに NuGet パッケージを公開できます。",
+    "add": "ワークフローを追加",
+    "empty": "登録したワークフローはありません",
+    "scope": "追加したワークフローは、APIキーなしであなたのパッケージを公開できます。信頼できるリポジトリだけを追加してください。",
+    "repository": "GitHub リポジトリ",
+    "repositoryHelp": "所有者とリポジトリの名前を / でつなげて入力します。",
+    "workflow": "ワークフローファイル",
+    "workflowHelp": ".github/workflows にあるファイルの名前です。",
+    "environment": "環境（任意）",
+    "environmentHelp": "GitHub の環境の名前を入力すると、その環境を使うジョブだけが公開できます。",
+    "environmentName": "環境: {{name}}",
+    "packageIds": "パッケージ ID（任意）",
+    "packageIdsHelp": "公開できるパッケージを絞ります。複数ある場合はカンマで区切ります。空欄の場合は、あなたのすべてのパッケージを公開できます。",
+    "packages": "パッケージ: {{names}}",
+    "allPackages": "すべてのパッケージ",
+    "unconfirmed": "未確認",
+    "unconfirmedHelp": "公開リポジトリとして確認できませんでした。{{date}}までにパッケージを一度公開すると、登録が確定します。",
+    "expired": "期限切れ",
+    "expiredHelp": "{{date}}までに公開されなかったため、使えなくなりました。削除してから、もう一度追加してください。",
+    "example": "ワークフローの設定例",
+    "exampleHelp": "{{file}} に、次の内容を追加します。ビルドの手順は、プロジェクトに合わせて変更してください。",
+    "copy": "コピー",
+    "confirmDelete": "「{{name}}」を削除しますか？",
+    "deleteDescription": "このワークフローからは公開できなくなります。発行済みの一時的なAPIキーも使えなくなります。",
+    "errors": {
+      "requestFailed": "操作に失敗しました。もう一度お試しください。",
+      "invalidSettings": "リポジトリ、ワークフローファイル、環境、パッケージ ID の入力を確認してください。",
+      "alreadyExists": "このワークフローはすでに登録されています。",
+      "limitReached": "登録できるワークフローは50個までです。不要なものを削除してください。",
+      "notFound": "ワークフローが見つかりません。"
+    }
   }
 }

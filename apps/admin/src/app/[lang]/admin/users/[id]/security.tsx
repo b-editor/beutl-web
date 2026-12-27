@@ -238,6 +238,13 @@ export async function SecuritySection({
           </li>
           <li>
             <Badge variant="outline">
+              {t("admin:users.security.trustedPublisherCount", {
+                value: overview.nugetTrustedPublisherCount,
+              })}
+            </Badge>
+          </li>
+          <li>
+            <Badge variant="outline">
               {t("admin:users.security.gitTokenCount", { value: overview.gitAccessTokenCount })}
             </Badge>
           </li>

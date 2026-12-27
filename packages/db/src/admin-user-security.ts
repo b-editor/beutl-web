@@ -23,6 +23,7 @@ export async function getUserSecurityOverview({
     refreshTokenFamilies,
     nativeDevices,
     nugetTokenCount,
+    nugetTrustedPublisherCount,
     gitAccessTokenCount,
   ] = await Promise.all([
     db.account.findMany({
@@ -71,6 +72,7 @@ export async function getUserSecurityOverview({
       take: USER_SECURITY_RELATION_LIMIT + 1,
     }),
     db.nugetToken.count({ where: { userId, revokedAt: null, expiresAt: { gt: now } } }),
+    db.nugetTrustedPublisher.count({ where: { userId } }),
     db.gitAccessToken.count({
       where: { ownerId: userId, revokedAt: null, repository: { deletedAt: null } },
     }),
@@ -82,6 +84,7 @@ export async function getUserSecurityOverview({
     refreshTokenFamilies,
     nativeDevices,
     nugetTokenCount,
+    nugetTrustedPublisherCount,
     gitAccessTokenCount,
   };
 }
@@ -94,6 +97,7 @@ export async function getUserSecurityOverview({
 // - メールで送った確認リンク (アカウントの削除など) は、サインインせずに使えるので消す。
 // - OAuth の付与は、セッションを削除しても残って更新を続けられるので、端末の登録とともに消す。
 // - NuGet と Git のトークンは、サインインとは別に使い続けられるので失効させる。
+// - NuGet の Trusted Publishing の登録は、GitHub Actions から新しいトークンを取り続けられるので消す。
 // Web の cookie キャッシュは、有効期限までは残る。
 export async function revokeAllUserSessions({
   userId,
@@ -120,6 +124,7 @@ export async function revokeAllUserSessions({
     where: { userId, revokedAt: null },
     data: { revokedAt: now },
   });
+  const nugetTrustedPublishers = await db.nugetTrustedPublisher.deleteMany({ where: { userId } });
   const gitAccessTokens = await db.gitAccessToken.updateMany({
     where: { ownerId: userId, revokedAt: null },
     data: { revokedAt: now },
@@ -129,6 +134,7 @@ export async function revokeAllUserSessions({
     refreshTokenFamilies: refreshTokenFamilies.count,
     nativeDevices: nativeDevices.count,
     nugetTokens: nugetTokens.count,
+    nugetTrustedPublishers: nugetTrustedPublishers.count,
     gitAccessTokens: gitAccessTokens.count,
   };
 }

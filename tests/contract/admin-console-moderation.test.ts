@@ -226,6 +226,7 @@ describe("administrator session revocation", () => {
       oauthRefreshToken: model(8),
       nativeDevice: model(3),
       nugetToken: model(4),
+      nugetTrustedPublisher: model(6),
       gitAccessToken: model(5),
     };
     await expect(
@@ -235,6 +236,7 @@ describe("administrator session revocation", () => {
       refreshTokenFamilies: 1,
       nativeDevices: 3,
       nugetTokens: 4,
+      nugetTrustedPublishers: 6,
       gitAccessTokens: 5,
     });
     for (const name of [
@@ -244,6 +246,7 @@ describe("administrator session revocation", () => {
       "oauthAccessToken",
       "oauthRefreshToken",
       "nativeDevice",
+      "nugetTrustedPublisher",
     ] as const)
       expect(prisma[name].deleteMany, name).toHaveBeenCalledWith({ where: { userId: "user-1" } });
     for (const [name, owner] of [
@@ -282,6 +285,7 @@ describe("administrator session revocation", () => {
       refreshTokenFamilies: 2,
       nativeDevices: 1,
       nugetTokens: 4,
+      nugetTrustedPublishers: 6,
       gitAccessTokens: 5,
     });
     await expect(revokeUserSessions({ userId: "user-1" })).resolves.toEqual({ success: true });
@@ -290,7 +294,7 @@ describe("administrator session revocation", () => {
         userId: "admin-1",
         action: "admin.userSessionsRevoked",
         details:
-          "userId: user-1, sessions: 3, refreshTokenFamilies: 2, nativeDevices: 1, nugetTokens: 4, gitAccessTokens: 5",
+          "userId: user-1, sessions: 3, refreshTokenFamilies: 2, nativeDevices: 1, nugetTokens: 4, nugetTrustedPublishers: 6, gitAccessTokens: 5",
       }),
     );
   });

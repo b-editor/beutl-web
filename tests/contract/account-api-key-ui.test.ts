@@ -12,7 +12,18 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/passkey-confirmation", () => ({ confirmWithPasskey: mocks.confirm }));
 vi.mock("@/lib/auth-guard", () => ({ authOrSignIn: async () => ({ user: { id: "owner" } }) }));
-vi.mock("@beutl/db", () => ({ getPasskeysByUserId: mocks.passkeys }));
+vi.mock("@beutl/db", () => ({
+  getPasskeysByUserId: mocks.passkeys,
+  getProfileByUserId: async () => ({ userName: "owner-name" }),
+}));
+vi.mock(
+  "../../apps/web/src/app/[lang]/(dashboard)/dashboard/developer/api-keys/trusted-publisher-actions",
+  () => ({
+    retrieveTrustedPublishers: async () => ({ success: true, data: [] }),
+    addTrustedPublisher: vi.fn(),
+    removeTrustedPublisher: vi.fn(),
+  }),
+);
 vi.mock(
   "../../apps/web/src/app/[lang]/(dashboard)/dashboard/account/security/api-key-actions",
   () => ({

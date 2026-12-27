@@ -30,6 +30,7 @@
     "./nuget/catalog": "./src/nuget/catalog.ts",
     "./nuget/tokens": "./src/nuget/tokens.ts",
     "./nuget/tickets": "./src/nuget/tickets.ts",
+    "./nuget/trusted-publishers": "./src/nuget/trusted-publishers.ts",
     "./package-checkout-discovery": "./src/package-checkout-discovery.ts",
     "./storage/move-object": "./src/storage/move-object.ts",
     "./account-deletion-stripe": "./src/account-deletion-stripe.ts",

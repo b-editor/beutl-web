@@ -67,6 +67,7 @@ describeWithCockroach("authentication-email security on CockroachDB", () => {
       "OauthRefreshToken",
       "NativeDevice",
       "NugetToken",
+      "NugetTrustedPublisher",
       "GitAccessToken",
     ])
       await client.query(

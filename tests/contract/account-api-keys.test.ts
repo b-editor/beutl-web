@@ -163,7 +163,12 @@ describe("Account security API keys", () => {
     });
     expect(db.nugetToken.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "owner", revokedAt: null, expiresAt: { gt: expect.any(Date) } },
+        where: {
+          userId: "owner",
+          trustedPublisherId: null,
+          revokedAt: null,
+          expiresAt: { gt: expect.any(Date) },
+        },
       }),
     );
     expect(db.gitRepository.findMany).not.toHaveBeenCalled();
@@ -374,7 +379,12 @@ describe("Account security API keys", () => {
       failure("repositoryLimitReached"),
     );
     expect(db.nugetToken.count).toHaveBeenCalledWith({
-      where: { userId: "owner", revokedAt: null, expiresAt: { gt: expect.any(Date) } },
+      where: {
+        userId: "owner",
+        trustedPublisherId: null,
+        revokedAt: null,
+        expiresAt: { gt: expect.any(Date) },
+      },
     });
     expect(db.gitAccessToken.count).toHaveBeenCalledWith({
       where: { repoId: repositoryId, ownerId: "owner", revokedAt: null },

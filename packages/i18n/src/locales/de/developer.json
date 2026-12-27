@@ -204,5 +204,38 @@
     "feed": "NuGet-Paketquelle",
     "repository": "Quell-Repository",
     "details": "Paketdetails"
+  },
+  "trustedPublishing": {
+    "description": "Fügen Sie einen GitHub-Actions-Workflow hinzu, um NuGet-Pakete zu veröffentlichen, ohne einen API-Schlüssel zu speichern.",
+    "add": "Workflow hinzufügen",
+    "empty": "Noch keine Workflows.",
+    "scope": "Der Workflow kann Ihre Pakete ohne API-Schlüssel veröffentlichen. Fügen Sie nur Repositorys hinzu, denen Sie vertrauen.",
+    "repository": "GitHub-Repository",
+    "repositoryHelp": "Besitzer und Name des Repositorys, getrennt durch einen Schrägstrich.",
+    "workflow": "Workflow-Datei",
+    "workflowHelp": "Der Name der Datei in .github/workflows.",
+    "environment": "Umgebung (optional)",
+    "environmentHelp": "Wenn Sie den Namen einer GitHub-Umgebung angeben, können nur Jobs mit dieser Umgebung veröffentlichen.",
+    "environmentName": "Umgebung: {{name}}",
+    "packageIds": "Paket-IDs (optional)",
+    "packageIdsHelp": "Beschränkt, was veröffentlicht werden kann. Trennen Sie mehrere IDs durch Kommas. Bleibt das Feld leer, können alle Ihre Pakete veröffentlicht werden.",
+    "packages": "Pakete: {{names}}",
+    "allPackages": "Alle Pakete",
+    "unconfirmed": "Unbestätigt",
+    "unconfirmedHelp": "Das Repository konnte nicht als öffentlich bestätigt werden. Veröffentlichen Sie bis zum {{date}} ein Paket, um es zu bestätigen.",
+    "expired": "Abgelaufen",
+    "expiredHelp": "Bis zum {{date}} wurde nichts veröffentlicht, daher funktioniert dieser Eintrag nicht mehr. Löschen Sie ihn und fügen Sie ihn erneut hinzu.",
+    "example": "Beispiel-Workflow",
+    "exampleHelp": "Fügen Sie dies in {{file}} ein. Passen Sie den Build-Schritt an Ihr Projekt an.",
+    "copy": "Kopieren",
+    "confirmDelete": "„{{name}}“ löschen?",
+    "deleteDescription": "Dieser Workflow kann dann nichts mehr veröffentlichen. Bereits erhaltene temporäre API-Schlüssel funktionieren ebenfalls nicht mehr.",
+    "errors": {
+      "requestFailed": "Der Vorgang ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "invalidSettings": "Überprüfen Sie Repository, Workflow-Datei, Umgebung und Paket-IDs.",
+      "alreadyExists": "Dieser Workflow wurde bereits hinzugefügt.",
+      "limitReached": "Sie können bis zu 50 Workflows hinzufügen. Löschen Sie zuerst einen nicht verwendeten.",
+      "notFound": "Workflow nicht gefunden."
+    }
   }
 }

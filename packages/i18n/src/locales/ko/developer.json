@@ -203,5 +203,38 @@
     "feed": "NuGet 패키지 소스",
     "repository": "소스 저장소",
     "details": "패키지 세부 정보"
+  },
+  "trustedPublishing": {
+    "description": "GitHub Actions 워크플로를 등록하면 API 키를 저장하지 않고 NuGet 패키지를 게시할 수 있습니다.",
+    "add": "워크플로 추가",
+    "empty": "등록한 워크플로가 없습니다.",
+    "scope": "추가한 워크플로는 API 키 없이 내 패키지를 게시할 수 있습니다. 신뢰할 수 있는 저장소만 추가해 주세요.",
+    "repository": "GitHub 저장소",
+    "repositoryHelp": "소유자와 저장소 이름을 /로 이어서 입력합니다.",
+    "workflow": "워크플로 파일",
+    "workflowHelp": ".github/workflows에 있는 파일의 이름입니다.",
+    "environment": "환경(선택 사항)",
+    "environmentHelp": "GitHub 환경의 이름을 입력하면 해당 환경을 사용하는 작업만 게시할 수 있습니다.",
+    "environmentName": "환경: {{name}}",
+    "packageIds": "패키지 ID(선택 사항)",
+    "packageIdsHelp": "게시할 수 있는 패키지를 제한합니다. 여러 개는 쉼표로 구분합니다. 비워 두면 내 모든 패키지를 게시할 수 있습니다.",
+    "packages": "패키지: {{names}}",
+    "allPackages": "모든 패키지",
+    "unconfirmed": "미확인",
+    "unconfirmedHelp": "공개 저장소로 확인하지 못했습니다. {{date}}까지 패키지를 한 번 게시하면 등록이 확정됩니다.",
+    "expired": "만료됨",
+    "expiredHelp": "{{date}}까지 게시되지 않아 사용할 수 없게 되었습니다. 삭제한 후 다시 추가해 주세요.",
+    "example": "워크플로 설정 예시",
+    "exampleHelp": "{{file}}에 다음 내용을 추가합니다. 빌드 단계는 프로젝트에 맞게 변경해 주세요.",
+    "copy": "복사",
+    "confirmDelete": "“{{name}}”을(를) 삭제할까요?",
+    "deleteDescription": "이 워크플로에서 더 이상 게시할 수 없습니다. 이미 발급된 임시 API 키도 사용할 수 없게 됩니다.",
+    "errors": {
+      "requestFailed": "작업에 실패했습니다. 다시 시도해 주세요.",
+      "invalidSettings": "저장소, 워크플로 파일, 환경, 패키지 ID를 확인해 주세요.",
+      "alreadyExists": "이미 등록된 워크플로입니다.",
+      "limitReached": "워크플로는 최대 50개까지 등록할 수 있습니다. 사용하지 않는 항목을 먼저 삭제해 주세요.",
+      "notFound": "워크플로를 찾을 수 없습니다."
+    }
   }
 }
