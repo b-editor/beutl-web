@@ -205,5 +205,38 @@
     "feed": "Source de paquets NuGet",
     "repository": "Dépôt source",
     "details": "Détails du paquet"
+  },
+  "trustedPublishing": {
+    "description": "Ajoutez un workflow GitHub Actions pour publier des paquets NuGet sans enregistrer de clé d'API.",
+    "add": "Ajouter un workflow",
+    "empty": "Aucun workflow pour le moment.",
+    "scope": "Le workflow pourra publier vos paquets sans clé d'API. N'ajoutez que des dépôts de confiance.",
+    "repository": "Dépôt GitHub",
+    "repositoryHelp": "Le propriétaire et le nom du dépôt, séparés par une barre oblique.",
+    "workflow": "Fichier de workflow",
+    "workflowHelp": "Le nom du fichier dans .github/workflows.",
+    "environment": "Environnement (facultatif)",
+    "environmentHelp": "Si vous indiquez le nom d'un environnement GitHub, seuls les jobs qui utilisent cet environnement peuvent publier.",
+    "environmentName": "Environnement : {{name}}",
+    "packageIds": "Identifiants des paquets (facultatif)",
+    "packageIdsHelp": "Limite ce qui peut être publié. Séparez plusieurs identifiants par des virgules. Si ce champ est vide, tous vos paquets peuvent être publiés.",
+    "packages": "Paquets : {{names}}",
+    "allPackages": "Tous les paquets",
+    "unconfirmed": "Non confirmé",
+    "unconfirmedHelp": "Impossible de confirmer que ce dépôt est public. Publiez un paquet avant le {{date}} pour le confirmer.",
+    "expired": "Expiré",
+    "expiredHelp": "Rien n'a été publié avant le {{date}}, cette entrée ne fonctionne donc plus. Supprimez-la, puis ajoutez-la de nouveau.",
+    "example": "Exemple de workflow",
+    "exampleHelp": "Ajoutez ceci à {{file}}. Adaptez l'étape de compilation à votre projet.",
+    "copy": "Copier",
+    "confirmDelete": "Supprimer « {{name}} » ?",
+    "deleteDescription": "Ce workflow ne pourra plus rien publier. Les clés d'API temporaires déjà reçues cesseront aussi de fonctionner.",
+    "errors": {
+      "requestFailed": "L'opération a échoué. Veuillez réessayer.",
+      "invalidSettings": "Vérifiez le dépôt, le fichier de workflow, l'environnement et les identifiants des paquets.",
+      "alreadyExists": "Ce workflow a déjà été ajouté.",
+      "limitReached": "Vous pouvez ajouter jusqu'à 50 workflows. Supprimez d'abord un workflow inutilisé.",
+      "notFound": "Workflow introuvable."
+    }
   }
 }

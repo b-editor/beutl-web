@@ -95,6 +95,7 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       "NativeAppAuth",
       "ConfirmationToken",
       "NugetToken",
+      "NugetTrustedPublisher",
       "GitRepository",
       "GitAccessToken",
     ]);
@@ -771,6 +772,14 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
     await db.nugetToken.create({
       data: { userId: "owner", name: "CI", tokenHash: "nuget", hint: "nuget", expiresAt },
     });
+    await db.nugetTrustedPublisher.create({
+      data: {
+        userId: "owner",
+        repositoryOwner: "owner",
+        repository: "project",
+        workflow: "release.yml",
+      },
+    });
     const { id: repoId } = await db.gitRepository.create({
       data: { ownerId: "owner", name: "Project" },
     });
@@ -783,7 +792,11 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       select: { id: true },
     });
     const before = await getUserSecurityOverview({ userId: "owner" });
-    expect(before).toMatchObject({ nugetTokenCount: 1, gitAccessTokenCount: 1 });
+    expect(before).toMatchObject({
+      nugetTokenCount: 1,
+      nugetTrustedPublisherCount: 1,
+      gitAccessTokenCount: 1,
+    });
     expect(before.nativeDevices).toEqual(
       expect.arrayContaining(registrations.map(({ id }) => expect.objectContaining({ id }))),
     );
@@ -792,7 +805,12 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       revokeAllUserSessions({ userId: "owner", prisma: tx }),
     );
 
-    expect(revoked).toMatchObject({ sessions: 1, nugetTokens: 1, gitAccessTokens: 1 });
+    expect(revoked).toMatchObject({
+      sessions: 1,
+      nugetTokens: 1,
+      nugetTrustedPublishers: 1,
+      gitAccessTokens: 1,
+    });
     expect(revoked.nativeDevices).toBeGreaterThanOrEqual(devices.length);
     for (const { tokens, key } of devices) {
       await expect(verifyNativeOAuthRequest(resourceRequest(tokens, key))).resolves.toBeNull();
@@ -805,6 +823,7 @@ function proof(key: ReturnType<typeof deviceKey>, url: string, method: string, t
       sessions: [],
       nativeDevices: [],
       nugetTokenCount: 0,
+      nugetTrustedPublisherCount: 0,
       gitAccessTokenCount: 0,
     });
   });

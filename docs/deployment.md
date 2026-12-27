@@ -305,6 +305,20 @@ exists. Git and LFS requests with an existing token do not
 read it. The column is nullable, so the Worker already running keeps working
 once the migration is applied.
 
+## NuGet Trusted Publishing
+
+Apply `20261228000000_nuget_trusted_publishing` to the production database
+before the NuGet, Web and Admin releases that include it. The migration adds
+`NugetTrustedPublisher` and two columns of `NugetToken`. The NuGet Worker reads
+them for every request with an API key, and the Web and Admin Workers for the API
+keys page and the administrator's view of a user; a Worker deployed first answers
+those requests with errors until they exist. The columns are nullable, so the
+Workers already running keep working once the migration is applied.
+
+No secret is needed. The NuGet Worker reads GitHub's public signing keys, and
+accepts only tokens issued for the audience `NUGET_PUBLIC_ORIGIN`. The Web Worker
+looks a repository up with its existing `GITHUB_PAT`.
+
 ## Publisher identities
 
 Apply `20260928010000_unique_profile_user_names` before enabling the updated

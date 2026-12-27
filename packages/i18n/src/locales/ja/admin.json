@@ -116,6 +116,7 @@
       "connectedAt": "接続日時",
       "apiKeys": "APIキー",
       "nugetKeyCount": "NuGet {{value}} 件",
+      "trustedPublisherCount": "Trusted Publishing {{value}} 件",
       "gitTokenCount": "Git {{value}} 件",
       "desktopSessions": "デスクトップアプリのサインイン (旧方式)",
       "signedInAt": "サインイン日時",
@@ -123,7 +124,7 @@
       "revokedAt": "失効 ({{date}})",
       "revoke": "すべてのサインインとAPIキーを失効",
       "revokeConfirmTitle": "すべてのサインインとAPIキーを失効させますか?",
-      "revokeConfirmDescription": "Web のセッション、接続中の端末・アプリ、旧方式のデスクトップアプリのサインイン、NuGet と Git のAPIキーをすべて失効させます。利用者は、もう一度サインインしてAPIキーを発行し直す必要があります。Web は最大 5 分、利用が続くことがあります。操作は監査ログに記録されます。",
+      "revokeConfirmDescription": "Web のセッション、接続中の端末・アプリ、旧方式のデスクトップアプリのサインイン、NuGet と Git のAPIキーをすべて失効させ、Trusted Publishing の登録を削除します。利用者は、もう一度サインインして、APIキーの発行と Trusted Publishing の登録をやり直す必要があります。Web は最大 5 分、利用が続くことがあります。操作は監査ログに記録されます。",
       "revokeSuccess": "サインインとAPIキーを失効させました",
       "revokeFailed": "サインインとAPIキーの失効に失敗しました"
     }

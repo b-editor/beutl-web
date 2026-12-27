@@ -203,5 +203,38 @@
     "feed": "Nguồn gói NuGet",
     "repository": "Kho mã nguồn",
     "details": "Chi tiết gói"
+  },
+  "trustedPublishing": {
+    "description": "Thêm một quy trình GitHub Actions để xuất bản gói NuGet mà không cần lưu khóa API.",
+    "add": "Thêm quy trình",
+    "empty": "Chưa có quy trình nào.",
+    "scope": "Quy trình này sẽ có thể xuất bản các gói của bạn mà không cần khóa API. Chỉ thêm những kho lưu trữ mà bạn tin tưởng.",
+    "repository": "Kho lưu trữ GitHub",
+    "repositoryHelp": "Tên chủ sở hữu và tên kho lưu trữ, cách nhau bằng dấu gạch chéo.",
+    "workflow": "Tệp quy trình",
+    "workflowHelp": "Tên tệp trong .github/workflows.",
+    "environment": "Môi trường (không bắt buộc)",
+    "environmentHelp": "Nếu nhập tên của một môi trường GitHub, chỉ những công việc dùng môi trường đó mới có thể xuất bản.",
+    "environmentName": "Môi trường: {{name}}",
+    "packageIds": "ID gói (không bắt buộc)",
+    "packageIdsHelp": "Giới hạn những gói có thể xuất bản. Phân cách nhiều ID bằng dấu phẩy. Nếu để trống, có thể xuất bản tất cả các gói của bạn.",
+    "packages": "Gói: {{names}}",
+    "allPackages": "Tất cả các gói",
+    "unconfirmed": "Chưa xác nhận",
+    "unconfirmedHelp": "Không thể xác nhận đây là kho lưu trữ công khai. Hãy xuất bản một gói trước ngày {{date}} để xác nhận.",
+    "expired": "Đã hết hạn",
+    "expiredHelp": "Không có gói nào được xuất bản trước ngày {{date}} nên mục này không còn hoạt động. Hãy xóa rồi thêm lại.",
+    "example": "Quy trình mẫu",
+    "exampleHelp": "Thêm nội dung này vào {{file}}. Hãy thay đổi bước dựng cho phù hợp với dự án của bạn.",
+    "copy": "Sao chép",
+    "confirmDelete": "Xóa “{{name}}”?",
+    "deleteDescription": "Quy trình này sẽ không thể xuất bản nữa. Các khóa API tạm thời đã cấp cũng sẽ ngừng hoạt động.",
+    "errors": {
+      "requestFailed": "Thao tác không thành công. Vui lòng thử lại.",
+      "invalidSettings": "Hãy kiểm tra kho lưu trữ, tệp quy trình, môi trường và ID gói.",
+      "alreadyExists": "Quy trình này đã được thêm.",
+      "limitReached": "Bạn có thể thêm tối đa 50 quy trình. Hãy xóa một quy trình không dùng trước.",
+      "notFound": "Không tìm thấy quy trình."
+    }
   }
 }

@@ -116,6 +116,7 @@
       "connectedAt": "Connected",
       "apiKeys": "API keys",
       "nugetKeyCount": "NuGet: {{value}}",
+      "trustedPublisherCount": "Trusted Publishing: {{value}}",
       "gitTokenCount": "Git: {{value}}",
       "desktopSessions": "Desktop app sign-ins (legacy)",
       "signedInAt": "Signed in",
@@ -123,7 +124,7 @@
       "revokedAt": "Revoked ({{date}})",
       "revoke": "Revoke all sign-ins and API keys",
       "revokeConfirmTitle": "Revoke all sign-ins and API keys?",
-      "revokeConfirmDescription": "This ends the web sessions, the connected devices and apps, and the legacy desktop sign-ins, and revokes the NuGet and Git API keys. The user has to sign in again and create new API keys. The web may keep working for up to 5 minutes. The action is recorded in the audit log.",
+      "revokeConfirmDescription": "This ends the web sessions, the connected devices and apps, and the legacy desktop sign-ins, revokes the NuGet and Git API keys, and deletes the trusted publishers. The user has to sign in again, create new API keys, and add the trusted publishers again. The web may keep working for up to 5 minutes. The action is recorded in the audit log.",
       "revokeSuccess": "Sign-ins and API keys revoked",
       "revokeFailed": "Failed to revoke the sign-ins and API keys"
     }

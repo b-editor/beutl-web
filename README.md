@@ -121,6 +121,32 @@ separately, under **Account → Security → Repository API keys**.
 dotnet nuget push package.nupkg --source https://nuget.beditor.net/v3/index.json --api-key <API_KEY>
 ```
 
+GitHub Actions can publish without a stored key (Trusted Publishing). Add the
+repository and workflow file under **Developer console → API keys**, then
+exchange the job's OIDC token for a push key that lasts one hour. The
+`NuGet/login` action does this when it is pointed at this server:
+
+```yaml
+permissions:
+  contents: read
+  id-token: write
+steps:
+  - uses: NuGet/login@v1
+    id: login
+    with:
+      user: <PROFILE_NAME>
+      token-service-url: https://nuget.beditor.net/api/v2/token
+      audience: https://nuget.beditor.net
+  - run: dotnet nuget push package.nupkg --source https://nuget.beditor.net/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+```
+
+`POST /api/v2/token` follows the protocol of nuget.org. A workflow is matched by
+its repository, file name and, when one is set, environment. The repository is
+also pinned to its numeric GitHub IDs: at once when it is public, and otherwise
+by the first push, which must happen within seven days. Each OIDC token works
+once, and `pull_request_target` runs are refused. The keys can publish all
+packages of the account, or only the package IDs set with the workflow.
+
 Push publishes a new release immediately. A new ID creates a development
 package; create user packages in the dashboard first. Push accepts `.nupkg`
 archives up to 50 MiB. Web uploads also verify the manifest ID/version.

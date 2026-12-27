@@ -1,7 +1,23 @@
 import { createHash, randomBytes } from "node:crypto";
+import { normalizeNugetId } from "@beutl/core";
 import { getDb, startRetryableTransaction, type PrismaTransaction } from "@beutl/db";
 
 const hash = (secret: string) => createHash("sha256").update(secret).digest("hex");
+
+/** A new key. Only its hash and hint are stored. */
+export function nugetSecret() {
+  const secret = `bn_${randomBytes(32).toString("hex")}`;
+  return { secret, tokenHash: hash(secret), hint: secret.slice(-6) };
+}
+
+// The keys that a user manages. Those of a trusted publisher expire within the hour, and go with it.
+const managed = (userId: string) => ({
+  userId,
+  trustedPublisherId: null,
+  revokedAt: null,
+  expiresAt: { gt: new Date() },
+});
+
 const summarySelect = {
   id: true,
   name: true,
@@ -19,7 +35,7 @@ export class NugetTokenLimitError extends Error {
 
 export async function listNugetTokens(userId: string) {
   return (await getDb()).nugetToken.findMany({
-    where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+    where: managed(userId),
     select: summarySelect,
     orderBy: { createdAt: "desc" },
   });
@@ -34,21 +50,17 @@ export async function createNugetToken(
 ) {
   if (!name.trim() || name.length > 100 || !Number.isInteger(days) || days < 1 || days > 365)
     throw new Error("Invalid API key settings");
-  const secret = `bn_${randomBytes(32).toString("hex")}`;
+  const { secret, tokenHash, hint } = nugetSecret();
   return startRetryableTransaction(async (tx) => {
-    if (
-      (await tx.nugetToken.count({
-        where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
-      })) >= 20
-    )
+    if ((await tx.nugetToken.count({ where: managed(userId) })) >= 20)
       throw new NugetTokenLimitError();
     const row = await tx.nugetToken.create({
       data: {
         userId,
         name: name.trim(),
         canPush,
-        tokenHash: hash(secret),
-        hint: secret.slice(-6),
+        tokenHash,
+        hint,
         expiresAt: new Date(Date.now() + days * 86400000),
       },
       select: summarySelect,
@@ -88,9 +100,26 @@ export async function authenticateNuget(headers: Headers) {
     await getDb()
   ).nugetToken.findUnique({
     where: { tokenHash: hash(secret) },
-    select: { userId: true, canPush: true, revokedAt: true, expiresAt: true },
+    select: {
+      userId: true,
+      canPush: true,
+      revokedAt: true,
+      expiresAt: true,
+      trustedPublisher: { select: { packageIds: true } },
+    },
   });
   return row && !row.revokedAt && row.expiresAt > new Date()
-    ? { userId: row.userId, canPush: row.canPush }
+    ? {
+        userId: row.userId,
+        canPush: row.canPush,
+        /** The packages that the key may publish. Empty for all packages of the user. */
+        packageIds: row.trustedPublisher?.packageIds ?? [],
+      }
     : null;
+}
+
+/** Whether a key limited to these packages, or to none, may publish the given one. */
+export function coversPackage(packageIds: readonly string[], id: string): boolean {
+  const name = normalizeNugetId(id);
+  return !packageIds.length || packageIds.some((allowed) => normalizeNugetId(allowed) === name);
 }

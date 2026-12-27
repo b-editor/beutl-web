@@ -47,6 +47,7 @@ model User {
   StorageUpload                StorageUpload[]
   GitRepository                GitRepository[]
   NugetToken                   NugetToken[]
+  nugetTrustedPublishers       NugetTrustedPublisher[]
   settingsSyncDocuments        SettingsSyncDocument[]
   remoteDevices                RemoteDevice[]
 }
@@ -919,7 +920,36 @@ model NugetToken {
   createdAt  DateTime @default(now())
   expiresAt  DateTime
   revokedAt  DateTime?
+  // Set on a key that a CI workflow received. Deleting the publisher deletes its keys.
+  trustedPublisherId String?
+  // `jti` of the OIDC token that was exchanged for the key. Each one works once.
+  oidcTokenId        String? @unique
   user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trustedPublisher   NugetTrustedPublisher? @relation(fields: [trustedPublisherId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([trustedPublisherId])
+}
+
+// A GitHub Actions workflow that may exchange its OIDC token for a short-lived
+// push key of the user (NuGet Trusted Publishing). The numeric IDs pin the
+// repository, so nobody can take it over by reusing its name. They are null
+// until GitHub confirms them, at registration or on the first exchange.
+model NugetTrustedPublisher {
+  id                String    @id @default(uuid())
+  userId            String
+  repositoryOwner   String
+  repository        String
+  workflow          String
+  environment       String?
+  // The packages that its keys may publish. Empty for all packages of the user.
+  packageIds        String[]  @default([])
+  repositoryOwnerId String?
+  repositoryId      String?
+  createdAt         DateTime  @default(now())
+  lastUsedAt        DateTime?
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokens            NugetToken[]
 
   @@index([userId])
 }

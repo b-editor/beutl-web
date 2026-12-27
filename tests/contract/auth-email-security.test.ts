@@ -69,6 +69,7 @@ const db = {
   oauthRefreshToken: { deleteMany: vi.fn() },
   nativeDevice: { deleteMany: vi.fn() },
   nugetToken: { updateMany: vi.fn() },
+  nugetTrustedPublisher: { deleteMany: vi.fn() },
   gitAccessToken: { updateMany: vi.fn() },
   verification: { create: vi.fn() },
   confirmationToken: { create: vi.fn(), findUnique: vi.fn(), deleteMany: vi.fn() },
@@ -200,6 +201,7 @@ beforeEach(() => {
     db.oauthRefreshToken.deleteMany,
     db.nativeDevice.deleteMany,
     db.nugetToken.updateMany,
+    db.nugetTrustedPublisher.deleteMany,
     db.gitAccessToken.updateMany,
   ])
     revoke.mockResolvedValue({ count: 0 });

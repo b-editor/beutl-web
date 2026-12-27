@@ -18,6 +18,7 @@ import {
   type PrismaTransaction,
 } from "@beutl/db";
 import { createStorageOperations } from "../storage/files";
+import { coversPackage } from "./tokens";
 import { blobReader, InvalidNugetPackageError, readNugetPackage } from "./archive";
 
 // Cloudflare accepts at most 100 MB in a request body on the Free and Pro
@@ -25,6 +26,8 @@ import { blobReader, InvalidNugetPackageError, readNugetPackage } from "./archiv
 export const NUGET_PUSH_LIMIT = 90 * 1024 * 1024;
 export class NugetPushTooLargeError extends Error {}
 export class NugetOwnershipError extends Error {}
+/** The key belongs to a trusted publisher that is limited to other packages. */
+export class NugetPackageScopeError extends Error {}
 /** The package has no project yet, and the push was told not to create one. */
 export class NugetUnknownPackageError extends Error {}
 
@@ -41,6 +44,8 @@ export type NugetPushOptions = {
    * gives a store extension its audience, rather than creating a development library as the CLI does.
    */
   requireExistingPackage?: boolean;
+  /** Refuse other IDs than these, unless the list is empty. */
+  packageIds?: readonly string[];
   /** Called after the push has committed, with the release it created and published. */
   onPublished?: (release: PublishedRelease) => Promise<void> | void;
 };
@@ -163,6 +168,7 @@ export async function pushNugetPackage(
   const { metadata } = nuget;
   const name = normalizeNugetId(metadata.id),
     version = normalizeNugetVersion(metadata.version);
+  if (!coversPackage(options.packageIds ?? [], name)) throw new NugetPackageScopeError();
   await checkIdentity(await getDb(), name, version, userId, options);
   const file = new File([body], `${name}.${version}.nupkg`, { type: "application/octet-stream" });
   // The publication transaction can run more than once; the release kept here is the last run's, which is the

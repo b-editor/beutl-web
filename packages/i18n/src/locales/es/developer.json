@@ -205,5 +205,38 @@
     "feed": "Origen de paquetes NuGet",
     "repository": "Repositorio de código fuente",
     "details": "Detalles del paquete"
+  },
+  "trustedPublishing": {
+    "description": "Añade un flujo de trabajo de GitHub Actions para publicar paquetes NuGet sin guardar una clave de API.",
+    "add": "Añadir flujo de trabajo",
+    "empty": "Aún no hay flujos de trabajo.",
+    "scope": "El flujo de trabajo podrá publicar tus paquetes sin una clave de API. Añade solo repositorios en los que confíes.",
+    "repository": "Repositorio de GitHub",
+    "repositoryHelp": "El propietario y el nombre del repositorio, separados por una barra.",
+    "workflow": "Archivo del flujo de trabajo",
+    "workflowHelp": "El nombre del archivo en .github/workflows.",
+    "environment": "Entorno (opcional)",
+    "environmentHelp": "Si indicas el nombre de un entorno de GitHub, solo podrán publicar los trabajos que usen ese entorno.",
+    "environmentName": "Entorno: {{name}}",
+    "packageIds": "ID de los paquetes (opcional)",
+    "packageIdsHelp": "Limita lo que se puede publicar. Separa varios ID con comas. Si lo dejas vacío, se podrán publicar todos tus paquetes.",
+    "packages": "Paquetes: {{names}}",
+    "allPackages": "Todos los paquetes",
+    "unconfirmed": "Sin confirmar",
+    "unconfirmedHelp": "No se pudo confirmar que el repositorio sea público. Publica un paquete antes del {{date}} para confirmarlo.",
+    "expired": "Caducado",
+    "expiredHelp": "No se publicó nada antes del {{date}}, así que ya no funciona. Elimínalo y vuelve a añadirlo.",
+    "example": "Ejemplo de flujo de trabajo",
+    "exampleHelp": "Añade esto a {{file}}. Adapta el paso de compilación a tu proyecto.",
+    "copy": "Copiar",
+    "confirmDelete": "¿Eliminar «{{name}}»?",
+    "deleteDescription": "Este flujo de trabajo ya no podrá publicar. Las claves de API temporales que haya recibido también dejarán de funcionar.",
+    "errors": {
+      "requestFailed": "La operación ha fallado. Inténtalo de nuevo.",
+      "invalidSettings": "Revisa el repositorio, el archivo del flujo de trabajo, el entorno y los ID de los paquetes.",
+      "alreadyExists": "Este flujo de trabajo ya está añadido.",
+      "limitReached": "Puedes añadir hasta 50 flujos de trabajo. Elimina primero uno que no uses.",
+      "notFound": "No se encontró el flujo de trabajo."
+    }
   }
 }

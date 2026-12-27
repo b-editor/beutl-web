@@ -253,7 +253,7 @@ export async function revokeUserSessions({ userId }: { userId: string }): Promis
       await addAuditLog({
         userId: session.user.id,
         action: auditLogActions.admin.userSessionsRevoked,
-        details: `userId: ${userId}, sessions: ${revoked.sessions}, refreshTokenFamilies: ${revoked.refreshTokenFamilies}, nativeDevices: ${revoked.nativeDevices}, nugetTokens: ${revoked.nugetTokens}, gitAccessTokens: ${revoked.gitAccessTokens}`,
+        details: `userId: ${userId}, sessions: ${revoked.sessions}, refreshTokenFamilies: ${revoked.refreshTokenFamilies}, nativeDevices: ${revoked.nativeDevices}, nugetTokens: ${revoked.nugetTokens}, nugetTrustedPublishers: ${revoked.nugetTrustedPublishers}, gitAccessTokens: ${revoked.gitAccessTokens}`,
         prisma: tx,
       });
       return revoked;

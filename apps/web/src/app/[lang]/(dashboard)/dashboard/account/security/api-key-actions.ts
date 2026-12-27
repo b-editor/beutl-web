@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { authenticated, type SafeSession } from "@/lib/auth-guard";
 import { GitRepositoryError, hostedGit } from "@/lib/git-repositories";
+import { isRecentlyConfirmed } from "@/lib/recent-confirmation";
 import {
   createGitAccessToken,
   listAccountGitAccessTokens,
@@ -17,12 +18,7 @@ import {
   revokeNugetToken,
 } from "@beutl/api/nuget/tokens";
 import { isGitRepositoryId, isValidGitAccessTokenName, type ActionResult } from "@beutl/core";
-import {
-  hasRecentPasskeyConfirmation,
-  isRecentSignIn,
-  startRetryableTransaction,
-  type PrismaTransaction,
-} from "@beutl/db";
+import { startRetryableTransaction, type PrismaTransaction } from "@beutl/db";
 import { addAuditLog, auditLogActions } from "@beutl/next/audit-log";
 import { getLanguage } from "@beutl/next/language";
 import { getTranslation } from "@beutl/i18n";
@@ -65,13 +61,6 @@ class ApiKeyError extends Error {
   ) {
     super(code);
   }
-}
-
-/** A key outlives the session that creates it, so a session alone is not enough to create one. */
-async function requireRecentConfirmation(session: SafeSession) {
-  const current = { userId: session.user.id, sessionId: session.session.id };
-  if (!(await hasRecentPasskeyConfirmation(current)) || !(await isRecentSignIn(current)))
-    throw new ApiKeyError("signInAgain");
 }
 
 async function action<T>(
@@ -170,7 +159,7 @@ export async function createApiKey(input: ApiKeySettings): Promise<ActionResult<
   return action(async (userId, session) => {
     const parsed = settings.safeParse(input);
     if (!parsed.success) throw new ApiKeyError("invalidSettings");
-    await requireRecentConfirmation(session);
+    if (!(await isRecentlyConfirmed(session))) throw new ApiKeyError("signInAgain");
     const data = parsed.data;
     // In the transaction of the key: a failure here must not leave a key whose secret is lost.
     const recordCreation = (prisma: PrismaTransaction, id: string) =>

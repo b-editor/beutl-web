@@ -7,12 +7,12 @@ import {
   reservePublishedReleaseIdentity,
   startRetryableTransaction,
 } from "@beutl/db";
-import { authenticateNuget } from "../tokens";
+import { authenticateNuget, coversPackage } from "../tokens";
 import { consumeRateLimits } from "../../api/rate-limit";
-import { nugetPushLimits, pushNugetPackage } from "../push";
+import { NugetPackageScopeError, nugetPushLimits, pushNugetPackage } from "../push";
 import type { NugetEnv } from "../protocol";
 
-type PublishEnv = NugetEnv & { Variables: { publisherId: string } };
+type PublishEnv = NugetEnv & { Variables: { publisherId: string; packageIds: string[] } };
 const routes = new Hono<PublishEnv>();
 
 const requirePushKey = defineMiddleware<PublishEnv>(async (c, next) => {
@@ -22,6 +22,7 @@ const requirePushKey = defineMiddleware<PublishEnv>(async (c, next) => {
     return c.json({ message: "A push-enabled API key is required" }, auth ? 403 : 401);
   }
   c.set("publisherId", auth.userId);
+  c.set("packageIds", auth.packageIds);
   await next();
 });
 
@@ -30,17 +31,21 @@ routes.put("/", requirePushKey, async (c) => {
     await c.req.raw.body?.cancel();
     return c.json({ message: "Too many pushes. Try again later." }, 429);
   }
-  const result = await pushNugetPackage(c.req.raw, c.get("publisherId"), c.env?.execution);
+  const result = await pushNugetPackage(c.req.raw, c.get("publisherId"), c.env?.execution, {
+    packageIds: c.get("packageIds"),
+  });
   return result.kind === "created"
     ? c.body(null, 201)
     : c.json({ message: "Storage quota exceeded" }, 413);
 });
 
 routes.on(["DELETE", "POST"], "/:id/:version", requirePushKey, async (c) => {
+  const id = normalizeNugetId(c.req.param("id"));
   const version = normalizeNugetVersion(c.req.param("version"));
+  if (!coversPackage(c.get("packageIds"), id)) throw new NugetPackageScopeError();
   const result = await startRetryableTransaction(async (tx) => {
     const pkg = await tx.package.findFirst({
-      where: { name: packageNameFilter(normalizeNugetId(c.req.param("id"))) },
+      where: { name: packageNameFilter(id) },
       include: {
         Release: {
           where: { nugetVersion: version },

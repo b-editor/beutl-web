@@ -12,6 +12,8 @@ export { formatAmount, isZeroDecimalCurrency } from "./currency-formatter";
 export { toLocaleTag, formatDate, formatDateTime } from "./locale";
 export { getRelativeTimeDifference } from "./relative-time";
 export { isValidNuGetVersionRange } from "./nuget-version-range";
+export { nugetTrustedWorkflowExample, parseNugetTrustedWorkflow } from "./nuget-trusted-publisher";
+export type { NugetTrustedWorkflow } from "./nuget-trusted-publisher";
 export { trustedClientAddress } from "./client-address";
 export { randomString, randomUuid, createHash } from "./create-hash";
 export { cn, formatBytes } from "./utils";

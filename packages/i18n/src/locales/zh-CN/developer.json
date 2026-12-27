@@ -203,5 +203,38 @@
     "feed": "NuGet 包源",
     "repository": "源代码仓库",
     "details": "包详细信息"
+  },
+  "trustedPublishing": {
+    "description": "添加 GitHub Actions 工作流后，无需保存 API 密钥即可发布 NuGet 包。",
+    "add": "添加工作流",
+    "empty": "还没有工作流。",
+    "scope": "该工作流无需 API 密钥即可发布你的包。请只添加你信任的仓库。",
+    "repository": "GitHub 仓库",
+    "repositoryHelp": "所有者和仓库名称，用斜杠分隔。",
+    "workflow": "工作流文件",
+    "workflowHelp": ".github/workflows 中的文件名。",
+    "environment": "环境（可选）",
+    "environmentHelp": "填写 GitHub 环境的名称后，只有使用该环境的作业才能发布。",
+    "environmentName": "环境：{{name}}",
+    "packageIds": "包 ID（可选）",
+    "packageIdsHelp": "限制可以发布的包。多个 ID 用逗号分隔。留空则可以发布你的所有包。",
+    "packages": "包：{{names}}",
+    "allPackages": "所有包",
+    "unconfirmed": "未确认",
+    "unconfirmedHelp": "无法确认这是公开仓库。请在 {{date}} 前发布一次包以完成确认。",
+    "expired": "已过期",
+    "expiredHelp": "在 {{date}} 前没有发布任何包，因此已失效。请删除后重新添加。",
+    "example": "工作流示例",
+    "exampleHelp": "将以下内容添加到 {{file}}。请根据你的项目修改构建步骤。",
+    "copy": "复制",
+    "confirmDelete": "要删除“{{name}}”吗？",
+    "deleteDescription": "此工作流将无法再发布。已发放的临时 API 密钥也会失效。",
+    "errors": {
+      "requestFailed": "操作失败，请重试。",
+      "invalidSettings": "请检查仓库、工作流文件、环境和包 ID。",
+      "alreadyExists": "该工作流已添加。",
+      "limitReached": "最多可添加 50 个工作流。请先删除不用的工作流。",
+      "notFound": "找不到该工作流。"
+    }
   }
 }

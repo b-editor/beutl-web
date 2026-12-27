@@ -205,5 +205,38 @@
     "feed": "Origine pacchetti NuGet",
     "repository": "Repository del codice sorgente",
     "details": "Dettagli del pacchetto"
+  },
+  "trustedPublishing": {
+    "description": "Aggiungi un workflow di GitHub Actions per pubblicare pacchetti NuGet senza salvare una chiave API.",
+    "add": "Aggiungi workflow",
+    "empty": "Nessun workflow.",
+    "scope": "Il workflow potrà pubblicare i tuoi pacchetti senza una chiave API. Aggiungi solo repository di cui ti fidi.",
+    "repository": "Repository GitHub",
+    "repositoryHelp": "Il proprietario e il nome del repository, separati da una barra.",
+    "workflow": "File del workflow",
+    "workflowHelp": "Il nome del file in .github/workflows.",
+    "environment": "Ambiente (facoltativo)",
+    "environmentHelp": "Se indichi il nome di un ambiente GitHub, solo i job che usano quell'ambiente possono pubblicare.",
+    "environmentName": "Ambiente: {{name}}",
+    "packageIds": "ID dei pacchetti (facoltativo)",
+    "packageIdsHelp": "Limita ciò che può essere pubblicato. Separa più ID con virgole. Se il campo è vuoto, è possibile pubblicare tutti i tuoi pacchetti.",
+    "packages": "Pacchetti: {{names}}",
+    "allPackages": "Tutti i pacchetti",
+    "unconfirmed": "Non confermato",
+    "unconfirmedHelp": "Non è stato possibile confermare che il repository sia pubblico. Pubblica un pacchetto entro il {{date}} per confermarlo.",
+    "expired": "Scaduto",
+    "expiredHelp": "Non è stato pubblicato nulla entro il {{date}}, quindi non funziona più. Eliminalo e aggiungilo di nuovo.",
+    "example": "Esempio di workflow",
+    "exampleHelp": "Aggiungi questo a {{file}}. Adatta il passaggio di compilazione al tuo progetto.",
+    "copy": "Copia",
+    "confirmDelete": "Eliminare “{{name}}”?",
+    "deleteDescription": "Questo workflow non potrà più pubblicare. Anche le chiavi API temporanee già ricevute smetteranno di funzionare.",
+    "errors": {
+      "requestFailed": "L'operazione non è riuscita. Riprova.",
+      "invalidSettings": "Controlla il repository, il file del workflow, l'ambiente e gli ID dei pacchetti.",
+      "alreadyExists": "Questo workflow è già stato aggiunto.",
+      "limitReached": "Puoi aggiungere al massimo 50 workflow. Elimina prima uno inutilizzato.",
+      "notFound": "Workflow non trovato."
+    }
   }
 }
