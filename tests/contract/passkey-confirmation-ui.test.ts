@@ -150,7 +150,23 @@ describe("passkey confirmation", () => {
     mocks.createKey.mockImplementation(async () => {
       // The server only accepts a key after the confirmation.
       expect(mocks.signIn).toHaveBeenCalledTimes(prompts);
-      return { success: false, message: "refused by the server" };
+      return {
+        success: true,
+        data: {
+          secret: "bgt_fixture_only",
+          key: {
+            kind: "repository",
+            id: "key",
+            name: "CI",
+            hint: "only",
+            scope: "read",
+            repositoryId: "repo",
+            repositoryName: "Project",
+            createdAt: "2026-12-28T00:00:00Z",
+            lastUsedAt: null,
+          },
+        },
+      };
     });
     await render(
       createElement(RepositoryConnectionDialog, {
@@ -170,8 +186,11 @@ describe("passkey confirmation", () => {
     });
     expect(mocks.signIn).toHaveBeenCalledTimes(prompts);
     expect(mocks.createKey).toHaveBeenCalledTimes(created);
+    expect(document.querySelector<HTMLInputElement>("#repository-token")?.value).toBe(
+      created ? "bgt_fixture_only" : undefined,
+    );
     expect(document.querySelector('[role="alert"]')?.textContent).toBe(
-      created ? "refused by the server" : "account:apiKeys.errors.requestFailed",
+      created ? undefined : "account:apiKeys.errors.requestFailed",
     );
   });
 
