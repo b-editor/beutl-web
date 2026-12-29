@@ -49,6 +49,7 @@ export function isAvailableLanguage(value: string): boolean {
 export const namespaces = [
   "translation",
   "main",
+  "landing",
   "store",
   "storage",
   "account",

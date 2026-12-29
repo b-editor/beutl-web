@@ -12,22 +12,18 @@ import { pathToFileURL } from "node:url";
 // run's Lighthouse JSON/HTML reports plus summary.json to .lighthouse/.
 //
 // Thresholds are regression alarms relative to the measured baseline in
-// docs/performance.md, not Core Web Vitals "good" targets: the landing
-// pages' LCP element is the showcase <video>, so their baseline LCP is
-// far above 2.5 s and varies widely between runs (7.7-11.6 s across
-// measurement sessions) while the performance score stays stable,
-// so the landing LCP alarm sits above that range. Below-
+// docs/performance.md, not Core Web Vitals "good" targets. Below-
 // threshold results warn by default; set LIGHTHOUSE_STRICT=1 to fail
 // instead. LIGHTHOUSE_RUNS overrides the number of runs per page
 // (median is reported).
 const PAGES = [
   {
     path: "/en",
-    thresholds: { performance: 60, lcpMs: 12_000, cls: 0.1, tbtMs: 300 },
+    thresholds: { performance: 85, lcpMs: 4_000, cls: 0.1, tbtMs: 300 },
   },
   {
     path: "/ja",
-    thresholds: { performance: 60, lcpMs: 12_000, cls: 0.1, tbtMs: 300 },
+    thresholds: { performance: 85, lcpMs: 4_000, cls: 0.1, tbtMs: 300 },
   },
   {
     path: "/en/account/sign-in",

@@ -9,6 +9,7 @@ import ja_auth from "./locales/ja/auth.json";
 import ja_dashboard from "./locales/ja/dashboard.json";
 import ja_developer from "./locales/ja/developer.json";
 import ja_feedback from "./locales/ja/feedback.json";
+import ja_landing from "./locales/ja/landing.json";
 import ja_main from "./locales/ja/main.json";
 import ja_preview from "./locales/ja/preview.json";
 import ja_storage from "./locales/ja/storage.json";
@@ -21,6 +22,7 @@ import en_auth from "./locales/en/auth.json";
 import en_dashboard from "./locales/en/dashboard.json";
 import en_developer from "./locales/en/developer.json";
 import en_feedback from "./locales/en/feedback.json";
+import en_landing from "./locales/en/landing.json";
 import en_main from "./locales/en/main.json";
 import en_preview from "./locales/en/preview.json";
 import en_storage from "./locales/en/storage.json";
@@ -32,6 +34,7 @@ import zhCN_auth from "./locales/zh-CN/auth.json";
 import zhCN_dashboard from "./locales/zh-CN/dashboard.json";
 import zhCN_developer from "./locales/zh-CN/developer.json";
 import zhCN_feedback from "./locales/zh-CN/feedback.json";
+import zhCN_landing from "./locales/zh-CN/landing.json";
 import zhCN_main from "./locales/zh-CN/main.json";
 import zhCN_preview from "./locales/zh-CN/preview.json";
 import zhCN_storage from "./locales/zh-CN/storage.json";
@@ -43,6 +46,7 @@ import ko_auth from "./locales/ko/auth.json";
 import ko_dashboard from "./locales/ko/dashboard.json";
 import ko_developer from "./locales/ko/developer.json";
 import ko_feedback from "./locales/ko/feedback.json";
+import ko_landing from "./locales/ko/landing.json";
 import ko_main from "./locales/ko/main.json";
 import ko_preview from "./locales/ko/preview.json";
 import ko_storage from "./locales/ko/storage.json";
@@ -54,6 +58,7 @@ import es_auth from "./locales/es/auth.json";
 import es_dashboard from "./locales/es/dashboard.json";
 import es_developer from "./locales/es/developer.json";
 import es_feedback from "./locales/es/feedback.json";
+import es_landing from "./locales/es/landing.json";
 import es_main from "./locales/es/main.json";
 import es_preview from "./locales/es/preview.json";
 import es_storage from "./locales/es/storage.json";
@@ -65,6 +70,7 @@ import de_auth from "./locales/de/auth.json";
 import de_dashboard from "./locales/de/dashboard.json";
 import de_developer from "./locales/de/developer.json";
 import de_feedback from "./locales/de/feedback.json";
+import de_landing from "./locales/de/landing.json";
 import de_main from "./locales/de/main.json";
 import de_preview from "./locales/de/preview.json";
 import de_storage from "./locales/de/storage.json";
@@ -76,6 +82,7 @@ import fr_auth from "./locales/fr/auth.json";
 import fr_dashboard from "./locales/fr/dashboard.json";
 import fr_developer from "./locales/fr/developer.json";
 import fr_feedback from "./locales/fr/feedback.json";
+import fr_landing from "./locales/fr/landing.json";
 import fr_main from "./locales/fr/main.json";
 import fr_preview from "./locales/fr/preview.json";
 import fr_storage from "./locales/fr/storage.json";
@@ -87,6 +94,7 @@ import it_auth from "./locales/it/auth.json";
 import it_dashboard from "./locales/it/dashboard.json";
 import it_developer from "./locales/it/developer.json";
 import it_feedback from "./locales/it/feedback.json";
+import it_landing from "./locales/it/landing.json";
 import it_main from "./locales/it/main.json";
 import it_preview from "./locales/it/preview.json";
 import it_storage from "./locales/it/storage.json";
@@ -98,6 +106,7 @@ import pl_auth from "./locales/pl/auth.json";
 import pl_dashboard from "./locales/pl/dashboard.json";
 import pl_developer from "./locales/pl/developer.json";
 import pl_feedback from "./locales/pl/feedback.json";
+import pl_landing from "./locales/pl/landing.json";
 import pl_main from "./locales/pl/main.json";
 import pl_preview from "./locales/pl/preview.json";
 import pl_storage from "./locales/pl/storage.json";
@@ -109,6 +118,7 @@ import ptBR_auth from "./locales/pt-BR/auth.json";
 import ptBR_dashboard from "./locales/pt-BR/dashboard.json";
 import ptBR_developer from "./locales/pt-BR/developer.json";
 import ptBR_feedback from "./locales/pt-BR/feedback.json";
+import ptBR_landing from "./locales/pt-BR/landing.json";
 import ptBR_main from "./locales/pt-BR/main.json";
 import ptBR_preview from "./locales/pt-BR/preview.json";
 import ptBR_storage from "./locales/pt-BR/storage.json";
@@ -120,6 +130,7 @@ import ru_auth from "./locales/ru/auth.json";
 import ru_dashboard from "./locales/ru/dashboard.json";
 import ru_developer from "./locales/ru/developer.json";
 import ru_feedback from "./locales/ru/feedback.json";
+import ru_landing from "./locales/ru/landing.json";
 import ru_main from "./locales/ru/main.json";
 import ru_preview from "./locales/ru/preview.json";
 import ru_storage from "./locales/ru/storage.json";
@@ -131,6 +142,7 @@ import tr_auth from "./locales/tr/auth.json";
 import tr_dashboard from "./locales/tr/dashboard.json";
 import tr_developer from "./locales/tr/developer.json";
 import tr_feedback from "./locales/tr/feedback.json";
+import tr_landing from "./locales/tr/landing.json";
 import tr_main from "./locales/tr/main.json";
 import tr_preview from "./locales/tr/preview.json";
 import tr_storage from "./locales/tr/storage.json";
@@ -142,6 +154,7 @@ import vi_auth from "./locales/vi/auth.json";
 import vi_dashboard from "./locales/vi/dashboard.json";
 import vi_developer from "./locales/vi/developer.json";
 import vi_feedback from "./locales/vi/feedback.json";
+import vi_landing from "./locales/vi/landing.json";
 import vi_main from "./locales/vi/main.json";
 import vi_preview from "./locales/vi/preview.json";
 import vi_storage from "./locales/vi/storage.json";
@@ -157,6 +170,7 @@ export const resources = {
     dashboard: ja_dashboard,
     developer: ja_developer,
     feedback: ja_feedback,
+    landing: ja_landing,
     main: ja_main,
     preview: ja_preview,
     storage: ja_storage,
@@ -171,6 +185,7 @@ export const resources = {
     dashboard: en_dashboard,
     developer: en_developer,
     feedback: en_feedback,
+    landing: en_landing,
     main: en_main,
     preview: en_preview,
     storage: en_storage,
@@ -184,6 +199,7 @@ export const resources = {
     dashboard: zhCN_dashboard,
     developer: zhCN_developer,
     feedback: zhCN_feedback,
+    landing: zhCN_landing,
     main: zhCN_main,
     preview: zhCN_preview,
     storage: zhCN_storage,
@@ -197,6 +213,7 @@ export const resources = {
     dashboard: ko_dashboard,
     developer: ko_developer,
     feedback: ko_feedback,
+    landing: ko_landing,
     main: ko_main,
     preview: ko_preview,
     storage: ko_storage,
@@ -210,6 +227,7 @@ export const resources = {
     dashboard: es_dashboard,
     developer: es_developer,
     feedback: es_feedback,
+    landing: es_landing,
     main: es_main,
     preview: es_preview,
     storage: es_storage,
@@ -223,6 +241,7 @@ export const resources = {
     dashboard: de_dashboard,
     developer: de_developer,
     feedback: de_feedback,
+    landing: de_landing,
     main: de_main,
     preview: de_preview,
     storage: de_storage,
@@ -236,6 +255,7 @@ export const resources = {
     dashboard: fr_dashboard,
     developer: fr_developer,
     feedback: fr_feedback,
+    landing: fr_landing,
     main: fr_main,
     preview: fr_preview,
     storage: fr_storage,
@@ -249,6 +269,7 @@ export const resources = {
     dashboard: it_dashboard,
     developer: it_developer,
     feedback: it_feedback,
+    landing: it_landing,
     main: it_main,
     preview: it_preview,
     storage: it_storage,
@@ -262,6 +283,7 @@ export const resources = {
     dashboard: pl_dashboard,
     developer: pl_developer,
     feedback: pl_feedback,
+    landing: pl_landing,
     main: pl_main,
     preview: pl_preview,
     storage: pl_storage,
@@ -275,6 +297,7 @@ export const resources = {
     dashboard: ptBR_dashboard,
     developer: ptBR_developer,
     feedback: ptBR_feedback,
+    landing: ptBR_landing,
     main: ptBR_main,
     preview: ptBR_preview,
     storage: ptBR_storage,
@@ -288,6 +311,7 @@ export const resources = {
     dashboard: ru_dashboard,
     developer: ru_developer,
     feedback: ru_feedback,
+    landing: ru_landing,
     main: ru_main,
     preview: ru_preview,
     storage: ru_storage,
@@ -301,6 +325,7 @@ export const resources = {
     dashboard: tr_dashboard,
     developer: tr_developer,
     feedback: tr_feedback,
+    landing: tr_landing,
     main: tr_main,
     preview: tr_preview,
     storage: tr_storage,
@@ -314,6 +339,7 @@ export const resources = {
     dashboard: vi_dashboard,
     developer: vi_developer,
     feedback: vi_feedback,
+    landing: vi_landing,
     main: vi_main,
     preview: vi_preview,
     storage: vi_storage,

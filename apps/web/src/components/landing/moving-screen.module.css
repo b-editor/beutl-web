@@ -1,0 +1,32 @@
+/*
+  A part of a screen, with what moves on it over what does not.
+  On a phone it can show less than the whole width, and larger.
+*/
+.part {
+  position: relative;
+  aspect-ratio: var(--phone-ratio);
+}
+.screen {
+  position: absolute;
+  top: 0;
+  left: var(--phone-left);
+  width: var(--phone-width);
+  aspect-ratio: var(--screen-ratio);
+  container-type: inline-size;
+}
+.screen > :is(img, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+@media (min-width: 821px) {
+  .part {
+    aspect-ratio: var(--ratio);
+  }
+  .screen {
+    left: 0;
+    width: 100%;
+  }
+}

@@ -1,17 +1,9 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { availableLanguages, getTranslation } from "@beutl/i18n";
-import { cn } from "@beutl/core";
-import EasingDemo, { type EasingName } from "@/components/easing-demo";
-import EffectsDemo from "@/components/effects-demo";
-import FeaturesToc from "@/components/features-toc";
-import AgentDemoVideo from "@/components/landing/agent-demo-video";
-import BentoSection from "@/components/landing/bento-section";
 import type { DownloadCtaProps } from "@/components/landing/download-cta";
-import DownloadSection, { DOWNLOAD_SECTION_ID } from "@/components/landing/download-section";
-import HeroSection from "@/components/landing/hero-section";
-import ShowcaseSection from "@/components/landing/showcase-section";
+import { DOWNLOAD_SECTION_ID } from "@/components/landing/download-list";
+import LandingPage from "@/components/landing/landing-page";
 import { detectPlatform } from "@/lib/app-download";
 import { retrieveLatestAppReleaseForLanding } from "@/lib/app-release";
 import { retrieveLatestPackagesForLanding } from "@/lib/store-utils";
@@ -19,16 +11,6 @@ import { JsonLd } from "@/components/json-ld";
 import { publicPageMetadata } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site-origin";
 import { socialLinks } from "@/components/site-links";
-import {
-  AudioMock,
-  GpuMock,
-  NodeGraphMock,
-  PackagesMock,
-  ShaderCodeMock,
-  TextMock,
-  TimelineMock,
-} from "@/components/landing/feature-mocks";
-import { FeatureSection, LP_BUTTON_GHOST, WideFeatureSection } from "@/components/landing/lp-parts";
 
 export async function generateMetadata(props: PageProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await props.params;
@@ -41,36 +23,9 @@ export async function generateMetadata(props: PageProps<"/[lang]">): Promise<Met
   });
 }
 
-const LANDING_PACKAGE_COUNT = 2;
+const LANDING_PACKAGE_COUNT = 6;
 const RELEASES_HREF = "https://github.com/b-editor/beutl/releases";
 const GITHUB_HREF = "https://github.com/b-editor/beutl";
-
-const EASINGS: { easing: EasingName; color: string }[] = [
-  {
-    easing: "easeIn",
-    color: "var(--color-lp-accent-bright)",
-  },
-  {
-    easing: "easeInOut",
-    color: "var(--color-lp-cyan)",
-  },
-  {
-    easing: "easeOut",
-    color: "var(--color-lp-coral)",
-  },
-  {
-    easing: "easeElastic",
-    color: "var(--color-lp-lime)",
-  },
-  {
-    easing: "easeBack",
-    color: "var(--color-lp-accent-bright)",
-  },
-  {
-    easing: "easeBounce",
-    color: "var(--color-lp-coral)",
-  },
-];
 
 export default async function Home(props: PageProps<"/[lang]">) {
   const { lang } = await props.params;
@@ -140,142 +95,23 @@ export default async function Home(props: PageProps<"/[lang]">) {
           priceCurrency: "USD",
         },
         downloadUrl: `${RELEASES_HREF}/latest`,
-        screenshot: absoluteUrl("/img/showcase-poster.png"),
+        screenshot: absoluteUrl("/img/editor-screenshot.webp"),
         author: { "@id": organizationId },
       },
     ],
   };
 
   return (
-    <main className="bg-lp-bg text-lp-text">
+    <>
       <JsonLd data={structuredData} />
-      <HeroSection
-        cta={downloadCta}
-        githubHref={GITHUB_HREF}
-        texts={{
-          eyebrow: t("main:heroEyebrow"),
-          titleLine1: t("main:heroTitleLine1"),
-          titleLine2: t("main:heroTitleLine2"),
-          lede: t("main:heroLede"),
-          github: t("main:github"),
-        }}
-      />
-
-      <ShowcaseSection label={t("main:showcaseLabel")} caption={t("main:showcaseCaption")} />
-
-      <FeaturesToc lang={lang} />
-
-      <FeatureSection
-        tocId="features-timeline"
-        eyebrow={t("main:timelineEyebrow")}
-        headline={t("main:timelineHeadline")}
-        body={t("main:timelineText")}
-      >
-        <TimelineMock t={t} />
-      </FeatureSection>
-
-      <FeatureSection
-        tocId="features-nodes"
-        eyebrow={t("main:nodeGraphEyebrow")}
-        headline={t("main:nodeGraphHeadline")}
-        body={t("main:nodeGraphText")}
-      >
-        <NodeGraphMock t={t} />
-      </FeatureSection>
-
-      <FeatureSection
-        tocId="features-animation"
-        eyebrow={t("main:animationEyebrow")}
-        headline={t("main:animationHeadline")}
-        body={t("main:animationText")}
-      >
-        <div className="grid grid-cols-3 gap-3 [&>*]:min-w-0">
-          {EASINGS.map((easing) => (
-            <EasingDemo
-              key={easing.easing}
-              easing={easing.easing}
-              color={easing.color}
-              label={t(`main:${easing.easing}`)}
-            />
-          ))}
-        </div>
-      </FeatureSection>
-
-      <FeatureSection
-        tocId="features-effects"
-        eyebrow={t("main:effectsEyebrow")}
-        headline={t("main:effectsHeadline")}
-        body={t("main:effectsText")}
-      >
-        <EffectsDemo t={t} />
-      </FeatureSection>
-
-      <FeatureSection
-        eyebrow={t("main:shaderEyebrow")}
-        headline={t("main:shaderHeadline")}
-        body={t("main:shaderText")}
-      >
-        <ShaderCodeMock />
-      </FeatureSection>
-
-      {/* Full width so that the conversation in the recording can be read, and far
-          from the showcase: two recordings of the editor in a row look like one. */}
-      <WideFeatureSection
-        tocId="features-agent"
-        eyebrow={t("main:agentEyebrow")}
-        headline={t("main:agentHeadline")}
-        body={t("main:agentText")}
-      >
-        <AgentDemoVideo label={t("main:agentVideoLabel")} caption={t("main:agentVideoCaption")} />
-      </WideFeatureSection>
-
-      <FeatureSection
-        tocId="features-audio"
-        eyebrow={t("main:audioEyebrow")}
-        headline={t("main:audioHeadline")}
-        body={t("main:audioText")}
-      >
-        <AudioMock />
-      </FeatureSection>
-
-      <FeatureSection
-        eyebrow={t("main:textEyebrow")}
-        headline={t("main:textHeadline")}
-        body={t("main:textText")}
-      >
-        <TextMock t={t} />
-      </FeatureSection>
-
-      <FeatureSection
-        eyebrow={t("main:gpuEyebrow")}
-        headline={t("main:gpuHeadline")}
-        body={t("main:gpuText")}
-      >
-        <GpuMock t={t} />
-      </FeatureSection>
-
-      <BentoSection t={t} />
-
-      <FeatureSection
-        tocId="features-extensions"
-        eyebrow={t("main:extensibleEyebrow")}
-        headline={t("main:extensibleHeadline")}
-        body={t("main:extensibleText")}
-        extra={
-          <Link href={`/${lang}/store`} className={cn(LP_BUTTON_GHOST, "mt-6")}>
-            {t("main:browseExtensions")}
-          </Link>
-        }
-      >
-        <PackagesMock t={t} lang={lang} packages={packages} />
-      </FeatureSection>
-
-      <DownloadSection
+      <LandingPage
         t={t}
-        version={release?.version ?? null}
-        downloads={release?.downloads ?? []}
+        lang={lang}
+        cta={downloadCta}
+        packages={packages}
         releasesHref={RELEASES_HREF}
+        githubHref={GITHUB_HREF}
       />
-    </main>
+    </>
   );
 }

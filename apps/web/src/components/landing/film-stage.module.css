@@ -1,0 +1,171 @@
+/*
+  A film with parts of Beutl over it. film-stage.tsx moves them in while the page
+  scrolls. Sizes on the stage are parts of its own width (cqw) and height (cqh), so
+  that everything fits into a low window as well as into a wide one.
+*/
+.track {
+  position: relative;
+}
+.film {
+  position: relative;
+}
+/* What lies over the film: on a phone a column below it. */
+.layer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-inline: var(--gutter);
+}
+/* On a phone the first part overlaps the film, and the text comes after it. */
+.first {
+  order: -1;
+  margin-top: -17vw;
+}
+.shade {
+  display: none;
+}
+.nodes {
+  margin-top: 24px;
+}
+/* On a phone the text comes between the two panels of the scene. */
+.panels {
+  display: contents;
+}
+.layer + .layer {
+  margin-top: 56px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 821px) {
+  .stage {
+    position: relative;
+    height: min(100svh - var(--nav), 66vw);
+    overflow: hidden;
+    container-type: size;
+  }
+  .film,
+  .shade,
+  .layer {
+    position: absolute;
+    inset: 0;
+  }
+  .shade {
+    display: block;
+    pointer-events: none;
+  }
+  .film > video {
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .layer {
+    display: grid;
+    gap: 16px clamp(24px, 3.4cqw, 56px);
+    padding: 28px var(--gutter) clamp(20px, 4.6cqh, 44px);
+    pointer-events: none;
+  }
+  .layer > * {
+    align-self: end;
+  }
+  .layer + .layer {
+    margin-top: 0;
+  }
+  .text,
+  .hover {
+    pointer-events: auto;
+  }
+  .first {
+    order: 0;
+    margin-top: 0;
+  }
+
+  /* The text on the left, the code of the shader on the right. */
+  .shader {
+    grid-template-columns: minmax(0, 1fr) min(46cqw, 72cqh);
+  }
+  .grading {
+    grid-template-columns: minmax(0, 1fr) min(55cqw, 92cqh);
+  }
+  .grading .pair {
+    width: min(100%, 58cqh);
+  }
+  /* The timeline below, and the properties on the right above it. */
+  .lyric {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) min(26cqw, 38cqh);
+  }
+  .lyric > :last-child {
+    grid-column: 1 / -1;
+    width: min(100%, 156cqh);
+  }
+  .scene {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    gap: 26px;
+  }
+  /* Each phrase of the heading on a line of its own, which may reach over the dark side of the watch. */
+  .scene .text {
+    max-width: 46cqw;
+  }
+  .scene .text h2 > span {
+    display: block;
+  }
+  .scene .text p {
+    max-width: min(34em, 38cqw);
+  }
+  /* In some languages fewer settings fit side by side, and the list of the camera is higher. */
+  .panels {
+    width: min(48cqw, 79cqh, 96cqh / var(--camera-ratio));
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 16px;
+  }
+  /* The graph and the list are as high as each other. */
+  .easing {
+    --across: calc(min(100cqw - 2 * var(--gutter), 166cqh) - 16px);
+    grid-template: minmax(0, 1fr) auto / calc(var(--across) * 0.698) calc(var(--across) * 0.302);
+    gap: 26px 16px;
+  }
+  .easing > .text {
+    grid-column: 1 / -1;
+  }
+  /* Below the last nodes of the graph. */
+  .nodes {
+    margin-top: 0;
+    grid-template-columns: 43cqw minmax(0, 1fr);
+  }
+  .nodes > .text {
+    grid-column: 2;
+  }
+}
+@media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
+  .track {
+    height: calc(min(100svh - var(--nav), 66vw) + var(--length));
+  }
+  .stage {
+    position: sticky;
+    /* In the middle of what the header of the site leaves. */
+    top: calc(var(--nav) + (100svh - var(--nav) - min(100svh - var(--nav), 66vw)) / 2);
+  }
+}
+/* Without motion two scenes cannot take turns, so both follow below the film. */
+@media (min-width: 821px) and (prefers-reduced-motion: reduce) {
+  .turns .stage {
+    height: auto;
+    container-type: inline-size;
+  }
+  .turns .film {
+    position: relative;
+    height: min(100svh - var(--nav), 66vw);
+  }
+  .turns .layer {
+    position: relative;
+    inset: auto;
+    padding-top: 40px;
+    grid-template-columns: minmax(0, 1fr) 46cqw;
+  }
+}

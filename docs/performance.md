@@ -49,14 +49,14 @@ thresholds into failures once the baselines below have improved.
 A page that does not render at all (non-200 from the local Worker)
 does fail, like `check:runtime`.
 
-| Page                  | Performance |      LCP |   CLS |      TBT |
-| --------------------- | ----------: | -------: | ----: | -------: |
-| `/en`, `/ja`          |        ≥ 60 | ≤ 12.0 s | ≤ 0.1 | ≤ 300 ms |
-| `/en/account/sign-in` |        ≥ 90 |  ≤ 2.5 s | ≤ 0.1 | ≤ 200 ms |
+| Page                  | Performance |     LCP |   CLS |      TBT |
+| --------------------- | ----------: | ------: | ----: | -------: |
+| `/en`, `/ja`          |        ≥ 85 | ≤ 4.0 s | ≤ 0.1 | ≤ 300 ms |
+| `/en/account/sign-in` |        ≥ 90 | ≤ 2.5 s | ≤ 0.1 | ≤ 200 ms |
 
-These are regression alarms relative to the baseline below, not Core
-Web Vitals "good" targets (LCP 2.5 s, CLS 0.1, TBT 200 ms). Tighten
-them when the landing-page baseline improves; see Findings.
+These are regression alarms relative to the baselines below, not Core
+Web Vitals "good" targets (LCP 2.5 s, CLS 0.1, TBT 200 ms). The landing
+thresholds follow the landing page of 2026-12-30.
 
 ## Baseline measurements (2026-12-14)
 
@@ -75,7 +75,7 @@ production (`https://beutl.beditor.net`) unless noted.
 Desktop preset, `/en`: Performance 96, LCP 1.3 s, TBT 0 ms, CLS 0,
 5.8 MB.
 
-### Local built Worker, mobile preset (CI baseline)
+### Local built Worker, mobile preset
 
 Scores are the median of three runs per page and were identical in every
 session. LCP is the range observed across all local runs that day; session
@@ -93,8 +93,20 @@ simulated network is the same, but the LCP timestamp depends on when
 the showcase video's frame paints, which is slower and much more
 variable when workerd streams the file locally. The performance
 score (75) was stable across every run even when LCP jumped by
-seconds, so the score is the more reliable local regression signal;
-the landing LCP alarm is set above the observed range.
+seconds, so the score was the more reliable local regression signal.
+
+## New landing page, local built Worker (2026-12-30, CI baseline)
+
+The landing page was replaced. Median of three runs, mobile preset:
+
+| Page                  | Perf | A11y | Best practices | SEO |   FCP |   LCP |  TBT | CLS | Total bytes |
+| --------------------- | ---: | ---: | -------------: | --: | ----: | ----: | ---: | --: | ----------: |
+| `/en`                 |   98 |  100 |            100 | 100 | 1.4 s | 2.3 s | 8 ms |   0 |      6.2 MB |
+| `/ja`                 |   98 |  100 |            100 | 100 | 1.4 s | 2.3 s | 4 ms |   0 |      6.4 MB |
+| `/en/account/sign-in` |  100 |   97 |             96 |  66 | 1.2 s | 1.2 s | 0 ms |   0 |      0.5 MB |
+
+The LCP element is the poster of the film at the top, and its time was
+2.3 s in every run.
 
 ## Findings
 
@@ -110,8 +122,9 @@ with the CI job:
    image dimensions. That is the whole gap between the landing
    pages (LCP 4.0–4.1 s production, score 84–85) and the store and
    sign-in pages (score 100). The posters have since been converted
-   to `.webp`; deferring the video download remains the main
-   remaining LCP optimization.
+   to `.webp`. The landing page of 2026-12-30 no longer has this video:
+   the poster of its first film is the largest element, and the films
+   and screens further down load only when the visitor comes near them.
 2. **CLS is 0 and TBT is at most 50 ms on every measured page**, in
    production and locally. Layout stability and lab main-thread
    blocking are not problems today; the CI thresholds keep them
