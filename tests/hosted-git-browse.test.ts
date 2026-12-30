@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { promisify } from "node:util";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { createServer, type Server } from "node:http";
 import { Readable } from "node:stream";
 import isomorphicGit from "../packages/api/node_modules/isomorphic-git/index.js";
 import { GitRepositoryDurableObject } from "../packages/api/src/git/repo-durable-object";
-import { browsePath } from "../packages/api/src/git/browse";
+import { browseLog, browsePath } from "../packages/api/src/git/browse";
+import { cacheGitObjectStore } from "../packages/api/src/git/cached-object-store";
 import { readGitRepository } from "../packages/api/src/git/git-http";
 import { GitObjectReader } from "../packages/api/src/git/object-reader";
 import { lfsKey, type LfsRecord } from "../packages/api/src/git/lfs";
@@ -238,6 +239,41 @@ afterAll(async () => {
 });
 
 describe("browsing a hosted repository", () => {
+  it("reads the first page of packed history without a storage request per loose prefix", async () => {
+    const cwd = join(root, "packed.git");
+    await execute("git", ["init", "--bare", "-q", "-b", "main", cwd]);
+    const input = Array.from(
+      { length: 60 },
+      (_, i) =>
+        `commit refs/heads/main\ncommitter A <a@example.com> ${1700000000 + i} +0000\ndata 1\nx\n\n`,
+    ).join("");
+    execFileSync("git", ["-c", "fastimport.unpackLimit=1", "fast-import", "--quiet"], {
+      cwd,
+      input,
+    });
+    const cold = new Bucket();
+    const { store, prefix } = readGitRepository(cold as never, repoId);
+    for (const file of [
+      "refs/heads/main",
+      ...readdirSync(join(cwd, "objects/pack")).map((name) => `objects/pack/${name}`),
+    ]) {
+      await cold.put(`${prefix}/repo.git/${file}`, readFileSync(join(cwd, file)));
+    }
+    const get = vi.spyOn(cold, "get"),
+      head = vi.spyOn(cold, "head"),
+      list = vi.spyOn(cold, "list");
+    const repository = readGitRepository(cold as never, repoId, {
+      store: cacheGitObjectStore(store, { maxBytes: 64 * 1024 * 1024, ttlMs: 60_000 }),
+      looseObjectHints: true,
+    });
+    await repository.fs.detectLooseObjects(repository.repo.gitdir);
+    const page = await browseLog(repository, "main", undefined, 50);
+    expect(page.commits).toHaveLength(50);
+    expect(
+      get.mock.calls.length + head.mock.calls.length + list.mock.calls.length,
+    ).toBeLessThanOrEqual(12);
+  });
+
   it("lists branches and tags with the branch HEAD names", async () => {
     expect(await listRepositoryRefs(env, access)).toEqual({
       defaultBranch: "main",

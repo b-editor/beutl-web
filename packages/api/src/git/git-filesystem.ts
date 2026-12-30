@@ -84,8 +84,9 @@ export class GitFileSystem {
       await this.store.delete(this.key(path));
     },
     readdir: async (path: string): Promise<string[]> => {
-      const prefix = `${this.key(path)}/`,
-        listing = await this.store.list(prefix, { delimiter: "/" });
+      if (this.noLooseObjects && /^\/repo\.git\/objects\/[0-9a-f]{2}\/*$/u.test(path)) return [];
+      const prefix = `${this.key(path)}/`;
+      const listing = await this.store.list(prefix, { delimiter: "/" });
       return [
         ...new Set(
           [...listing.objects.map(({ key }) => key), ...listing.prefixes]
