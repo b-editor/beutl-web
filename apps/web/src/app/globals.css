@@ -52,57 +52,15 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
-  /* Landing page palette. The landing page renders on its own dark canvas
-     rather than the themed app surfaces, so it carries a dedicated scale.
-     Surfaces, text and the accent follow the Beutl editor's default theme
-     (beutl.dark.border, accent #2563EB). */
-  --color-lp-bg: #09090a;
+  /* Landing page palette. The page is black, the ground of its films. The other
+     surfaces and the text follow the Beutl editor's default theme
+     (beutl.dark.border): lp-bg2 is the ground of its panels. */
   --color-lp-bg2: #0e0e0f;
-  --color-lp-surface: #17181a;
   --color-lp-surface2: #222327;
-  --color-lp-border: rgba(255, 255, 255, 0.09);
   --color-lp-border2: rgba(255, 255, 255, 0.16);
   --color-lp-text: #eaebed;
   --color-lp-muted: #9fa0a4;
   --color-lp-faint: #84868b;
-  --color-lp-accent: #2563eb;
-  --color-lp-accent-bright: #60a5fa;
-  --color-lp-coral: #ff7a6b;
-  --color-lp-cyan: #57d6e6;
-  --color-lp-lime: #c8f45c;
-
-  --animate-lp-slide: lp-slide 8s linear infinite;
-
-  @keyframes lp-slide {
-    to {
-      background-position: 300% 0;
-    }
-  }
-
-  /* One character of the landing page's text mock entering, holding and
-     leaving. Each character runs it on its own delay; see TextMock. */
-  --animate-lp-char: lp-char 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite both;
-
-  @keyframes lp-char {
-    0% {
-      opacity: 0;
-      transform: translateY(0.45em) rotate(8deg) scale(0.9);
-    }
-    14% {
-      opacity: 1;
-      transform: translateY(-0.06em) rotate(0deg) scale(1.03);
-    }
-    22%,
-    72% {
-      opacity: 1;
-      transform: none;
-    }
-    86%,
-    100% {
-      opacity: 0;
-      transform: translateY(-0.3em) scale(0.97);
-    }
-  }
 
   /* A band of light travelling across a placeholder. Used while something is
      being generated or an image is still loading, where a pulse reads as

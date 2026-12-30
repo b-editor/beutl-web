@@ -135,7 +135,16 @@
     // Static assets ignore Range, and Safari will not play an MP4 without it.
     // Also route public/ files through the Worker so proxy.ts security headers
     // apply, while letting /_next/static/* skip the Worker directly.
-    "run_worker_first": ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+    // The landing page asks for some forty pictures and films, so those skip it as
+    // well and come from the nearest location. public/_headers covers them. The
+    // films' MP4s still need the Worker for Range.
+    "run_worker_first": [
+      "/*",
+      "!/_next/static/*",
+      "!/*/_next/static/*",
+      "!/img/landing/*",
+      "!/film/*.webm"
+    ],
     "html_handling": "none",
     "not_found_handling": "none"
   },

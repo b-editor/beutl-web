@@ -1,0 +1,28 @@
+/*
+  A screen of Beutl whose preview plays: the screen as shapes, the film in the
+  place of the preview, and over it what changes with the film.
+  The sizes come from screen-layout.json, in the app's own pixels.
+*/
+.screen {
+  position: relative;
+  aspect-ratio: var(--width) / var(--height);
+  background: var(--color-lp-bg2);
+}
+.screen > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.screen > :is(video, canvas) {
+  inset: auto;
+  top: calc(var(--y) / var(--height) * 100%);
+  left: calc(var(--x) / var(--width) * 100%);
+  width: calc(var(--picture-width) / var(--width) * 100%);
+  height: calc(var(--picture-height) / var(--height) * 100%);
+  object-fit: fill;
+}
+.screen > svg {
+  opacity: var(--overlay, 1);
+}

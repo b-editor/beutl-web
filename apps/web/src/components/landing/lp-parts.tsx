@@ -1,11 +1,5 @@
-import type { ReactNode } from "react";
+import { Fragment } from "react";
 import { cn } from "@beutl/core";
-
-export const LP_WRAP = "mx-auto w-full max-w-[1180px] px-[clamp(20px,5vw,56px)]";
-
-export const LP_SECTION = "border-t border-lp-border py-[clamp(40px,6vw,72px)]";
-
-const LP_MOCK_PANEL = "overflow-hidden rounded-lg border border-lp-border bg-lp-bg2 p-4 sm:p-5";
 
 const LP_BUTTON =
   "inline-flex items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] [&>svg]:size-4 [&>svg]:shrink-0";
@@ -69,134 +63,21 @@ function splitPhrases(text: string): string[] {
   return phrases;
 }
 
-export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex flex-wrap items-center gap-2 text-xs font-medium leading-relaxed text-lp-muted",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
+/** Kana, kanji, hanzi and full-width punctuation, which are written without spaces. */
+const UNSPACED = /[\u3000-\u30ff\u4e00-\u9fff\uff00-\uffef]/u;
 
-/**
- * `tocId` marks the heading as a FeaturesToc target; the toc tracks scroll
- * position through the `.features-header` class and reads the id from it.
- */
-export function Headline({
-  text,
-  tocId,
-  className,
-}: {
-  text: string;
-  tocId?: string;
-  className?: string;
-}) {
-  return (
-    <h2
-      id={tocId}
-      className={cn(
-        "mt-3 text-[clamp(24px,3vw,30px)] font-semibold tracking-[-0.02em] text-balance text-lp-text [overflow-wrap:anywhere] leading-[1.4]",
-        tocId && "features-header scroll-mt-20 md:scroll-mt-36",
-        className,
-      )}
-    >
-      {splitPhrases(text).map((phrase, index) => (
-        <span key={`${index}-${phrase}`} className="inline-block max-w-full">
-          {phrase}
-        </span>
-      ))}
-    </h2>
-  );
-}
-
-function BodyText({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <p
-      className={cn(
-        "mt-4 max-w-[48ch] text-[15px] leading-[1.9] text-lp-muted [overflow-wrap:anywhere]",
-        className,
-      )}
-    >
-      {children}
-    </p>
-  );
-}
-
-export function Chip({ children, hot }: { children: ReactNode; hot?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "rounded-md border border-lp-border bg-white/[0.02] px-[11px] py-[7px] text-xs font-semibold text-lp-muted",
-        hot && "border-lp-coral/35 bg-lp-coral/[0.08] text-lp-coral",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-export function FeatureSection({
-  eyebrow,
-  headline,
-  body,
-  tocId,
-  extra,
-  children,
-}: {
-  eyebrow: string;
-  headline: string;
-  body: string;
-  tocId?: string;
-  extra?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className={LP_SECTION}>
-      <div className={LP_WRAP}>
-        <div className="grid grid-cols-1 items-center gap-8 min-[900px]:grid-cols-[1fr_1.2fr] min-[900px]:gap-16 [&>*]:min-w-0">
-          <div>
-            <Eyebrow>{eyebrow}</Eyebrow>
-            <Headline text={headline} tocId={tocId} />
-            <BodyText>{body}</BodyText>
-            {extra}
-          </div>
-          <div className={LP_MOCK_PANEL}>{children}</div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** A feature whose picture needs the full width, with the text above it as in the hero. */
-export function WideFeatureSection({
-  eyebrow,
-  headline,
-  body,
-  tocId,
-  children,
-}: {
-  eyebrow: string;
-  headline: string;
-  body: string;
-  tocId?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={LP_SECTION}>
-      <div className={LP_WRAP}>
-        <div className="grid grid-cols-1 min-[900px]:grid-cols-[1fr_1.2fr] min-[900px]:items-end min-[900px]:gap-x-16 [&>*]:min-w-0">
-          <div>
-            <Eyebrow>{eyebrow}</Eyebrow>
-            <Headline text={headline} tocId={tocId} />
-          </div>
-          <BodyText className="min-[900px]:mt-0 min-[900px]:max-w-none">{body}</BodyText>
-        </div>
-        <div className="mt-8">{children}</div>
-      </div>
-    </section>
-  );
+/** The phrases of a headline, each kept on one line where it fits. See splitPhrases. */
+export function Phrases({ text }: { text: string }) {
+  const phrases = splitPhrases(text);
+  return phrases.map((phrase, index) => {
+    // "|" only says where a line may end. On one line, most languages need a space there.
+    const next = phrases[index + 1];
+    const joined = !next || (UNSPACED.test(phrase.slice(-1)) && UNSPACED.test(next[0]));
+    return (
+      <Fragment key={`${index}-${phrase}`}>
+        <span className="inline-block max-w-full">{phrase}</span>
+        {joined ? null : " "}
+      </Fragment>
+    );
+  });
 }

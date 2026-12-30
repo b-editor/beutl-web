@@ -1,0 +1,132 @@
+/*
+  The scene is taller than the window, and its pinned part stays while the page
+  scrolls through it. editor-assembly-scene.ts moves everything inside.
+*/
+.scene {
+  position: relative;
+  height: 600svh;
+  scroll-margin-top: var(--nav);
+}
+.pin {
+  position: sticky;
+  top: var(--nav);
+  height: calc(100svh - var(--nav));
+  overflow: hidden;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 1500px;
+}
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transform-style: preserve-3d;
+}
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  object-fit: fill;
+  overflow: visible;
+  transform-origin: 0 0;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.symbols {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.editor {
+  position: absolute;
+  opacity: 0;
+}
+.properties {
+  display: none;
+}
+
+/* The film fades out under the first caption, and the panels under the others. */
+.pin::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 52%;
+  background: linear-gradient(transparent, rgb(0 0 0 / 86%) 72%);
+  opacity: var(--veil, 1);
+  pointer-events: none;
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: calc(var(--caption, 120px) + var(--lift, 0px) + 44px);
+  background: linear-gradient(transparent, #000 46px);
+  opacity: var(--floor, 0);
+  pointer-events: none;
+}
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  opacity: 0;
+}
+.caption:first-of-type {
+  opacity: 1;
+}
+
+@media (width <= 820px) {
+  .scene {
+    height: 560svh;
+  }
+  .pin {
+    --lift: 5svh;
+  }
+  .caption {
+    bottom: var(--lift);
+  }
+}
+
+/* Without motion: the finished screen, the properties at a readable size, and the text. */
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    height: auto;
+  }
+  .pin {
+    position: static;
+    display: grid;
+    gap: 32px;
+    height: auto;
+  }
+  .stage,
+  .pin::before,
+  .pin::after {
+    display: none;
+  }
+  .editor {
+    position: relative;
+    opacity: 1;
+  }
+  .properties {
+    display: block;
+    order: 4;
+    width: min(420px, 100%);
+    height: auto;
+    margin-inline: auto;
+    background: var(--color-lp-bg2);
+  }
+  .caption {
+    position: static;
+    padding-block: 0;
+    opacity: 1;
+  }
+}

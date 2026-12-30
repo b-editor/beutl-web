@@ -1,0 +1,72 @@
+/* The four layers of one frame. They lie on top of each other until the page scrolls. */
+.scene {
+  position: relative;
+  height: 260svh;
+}
+.pin {
+  position: sticky;
+  top: var(--nav);
+  height: calc(100svh - var(--nav));
+  overflow: hidden;
+}
+.deck {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: min(74vw, calc((100svh - var(--nav)) * 1.02));
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / calc(var(--apart, 0) * 42%));
+  will-change: transform;
+}
+.layer img {
+  width: 100%;
+  height: 100%;
+}
+.layer figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 0.35em;
+  font-size: clamp(20px, 2.3vw, 36px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+  white-space: nowrap;
+  /* Not before the labels have left each other. */
+  opacity: calc((var(--apart, 0) - 0.4) * 2.5);
+}
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+@media (width <= 820px) {
+  .scene {
+    height: 220svh;
+  }
+  .deck {
+    top: 38%;
+    width: 86vw;
+  }
+  .layer figcaption {
+    font-size: 22px;
+  }
+  .caption {
+    bottom: 6svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    height: auto;
+  }
+  .pin {
+    position: relative;
+  }
+}

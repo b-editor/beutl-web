@@ -293,6 +293,9 @@ export default defineConfig({
       "pnpm-workspace.yaml",
       "packages/db/prisma/migrations/**",
       "apps/*/worker-configuration.d.ts",
+      // Written by scripts/landing.py in beutl-demos, together with the screens of Beutl.
+      "apps/web/public/img/landing/ui/**/*.json",
+      "apps/web/src/components/landing/screen-layout.json",
     ],
     overrides: [
       {

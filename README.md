@@ -171,23 +171,47 @@ cache failures leave the command unsuccessful and can be retried. Use
 without reading storage. NuGet search and the SDK store count and paginate only
 validated metadata, so run this backfill before making the registry public.
 
-## Landing-page recording
+## Landing-page films
 
-The editor demonstration is maintained in [beutl-demos](https://github.com/b-editor/beutl-demos).
-After reviewing and recording a new capture there, run its `scripts/demo.py web-assets`
-command with this checkout as `--web`. Commit `apps/web/public/img/showcase.mp4`,
-`showcase.webm`, and `showcase-poster.png` together. The pages serve
-`showcase-poster.webp`, a `cwebp -q 82` derivative of that PNG (likewise
-`agent-demo-poster.webp` from `agent-demo-poster.png`); regenerate it whenever
-the PNG changes and keep the PNG as the lossless source. Both videos are 1920×1080 at
-30 fps, and the poster is the first frame. Keep the showcase dimensions and the
-English/Japanese description in sync with the recording.
+The landing page (`apps/web/src/components/landing`) is led by films, and parts of Beutl come
+in over them while the page scrolls. Both are generated in
+[beutl-demos](https://github.com/b-editor/beutl-demos/tree/main/landing), from projects of
+Beutl. After a change to Beutl's UI, this makes the screens again in every language:
 
-The AI agent demonstration comes from `scripts/demo.py agent` in the same repository.
-Copy its `agent-demo.mp4` and `agent-demo-poster.png` to `apps/web/public/img/`, state
-the video's new size in `apps/web/src/lib/worker-video-range.ts`, and keep the `agent*`
-texts in sync with what it shows. The poster has no caption, because the player's
-controls would cover it.
+```bash
+python3 scripts/landing.py screens --web /path/to/beutl-web
+```
+
+And this makes the films again, after a change to one of the projects:
+
+```bash
+python3 scripts/landing.py films --web /path/to/beutl-web
+```
+
+The commands replace these files. Commit them together, and do not edit them by hand:
+
+- `apps/web/public/film/` holds each film twice: AV1 in WebM (10-bit) and H.264 in MP4.
+  Every frame of `light.mp4` is a key frame, because the reader scrubs it. `silk` has the
+  original above the finished shot, and `print` has what the previews on its nodes show below
+  its picture. The Worker serves the MP4 files, so their sizes are in
+  `apps/web/src/lib/worker-video-range.ts`.
+- `apps/web/public/img/landing/ui/<language>/` holds the screens of Beutl in that language,
+  as shapes that the app itself drew, not as screenshots. `editor.svg` and `editor.json`
+  are the pieces that come together while the page scrolls. The other JSON files are what
+  moves on the screen with the same name: with a film, or while somebody uses a panel. Those
+  of `effects`, `effects-narrow` and `easings` hold the entries of the library.
+- `apps/web/public/img/landing/ui/effects/` and `ui/agent/` hold the pictures on those
+  screens, which are the same in every language.
+- `apps/web/src/components/landing/screen-layout.json` says how large the screens are, and
+  where the panels and the pictures are on them.
+- `apps/web/public/img/landing/map/` holds the measurements behind the map, one per
+  channel: height, day of bloom, city lights and the two components of the normal.
+
+`tests/contract/landing-film.test.ts` checks that a new set fits the code. The sources of
+the footage and the data are credited at the end of the page (`creditsText`).
+
+What the agent and the person say to each other on the screen of the agent is in
+`landing/agent.json` of beutl-demos. Keep the `agent*` texts in sync with what it shows.
 
 ## Continuous integration and deployment
 

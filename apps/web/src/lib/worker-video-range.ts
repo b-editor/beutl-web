@@ -5,11 +5,19 @@ type ByteRange = { start: number; end: number };
 // the assets binding does not tell the Worker: the runtime adds Content-Length only
 // when it sends the response. A contract test holds these to the real files.
 //
-// showcase.webm stays out: browsers that pick it play without ranges, and listing
-// it would send most landing page views through the Worker for nothing.
+// The WebM versions stay out: browsers that pick them play without ranges, and
+// listing them would send most landing page views through the Worker for nothing.
 export const RANGE_SERVED_VIDEOS: ReadonlyMap<string, number> = new Map([
-  ["/img/agent-demo.mp4", 14_174_756],
-  ["/img/showcase.mp4", 23_549_441],
+  ["/film/agent.mp4", 840_174],
+  ["/film/launch.mp4", 1_589_289],
+  ["/film/light.mp4", 2_809_582],
+  ["/film/lyric.mp4", 1_928_801],
+  ["/film/print.mp4", 5_964_808],
+  ["/film/reel.mp4", 9_517_315],
+  ["/film/shadows.mp4", 3_853_961],
+  ["/film/silk.mp4", 1_224_808],
+  ["/film/tokyo.mp4", 3_337_200],
+  ["/film/watch.mp4", 3_940_150],
 ]);
 
 export function isRangeServedVideo(request: Request): boolean {
@@ -65,7 +73,7 @@ function withKnownLength(
  * misconfigured (AVFoundation -11850), so an MP4 never starts in Safari.
  * `run_worker_first` in wrangler.jsonc routes the paths above here.
  *
- * The bytes are streamed, not read into memory: the showcase starts on its own,
+ * The bytes are streamed, not read into memory: the films start on their own,
  * so these are ordinary page-view requests, and one Worker instance serving
  * several at once must not hold a copy of the file for each.
  */

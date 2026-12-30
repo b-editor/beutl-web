@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   isRangeServedVideo,
@@ -6,7 +6,7 @@ import {
   serveVideoWithRange,
 } from "../../apps/web/src/lib/worker-video-range";
 
-const PATH = "/img/agent-demo.mp4";
+const PATH = "/film/agent.mp4";
 const URL_PATH = `https://beutl.beditor.net${PATH}`;
 const FILE = new TextEncoder().encode("0123456789");
 const ETAG = '"demo"';
@@ -155,33 +155,38 @@ function matchesRunWorkerFirstPattern(pattern: string, path: string): boolean {
 
 describe("the route to serveVideoWithRange", () => {
   // Without run_worker_first, static assets answer before the Worker and the code above never runs.
-  it.each(["/img/agent-demo.mp4", "/img/showcase.mp4"])(
-    "sends %s to the Worker ahead of the static assets",
-    (path) => {
-      const config = readFileSync(
-        new URL("../../apps/web/wrangler.jsonc", import.meta.url),
-        "utf8",
-      );
-      const listed = /"run_worker_first":\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
-      const patterns = [...listed.matchAll(/"([^"]+)"/gu)].map((match) => match[1]);
-      const positive = patterns.filter((pattern) => !pattern.startsWith("!"));
-      const negative = patterns
-        .filter((pattern) => pattern.startsWith("!"))
-        .map((pattern) => pattern.slice(1));
+  const config = readFileSync(new URL("../../apps/web/wrangler.jsonc", import.meta.url), "utf8");
+  const listed = /"run_worker_first":\s*\[([^\]]*)\]/.exec(config)?.[1] ?? "";
+  const patterns = [...listed.matchAll(/"([^"]+)"/gu)].map((match) => match[1]);
+  const runsWorkerFirst = (path: string) => {
+    const matches = (pattern: string) => matchesRunWorkerFirstPattern(pattern, path);
+    const [negative, positive] = [true, false].map((excluded) =>
+      patterns.filter((pattern) => pattern.startsWith("!") === excluded),
+    );
+    return positive.some(matches) && !negative.some((pattern) => matches(pattern.slice(1)));
+  };
 
-      expect(positive.some((pattern) => matchesRunWorkerFirstPattern(pattern, path))).toBe(true);
-      expect(negative.some((pattern) => matchesRunWorkerFirstPattern(pattern, path))).toBe(false);
-      expect(isRangeServedVideo(new Request(`https://beutl.beditor.net${path}`))).toBe(true);
-    },
+  // Every MP4 a page plays, so that a new one cannot be left out.
+  const videos = ["img", "film"].flatMap((folder) =>
+    readdirSync(new URL(`../../apps/web/public/${folder}/`, import.meta.url))
+      .filter((name) => name.endsWith(".mp4"))
+      .map((name) => `/${folder}/${name}`),
   );
+  it.each(videos)("sends %s to the Worker ahead of the static assets", (path) => {
+    expect(runsWorkerFirst(path)).toBe(true);
+    expect(isRangeServedVideo(new Request(`https://beutl.beditor.net${path}`))).toBe(true);
+  });
+
+  it("answers the landing page's pictures and WebM films without the Worker", () => {
+    expect(runsWorkerFirst("/img/landing/ui/editor.svg")).toBe(false);
+    expect(runsWorkerFirst("/film/reel.webm")).toBe(false);
+  });
 
   it.each([...RANGE_SERVED_VIDEOS])("states the real size of %s", (path, size) => {
     expect(statSync(new URL(`../../apps/web/public${path}`, import.meta.url)).size).toBe(size);
   });
 
   it("leaves the WebM to the static assets", () => {
-    expect(isRangeServedVideo(new Request("https://beutl.beditor.net/img/showcase.webm"))).toBe(
-      false,
-    );
+    expect(isRangeServedVideo(new Request("https://beutl.beditor.net/film/reel.webm"))).toBe(false);
   });
 });

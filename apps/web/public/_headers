@@ -1,2 +1,9 @@
 /_next/static/*
   Cache-Control: public,max-age=31536000,immutable
+
+# These skip the Worker (run_worker_first in wrangler.jsonc), which would add it.
+/img/landing/*
+  X-Content-Type-Options: nosniff
+
+/film/*
+  X-Content-Type-Options: nosniff
