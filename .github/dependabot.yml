@@ -9,6 +9,8 @@ updates:
     directory: "/"
     schedule:
       interval: daily
+    # Regular updates are made in weekly rounds; security updates still arrive.
+    open-pull-requests-limit: 0
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
