@@ -44,6 +44,9 @@ it("round-trips a bare repository through the existing object keys without direc
   );
   const reopened = new GitFileSystem(store, prefix, true);
   await reopened.detectLooseObjects(gitdir);
+  expect(await reopened.promises.readdir(`${gitdir}/objects/${oid.slice(0, 2)}`)).toContain(
+    oid.slice(2),
+  );
   expect(Buffer.from((await git.readBlob({ fs: reopened, gitdir, oid })).blob).toString()).toBe(
     "old repository\n",
   );
@@ -79,6 +82,7 @@ it("skips absent loose-object probes, then reads a newly written loose object", 
   await expect(fs.promises.readFile(path)).rejects.toMatchObject({ code: "ENOENT" });
   expect(store.get).not.toHaveBeenCalled();
   await fs.promises.writeFile(path, "data");
+  expect(await fs.promises.readdir("/repo.git/objects/aa/")).toEqual(["b".repeat(38)]);
   expect(await fs.promises.readFile(path, "utf8")).toBe("data");
 });
 

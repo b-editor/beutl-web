@@ -20,22 +20,23 @@ minimumReleaseAgeExclude: []
 
 overrides:
   zod: 4.6.7
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
-  undici: 7.30.5
-  postcss: 8.5.34
+  postcss: 8.5.35
   lodash: 4.18.1
-  fast-xml-parser: 5.12.1
-  fast-xml-builder: 1.3.2
+  fast-xml-parser: 5.12.2
+  fast-xml-builder: 1.3.4
   yaml: 2.9.1
-  sharp: 0.35.5
-  form-data: 4.0.6
+  sharp: 0.35.6
   defu: 6.1.7
   fast-uri: 3.1.9
-  mysql2: 3.24.6
+  mysql2: 3.27.0
   "@simplewebauthn/server": 13.3.3
-  deepmerge-ts: 8.0.2
+  deepmerge-ts: 8.0.3
   source-map-js: 1.3.0
+  # vinext pins @vercel/og, whose satori pins fflate 0.7.3; 0.7.5 fixes a loop in
+  # unzipSync. Remove once a vinext release brings fflate 0.7.5 or later.
+  "fflate@0.7": 0.7.5
 
 # See patches/README.md for why each patch exists and when to remove it.
 patchedDependencies:
