@@ -73,9 +73,8 @@ function DropdownMenuSubContent({
   return <MenuSubContent className={cn(menuContentClassName, "shadow-lg", className)} {...props} />;
 }
 
-// ui-sdk runs onSelect for a pointer or keyboard selection. Enter and Space
-// dispatch no click on an ordinary item, so an onClick handler would never run
-// from the keyboard; leaving onClick out of the props makes that a type error.
+// Since beta.26, onClick handles the keyboard but misses press-drag-release.
+// Use onSelect for every selection method.
 function DropdownMenuItem({
   className,
   inset,
