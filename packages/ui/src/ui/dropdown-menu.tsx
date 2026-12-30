@@ -73,14 +73,11 @@ function DropdownMenuSubContent({
   return <MenuSubContent className={cn(menuContentClassName, "shadow-lg", className)} {...props} />;
 }
 
-// ui-sdk runs onSelect for a pointer or keyboard selection. Enter and Space
-// dispatch no click on an ordinary item, so an onClick handler would never run
-// from the keyboard; leaving onClick out of the props makes that a type error.
 function DropdownMenuItem({
   className,
   inset,
   ...props
-}: StyledPartProps<Omit<React.ComponentProps<typeof MenuItem>, "onClick">> & {
+}: StyledPartProps<React.ComponentProps<typeof MenuItem>> & {
   inset?: boolean;
 }) {
   return <MenuItem className={cn(menuItemClassName, inset && "pl-8", className)} {...props} />;
