@@ -24,14 +24,14 @@
     "@beutl/db": "workspace:*",
     "@beutl/email": "workspace:*",
     "@beutl/i18n": "workspace:*",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.32",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "typescript": "^7.0.2",
-    "vinext": "^1.4.8"
+    "typescript": "^7.1.2",
+    "vinext": "^1.4.9"
   },
   "peerDependencies": {
-    "vinext": "^1.4.8"
+    "vinext": "^1.4.9"
   }
 }

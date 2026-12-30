@@ -1,5 +1,5 @@
 diff --git a/index.cjs b/index.cjs
-index 2381aab107d0136edf24d591b73eb2eb608dfa77..aecddb20a05abc601ff28e39ac19720115e7ca3c 100644
+index 56daba66a8a3ef980a3da2fa406fa1f5133b5ef1..2f44fcc1b161c742c22ac5ba96bf145d4766f818 100644
 --- a/index.cjs
 +++ b/index.cjs
 @@ -510,7 +510,7 @@ class BufferCursor {
@@ -12,7 +12,7 @@ index 2381aab107d0136edf24d591b73eb2eb608dfa77..aecddb20a05abc601ff28e39ac197201
  // Is the code unit at index i a surrogate with no partner? Such a unit is not valid Unicode.
  // A high surrogate needs a low one after it. A low surrogate needs a high one before it.
 diff --git a/index.js b/index.js
-index 52434b174c88e7221e5d5b4438eed6b241aa601e..339292125759a6527b92488a0e8a4a870cfee287 100644
+index ab9805e59c14df81ac59e9c7e63c17613fc59b62..805758f31b5f967c6a5d7ffcd56697fd8b108f31 100644
 --- a/index.js
 +++ b/index.js
 @@ -503,7 +503,7 @@ class BufferCursor {
@@ -25,10 +25,10 @@ index 52434b174c88e7221e5d5b4438eed6b241aa601e..339292125759a6527b92488a0e8a4a87
  // Is the code unit at index i a surrogate with no partner? Such a unit is not valid Unicode.
  // A high surrogate needs a low one after it. A low surrogate needs a high one before it.
 diff --git a/managers/index.cjs b/managers/index.cjs
-index 47487013ad832c1439c24f65db6603be0f66053d..89dbc2984f01f653d1f20da17a6e266b4deadb2a 100644
+index 8d460b84196ab9beff7e25c5f3ec9752e8625d2c..765b06bae3329a815c3811676b44950904d8f0ac 100644
 --- a/managers/index.cjs
 +++ b/managers/index.cjs
-@@ -1111,7 +1111,7 @@ class BufferCursor {
+@@ -1212,7 +1212,7 @@ class BufferCursor {
  }
  
  // Code units from U+D800 up. Only these can make the two orders differ.
@@ -38,10 +38,10 @@ index 47487013ad832c1439c24f65db6603be0f66053d..89dbc2984f01f653d1f20da17a6e266b
  // Is the code unit at index i a surrogate with no partner? Such a unit is not valid Unicode.
  // A high surrogate needs a low one after it. A low surrogate needs a high one before it.
 diff --git a/managers/index.js b/managers/index.js
-index 64217bdac3bdbef4a0e2351cbb267caa7997019b..96448774c22a516f43b6b87f811d65341aff19d7 100644
+index fd74bad97edb6f9f6856c788b92467b563b2f0b3..4c009388dca9d88c3a9ebd4a7525e783100da6cb 100644
 --- a/managers/index.js
 +++ b/managers/index.js
-@@ -1104,7 +1104,7 @@ class BufferCursor {
+@@ -1205,7 +1205,7 @@ class BufferCursor {
  }
  
  // Code units from U+D800 up. Only these can make the two orders differ.
@@ -51,7 +51,7 @@ index 64217bdac3bdbef4a0e2351cbb267caa7997019b..96448774c22a516f43b6b87f811d6534
  // Is the code unit at index i a surrogate with no partner? Such a unit is not valid Unicode.
  // A high surrogate needs a low one after it. A low surrogate needs a high one before it.
 diff --git a/models/index.cjs b/models/index.cjs
-index da8279837eea4924a1e17c8d752e7bcb0a3cc593..0772d0d1f740462431643cc7dc834190f0f3904c 100644
+index fbe03308e3845d2477fa7433e9d460a2bfe37948..06e8d73ab69bcb0862be6fbc7425007e26021410 100644
 --- a/models/index.cjs
 +++ b/models/index.cjs
 @@ -7,7 +7,7 @@ function _interopDefault (ex) { return (ex && (typeof ex === 'object') && 'defau
@@ -64,7 +64,7 @@ index da8279837eea4924a1e17c8d752e7bcb0a3cc593..0772d0d1f740462431643cc7dc834190
  // Is the code unit at index i a surrogate with no partner? Such a unit is not valid Unicode.
  // A high surrogate needs a low one after it. A low surrogate needs a high one before it.
 diff --git a/models/index.js b/models/index.js
-index d9d074ff9aeeee3f58a55c7979b873346f41a035..29ac6e733a541edf3a2aa63549f6a55bfcfc0f43 100644
+index 6687773092cd864b8d84d3d3c5c934421c2906cf..6c253501fe925d59bdc43656b349f0888f7e4223 100644
 --- a/models/index.js
 +++ b/models/index.js
 @@ -1,7 +1,7 @@

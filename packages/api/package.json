@@ -47,25 +47,25 @@
     "@beutl/core": "workspace:*",
     "@beutl/db": "workspace:*",
     "@beutl/i18n": "workspace:*",
-    "@hono/zod-validator": "^0.9.1",
+    "@hono/zod-validator": "^0.9.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "aws4fetch": "^1.0.20",
-    "better-auth": "^1.7.30",
+    "better-auth": "^1.7.32",
     "country-to-currency": "^3.0.2",
-    "fast-xml-parser": "5.12.1",
-    "hono": "^5.0.2",
-    "isomorphic-git": "1.45.6",
+    "fast-xml-parser": "5.12.2",
+    "hono": "^5.0.6",
+    "isomorphic-git": "1.45.16",
     "semver": "^7.8.6",
     "spdx-exceptions": "2.5.0",
     "spdx-license-ids": "3.0.24",
-    "stripe": "^23.3.0",
+    "stripe": "^23.4.0",
     "unzipit": "2.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/semver": "^7.8.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
