@@ -102,7 +102,7 @@
   "nodesText": "Connect nodes to build your own effect. Here the picture is split into three inks, and each is printed at a different halftone angle.",
   "nodesFilmLabel": "A tower at night moving like a print in pink, blue, and yellow halftone",
   "nodesGraphAlt": "A node graph. The effect input and the time split into pink, blue, and yellow plates, which are printed over each other and connected to the output",
-  "effectsTitle": "64 effects",
+  "effectsTitle": "65 effects",
   "effectsText": "Stack as many effects as you like and change their order and settings later. Add what is missing with a shader or an extension.",
   "effectsListAlt": "The effects in the library. Samples of blur, color correction, distortion, mosaic, and others on the picture being edited, grouped by kind",
   "audioTitle": "Audio editing|and effects",

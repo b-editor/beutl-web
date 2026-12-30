@@ -102,7 +102,7 @@
   "nodesText": "Conecta nodos para crear tu propio efecto. Aquí la imagen se separa en tres tintas, cada una impresa con otro ángulo de trama.",
   "nodesFilmLabel": "Una torre de noche que se mueve como un grabado en trama rosa, azul y amarilla",
   "nodesGraphAlt": "Un grafo de nodos. La entrada y el tiempo se dividen en planchas rosa, azul y amarilla, que se sobreimprimen y llegan a la salida",
-  "effectsTitle": "64 efectos",
+  "effectsTitle": "65 efectos",
   "effectsText": "Apila tantos efectos como quieras y cambia después su orden y sus ajustes. Lo que falte, añádelo con un shader o una extensión.",
   "effectsListAlt": "Los efectos de la biblioteca. Muestras de desenfoque, corrección de color, distorsión, mosaico y otros sobre la imagen que se edita, agrupadas por tipo",
   "audioTitle": "Edición de audio|y efectos",
