@@ -38,10 +38,14 @@ export default function EasingDemo({
   const track = useRef<EditorTrack>(null);
   const library = useRef<Library>(null);
   const tour = useRef(new Tour(STOPS, 2 * LOOP));
+  const marked = useRef(-1);
 
   const mark = () => {
+    const { index } = tour.current;
     const entry = over.current?.querySelector(":scope > g");
-    if (entry && library.current) entry.innerHTML = overEntry(library.current, tour.current.index);
+    if (!entry || !library.current || index === marked.current) return;
+    entry.innerHTML = overEntry(library.current, index);
+    marked.current = index;
   };
 
   useApproach(root, (signal) => {
