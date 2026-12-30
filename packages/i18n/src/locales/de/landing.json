@@ -102,7 +102,7 @@
   "nodesText": "Verbinden Sie Knoten zu einem eigenen Effekt. Hier wird das Bild in drei Farben zerlegt, jede mit einem anderen Rasterwinkel gedruckt.",
   "nodesFilmLabel": "Ein Turm bei Nacht, bewegt wie ein Druck aus rosa, blauem und gelbem Raster",
   "nodesGraphAlt": "Ein Knotengraph. Effekteingang und Zeit teilen sich in eine rosa, eine blaue und eine gelbe Platte, die übereinander gedruckt zum Ausgang führen",
-  "effectsTitle": "64 Effekte",
+  "effectsTitle": "65 Effekte",
   "effectsText": "Stapeln Sie beliebig viele Effekte und ändern Sie Reihenfolge und Werte jederzeit. Was fehlt, ergänzen Sie mit einem Shader oder einer Erweiterung.",
   "effectsListAlt": "Die Effekte der Bibliothek, nach Art geordnet: Muster für Unschärfe, Farbkorrektur, Verzerrung, Mosaik und mehr am aktuellen Bild",
   "audioTitle": "Audioschnitt|und Effekte",

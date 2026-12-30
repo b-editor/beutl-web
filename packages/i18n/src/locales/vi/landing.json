@@ -102,7 +102,7 @@
   "nodesText": "Nối các nút để dựng hiệu ứng của riêng bạn. Ở đây hình ảnh được tách thành ba màu mực, mỗi màu in với một góc tram khác nhau.",
   "nodesFilmLabel": "Ngọn tháp về đêm chuyển động như bản in tram hồng, xanh và vàng",
   "nodesGraphAlt": "Đồ thị nút. Đầu vào và thời gian chia thành bản hồng, xanh và vàng, in chồng lên nhau rồi nối tới đầu ra",
-  "effectsTitle": "64 hiệu ứng",
+  "effectsTitle": "65 hiệu ứng",
   "effectsText": "Xếp chồng bao nhiêu hiệu ứng tùy thích, đổi thứ tự và cài đặt sau. Thiếu gì thì thêm bằng shader hoặc tiện ích mở rộng.",
   "effectsListAlt": "Các hiệu ứng trong thư viện, xếp theo loại: mẫu làm mờ, chỉnh màu, biến dạng, khảm và nhiều loại khác trên hình đang chỉnh sửa",
   "audioTitle": "Dựng âm thanh|và hiệu ứng",

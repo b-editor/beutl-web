@@ -13,7 +13,7 @@ const COLUMNS = 8;
 /** One round of an entry. */
 const STAY = 2;
 /** Effects that change much, each far from the one before. */
-const STOPS = [2, 36, 10, 53, 27, 39, 19, 56, 38, 7, 41, 31];
+const STOPS = [2, 37, 10, 54, 28, 40, 19, 57, 39, 7, 42, 32];
 
 /**
  * The effects of the library. The one under the pointer plays its picture, as in the

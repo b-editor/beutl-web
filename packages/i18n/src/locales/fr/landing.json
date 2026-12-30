@@ -102,7 +102,7 @@
   "nodesText": "Reliez des nœuds pour créer votre propre effet. Ici, l'image est séparée en trois encres, chacune imprimée avec un angle de trame différent.",
   "nodesFilmLabel": "Une tour de nuit qui bouge comme une estampe en trames rose, bleue et jaune",
   "nodesGraphAlt": "Un graphe de nœuds. L'entrée et le temps se partagent entre des plaques rose, bleue et jaune, imprimées l'une sur l'autre jusqu'à la sortie",
-  "effectsTitle": "64 effets",
+  "effectsTitle": "65 effets",
   "effectsText": "Empilez autant d'effets que vous voulez ; leur ordre et leurs réglages restent modifiables. Ajoutez ce qui manque avec un shader ou une extension.",
   "effectsListAlt": "Les effets de la bibliothèque, classés par type : exemples de flou, de correction des couleurs, de déformation, de mosaïque et d'autres sur l'image en cours",
   "audioTitle": "Montage audio|et effets",
