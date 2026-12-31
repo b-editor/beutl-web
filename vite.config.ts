@@ -67,7 +67,7 @@ export default defineConfig({
       // replacement は文字列のまま alias に渡り、String.replace の置換パターンとして
       // "$1" にキャプチャが入る。
       {
-        find: /^next\/(cache|headers|navigation|server|link|image)$/,
+        find: /^next\/(cache|headers|navigation|server|link|image|og)$/,
         replacement: `${vinextShimsDir}/$1.js`,
       },
       // server-only は Next.js 専用パッケージ。契約テストは node 環境で実行するため

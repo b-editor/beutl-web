@@ -9,6 +9,7 @@
     "typecheck": "vinext typegen && tsc --noEmit",
     "check:runtime": "node ../../scripts/check-next-worker.mjs",
     "lighthouse": "node ../../scripts/lighthouse.mjs",
+    "og-images": "node ../../scripts/og-images.mjs",
     "dev": "vite dev",
     "preview": "vite build && wrangler dev --config dist/server/wrangler.json --persist-to .wrangler/state",
     "reconcile:package-payments": "node --env-file-if-exists=.env scripts/reconcile-package-payments.mjs",

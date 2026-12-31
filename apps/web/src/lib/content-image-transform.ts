@@ -45,14 +45,18 @@ export function getContentImageVariant(
   }
   if (!images) return null;
 
+  const { format, ...size }: { width: number; height: number; format?: "image/png" } =
+    CONTENT_IMAGE_VARIANTS[name as ContentImageVariant];
   // v2 preserves alpha and must not reuse outputs from the old background settings.
-  const key = `webp-q85-v2-${name}`;
+  const key = `${format ? "png" : "webp-q85"}-v2-${name}`;
   // Transformation engines may change their encoder without changing the
   // source. A weak tag describes the representation without claiming byte parity.
   const etag = `W/${contentEntityTag(file).replace(/^W\//u, "").replace(/"$/u, `-${key}"`)}`;
   return {
     key,
     etag,
+    contentType: format ?? "image/webp",
+    extension: format ? "png" : "webp",
     isPaused: () => isImageTransformQuotaPaused(images),
     async transform(source: Response): Promise<Uint8Array<ArrayBuffer> | null> {
       try {
@@ -62,11 +66,11 @@ export function getContentImageVariant(
             const result = await images
               .input(input.body!)
               .transform({
-                ...CONTENT_IMAGE_VARIANTS[name as ContentImageVariant],
+                ...size,
                 fit: "scale-down",
                 background: "rgba(0,0,0,0)",
               })
-              .output({ format: "image/webp", quality: 85 });
+              .output(format ? { format } : { format: "image/webp", quality: 85 });
             const response = result.response();
             if (!response.ok || !response.body) return null;
             return await boundedImageBytes(response.body);

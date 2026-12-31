@@ -12,6 +12,7 @@ import { contentImageSources } from "@/lib/content-image";
 import { JsonLd, breadcrumbJsonLd } from "@/components/json-ld";
 import { publicPageMetadata } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site-origin";
+import { publisherCard, socialCardImages } from "@/lib/social-card";
 
 const getPublisher = cache((name: string, lang: string) => retrievePublisher(name, lang));
 
@@ -31,6 +32,7 @@ export async function generateMetadata(
   if (!publisher) return {};
   const { t } = await getTranslation(lang);
   const heading = publisherHeading(t, publisher.displayName);
+  const count = publisher.items.length;
   return publicPageMetadata({
     lang,
     path: `/publishers/${encodeURIComponent(publisher.userName)}`,
@@ -38,9 +40,14 @@ export async function generateMetadata(
     socialTitle: heading,
     description: t("store:publisherPackagesDescription", {
       name: publisher.displayName,
-      count: publisher.items.length,
+      count,
       ...RAW,
     }),
+    images: socialCardImages(
+      "publishers",
+      publisher.userName,
+      publisherCard(lang, publisher, t("store:publisherPackageCount", { count })),
+    ),
   });
 }
 

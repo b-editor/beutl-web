@@ -3,6 +3,7 @@
   "free": "Бесплатно",
   "packagesCreatedByName": "Пакеты автора {{name}}",
   "publisherPackagesDescription": "Публичные пакеты ({{count}}), созданные {{name}}.",
+  "publisherPackageCount": "Публичные пакеты: {{count}}",
   "storeTitle": "Расширения, шаблоны и материалы",
   "storeDescription": "Просматривайте и получайте пакеты для Beutl: расширения, материалы, шаблоны и многое другое.",
   "paymentCompleted": "Платёж завершён",

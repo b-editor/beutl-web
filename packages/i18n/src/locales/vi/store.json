@@ -3,6 +3,7 @@
   "free": "Miễn phí",
   "packagesCreatedByName": "Các gói do {{name}} tạo",
   "publisherPackagesDescription": "Các gói công khai ({{count}}) do {{name}} tạo.",
+  "publisherPackageCount": "Các gói công khai: {{count}}",
   "storeTitle": "Tiện ích mở rộng, mẫu và tài nguyên",
   "storeDescription": "Duyệt và tải các gói cho Beutl: tiện ích mở rộng, tài nguyên, mẫu và nhiều hơn nữa.",
   "paymentCompleted": "Đã thanh toán xong",

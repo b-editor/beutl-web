@@ -13,6 +13,7 @@ import { headers } from "next/headers";
 import { firstSearchParam } from "@/lib/search-params";
 import { publicPageMetadata } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site-origin";
+import { packageCard, socialCardImages } from "@/lib/social-card";
 
 const getPackage = cache((name: string, lang: string) => retrievePackage(name, lang));
 
@@ -25,15 +26,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     return {};
   }
   const title = pkg.displayName || pkg.name;
-  // スクリーンショット優先、次点でアイコン、どちらも無ければ言語別の既定の画像。
-  const image = pkg.PackageScreenshot?.[0]?.url ?? pkg.iconFileUrl;
   return publicPageMetadata({
     lang,
     path: `/store/${encodeURIComponent(pkg.name)}`,
     title: `${title} | Beutl`,
     socialTitle: title,
     description: pkg.shortDescription,
-    images: image ? [{ url: absoluteUrl(image), alt: title }] : undefined,
+    images: socialCardImages("store", pkg.name, packageCard(lang, pkg)),
   });
 }
 

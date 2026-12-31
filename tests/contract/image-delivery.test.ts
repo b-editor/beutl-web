@@ -638,6 +638,19 @@ describe("image delivery", () => {
     expect(mocks.get).toHaveBeenCalledTimes(1);
   });
 
+  it("makes the picture of a social card a PNG, because its renderer draws no WebP", async () => {
+    const response = await request(undefined, "?image=card-592");
+    expect(response.headers.get("Content-Type")).toBe("image/png");
+    expect(response.headers.get("Content-Disposition")).toContain("image.png");
+    expect(mocks.transform).toHaveBeenCalledWith({
+      width: 592,
+      height: 534,
+      fit: "scale-down",
+      background: "rgba(0,0,0,0)",
+    });
+    expect(mocks.output).toHaveBeenCalledWith({ format: "image/png" });
+  });
+
   it("does not reuse variants or validators created with the old background settings", async () => {
     const oldTag = `W/"sha256-${SHA256}-webp-q85-v1-icon-64"`;
     const oldKey = new URL("https://beutl.example/__beutl_image_content/objects%2Fimage-1");
