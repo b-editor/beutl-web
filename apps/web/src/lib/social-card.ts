@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { absoluteUrl } from "./site-origin";
 
 /** カードの見た目を変えたら上げる。URL が変わり、SNS が画像を取り直す。 */
-const DESIGN_VERSION = 1;
+const DESIGN_VERSION = 2;
 
 export const SOCIAL_CARD_SIZE = { width: 1200, height: 630 } as const;
 
