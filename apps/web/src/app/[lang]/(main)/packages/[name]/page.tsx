@@ -46,7 +46,12 @@ export async function generateMetadata(
     title: `${title} | Beutl SDK`,
     socialTitle: title,
     description,
-    images: socialCardImages("packages", detail.pkg.name, sdkPackageCard(lang, title, description)),
+    images: socialCardImages(
+      "packages",
+      detail.pkg.name,
+      sdkPackageCard(lang, title, description),
+      version,
+    ),
   });
 }
 

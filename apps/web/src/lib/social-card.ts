@@ -75,17 +75,19 @@ export function socialCardVersion(card: SocialCard): string {
 
 /**
  * `openGraph.images` に渡す値。SNS は画像を URL ごとに覚えて取り直さないので、内容から
- * 決まる値を付ける。
+ * 決まる値を付ける。`version` は、版を指定して開いた SDK パッケージのページの版。
  */
 export function socialCardImages(
   kind: SocialCardKind,
   name: string,
   card: SocialCard,
+  version?: string,
 ): NonNullable<Metadata["openGraph"]>["images"] {
   const path = `/api/og/${card.lang}/${kind}/${encodeURIComponent(name)}`;
+  const query = new URLSearchParams({ ...(version && { version }), v: socialCardVersion(card) });
   return [
     {
-      url: absoluteUrl(`${path}?v=${socialCardVersion(card)}`),
+      url: absoluteUrl(`${path}?${query}`),
       ...SOCIAL_CARD_SIZE,
       alt: card.title,
     },

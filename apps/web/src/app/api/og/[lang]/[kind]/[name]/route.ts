@@ -1,4 +1,4 @@
-import { InvalidNugetIdentityError, normalizeNugetId } from "@beutl/core";
+import { InvalidNugetIdentityError, normalizeNugetId, normalizeNugetVersion } from "@beutl/core";
 import { getTranslation, isAvailableLanguage } from "@beutl/i18n";
 import { getCloudflareContext } from "@beutl/next/cloudflare-context";
 import { retrievePublisher } from "@/app/[lang]/(store)/publishers/[name]/actions";
@@ -17,7 +17,12 @@ import {
 import { renderSocialCard } from "@/lib/social-card-image";
 import { retrievePackage } from "@/lib/store-utils";
 
-type CardLoader = (name: string, lang: string) => Promise<SocialCard | null>;
+type CardLoader = (
+  name: string,
+  lang: string,
+  /** 版を指定して開いた SDK パッケージのページの版。 */
+  version?: string,
+) => Promise<SocialCard | null>;
 
 // ページの generateMetadata と同じ内容を引く。載せる文を URL で受け取ると、だれでも
 // このサイトの画像として好きな文を出せてしまう。
@@ -26,14 +31,15 @@ const loaders: Record<SocialCardKind, CardLoader> = {
     const pkg = await retrievePackage(name, lang);
     return pkg && packageCard(lang, pkg);
   },
-  async packages(name, lang) {
+  async packages(name, lang, version) {
     try {
       normalizeNugetId(name);
+      if (version) normalizeNugetVersion(version);
     } catch (error) {
       if (error instanceof InvalidNugetIdentityError) return null;
       throw error;
     }
-    const detail = await getSdkPackage(name);
+    const detail = await getSdkPackage(name, version);
     if (!detail) return null;
     const { t } = await getTranslation(lang);
     const { title, description } = sdkPackageSummary(detail, t);
@@ -101,11 +107,14 @@ async function serveCard(
   { url }: Request,
   { lang, kind, name }: { lang: string; kind: string; name: string },
 ): Promise<Response> {
+  const { origin, searchParams } = new URL(url);
   const load = Object.hasOwn(loaders, kind) ? loaders[kind as SocialCardKind] : null;
-  const card = load && isAvailableLanguage(lang) ? await load(name, lang) : null;
+  const card =
+    load && isAvailableLanguage(lang)
+      ? await load(name, lang, searchParams.get("version") ?? undefined)
+      : null;
   if (!card) return new Response(null, { status: 404 });
 
-  const { origin } = new URL(url);
   const cache = await openCardCache(origin, socialCardVersion(card));
   const cached = await cache?.match();
   if (cached) return new Response(cached.body, cached);

@@ -27,7 +27,13 @@ vi.mock("@beutl/next/cloudflare-context", () => ({
 
 import { GET } from "../../apps/web/src/app/api/og/[lang]/[kind]/[name]/route";
 import { defaultOgImages } from "@/lib/default-og-image";
-import { packageCard, publisherCard, socialCardImages, socialCardVersion } from "@/lib/social-card";
+import {
+  packageCard,
+  publisherCard,
+  sdkPackageCard,
+  socialCardImages,
+  socialCardVersion,
+} from "@/lib/social-card";
 
 const PACKAGE = {
   name: "Beutl.Extensions.Sample",
@@ -133,6 +139,19 @@ describe("social card route", () => {
       label: "Beutl SDK",
       title: "Beutl.Engine",
     });
+  });
+
+  it("draws the version that the page of an SDK package was opened with", async () => {
+    mocks.getSdkPackage.mockResolvedValue({});
+    const card = sdkPackageCard("en", "Beutl.Engine", "Rendering engine");
+    const [image] = socialCardImages("packages", "Beutl.Engine", card, "1.0.0-preview.1") as {
+      url: string;
+    }[];
+    expect((await get(image.url.split("/api/og/")[1])).status).toBe(200);
+    expect(mocks.getSdkPackage).toHaveBeenLastCalledWith("Beutl.Engine", "1.0.0-preview.1");
+
+    expect((await get("en/packages/Beutl.Engine?version=not-a-version")).status).toBe(404);
+    expect(mocks.getSdkPackage).toHaveBeenCalledTimes(1);
   });
 
   it.each(["xx/store/Example", "ja/toString/Example", "ja/packages/..%2F", "ja/store/missing"])(
