@@ -21,9 +21,14 @@ const MAX_CARD_BYTES = 8 * 1024 * 1024;
 
 const FETCH_TIMEOUT_MS = 5000;
 
-/** Noto Sans JP に字の無い言語。ほかの言語は Noto Sans JP だけで足りる。 */
+/**
+ * Noto Sans JP に字の無い言語。無い字は描画が標準の太さで補うので、太字の題名で浮いて見える。
+ * Noto Sans JP の欧文は Source Sans から作られている。
+ */
 const FONT_FAMILIES: Record<string, string> = {
   ko: "Noto Sans KR",
+  pl: "Source Sans 3",
+  tr: "Source Sans 3",
   "zh-CN": "Noto Sans SC",
 };
 

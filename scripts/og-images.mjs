@@ -14,7 +14,7 @@ import { LOGO_SVG } from "../apps/web/src/lib/social-card-logo.ts";
 //
 // Run it again after scripts/landing.py in beutl-demos has made new screens, and commit
 // the pictures together with src/lib/default-og-images.json, whose URLs change with them.
-// It needs Chrome, and the network for Noto Sans.
+// It needs Chrome, and the network for the fonts.
 const WIDTH = 1200;
 const HEIGHT = 630;
 /** The text column. The editor comes in from its right edge. */
@@ -42,7 +42,13 @@ const FREE = {
   tr: "Ücretsiz ve açık kaynaklı",
   vi: "Miễn phí và mã nguồn mở",
 };
-const FONTS = { ko: "Noto Sans KR", "zh-CN": "Noto Sans SC" };
+/** The languages whose letters Noto Sans JP does not have. */
+const FONTS = {
+  ko: "Noto Sans KR",
+  pl: "Source Sans 3",
+  tr: "Source Sans 3",
+  "zh-CN": "Noto Sans SC",
+};
 
 const root = resolve(import.meta.dirname, "..");
 const web = join(root, "apps/web");
