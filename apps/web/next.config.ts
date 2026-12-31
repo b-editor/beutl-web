@@ -9,7 +9,15 @@ const nextConfig: NextConfig = {
   // generateMetadata はどれもページ本体と同じデータしか待たないので、応答は遅くならない。
   htmlLimitedBots: /.*/,
   async redirects() {
-    return dashboardRedirects();
+    return [
+      ...dashboardRedirects(),
+      // 以前の OGP 画像。過去の投稿の埋め込みが、いまも読みに来ることがある。
+      ...["ja", "en"].map((lang) => ({
+        source: `/img/ogp-${lang}.png`,
+        destination: `/img/og/${lang}.jpg`,
+        permanent: true,
+      })),
+    ];
   },
   // /api は proxy の matcher から除外されているため、ページ応答に付与される
   // HSTS と Referrer-Policy をここで補う。X-Content-Type-Options と

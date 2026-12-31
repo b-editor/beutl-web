@@ -86,7 +86,14 @@ describe("public page metadata", () => {
       locale: "pt_BR",
       title: "Title",
       description: "Description",
-      images: [{ url: "/img/ogp-en.png", width: 2400, height: 1260, alt: "Beutl" }],
+      images: [
+        {
+          url: expect.stringMatching(/^\/img\/og\/pt-BR\.jpg\?v=/u),
+          width: 2400,
+          height: 1260,
+          alt: "Beutl",
+        },
+      ],
     });
   });
 
@@ -144,7 +151,16 @@ describe("package page metadata", () => {
       siteName: "Beutl",
       title: "集中線",
       url: `${ORIGIN}/ja/store/Beutl.Extensions.Sample`,
-      images: [{ url: `${ORIGIN}/api/contents/screenshot`, alt: "集中線" }],
+      images: [
+        {
+          url: expect.stringMatching(
+            /^https:\/\/beutl\.beditor\.net\/api\/og\/ja\/store\/Beutl\.Extensions\.Sample\?v=\w+$/u,
+          ),
+          width: 1200,
+          height: 630,
+          alt: "集中線",
+        },
+      ],
     });
   });
 });

@@ -3,6 +3,7 @@
   "free": "Grátis",
   "packagesCreatedByName": "Pacotes criados por {{name}}",
   "publisherPackagesDescription": "Pacotes públicos ({{count}}) criados por {{name}}.",
+  "publisherPackageCount": "Pacotes públicos: {{count}}",
   "storeTitle": "Extensões, modelos e materiais",
   "storeDescription": "Navegue e obtenha pacotes para o Beutl: extensões, materiais, modelos e muito mais.",
   "paymentCompleted": "Pagamento concluído",

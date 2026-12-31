@@ -213,6 +213,22 @@ the footage and the data are credited at the end of the page (`creditsText`).
 What the agent and the person say to each other on the screen of the agent is in
 `landing/agent.json` of beutl-demos. Keep the `agent*` texts in sync with what it shows.
 
+## Social cards
+
+The pages of the packages, the SDK packages and the publishers have a card of their own,
+drawn by `/api/og/<language>/<kind>/<name>` from what the page shows
+(`apps/web/src/lib/social-card.ts` and `social-card-image.tsx`). Every other page has the
+default picture of its language, `apps/web/public/img/og/<language>.jpg`. It is made from the
+headline of the landing page and one of its screens, so make it again after either changes:
+
+```bash
+cd apps/web && vp run og-images
+```
+
+Commit the pictures together with `apps/web/src/lib/default-og-images.json`. Social networks
+keep a picture for as long as its URL stays the same, so both kinds of URL carry a hash of
+the content.
+
 ## Continuous integration and deployment
 
 [GitHub Actions](.github/workflows/ci.yml) lints the workspaces, checks their formatting,

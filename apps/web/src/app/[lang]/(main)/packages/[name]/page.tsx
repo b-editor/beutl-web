@@ -1,15 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, ExternalLink, PackageOpen } from "lucide-react";
-import {
-  findNugetPackage,
-  findNugetPackageVersions,
-  findNugetVersion,
-  tryReleaseMetadata,
-  sortNugetReleases,
-} from "@beutl/api/nuget/catalog";
 import {
   authoredNugetDescription,
   InvalidNugetIdentityError,
@@ -24,43 +16,12 @@ import { Badge } from "@beutl/ui/ui/badge";
 import { Markdown } from "@beutl/ui/ui/markdown";
 import { firstSearchParam } from "@/lib/search-params";
 import { JsonLd, breadcrumbJsonLd } from "@/components/json-ld";
+import { getSdkPackage, sdkPackageSummary } from "@/lib/sdk-package";
 import { publicPageMetadata, SDK_LISTING_PATH } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site-origin";
+import { sdkPackageCard, socialCardImages } from "@/lib/social-card";
 
 const safeUrl = (value: string) => (/^https?:\/\//iu.test(value) ? value : null);
-
-function truncateForDescription(text: string, max = 160): string {
-  const trimmed = text.trim();
-  const chars = [...trimmed];
-  return chars.length <= max
-    ? trimmed
-    : `${chars
-        .slice(0, max - 1)
-        .join("")
-        .trimEnd()}…`;
-}
-
-// generateMetadata と Page で共有する。バージョン未指定なら公開中の最新版。
-const getNugetDetail = cache(async (name: string, version?: string) => {
-  const pkg = await findNugetPackageVersions(name, "DEVELOPMENT");
-  if (!pkg?.Release.length) return null;
-  const releases = sortNugetReleases(pkg.Release);
-  const listed = releases.filter((r) => r.nugetListed);
-  const candidates = version ? [findNugetVersion(pkg, version)] : listed;
-  const readVersion = async (candidate: { version: string }) => {
-    const record = await findNugetPackage(name, "DEVELOPMENT", candidate.version);
-    const release = record?.Release[0];
-    if (!release) return null;
-    const data = await tryReleaseMetadata(pkg, release);
-    return data ? { release, ...data } : null;
-  };
-  let selected: Awaited<ReturnType<typeof readVersion>> = null;
-  for (const candidate of candidates) {
-    if (candidate) selected = await readVersion(candidate);
-    if (selected) break;
-  }
-  return selected ? { ...selected, pkg, listed } : null;
-});
 
 export async function generateMetadata(
   props: PageProps<"/[lang]/packages/[name]">,
@@ -75,18 +36,22 @@ export async function generateMetadata(
     // エラーを投げると404ページ自体の出力まで壊れるため、ここでは空を返してよい。
     return {};
   }
-  const detail = await getNugetDetail(name, version);
+  const detail = await getSdkPackage(name, version);
   if (!detail) return {};
-  const title = detail.metadata.title || detail.pkg.name;
   const { t } = await getTranslation(lang);
+  const { title, description } = sdkPackageSummary(detail, t);
   return publicPageMetadata({
     lang,
     path: `/packages/${encodeURIComponent(detail.pkg.name)}`,
     title: `${title} | Beutl SDK`,
     socialTitle: title,
-    description:
-      truncateForDescription(authoredNugetDescription(detail.metadata)) ||
-      t("developer:nuget.metaDescription", { name: detail.pkg.name }),
+    description,
+    images: socialCardImages(
+      "packages",
+      detail.pkg.name,
+      sdkPackageCard(lang, title, description),
+      version,
+    ),
   });
 }
 
@@ -100,7 +65,7 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
     if (error instanceof InvalidNugetIdentityError) notFound();
     throw error;
   }
-  const detail = await getNugetDetail(name, version);
+  const detail = await getSdkPackage(name, version);
   if (!detail) notFound();
   const { release, metadata: m, readme, pkg, listed } = detail;
   const { t } = await getTranslation(lang);

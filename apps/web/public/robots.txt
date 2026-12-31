@@ -12,7 +12,8 @@ Disallow: /*/account$
 Disallow: /*/account/
 Disallow: /*/preview/
 Disallow: /*/store/*/checkout
-# /api/contents/ はパッケージのアイコン・スクリーンショット配信なので許可したままにする。
+# /api/contents/ はパッケージのアイコン・スクリーンショット配信、/api/og/ は OGP 画像なので
+# 許可したままにする。
 Disallow: /api/v1/
 Disallow: /api/v2/
 Disallow: /api/v3/

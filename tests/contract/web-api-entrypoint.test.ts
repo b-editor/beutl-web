@@ -436,15 +436,17 @@ describe("public Web Worker API entrypoint", () => {
     },
   );
 
-  it.each(["/api/contents/file-1?image=preview-1024", "/api/contents/file-1/?image=thumbnail-320"])(
-    "passes the Images binding to the activated content route: %s",
-    async (path) => {
-      const images = { input: vi.fn() };
-      const bindings = { ...env, IMAGES: images, BEUTL_IMAGE_FREE_TRANSFORMS_ENABLED: "true" };
-      await web.fetch(new Request(`${env.PUBLIC_ORIGIN}${path}`), bindings, context());
-      expect(mocks.next.mock.calls[0][1].IMAGES).toBe(images);
-    },
-  );
+  it.each([
+    "/api/contents/file-1?image=preview-1024",
+    "/api/contents/file-1/?image=thumbnail-320",
+    "/api/og/ja/store/Beutl.Extensions.Sample?v=1",
+    "/api/og/pt-BR/publishers/%E5%85%AC%E9%96%8B",
+  ])("passes the Images binding to the routes that serve stored images: %s", async (path) => {
+    const images = { input: vi.fn() };
+    const bindings = { ...env, IMAGES: images, BEUTL_IMAGE_FREE_TRANSFORMS_ENABLED: "true" };
+    await web.fetch(new Request(`${env.PUBLIC_ORIGIN}${path}`), bindings, context());
+    expect(mocks.next.mock.calls[0][1].IMAGES).toBe(images);
+  });
 
   it("keeps variant metadata available to HEAD on the content route", async () => {
     const images = { input: vi.fn() };
@@ -465,6 +467,7 @@ describe("public Web Worker API entrypoint", () => {
     "/ja/dashboard/storage",
     "/api/contents/file-1/extra?image=preview-1024",
     "/api/contents/%2F..%2F..%2F_next%2Fimage?url=/img/test.png&w=3840&q=75",
+    "/api/og/ja/store/..%2F..%2F..%2F..%2F_next%2Fimage?url=/img/test.png&w=3840&q=75",
   ])(
     "withholds the binding outside the bounded content route even when activated: %s",
     async (path) => {

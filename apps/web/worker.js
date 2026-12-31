@@ -8,7 +8,11 @@ import { fetchWithBodyLimit } from "./src/lib/worker-body-limit";
 import { keepRenderingAfterDisconnect } from "./src/lib/worker-render-disconnect";
 import { isRangeServedVideo, serveVideoWithRange } from "./src/lib/worker-video-range";
 import { isCacheableJwksRequest, serveJwksFromCache } from "./src/lib/worker-jwks-cache";
-import { freeImageTransformsEnabled, isContentRequest } from "./src/lib/image-transform-policy";
+import {
+  freeImageTransformsEnabled,
+  isContentRequest,
+  isSocialCardRequest,
+} from "./src/lib/image-transform-policy";
 import {
   isPublicImageCacheRequest,
   servePublicContentImage,
@@ -31,11 +35,14 @@ const webWorker = {
     const preview = await handlePreviewRequest(request, env);
     if (preview) return preview;
     if (isApiRequest(request)) return apiRuntime.fetch(request, env, ctx);
-    // Only the content route can use the bounded presets. The generic
-    // /_next/image optimizer must not spend the shared transformation quota.
+    // Only the content route and the social cards, which read from it, can use the
+    // bounded presets. The generic /_next/image optimizer must not spend the shared
+    // transformation quota.
     const contentRequest = isContentRequest(request);
     const imageEnv =
-      freeImageTransformsEnabled(env) && contentRequest ? env : { ...env, IMAGES: undefined };
+      freeImageTransformsEnabled(env) && (contentRequest || isSocialCardRequest(request))
+        ? env
+        : { ...env, IMAGES: undefined };
     // 閲覧者が離れても、ページの描画は閉じずに最後まで続ける。
     // 理由は worker-render-disconnect.ts を参照。
     const render = (incoming) =>

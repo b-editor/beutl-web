@@ -3,6 +3,7 @@
   "free": "Ücretsiz",
   "packagesCreatedByName": "{{name}} tarafından oluşturulan paketler",
   "publisherPackagesDescription": "{{name}} tarafından oluşturulan herkese açık paketler ({{count}}).",
+  "publisherPackageCount": "Herkese açık paketler: {{count}}",
   "storeTitle": "Uzantılar, şablonlar ve materyaller",
   "storeDescription": "Beutl paketlerine göz atın ve edinin: uzantılar, materyaller, şablonlar ve daha fazlası.",
   "paymentCompleted": "Ödeme tamamlandı",
